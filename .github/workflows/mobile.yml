@@ -1,0 +1,175 @@
+# O CI do app nativo (app-mobile/). O da web é o ci.yml, e este segue as
+# mesmas convenções: roda quando a mudança está pronta para revisão,
+# confirma o que entrou na main e não aluga runner para PR em rascunho.
+#
+# Ele roda só quando a mudança pode afetar o app — ver `paths` abaixo. O
+# porquê de cada passo, e o que ficou de fora (build nativo, E2E), está no
+# app-mobile/docs/decisoes/0026-o-app-tem-ci.md.
+
+name: CI do app
+
+# ---------- quando ----------
+# `paths` em vez de rodar sempre: um PR só de web não precisa de 4 minutos
+# de Metro. Mas o app LÊ três coisas de fora da própria pasta, e mudar
+# qualquer uma delas pode quebrá-lo sem tocar nele:
+#   - supabase/: o oráculo de colunas (ADR 0009) lê os .sql do repositório;
+#   - app-react/src/lib e src/store: os vetores são a web executada
+#     (ADR 0007), e uma regra que muda lá deixa o vetor gravado velho;
+#   - este arquivo.
+# Medido no Passo 15 com o metafile do esbuild: os pacotes dos geradores só
+# puxam arquivos de src/lib e o src/store/sessaoLeituraSlice.js.
+#
+# O `schedule` é a ronda semanal: um aviso de segurança novo numa
+# dependência aparece sem que ninguém tenha mexido no app, e a deriva dos
+# vetores também pode chegar por um merge da web que não passou por aqui.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - app-mobile/**
+      - supabase/**
+      - app-react/src/lib/**
+      - app-react/src/store/**
+      - .github/workflows/mobile.yml
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+    paths:
+      - app-mobile/**
+      - supabase/**
+      - app-react/src/lib/**
+      - app-react/src/store/**
+      - .github/workflows/mobile.yml
+  schedule:
+    # segunda, 07:23 em São Paulo — junto do Dependabot da web
+    - cron: "23 10 * * 1"
+  workflow_dispatch:
+
+# O mesmo do ci.yml: o fluxo baixa, instala, testa e empacota, e não
+# escreve em lugar nenhum. Um `postinstall` comprometido na árvore do Expo
+# encontra um token que só lê.
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # O Expo CLI manda telemetria para cdp.expo.dev a cada comando. Nada do
+  # que ele mandaria ajuda este repositório.
+  EXPO_NO_TELEMETRY: "1"
+
+jobs:
+  verificar:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    name: Testes, lint e tamanho
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        working-directory: app-mobile
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: app-mobile/.nvmrc
+          cache: npm
+          cache-dependency-path: app-mobile/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      # ---------- vulnerabilidade no que é dependência de produção ----------
+      # `--omit=dev` e `high` pelo mesmo motivo do ci.yml: uma trava que
+      # grita por algo que ninguém vai consertar hoje se aprende a ignorar.
+      # Uma diferença: aqui o `expo` é dependência de produção e traz o
+      # próprio CLI e o Metro, que não vão para o aparelho. O único `high`
+      # medido no Passo 15 (brace-expansion) era desse ferramental, e saiu
+      # com o `npm audit fix` dentro do SDK 57 — o portão nasce verde sem
+      # exceção escrita.
+      - name: Vulnerabilidades conhecidas
+        run: npm audit --omit=dev --audit-level=high
+
+      # Os cinco avisos que sobram são dívida reconhecida (eslint.config.js);
+      # o `--max-warnings 5` do script é a catraca para não virar seis.
+      - name: Lint
+        run: npm run lint
+
+      - name: Formatação
+        run: npm run format:check
+
+      - name: Verificação de tipo
+        run: npm run typecheck
+
+      # Com cobertura: os pisos moram no `jest.coverageThreshold` do
+      # package.json — um mais alto para src/nucleo, o porte das regras da
+      # web, e um global para o resto.
+      - name: Testes (com cobertura)
+        run: npm run test:cobertura
+
+      # Toda versão de módulo do Expo contra a que o SDK instalado pede
+      # (`expo/bundledNativeModules.json`). Offline de propósito: a
+      # referência é o SDK que o lockfile fixa, e não a API da Expo, que
+      # muda de resposta sem o repositório mudar.
+      - name: Versões do SDK
+        run: npm run sdk
+
+      # As chaves de verdade nunca passam por aqui: o bundle só precisa de
+      # uma URL https e de uma chave qualquer para a config dizer "ok" e o
+      # código de produção entrar no export.
+      - name: Export (iOS e Android)
+        run: npx expo export --platform ios --platform android
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: https://ci.invalid
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: chave-de-ci
+
+      # O teto mora no app-mobile/orcamento.json, e não aqui: subir o teto
+      # tem de ser uma linha visível no diff, com o motivo medido ao lado.
+      - name: Tamanho do export
+        run: npm run orcamento
+
+  vetores:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    name: Deriva dos vetores
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: app-react/.nvmrc
+          cache: npm
+          cache-dependency-path: app-react/package-lock.json
+
+      # Só a web: os geradores empacotam o app-react com o esbuild dele, e
+      # um `npx esbuild` sem node_modules baixaria a versão mais nova em vez
+      # da que o lockfile fixa. O app-mobile não precisa de instalação — os
+      # geradores e o script só usam o Node.
+      - name: Instalar dependências da web
+        working-directory: app-react
+        run: npm ci
+
+      - name: Refazer os vetores e comparar
+        run: node app-mobile/scripts/vetores.js
+
+      - name: O que mudou
+        if: failure()
+        run: git diff -- app-mobile/src/nucleo/vetores | head -n 300
+
+  # ---------- o que este fluxo NÃO faz, e por quê ----------
+  # Build nativo (EAS, ou macOS para o iOS) e E2E no aparelho (Maestro)
+  # precisam de conta da Expo, credenciais de assinatura e decisão de
+  # custo — decisões do dono (regras 4 e 12). Ficam descritos no ADR 0026
+  # para quando houver.

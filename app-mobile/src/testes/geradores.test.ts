@@ -1,6 +1,8 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 
+import { comandoDoCabecalho, derivas } from "../../scripts/vetores";
+
 // ---------- o comando do cabeçalho produz o que o gerador importa ----------
 // Cada gerador de vetor (ver ADR 0007) documenta no cabeçalho o `esbuild`
 // que empacota a web, e importa o pacote de um caminho fora do repositório.
@@ -15,11 +17,9 @@ const geradores = readdirSync(PASTA).filter((n) => /^gerar.*\.mjs$/.test(n));
 
 function lerGerador(nome: string) {
   const texto = readFileSync(join(PASTA, nome), "utf8");
-  const cabecalho = texto.slice(0, texto.search(/^import /m));
-  const comando = cabecalho
-    .split("\n")
-    .filter((linha) => linha.startsWith("//   "))
-    .join("\n");
+  // O mesmo leitor que o CI usa para refazer os vetores (scripts/vetores.js):
+  // o comando que este teste confere é o que a deriva executa.
+  const comando = comandoDoCabecalho(texto);
   return {
     entradas: [...comando.matchAll(/src\/lib\/([\w-]+)\.js/g)].map((m) => m[1] as string),
     arquivos: [...comando.matchAll(/--outfile=(\S+)/g)].map((m) => m[1] as string),
@@ -46,5 +46,43 @@ describe("os geradores de vetor", () => {
         !(pastas.includes(dirname(caminho)) && entradas.includes(basename(caminho, ".js")))
     );
     expect(orfaos).toEqual([]);
+  });
+});
+
+// ---------- a deriva (scripts/vetores.js, ADR 0026) ----------
+// O CI refaz os vetores e compara com os gravados. As peças puras moram
+// aqui; o script inteiro roda no job `vetores` do mobile.yml.
+describe("a deriva dos vetores", () => {
+  it("o carimbo do dia não é deriva; o conteúdo é", () => {
+    const a = '{"gerado_em":"2026-09-01","casos":[1,2]}';
+    expect(
+      derivas({ "x.json": a }, { "x.json": '{"gerado_em":"2026-10-01","casos":[1,2]}' })
+    ).toEqual([]);
+    expect(
+      derivas({ "x.json": a }, { "x.json": '{"gerado_em":"2026-09-01","casos":[1,3]}' })
+    ).toEqual(["x.json"]);
+  });
+
+  it("vetor que some ou aparece também é deriva", () => {
+    const v = '{"casos":[]}';
+    expect(derivas({ "a.json": v }, {})).toEqual(["a.json"]);
+    expect(derivas({}, { "b.json": v })).toEqual(["b.json"]);
+  });
+
+  it("o comando sai do cabeçalho sem o prefixo e para no primeiro import", () => {
+    const texto = [
+      "// Explicação que não é comando.",
+      "//   cd app-react",
+      "//   npx esbuild x.js",
+      "import { a } from 'b';",
+      "//   isto já é código",
+    ].join("\n");
+    expect(comandoDoCabecalho(texto)).toBe("cd app-react\nnpx esbuild x.js");
+  });
+
+  it("cada gerador do repositório tem comando", () => {
+    for (const nome of geradores) {
+      expect(comandoDoCabecalho(readFileSync(join(PASTA, nome), "utf8"))).toMatch(/esbuild/);
+    }
   });
 });

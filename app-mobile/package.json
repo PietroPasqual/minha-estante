@@ -7,13 +7,17 @@
     "start": "expo start --dev-client",
     "android": "expo run:android",
     "ios": "expo run:ios",
-    "lint": "eslint app src",
-    "format": "prettier --write \"{app,src}/**/*.{ts,tsx}\"",
-    "format:check": "prettier --check \"{app,src}/**/*.{ts,tsx}\"",
+    "lint": "eslint app src scripts --max-warnings 5",
+    "format": "prettier --write \"{app,src}/**/*.{ts,tsx}\" \"scripts/*.js\"",
+    "format:check": "prettier --check \"{app,src}/**/*.{ts,tsx}\" \"scripts/*.js\"",
     "typecheck": "tsc --noEmit",
     "test": "jest",
+    "test:cobertura": "jest --coverage",
     "test:watch": "jest --watch",
-    "conferir": "npm run lint && npm run format:check && npm run typecheck && npm test"
+    "conferir": "npm run lint && npm run format:check && npm run typecheck && npm run test:cobertura",
+    "sdk": "EXPO_OFFLINE=1 expo install --check",
+    "orcamento": "node scripts/orcamento.js",
+    "vetores": "node scripts/vetores.js"
   },
   "dependencies": {
     "@expo-google-fonts/anton": "^0.4.2",
@@ -52,7 +56,7 @@
     "@types/react": "~19.1.1",
     "babel-preset-expo": "~57.0.11",
     "eslint": "^9.39.5",
-    "eslint-config-expo": "~10.0.0",
+    "eslint-config-expo": "~57.0.2",
     "jest": "^30.0.0",
     "jest-expo": "~57.0.5",
     "prettier": "^3.9.6",
@@ -74,6 +78,23 @@
       "src/**/*.{ts,tsx}",
       "!src/testes/**"
     ],
-    "globalSetup": "<rootDir>/src/testes/fuso.ts"
+    "globalSetup": "<rootDir>/src/testes/fuso.ts",
+    "coverageReporters": [
+      "text-summary"
+    ],
+    "coverageThreshold": {
+      "global": {
+        "lines": 67,
+        "statements": 67,
+        "branches": 72,
+        "functions": 60
+      },
+      "./src/nucleo/": {
+        "lines": 98,
+        "statements": 97,
+        "branches": 86,
+        "functions": 98
+      }
+    }
   }
 }
