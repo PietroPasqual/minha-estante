@@ -100,8 +100,8 @@ porque a última definição de uma restrição é a que vale (ADR 0022).
 cd app-mobile && npm run conferir   # lint + prettier + tsc + jest com cobertura
 ```
 
-Deve estar verde ao fim de todo passo, **numa cópia limpa**. Em 01/10: 1.798
-testes em 60 suítes. Desde o Passo 15 o mesmo portão roda no CI
+Deve estar verde ao fim de todo passo, **numa cópia limpa**. Em 01/10: 1.904
+testes em 66 suítes. Desde o Passo 15 o mesmo portão roda no CI
 (`.github/workflows/mobile.yml`, ADR 0026), mais o `npm audit`, as versões
 do SDK (`npm run sdk`), o teto de tamanho (`npm run orcamento`, depois do
 export) e a deriva dos vetores (`npm run vetores`). Mudou uma regra em
@@ -149,7 +149,12 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   Populares, a ficha da mídia), o botão que adiciona na Fila com o vínculo
   ou leva à obra que já está na estante, o `midia_id` na estante e o
   vínculo ao escolher uma sugestão na Nova obra. Cabe no teto aceito.
-  **Falta do Passo 9:** as novidades de capítulo (9f), o "Para você" (9g),
+- **Passo 9f — feito em 01/10** (ADR 0032): a conferida diária de
+  capítulos novos (catálogo compartilhado, MangaDex, AniList e
+  MangaUpdates), `pub_status` no aparelho e o selo "🆕 N novos". No máximo
+  100 obras por rodada, as mais antigas primeiro. O aviso do sistema fica
+  com o Passo 13.
+  **Falta do Passo 9:** o "Para você" (9g),
   editar a obra por inteiro (volumes, temporada, capa, link), capa por
   câmera/galeria/URL, compartilhamento nativo, importação (AniList, MAL,
   Trakt).
@@ -202,13 +207,12 @@ sonda de RLS.
 
 ## O que recomendo fazer primeiro
 
-O Passo 9f: as novidades de capítulo (a conferida diária da web, com o
-cache do catálogo e três fontes cruzadas, e a coluna `pub_status`). O teto já
-foi aceito e tem folga de ~256 KiB para os passos que vêm.
+O Passo 9g: o "Para você" (recomendações por gênero e por obra parecida,
+com a regra explicada). O teto tem 226 KiB de folga.
 
 ## Um item que nunca saiu de "não atendido"
 
-**Nada disso jamais rodou num telefone.** 1.798 testes verdes e zero minutos de
+**Nada disso jamais rodou num telefone.** 1.904 testes verdes e zero minutos de
 aparelho. A regra 11 exige validação real em iOS e Android incluindo um
 Android fraco. Não relate esse item como atendido até que seja.
 

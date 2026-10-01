@@ -18,8 +18,9 @@ Pilha** (seção 0.3, ADR 0025), **Passo 15, o CI** (seção 0.4, ADR 0026) e
 **Passo 9a, a Estante filtra como a web** (seção 0.5, ADR 0027), **Passo
 9b, o fim e o recomeço** (seção 0.6, ADR 0028), **Passo 9c, a anotação e a
 resenha** (seção 0.7, ADR 0029), **Passo 9d, pastas, volumes e seleção
-múltipla** (seção 0.8, ADR 0030) e **Passo 9e, a Descobrir e o vínculo com
-o catálogo** (seção 0.9, ADR 0031).
+múltipla** (seção 0.8, ADR 0030), **Passo 9e, a Descobrir e o vínculo com
+o catálogo** (seção 0.9, ADR 0031) e **Passo 9f, as novidades de
+capítulo** (seção 0.10, ADR 0032).
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
 ---
@@ -220,6 +221,25 @@ pessoas ativas em 7 dias); 17 populares elegíveis.
 **O 9e foi partido:** as novidades de capítulo viram o 9f (a conferida
 diária, com três fontes cruzadas e `pub_status`) e o "Para você" o 9g.
 **Custou +36,4 KiB**, dentro do teto que o dono aceitou.
+
+## 0.10 O Passo 9f (01/10): as novidades de capítulo
+
+Detalhe no ADR 0032. A conferida diária da web roda no app: uma vez por
+dia, ao abrir, ao voltar para a frente e quando a estante desce; mangá e
+anime lendo, e finalizados com a publicação em andamento. A contagem vem
+do catálogo compartilhado (título conferido) ou da rede (MangaDex, AniList
+e MangaUpdates cruzados no mangá; AniList no anime). `last_chapter` só
+sobe e `pub_status` acompanha, pela fila. Selo "🆕 N novos" no card; o +
+o apaga. O aviso do sistema ficou com o Passo 13 (decisão do dono).
+
+Medido: 641 obras no recorte, em 22 contas — mediana de uma, a maior com
+598. Por isso a rodada confere no máximo 100, as mais antigas primeiro, e
+para quando o app sai da frente. Dois defeitos da web achados no porte: o
+selo some ao recarregar, e obra sem total ganha o total inteiro como
+novidade — no app, nenhum dos dois.
+
+O teto de tamanho subiu no início do passo (aceito pelo dono, com folga):
+o 9f custou +29,6 KiB e sobram 226.
 ---
 
 ## 1. O modo de trabalho (não é opcional)
@@ -278,12 +298,12 @@ com evidência) · Proposta do próximo passo. E então **parar**.
 
 ## 2. O que está de pé
 
-Medido em 01/10, ao fechar o Passo 9e: 10 rotas de tela em `app/` (sem
-contar os `_layout`), 103 arquivos de fonte em `src/` (sem teste), 60 suítes,
-**1.798 testes**, 31 ADRs, 17 vetores gerados com 17 geradores versionados.
+Medido em 01/10, ao fechar o Passo 9f: 10 rotas de tela em `app/` (sem
+contar os `_layout`), 108 arquivos de fonte em `src/` (sem teste), 66 suítes,
+**1.904 testes**, 32 ADRs, 18 vetores gerados com 18 geradores versionados.
 `npm run conferir` (lint + prettier + tsc + jest com cobertura) verde **numa
 cópia limpa**, e os passos dos dois jobs do `mobile.yml` também. `expo
-export`: iOS 3.868 KiB de bundle + 651 KiB de assets, Android 4.162 + 1.595
+export`: iOS 3.898 KiB de bundle + 651 KiB de assets, Android 4.192 + 1.595
 (os números exatos e o teto estão no `orcamento.json`).
 
 O app funciona de ponta a ponta para uma pessoa: **entrar / criar conta →
@@ -425,11 +445,9 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### O que dá para fazer sem o dono
 
-- **Passo 9f, as novidades de capítulo — recomendo como o próximo.** A
-  conferida diária da web (`conferirNovidades`): o `buscarCapitulos` com o
-  cache do catálogo e MangaDex, AniList e MangaUpdates cruzados, o "nunca
-  rebaixar o total", a coluna `pub_status` e o aviso do sistema. Depois,
-  9g (o "Para você").
+- **Passo 9g, o "Para você" — recomendo como o próximo**, fechando o bloco
+  9 da Descobrir: recomendações por gênero e por obra parecida (AniList e
+  TMDB), com a regra explicada, preferências e dispensas.
 - **Editar a obra por inteiro**: o mapa de volumes (com o do MangaDex e o
   das temporadas do TMDB), a temporada, a capa e o link. Ficou fora do 9d
   (ADR 0030); hoje o app só mostra o volume.
@@ -443,7 +461,7 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### Riscos abertos que valem repetir
 
-- **Nada disso jamais rodou num telefone.** 1.798 testes verdes e zero minutos
+- **Nada disso jamais rodou num telefone.** 1.904 testes verdes e zero minutos
   de aparelho. Capa, teclado, autofill, gerenciador de senhas, alvo de toque
   e desempenho em Android fraco só se julgam no dedo.
 - **A remoção de permissões foi verificada na diretiva, não no APK.** As três
