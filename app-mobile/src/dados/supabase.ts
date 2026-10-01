@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import * as SecureStore from "expo-secure-store";
 
 import { config } from "@/dados/config";
+import { criarFetchQueRenova } from "@/dados/sessaoRecusada";
 import { criarCofre, type Cofre } from "@/seguranca/cofre";
 
 export const CHAVE_DA_SESSAO = "estanty.sessao";
@@ -31,6 +32,23 @@ export function aplicarEstado(estado: EstadoDoApp, renovacao: Renovacao): void {
   else renovacao.parar();
 }
 
+// ---------- renovar pergunta ao servidor, e não ao relógio ----------
+// O mesmo contrato da web (lib/supabase.js): erro ou sessão vazia devolvem
+// nada, e o 401 fica como veio. Ver dados/sessaoRecusada.ts.
+type ComRenovacao = {
+  auth: {
+    refreshSession(): Promise<{
+      data: { session: { access_token: string } | null };
+      error: unknown;
+    }>;
+  };
+};
+
+export async function renovarSessao(c: ComRenovacao): Promise<string | null> {
+  const { data, error } = await c.auth.refreshSession();
+  return error ? null : (data.session?.access_token ?? null);
+}
+
 let cliente: SupabaseClient | null = null;
 
 export function obterCliente(): SupabaseClient {
@@ -47,6 +65,10 @@ export function obterCliente(): SupabaseClient {
       persistSession: true,
       detectSessionInUrl: false,
     },
+    // `obterCliente()` só é chamado quando um 401 chega — bem depois de o
+    // cliente existir. A renovação usa a rota `/auth/v1/`, que este fetch
+    // deixa passar sem renovar, então não há laço.
+    global: { fetch: criarFetchQueRenova({ renovar: () => renovarSessao(obterCliente()) }) },
   });
   return cliente;
 }
