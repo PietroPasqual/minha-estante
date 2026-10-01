@@ -15,8 +15,9 @@ Base: **o `main` foi fundido em 01/10, até `02271cb`** — ver a seção 0.
 Últimos passos fechados, todos em 01/10: **Passo 7, a estante desce** (seção
 0.1, ADR 0023), **Passo 10, Ler** (seção 0.2, ADR 0024), **Passo 8, a
 Pilha** (seção 0.3, ADR 0025), **Passo 15, o CI** (seção 0.4, ADR 0026) e
-**Passo 9a, a Estante filtra como a web** (seção 0.5, ADR 0027) e **Passo
-9b, o fim e o recomeço** (seção 0.6, ADR 0028).
+**Passo 9a, a Estante filtra como a web** (seção 0.5, ADR 0027), **Passo
+9b, o fim e o recomeço** (seção 0.6, ADR 0028) e **Passo 9c, a anotação e a
+resenha** (seção 0.7, ADR 0029).
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
 ---
@@ -162,6 +163,21 @@ anotação pede tabela nova no aparelho e um tipo novo na fila de sync.
 **A folga do teto de tamanho caiu para ~44 KiB**: o 9c ou o 9d vão pedir a
 decisão de subir o teto, com o número medido.
 
+## 0.7 O Passo 9c (01/10): a anotação privada e a resenha
+
+Detalhe no ADR 0029. A anotação viaja na fila como `notes`/`notes_publica`
+dentro da obra, como na web, e a subida a grava em `obras_notas` (upsert
+em `obra_id`, ou apaga quando o texto é vazio); a descida a lê em páginas
+pelo `obra_id` e a junta às obras antes de conciliar. "Mostrar esta
+anotação no meu perfil" nasce desmarcada e só aparece com texto. A resenha
+(até 2.000, sem palavrão — `encontrarPalavrao` portado) é coluna de
+`obras`. O logger passou a redigir `notes` e `texto` (regra 7).
+
+Medido: 59 anotações em 12 contas, 34 públicas; zero resenhas.
+
+**Folga do teto de tamanho: 27 KiB (iOS) e 29 KiB (Android).** O próximo
+recorte com tela nova pede a decisão de subir o teto.
+
 ---
 
 ## 1. O modo de trabalho (não é opcional)
@@ -221,11 +237,11 @@ com evidência) · Proposta do próximo passo. E então **parar**.
 ## 2. O que está de pé
 
 Medido em 01/10, ao fechar o Passo 15: 10 rotas de tela em `app/` (sem
-contar os `_layout`), 89 arquivos de fonte em `src/` (sem teste), 48 suítes,
-**1.431 testes**, 28 ADRs, 13 vetores gerados com 13 geradores versionados.
+contar os `_layout`), 91 arquivos de fonte em `src/` (sem teste), 51 suítes,
+**1.490 testes**, 29 ADRs, 14 vetores gerados com 14 geradores versionados.
 `npm run conferir` (lint + prettier + tsc + jest com cobertura) verde **numa
 cópia limpa**, e os dois jobs do `mobile.yml` também. `expo export`: iOS
-3.788 KiB de bundle + 651 KiB de assets, Android 4.083 + 1.595 (os números
+3.805 KiB de bundle + 651 KiB de assets, Android 4.099 + 1.595 (os números
 exatos e o teto estão no `orcamento.json`).
 
 O app funciona de ponta a ponta para uma pessoa: **entrar / criar conta →
@@ -367,12 +383,12 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### O que dá para fazer sem o dono
 
-- **Passo 9c, a anotação e a resenha — recomendo como o próximo.** A
-  anotação privada (`obras_notas`: 59 em 12 contas, 34 públicas) pede
-  tabela nova no aparelho, descida própria e um tipo novo na fila de sync,
-  e nunca pode aparecer em log (regra 7). A resenha (zero em produção) é
-  coluna em `obras`. Depois, 9d (pastas, volumes e seleção múltipla) e 9e
-  (Descobrir, `midia_id` e as novidades de capítulo).
+- **Passo 9d, pastas, volumes e seleção múltipla — recomendo como o
+  próximo.** `serie` já desce (9a); falta o agrupamento de `lib/pastas.js`,
+  os volumes e a seleção múltipla com arquivar e mudar status (as regras
+  de fim do 9b valem no lote). **Traz junto a decisão de subir o teto de
+  tamanho**, com o custo medido. Depois, 9e (Descobrir, `midia_id` e as
+  novidades de capítulo).
 - **Remover o `react-native-reanimated`** (e com ele o `worklets`, hoje
   fora da versão do SDK): nada o importa. Muda o build nativo — ver ADR 0026.
 - **A tela "Descobrir"** (`app/(abas)/descobrir.tsx`) — idem.
@@ -387,7 +403,7 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### Riscos abertos que valem repetir
 
-- **Nada disso jamais rodou num telefone.** 1.431 testes verdes e zero minutos
+- **Nada disso jamais rodou num telefone.** 1.490 testes verdes e zero minutos
   de aparelho. Capa, teclado, autofill, gerenciador de senhas, alvo de toque
   e desempenho em Android fraco só se julgam no dedo.
 - **A remoção de permissões foi verificada na diretiva, não no APK.** As três

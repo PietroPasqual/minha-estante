@@ -50,7 +50,7 @@ dos meus commits **não** correspondem a eles.
 | 6 — autenticação | **feito** | @nick no cadastro ficou de fora (decisão registrada no ADR 0018) |
 | 7 — offline e sync | **feito** (01/10, ADR 0023) | desce `obras`, `leituras` e a meta; as outras tabelas entram com as telas que as usam |
 | 8 — shell e Pilha | **feito** (01/10, ADR 0025) | novidades de capítulo ficaram com o catálogo (Passo 9) |
-| 9 — Estante, detalhe, catálogo | **parcial** (9a e 9b feitos em 01/10, ADR 0027 e 0028) | ver seção própria abaixo |
+| 9 — Estante, detalhe, catálogo | **parcial** (9a, 9b e 9c feitos em 01/10, ADR 0027 a 0029) | ver seção própria abaixo |
 | 10 — Ler | **feito no MVP** (01/10, ADR 0024) | Live Activity e contagem viva adiadas; Firebase pendente do dono; aceite só no aparelho |
 | **11 — Social e mensagens** | **não feito** | — |
 | **12 — Perfil e configurações** | **não feito** | existe só "Conta" com sair e apagar |
@@ -135,13 +135,13 @@ pelo detalhe; arquivar e desarquivar pelo detalhe. E, no **9b (01/10, ADR
 0028)**: releituras e finalizações — as regras de fim de `lib/releitura.js`
 (teto do total, travas, fim automático com data, Reler) portadas e
 aplicadas no repositório, com desfazer; "Quantas vezes você já leu"; editar
-nome e tags.
+nome e tags. E, no **9c (01/10, ADR 0029)**: a anotação privada
+(`obras_notas`, com "mostrar no perfil") e a resenha com spoiler.
 
 **Falta:**
 - **Pastas por série e volumes** (a coluna `serie` já desce; falta o
   agrupamento de `lib/pastas.js` e os volumes).
 - **Seleção múltipla** com arquivar e mudar status.
-- **Anotação privada** (`obras_notas`) e **resenha com spoiler**.
 - **Capa por câmera, galeria ou URL validada.** Só vem do catálogo.
 - **Compartilhamento nativo.**
 - **Descobrir**: Em alta, Populares, Para você com a regra explicada. A tela
@@ -272,9 +272,10 @@ Com o `main` fundido em 30/09, estão aqui também. Ver a seção 3 do
 2b. **Fechar o Passo 8** — feito em 01/10 (ADR 0025).
 3. **Passo 15 (CI)** — feito em 01/10 (ADR 0026), menos build nativo e E2E.
 4. **Passo 9** — o 9a (Estante) e o 9b (fim e recomeço) foram feitos em
-   01/10 (ADR 0027 e 0028). O próximo é o 9c (anotação privada e
-   resenha); depois 9d (pastas, volumes, seleção múltipla) e 9e
-   (Descobrir, `midia_id`, novidades de capítulo).
+   01/10 (ADR 0027 e 0028), e o 9c (anotação e resenha) também (ADR
+   0029). O próximo é o 9d (pastas, volumes, seleção múltipla), com a
+   decisão de subir o teto de tamanho; depois 9e (Descobrir, `midia_id`,
+   novidades de capítulo).
 5. **Passo 5** — mas ele **depende do dono** (moderação, inventário de
    dados, retenção de `erros`, as quatro URLs) e do Passo 11 para denúncia e
    bloqueio.
