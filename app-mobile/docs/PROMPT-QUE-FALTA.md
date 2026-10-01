@@ -50,7 +50,7 @@ dos meus commits **não** correspondem a eles.
 | 6 — autenticação | **feito** | @nick no cadastro ficou de fora (decisão registrada no ADR 0018) |
 | 7 — offline e sync | **feito** (01/10, ADR 0023) | desce `obras`, `leituras` e a meta; as outras tabelas entram com as telas que as usam |
 | 8 — shell e Pilha | **feito** (01/10, ADR 0025) | novidades de capítulo ficaram com o catálogo (Passo 9) |
-| 9 — Estante, detalhe, catálogo | **parcial** (9a a 9g feitos em 01/10, ADR 0027 a 0033) | ver seção própria abaixo |
+| 9 — Estante, detalhe, catálogo | **parcial** (9a a 9h feitos em 01/10, ADR 0027 a 0034) | ver seção própria abaixo |
 | 10 — Ler | **feito no MVP** (01/10, ADR 0024) | Live Activity e contagem viva adiadas; Firebase pendente do dono; aceite só no aparelho |
 | **11 — Social e mensagens** | **não feito** | — |
 | **12 — Perfil e configurações** | **não feito** | existe só "Conta" com sair e apagar |
@@ -142,10 +142,10 @@ detalhe), o selo de volume e temporada, e a seleção múltipla (status,
 favoritar, arquivar em lote, pelas regras de fim, numa transação).
 
 **Falta:**
-- **Editar o mapa de volumes e a temporada** (com o mapa do MangaDex e o
-  das temporadas do TMDB). O app só os mostra (ADR 0030).
 - **Publicar a pasta no perfil** (`PublicarPasta` da web) — é social.
-- **Capa por câmera, galeria ou URL validada.** Só vem do catálogo.
+- **Capa por câmera ou galeria** (dependência nova, decisão do dono). A
+  capa por endereço https, o mapa de volumes e temporadas, o link e o
+  resto da obra entraram no 9h (ADR 0034).
 - **Compartilhamento nativo.**
 - **A semente sozinha abrir o "Para você"** (decisão do dono, ADR 0033).
   O bloco entrou no 9g; Em alta, Populares, a ficha e o vínculo, no 9e.
@@ -280,8 +280,9 @@ Com o `main` fundido em 30/09, estão aqui também. Ver a seção 3 do
    volumes, seleção múltipla) também (ADR 0029 e 0030). O 9d subiu o teto
    de tamanho, e o dono aceitou pedindo folga (hoje, o medido depois do 9e
    mais 256 KiB). O 9e (a Descobrir e o vínculo, ADR 0031), o 9f (as novidades de
-   capítulo, ADR 0032) e o 9g (o "Para você", ADR 0033) foram feitos. O
-   próximo recomendado é o 9h (editar a obra por inteiro).
+   capítulo, ADR 0032), o 9g (o "Para você", ADR 0033) e o 9h (editar a
+   obra por inteiro, ADR 0034) foram feitos. O próximo recomendado é o 9i
+   (a importação com prévia).
 5. **Passo 5** — mas ele **depende do dono** (moderação, inventário de
    dados, retenção de `erros`, as quatro URLs) e do Passo 11 para denúncia e
    bloqueio.

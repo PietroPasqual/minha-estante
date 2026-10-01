@@ -100,8 +100,8 @@ porque a última definição de uma restrição é a que vale (ADR 0022).
 cd app-mobile && npm run conferir   # lint + prettier + tsc + jest com cobertura
 ```
 
-Deve estar verde ao fim de todo passo, **numa cópia limpa**. Em 01/10: 2.159
-testes em 71 suítes. Desde o Passo 15 o mesmo portão roda no CI
+Deve estar verde ao fim de todo passo, **numa cópia limpa**. Em 01/10: 2.301
+testes em 76 suítes. Desde o Passo 15 o mesmo portão roda no CI
 (`.github/workflows/mobile.yml`, ADR 0026), mais o `npm audit`, as versões
 do SDK (`npm run sdk`), o teto de tamanho (`npm run orcamento`, depois do
 export) e a deriva dos vetores (`npm run vetores`). Mudou uma regra em
@@ -159,8 +159,12 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   explicada, Trocar, dispensar com desfazer e o convite de gêneros). Pende
   do dono: deixar a obra bem avaliada sozinha abrir a seção (hoje, como na
   web, só com gênero — 37 das 43 contas veem o convite).
-  **Falta do Passo 9:** editar a obra por inteiro (volumes, temporada, capa, link), capa por
-  câmera/galeria/URL, compartilhamento nativo, importação (AniList, MAL,
+- **Passo 9h — feito em 01/10** (ADR 0034): a tela "Editar obra" (tipo,
+  link, capa por endereço, capítulos, situação, temporada, mapa de volumes,
+  tags e pasta), com "Buscar total e capa", "Buscar volumes" e "Vincular ao
+  catálogo". O link mora no aparelho e só abre se for endereço.
+  **Falta do Passo 9:** capa por câmera ou galeria (dependência nova,
+  decisão do dono), compartilhamento nativo, importação (AniList, MAL,
   Trakt).
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
@@ -211,12 +215,12 @@ sonda de RLS.
 
 ## O que recomendo fazer primeiro
 
-O Passo 9h: editar a obra por inteiro (o mapa de volumes, a temporada, a
-capa e o link), fechando o detalhe. O teto tem 169 KiB de folga.
+O Passo 9i: a importação de AniList, MAL e Trakt com prévia, fechando o
+Passo 9. O teto tem 126 KiB de folga.
 
 ## Um item que nunca saiu de "não atendido"
 
-**Nada disso jamais rodou num telefone.** 2.159 testes verdes e zero minutos de
+**Nada disso jamais rodou num telefone.** 2.301 testes verdes e zero minutos de
 aparelho. A regra 11 exige validação real em iOS e Android incluindo um
 Android fraco. Não relate esse item como atendido até que seja.
 

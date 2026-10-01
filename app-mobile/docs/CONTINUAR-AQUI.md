@@ -20,8 +20,9 @@ Pilha** (seção 0.3, ADR 0025), **Passo 15, o CI** (seção 0.4, ADR 0026) e
 resenha** (seção 0.7, ADR 0029), **Passo 9d, pastas, volumes e seleção
 múltipla** (seção 0.8, ADR 0030), **Passo 9e, a Descobrir e o vínculo com
 o catálogo** (seção 0.9, ADR 0031), **Passo 9f, as novidades de
-capítulo** (seção 0.10, ADR 0032) e **Passo 9g, o "Para você"** (seção
-0.11, ADR 0033).
+capítulo** (seção 0.10, ADR 0032), **Passo 9g, o "Para você"** (seção
+0.11, ADR 0033) e **Passo 9h, editar a obra por inteiro** (seção 0.12,
+ADR 0034).
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
 ---
@@ -259,6 +260,22 @@ convite**; 13 das 18 contas com uma obra boa e vinculada não têm gênero, e
 na regra da web a semente sozinha não abre a seção — **decisão pendente do
 dono** (recomendação no ADR: deixar a semente bastar, na web e no app
 juntos). Custou +57,0 KiB; sobram 169 no teto.
+
+## 0.12 O Passo 9h (01/10): editar a obra por inteiro
+
+Detalhe no ADR 0034. "✎ Editar a obra", no detalhe, abre uma tela própria
+(`app/obra/editar.tsx`) com tipo, nome, link, capa por endereço (https),
+capítulo atual e inicial, total, situação, temporada, o mapa de volumes ou
+temporadas, tags e pasta — e "Buscar total e capa" (TMDB em série, dorama
+e filme; a contagem e a capa da sugestão confiável no resto), "Buscar
+volumes" (MangaDex) e "Vincular ao catálogo". Só sobe o que mudou. O link
+agora mora no aparelho, e o detalhe só ABRE o que for endereço.
+
+Medido: 30 links (11 sem `http`, 9 de texto livre), 288 capas todas
+https, 44 mapas (41 de temporada), 769 obras sem vínculo. Dois defeitos da
+web achados: link sem esquema vira endereço relativo, e trocar o tipo não
+desfaz o vínculo no servidor. Ficou de fora a capa pela câmera ou galeria
+(dependência nova, decisão do dono). Custou +43,3 KiB; sobram 126.
 ---
 
 ## 1. O modo de trabalho (não é opcional)
@@ -317,13 +334,13 @@ com evidência) · Proposta do próximo passo. E então **parar**.
 
 ## 2. O que está de pé
 
-Medido em 01/10, ao fechar o Passo 9g: 10 rotas de tela em `app/` (sem
-contar os `_layout`), 115 arquivos de fonte em `src/` (sem teste), 71 suítes,
-**2.159 testes**, 33 ADRs, 19 vetores gerados com 19 geradores versionados.
+Medido em 01/10, ao fechar o Passo 9h: 11 rotas de tela em `app/` (sem
+contar os `_layout`), 117 arquivos de fonte em `src/` (sem teste), 76 suítes,
+**2.301 testes**, 34 ADRs, 19 vetores gerados com 19 geradores versionados.
 `npm run conferir` (lint + prettier + tsc + jest com cobertura) verde **numa
 cópia limpa**, e os passos dos dois jobs do `mobile.yml` também. `expo
-export`: iOS 3.955 KiB de bundle + 651 KiB de assets, Android 4.249 + 1.595
-(o teto está no `orcamento.json`; folga de 169 KiB nas duas plataformas).
+export`: iOS 3.998 KiB de bundle + 651 KiB de assets, Android 4.292 + 1.595
+(o teto está no `orcamento.json`; folga de 126 KiB nas duas plataformas).
 
 O app funciona de ponta a ponta para uma pessoa: **entrar / criar conta →
 adicionar obra (com busca no catálogo) → acompanhar capítulo → ver a Pilha
@@ -464,10 +481,13 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### O que dá para fazer sem o dono
 
-- **Editar a obra por inteiro — recomendo como o próximo (9h)**: o mapa
-  de volumes (com o do MangaDex e o das temporadas do TMDB), a temporada,
-  a capa e o link. Ficou fora do 9d (ADR 0030); hoje o app só mostra o
-  volume, e o detalhe é a tela mais usada depois da Estante.
+- **Importação de AniList, MAL e Trakt com prévia — recomendo como o
+  próximo (9i)**, fechando o Passo 9: é o caminho por onde a estante de
+  quem chega de outro app entra inteira, e a web já tem os leitores
+  (`lib/importar.js`).
+- **Capa pela câmera ou galeria**: pede `expo-image-picker` (dependência
+  nativa nova, regra 10) e o envio ao bucket `capas` — decisão do dono
+  (ADR 0034).
 - **Remover o `react-native-reanimated`** (e com ele o `worklets`, hoje
   fora da versão do SDK): nada o importa. Muda o build nativo — ver ADR 0026.
 - **Cache compartilhado de busca** (`busca_em_cache` / `registrar_busca`, já
@@ -478,7 +498,7 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### Riscos abertos que valem repetir
 
-- **Nada disso jamais rodou num telefone.** 2.159 testes verdes e zero minutos
+- **Nada disso jamais rodou num telefone.** 2.301 testes verdes e zero minutos
   de aparelho. Capa, teclado, autofill, gerenciador de senhas, alvo de toque
   e desempenho em Android fraco só se julgam no dedo.
 - **A remoção de permissões foi verificada na diretiva, não no APK.** As três

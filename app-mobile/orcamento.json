@@ -7,11 +7,11 @@
   "medido_em": "2026-10-01",
   "medido_export_bytes": {
     "ios": {
-      "bundle": 4049868,
+      "bundle": 4094129,
       "assets": 666780
     },
     "android": {
-      "bundle": 4350977,
+      "bundle": 4395284,
       "assets": 1632938
     }
   },
@@ -32,6 +32,9 @@
   ],
   "depois_do_passo_9f": [
     "O Passo 9f (ADR 0032: as novidades de capítulo) custou +29,6 KiB por plataforma, só JavaScript: iOS 4.658.294 bytes, Android 5.925.618, medidos numa cópia limpa. Folga de 226 KiB nas duas."
+  ],
+  "depois_do_passo_9h": [
+    "O Passo 9h (ADR 0034: editar a obra por inteiro) custou +43,2 KiB no iOS (+44.261 bytes) e +43,3 KiB no Android (+44.307), só JavaScript: iOS 4.760.909 bytes, Android 6.028.222, medidos numa cópia limpa. Folga de 126 KiB nas duas."
   ],
   "depois_do_passo_9g": [
     "O Passo 9g (ADR 0033: o \"Para você\") custou +57,0 KiB por plataforma, só JavaScript (iOS +58.354 bytes, Android +58.297): iOS 4.716.648 bytes, Android 5.983.915, medidos numa cópia limpa. Folga de 169 KiB nas duas. O vetor de teste (82 KB) não entra no bundle."
