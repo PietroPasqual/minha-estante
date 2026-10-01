@@ -100,8 +100,8 @@ porque a última definição de uma restrição é a que vale (ADR 0022).
 cd app-mobile && npm run conferir   # lint + prettier + tsc + jest com cobertura
 ```
 
-Deve estar verde ao fim de todo passo, **numa cópia limpa**. Em 01/10: 1.490
-testes em 51 suítes. Desde o Passo 15 o mesmo portão roda no CI
+Deve estar verde ao fim de todo passo, **numa cópia limpa**. Em 01/10: 1.674
+testes em 55 suítes. Desde o Passo 15 o mesmo portão roda no CI
 (`.github/workflows/mobile.yml`, ADR 0026), mais o `npm audit`, as versões
 do SDK (`npm run sdk`), o teto de tamanho (`npm run orcamento`, depois do
 export) e a deriva dos vetores (`npm run vetores`). Mudou uma regra em
@@ -138,10 +138,16 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
 - **Passo 9c — feito em 01/10** (ADR 0029): a anotação privada sobe e
   desce por `obras_notas` (dentro da obra na fila, como a web), com a marca
   de perfil desmarcada por padrão; a resenha com spoiler e filtro de
-  palavrão; o logger redige `notes` e `texto`. **Falta do Passo 9:**
-  pastas, volumes e seleção múltipla (9d), Descobrir e `midia_id` (9e),
-  capa por câmera/galeria/URL, compartilhamento nativo, importação
-  (AniList, MAL, Trakt).
+  palavrão; o logger redige `notes` e `texto`.
+- **Passo 9d — feito em 01/10** (ADR 0030): pastas na lista e na grade
+  (abrir, criar pelo detalhe), o selo de volume e temporada (só leitura) e
+  a seleção múltipla com status, favoritar e arquivar em lote, pelas regras
+  de fim, numa transação. **O teto de tamanho subiu no `orcamento.json`
+  (iOS 4.695.000, Android 5.962.000) e espera o dono.** **Falta do Passo
+  9:** Descobrir, `midia_id` e as novidades de capítulo (9e), editar a obra
+  por inteiro (volumes, temporada, capa, link), capa por
+  câmera/galeria/URL, compartilhamento nativo, importação (AniList, MAL,
+  Trakt).
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.
@@ -191,14 +197,13 @@ sonda de RLS.
 
 ## O que recomendo fazer primeiro
 
-O Passo 9d: pastas (`lib/pastas.js`; a `serie` já desce), volumes e
-seleção múltipla com arquivar e mudar status. A folga do teto de tamanho
-está em ~28 KiB: o passo traz a decisão de subir o teto, com o custo
-medido.
+O Passo 9e: Descobrir, o vínculo com `midias` (`midia_id`) e as novidades
+de capítulo, fechando o bloco 9. Antes, o dono decide o teto de tamanho
+novo (ADR 0030): a folga voltou a ~100 KiB só se ele aceitar.
 
 ## Um item que nunca saiu de "não atendido"
 
-**Nada disso jamais rodou num telefone.** 1.490 testes verdes e zero minutos de
+**Nada disso jamais rodou num telefone.** 1.674 testes verdes e zero minutos de
 aparelho. A regra 11 exige validação real em iOS e Android incluindo um
 Android fraco. Não relate esse item como atendido até que seja.
 

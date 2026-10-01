@@ -1,12 +1,27 @@
 {
-  "teto_export_bytes": { "ios": 4590000, "android": 5860000 },
+  "teto_export_bytes": {
+    "ios": 4695000,
+    "android": 5962000
+  },
   "regua": "bundle Hermes (.hbc) + assets de cada plataforma, em bytes crus, como o `expo export` os grava — ver scripts/orcamento.js",
   "medido_em": "2026-10-01",
   "medido_export_bytes": {
-    "ios": { "bundle": 3816636, "assets": 666780 },
-    "android": { "bundle": 4117678, "assets": 1632938 }
+    "ios": {
+      "bundle": 3924002,
+      "assets": 666780
+    },
+    "android": {
+      "bundle": 4225212,
+      "assets": 1632938
+    }
   },
   "por_que_subir_aparece_aqui": "o teto é uma linha visível no diff, e o motivo medido vai junto, como no app-react/orcamento.json",
+  "por_que_subiu_no_passo_9d": [
+    "O Passo 9d (ADR 0030: pastas, volumes e seleção múltipla) levou o export a iOS 4.590.782 bytes e Android 5.858.150, medidos numa cópia limpa com as variáveis de mentira do CI: o iOS passou do teto antigo (4.590.000) por 782 bytes, e o Android ficou com 2 KiB de folga.",
+    "A folga de ~104 KiB do Passo 15 foi gasta nas quatro partes do Passo 9, todas em JavaScript (os assets não mudaram um byte desde o Passo 15): 9a +26 KiB, 9b +35, 9c +16, 9d +27. Nenhuma dependência entrou.",
+    "O teto novo repete a regra com que ele nasceu: o medido mais uns 100 KiB (iOS 104.218 bytes de folga, Android 103.850). É a ordem de três ou quatro passos como estes, e continua não cabendo uma dependência nativa média — essa ainda pede justificativa de peso (regra 10).",
+    "O que NÃO foi feito para caber: nada. Cortar 782 bytes do 9d (a pasta na grade, por exemplo) só adiaria a mesma linha para o próximo passo, e o recorte foi o aprovado."
+  ],
   "por_que_o_teto_nasceu_assim": [
     "Medido no Passo 15 (ADR 0026) numa cópia limpa, com as variáveis de mentira do CI e as fontes já importadas peso a peso: iOS 4.483.416 bytes (3.727 KiB de bundle + 651 KiB de assets) e Android 5.750.616 (4.021 + 1.595).",
     "A folga é de uns 100 KiB por plataforma (106.584 no iOS, 109.384 no Android). É a ordem de algumas telas: a Pilha do Passo 8 custou ~12 KiB de bundle. Não cabe uma dependência nativa média — o expo-notifications do Passo 10 custou ~148 KiB —, e é de propósito: dependência nova já pede justificativa de peso (regra 10), e esta é a linha onde o peso fica escrito.",

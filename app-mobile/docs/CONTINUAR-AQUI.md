@@ -16,8 +16,9 @@ Base: **o `main` foi fundido em 01/10, até `02271cb`** — ver a seção 0.
 0.1, ADR 0023), **Passo 10, Ler** (seção 0.2, ADR 0024), **Passo 8, a
 Pilha** (seção 0.3, ADR 0025), **Passo 15, o CI** (seção 0.4, ADR 0026) e
 **Passo 9a, a Estante filtra como a web** (seção 0.5, ADR 0027), **Passo
-9b, o fim e o recomeço** (seção 0.6, ADR 0028) e **Passo 9c, a anotação e a
-resenha** (seção 0.7, ADR 0029).
+9b, o fim e o recomeço** (seção 0.6, ADR 0028), **Passo 9c, a anotação e a
+resenha** (seção 0.7, ADR 0029) e **Passo 9d, pastas, volumes e seleção
+múltipla** (seção 0.8, ADR 0030).
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
 ---
@@ -178,6 +179,27 @@ Medido: 59 anotações em 12 contas, 34 públicas; zero resenhas.
 **Folga do teto de tamanho: 27 KiB (iOS) e 29 KiB (Android).** O próximo
 recorte com tela nova pede a decisão de subir o teto.
 
+## 0.8 O Passo 9d (01/10): pastas, volumes e seleção múltipla
+
+Detalhe no ADR 0030. Duas ou mais obras com a mesma pasta viram uma pilha
+na lista e na grade (`agruparEmPastas` por vetor); abrir mostra só as
+obras dela, de A a Z, obedecendo o arquivo; "Pasta / coleção" entrou no
+editar do detalhe. `volumes` e `temporada` descem (só leitura) e viram o
+selo "vol. N"/"TN" no card. Segurar um card (ou o botão "Selecionar")
+entra na seleção múltipla; a barra move de status, favorita e arquiva, e
+o repositório aplica no lote as regras de fim da obra única, numa
+transação só (`mudarEmLote`, `arquivarEmLote`, `desfazerTodas`).
+
+Medido: 9 pastas de verdade (a maior com 6), 44 obras com mapa de volumes
+em 15 contas, 10 com temporada. Achado: a web estoura com uma pasta
+chamada "constructor" (objeto literal); zero casos em produção; o app usa
+um Map.
+
+**O teto de tamanho subiu, e é decisão do dono:** o 9d custou +27,3 KiB e
+o iOS passou do teto por 782 bytes. A proposta, já no `orcamento.json`
+com o motivo medido: iOS 4.695.000, Android 5.962.000 (o medido mais uns
+100 KiB, a regra com que o teto nasceu). Rollback: reverter essa linha.
+
 ---
 
 ## 1. O modo de trabalho (não é opcional)
@@ -236,13 +258,13 @@ com evidência) · Proposta do próximo passo. E então **parar**.
 
 ## 2. O que está de pé
 
-Medido em 01/10, ao fechar o Passo 15: 10 rotas de tela em `app/` (sem
-contar os `_layout`), 91 arquivos de fonte em `src/` (sem teste), 51 suítes,
-**1.490 testes**, 29 ADRs, 14 vetores gerados com 14 geradores versionados.
+Medido em 01/10, ao fechar o Passo 9d: 10 rotas de tela em `app/` (sem
+contar os `_layout`), 95 arquivos de fonte em `src/` (sem teste), 55 suítes,
+**1.674 testes**, 30 ADRs, 16 vetores gerados com 16 geradores versionados.
 `npm run conferir` (lint + prettier + tsc + jest com cobertura) verde **numa
-cópia limpa**, e os dois jobs do `mobile.yml` também. `expo export`: iOS
-3.805 KiB de bundle + 651 KiB de assets, Android 4.099 + 1.595 (os números
-exatos e o teto estão no `orcamento.json`).
+cópia limpa**, e os passos dos dois jobs do `mobile.yml` também. `expo
+export`: iOS 3.832 KiB de bundle + 651 KiB de assets, Android 4.126 + 1.595
+(os números exatos e o teto estão no `orcamento.json`).
 
 O app funciona de ponta a ponta para uma pessoa: **entrar / criar conta →
 adicionar obra (com busca no catálogo) → acompanhar capítulo → ver a Pilha
@@ -383,12 +405,12 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### O que dá para fazer sem o dono
 
-- **Passo 9d, pastas, volumes e seleção múltipla — recomendo como o
-  próximo.** `serie` já desce (9a); falta o agrupamento de `lib/pastas.js`,
-  os volumes e a seleção múltipla com arquivar e mudar status (as regras
-  de fim do 9b valem no lote). **Traz junto a decisão de subir o teto de
-  tamanho**, com o custo medido. Depois, 9e (Descobrir, `midia_id` e as
-  novidades de capítulo).
+- **Passo 9e, Descobrir, `midia_id` e as novidades de capítulo —
+  recomendo como o próximo**, fechando o bloco 9. Ver o aviso da seção 3
+  antes de mexer no vínculo.
+- **Editar a obra por inteiro**: o mapa de volumes (com o do MangaDex e o
+  das temporadas do TMDB), a temporada, a capa e o link. Ficou fora do 9d
+  (ADR 0030); hoje o app só mostra o volume.
 - **Remover o `react-native-reanimated`** (e com ele o `worklets`, hoje
   fora da versão do SDK): nada o importa. Muda o build nativo — ver ADR 0026.
 - **A tela "Descobrir"** (`app/(abas)/descobrir.tsx`) — idem.
@@ -397,13 +419,11 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 - **Cache compartilhado de busca** (`busca_em_cache` / `registrar_busca`, já
   em produção). Ler dele é de graça; escrever depende do vínculo acima. A
   assimetria "ler sem contribuir" é decisão do dono (ADR 0017).
-- **Editar nome e tags** na tela de detalhe — `mudarCampos` aceita os dois e
-  nenhuma tela chama.
 - **Exportar no app** — hoje o passo de backup da exclusão manda para o site.
 
 ### Riscos abertos que valem repetir
 
-- **Nada disso jamais rodou num telefone.** 1.490 testes verdes e zero minutos
+- **Nada disso jamais rodou num telefone.** 1.674 testes verdes e zero minutos
   de aparelho. Capa, teclado, autofill, gerenciador de senhas, alvo de toque
   e desempenho em Android fraco só se julgam no dedo.
 - **A remoção de permissões foi verificada na diretiva, não no APK.** As três
