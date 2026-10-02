@@ -294,8 +294,9 @@ Com o `main` fundido em 30/09, estão aqui também. Ver a seção 3 do
 4b. **Passo 12** — o 12a (as Estatísticas, ADR 0037), o 12b (as
    conquistas, ADR 0038), o 12c (o Perfil: nível, título e insígnias, ADR
    0039), o 12d (a Privacidade, ADR 0040), o 12e (as anotações em lote,
-   ADR 0041) e o 12f (exportar a estante, ADR 0042) foram feitos em 02/10.
-   O próximo recomendado é o 12g (importar um backup).
+   ADR 0041), o 12f (exportar a estante, ADR 0042) e o 12g (importar um
+   backup, ADR 0043) foram feitos em 02/10. O próximo recomendado é o 12h
+   (exportar todos os dados).
 5. **Passo 5** — mas ele **depende do dono** (moderação, inventário de
    dados, retenção de `erros`, as quatro URLs) e do Passo 11 para denúncia e
    bloqueio.

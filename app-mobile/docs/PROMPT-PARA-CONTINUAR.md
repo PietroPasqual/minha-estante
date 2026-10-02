@@ -195,15 +195,20 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   Exporta o mesmo `.json` da web: no Android, para a pasta escolhida; no
   iOS, pela folha do sistema. A Precavido abre com o backup feito no
   aparelho. `expo-file-system` declarado (já vinha no Expo); +64,6 KiB,
-  sobram 83 KiB. Falta do Passo 12: importar um backup, exportar todos os
-  dados, aparência, notificações, bloqueados e "Sobre".
+  sobram 83 KiB.
+- **Passo 12g — feito em 02/10** (ADR 0043): importar um backup em Dados e
+  backup, com prévia: as regras da web por vetor, os limites do banco
+  conferidos antes, a gravação do 9i (entra sem internet) e a volta inteira
+  provada (o arquivo entra e sai igual). +24,9 KiB, sobram 58 KiB.
+  Falta do Passo 12: exportar todos os dados, aparência, notificações,
+  bloqueados e "Sobre".
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.
 - **Passo 11 — Social e mensagens.** Só depois do Passo 5 aprovado. Feed fora.
 - **Passo 12 — Perfil, dados e configurações.** Existem a Conta (sair,
-  apagar, estante pública, importar), as Estatísticas, o Perfil e a
-  Privacidade (12a–12d).
+  apagar, estante pública, importar), as Estatísticas, o Perfil, a
+  Privacidade e Dados e backup (12a–12g).
 - **Passo 13 — Push e deep links.** A tabela `push_nativo` **não existe** no
   banco: a migração `supabase/push-nativo.sql` está pronta e nunca rodou.
 - **Passo 14 — Acessibilidade, desempenho e endurecimento.** Rótulos e alvos
@@ -247,9 +252,10 @@ sonda de RLS.
 
 ## O que recomendo fazer primeiro
 
-O Passo 12g: importar um backup, com validação e prévia (as regras de
-`lib/backup.js` por vetor, o `File.pickFileAsync` que já está no app, e a
-gravação em blocos do 9i). Há 83 KiB de folga, o que está perto do teto.
+O Passo 12h: exportar todos os dados (o arquivo de LGPD da web, na mesma
+tela Dados e backup e com a entrega do 12f). O diagnóstico lê primeiro de
+onde a web tira cada parte e o que a RLS deixa ler. Há 58 KiB de folga, o
+que está perto do teto.
 Leve ao dono, junto:
 
 - o teto de tamanho;
@@ -260,7 +266,7 @@ dono.
 
 ## Um item que nunca saiu de "não atendido"
 
-**Nada disso jamais rodou num telefone.** 3.025 testes verdes e zero minutos de
+**Nada disso jamais rodou num telefone.** 3.126 testes verdes e zero minutos de
 aparelho. A regra 11 exige validação real em iOS e Android incluindo um
 Android fraco. Não relate esse item como atendido até que seja.
 

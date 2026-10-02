@@ -28,7 +28,8 @@ ADR 0036) e, em 02/10, **Passo 12a, as Estatísticas** (seção 0.15, ADR
 0037), **Passo 12b, as conquistas** (seção 0.16, ADR 0038), **Passo 12c,
 o Perfil** (seção 0.17, ADR 0039), **Passo 12d, a Privacidade** (seção
 0.18, ADR 0040), **Passo 12e, as anotações em lote** (seção 0.19, ADR
-0041) e **Passo 12f, exportar a estante** (seção 0.20, ADR 0042).
+0041), **Passo 12f, exportar a estante** (seção 0.20, ADR 0042) e
+**Passo 12g, importar um backup** (seção 0.21, ADR 0043).
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
 ---
@@ -439,6 +440,33 @@ nativo novo (regra 10 no ADR).
 
 Custou **+64,6 KiB**, uns 55 do JavaScript do `expo-file-system`; sobram
 **83 KiB**. Mutações: 18 de 18.
+
+## 0.21 O Passo 12g (02/10): importar um backup
+
+Detalhe no ADR 0043. **Dados e backup** também importa o `.json` da web (e o
+do app). O fluxo é: escolher o arquivo (`File.pickFileAsync`, sem
+dependência nova), ver a **prévia**, importar com o andamento e ver o que
+aconteceu. Nada é gravado antes de a pessoa mandar.
+
+- **As regras da web, por vetor:** tamanho, arquivo, cada obra, a partilha
+  em novas, repetidas e inválidas, a frase do fim e o relatório. As
+  mensagens são as mesmas, palavra por palavra.
+- **O que o banco recusaria aparece antes:** a prévia confere os limites do
+  banco e mostra a obra recusada com o motivo. Na web, ela vira falha
+  depois de tentar.
+- **A gravação é a do 9i:** no aparelho e na fila, em blocos, e entra sem
+  internet. O repositório agora leva o resto da obra (link, favorita,
+  pasta, volumes, releituras, finalizações, resenha).
+- **A volta inteira está provada:** o arquivo da web entra num aparelho
+  vazio e sai igual.
+- **A prévia só abre depois da primeira descida**, a trava do 9i.
+- **O que não entrou:** o que veio errado no arquivo vai num relatório pela
+  folha do sistema. O que o aparelho não gravou fica à parte, com o
+  conselho de importar o mesmo arquivo de novo.
+
+Custou **+24,9 KiB** (sem dependência nova; o seletor já vinha do 12f); a
+folga caiu para **58 KiB**. Mutações: 42 de 42, uma depois de fortalecer o
+teste do toque duplo.
 ---
 
 ## 1. O modo de trabalho (não é opcional)
@@ -497,14 +525,14 @@ com evidência) · Proposta do próximo passo. E então **parar**.
 
 ## 2. O que está de pé
 
-Medido em 02/10, ao fechar o Passo 12f: 17 rotas de tela em `app/` (sem
-contar os `_layout`), 141 arquivos de fonte em `src/` (sem teste), 104
-suítes, **3.025 testes**, 42 ADRs, 25 vetores gerados com 25 geradores
+Medido em 02/10, ao fechar o Passo 12g: 17 rotas de tela em `app/` (sem
+contar os `_layout`), 142 arquivos de fonte em `src/` (sem teste), 105
+suítes, **3.126 testes**, 43 ADRs, 25 vetores gerados com 25 geradores
 versionados.
 `npm run conferir` (lint + prettier + tsc + jest com cobertura) verde **numa
 cópia limpa**, e os passos dos dois jobs do `mobile.yml` também. `expo
-export`: iOS 4.257 KiB de bundle + 651 KiB de assets, Android 4.551 + 1.595
-(o teto está no `orcamento.json`; folga de 83 KiB nas duas).
+export`: iOS 4.282 KiB de bundle + 651 KiB de assets, Android 4.576 + 1.595
+(o teto está no `orcamento.json`; folga de 58 KiB nas duas).
 
 O app funciona de ponta a ponta para uma pessoa: **entrar / criar conta →
 adicionar obra (com busca no catálogo) → acompanhar capítulo → ver a Pilha
@@ -645,19 +673,20 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### O que dá para fazer sem o dono
 
-- **O Passo 12g (importar um backup, com validação e prévia) —
-  recomendo como o próximo.**
-  - É o par do 12f que o prompt pede.
-  - O `File.pickFileAsync` do mesmo `expo-file-system` abre o arquivo, sem
-    o `expo-document-picker`.
-  - As regras da web estão em `lib/backup.js` (`problemaNoArquivo`,
-    `problemaNaObra`, `repartir`, `resumo`, `relatorio`), para portar por
-    vetor.
-  - A gravação em blocos é a da importação do 9i.
-  - A folga é de **83 KiB**, perto do teto (ver abaixo).
-- **O teto de tamanho** (decisão do dono, ADR 0026 e 0042): sobram 83 KiB.
-  O 12f custou 64,6 KiB, a maior parte do JavaScript do `expo-file-system`.
-  Mais um ou dois passos com tela nova pedem rever o teto.
+- **O Passo 12h (exportar todos os dados) — recomendo como o próximo.**
+  - É o que falta na tela Dados e backup: o arquivo de LGPD da web (o
+    `exportarTudo` do `BackupCard`), com perfil, leituras, coleções,
+    amigos, mensagens e o resto.
+  - Ele fecha também o passo de backup da exclusão, que hoje manda para o
+    site.
+  - A entrega é a do 12f (`entregarArquivo`), sem dependência nova.
+  - O diagnóstico precisa ler o servidor: de onde a web tira cada parte, e
+    o que a RLS deixa ler.
+  - A folga é de **58 KiB**, perto do teto (ver abaixo).
+- **O teto de tamanho** (decisão do dono, ADR 0026, 0042 e 0043): sobram
+  58 KiB. O 12f custou 64,6 KiB, a maior parte do JavaScript do
+  `expo-file-system`; o 12g, 24,9 KiB. Mais um passo com tela nova pede
+  rever o teto.
 - **Os 46 perfis públicos** (decisão do dono, ADR 0040): o padrão do banco
   é `'publico'`, e o passo 2 do `feed-desligado.sql`, que fecharia, nunca
   rodou. A web acha que o padrão é "amigos".
@@ -675,11 +704,12 @@ O gargalo **não é mais código nem servidor**. É aparelho.
   em produção). Ler dele é de graça; escrever é registrar a escolha, que o
   vínculo do 9e já permite. A assimetria "ler sem contribuir" é decisão do
   dono (ADR 0017).
-- **Exportar no app** — hoje o passo de backup da exclusão manda para o site.
+- **Exportar todos os dados no app** — hoje o passo de backup da exclusão
+  manda para o site (ver o 12h acima).
 
 ### Riscos abertos que valem repetir
 
-- **Nada disso jamais rodou num telefone.** 3.025 testes verdes e zero minutos
+- **Nada disso jamais rodou num telefone.** 3.126 testes verdes e zero minutos
   de aparelho. Capa, teclado, autofill, gerenciador de senhas, alvo de toque
   e desempenho em Android fraco só se julgam no dedo.
 - **A remoção de permissões foi verificada na diretiva, não no APK.** As três
