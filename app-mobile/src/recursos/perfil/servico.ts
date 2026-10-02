@@ -17,11 +17,19 @@ export type Resposta = { data: unknown; error: { code?: string; message?: string
 
 export type Escolha = { titulo?: string | null; insignias?: string[] };
 
+// Tudo o que o app grava em `perfis`, uma coluna por vez: as escolhas do
+// Perfil (12c) e a Privacidade (12d, `recursos/perfil/privacidade.ts`).
+export type CamposDoPerfil = Escolha & {
+  visibilidade?: "privado" | "amigos" | "publico";
+  estante_visivel?: "privado" | "amigos" | "publico";
+  mostrar_nivel?: boolean;
+};
+
 export type FonteDoPerfil = {
   ler(userId: string, colunas: string): Promise<Resposta>;
   // `update` e não `upsert`: a linha que não existe NÃO nasce daqui (ver
   // `salvarEscolha`).
-  gravar(userId: string, campos: Escolha, colunas: string): Promise<Resposta>;
+  gravar(userId: string, campos: CamposDoPerfil, colunas: string): Promise<Resposta>;
   totais(userId: string, fuso: string): Promise<Resposta>;
 };
 
@@ -51,7 +59,7 @@ export class FalhaDoPerfil extends Error {
 // vazio, sem erro.
 export const SEM_PERFIL = "sem-perfil";
 
-const falha = (erro: NonNullable<Resposta["error"]>) =>
+export const falha = (erro: NonNullable<Resposta["error"]>) =>
   new FalhaDoPerfil(String(erro.code ?? ""), String(erro.message ?? ""));
 
 const COLUNAS = selecao("perfis", "cabecalho");

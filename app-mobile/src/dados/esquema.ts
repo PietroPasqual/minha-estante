@@ -198,6 +198,8 @@ export const COLUNAS = {
     // o nível aparece. A linha inteira traria bio, avatar, status e as
     // escolhas da vitrine, que esta tela não mostra.
     cabecalho: ["user_id", "display_name", "username", "titulo", "insignias", "mostrar_nivel"],
+    // A Privacidade (Passo 12d, ADR 0040): os três controles, e nada mais.
+    privacidade: ["user_id", "visibilidade", "estante_visivel", "mostrar_nivel"],
   },
   obras_notas: {
     proprias: COLUNAS_DO_BANCO.obras_notas,
@@ -245,7 +247,7 @@ export const COLUNAS = {
   [T in Tabela]: Partial<Record<Escopo, readonly ColunaDe<T>[]>>;
 }>;
 
-export type Escopo = "proprias" | "deAmigo" | "publicas" | "vinculo" | "cabecalho";
+export type Escopo = "proprias" | "deAmigo" | "publicas" | "vinculo" | "cabecalho" | "privacidade";
 
 export type TabelaComColunas = keyof typeof COLUNAS;
 

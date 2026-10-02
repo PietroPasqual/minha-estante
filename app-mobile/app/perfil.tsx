@@ -412,8 +412,8 @@ function Nivel({
   if (escondido) {
     return (
       <Text style={fraco}>
-        Você escondeu o nível do seu perfil. Ele volta quando você ligar de novo, em Privacidade, na
-        web.
+        Você escondeu o nível do seu perfil. Ele volta quando você ligar de novo, em Conta →
+        Privacidade.
       </Text>
     );
   }

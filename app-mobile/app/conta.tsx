@@ -130,6 +130,27 @@ export default function Conta() {
         </Text>
       </Pressable>
 
+      {/* ---------- a privacidade (Passo 12d, ADR 0040) ---------- */}
+      <TituloDeSecao>Privacidade</TituloDeSecao>
+      <Pressable
+        onPress={() => router.push("/privacidade")}
+        accessibilityRole="button"
+        accessibilityHint="Escolhe quem vê o seu perfil, a sua estante e o seu nível"
+        style={{
+          minHeight: 48,
+          justifyContent: "center",
+          paddingHorizontal: espaco.padrao,
+          borderWidth: borda.padrao,
+          borderColor: cor.ink,
+          borderRadius: raio.pilula,
+          backgroundColor: cor.surface,
+        }}
+      >
+        <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
+          Quem vê o seu perfil e a sua estante
+        </Text>
+      </Pressable>
+
       {/* ---------- a estante pública (Passo 9j, ADR 0036) ----------
           Na web, o cartão mora em Configurações → Privacidade. */}
       <TituloDeSecao>Compartilhar</TituloDeSecao>
