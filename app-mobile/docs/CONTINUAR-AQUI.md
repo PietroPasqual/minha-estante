@@ -1,4 +1,4 @@
-# Continuar aqui — o estado do app-mobile em 01/10/2026
+# Continuar aqui — o estado do app-mobile em 02/10/2026
 
 Este arquivo existe para outra sessão assumir o trabalho sem reler o
 histórico. Ele diz o que está de pé, o que está medido, o que eu errei e
@@ -23,8 +23,9 @@ o catálogo** (seção 0.9, ADR 0031), **Passo 9f, as novidades de
 capítulo** (seção 0.10, ADR 0032), **Passo 9g, o "Para você"** (seção
 0.11, ADR 0033), **Passo 9h, editar a obra por inteiro** (seção 0.12,
 ADR 0034), **Passo 9i, importar a lista do AniList** (seção 0.13, ADR
-0035) e **Passo 9j, a estante pública pela folha do sistema** (seção 0.14,
-ADR 0036).
+0035), **Passo 9j, a estante pública pela folha do sistema** (seção 0.14,
+ADR 0036) e, em 02/10, **Passo 12a, as Estatísticas** (seção 0.15, ADR
+0037).
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
 ---
@@ -311,6 +312,24 @@ obra a quem tem o token, e a página nem o usa.
 
 Custou +22,6 KiB; sobram **74 KiB nas duas plataformas** — menos que um
 passo de tela. O teto precisa de nova conta do dono antes do próximo.
+
+## 0.15 O Passo 12a (02/10): as Estatísticas
+
+Detalhe no ADR 0037. "Ver estatísticas →", na Pilha, abre o `StatsModal` da
+web como tela: os números do topo, as oito semanas, os seis meses (mapa ou
+colunas, a escolha no aparelho), como a pessoa dá nota, os gêneros, o ritmo
+e o ano a ano. Tudo do aparelho (a estante e os 182 dias de leituras), sem
+rede. As regras vêm por vetor (21 geradores; o `leiturasPorSemana` da web
+roda de verdade no gerador, com o `fetch` respondendo). Os gráficos são
+`View`, cada um acessível com os números por extenso. As conquistas, o
+nível e o título ficaram para o 12b.
+
+Custou +34,7 KiB; sobram **40 KiB no iOS e 39 no Android**: o 12b não cabe
+sem nova conta do teto.
+
+**E o `npm audit` alto ficou vermelho em 02/10** por um aviso novo no
+`node-forge` (ferramenta de build do Expo, sem versão corrigida), e não por
+mudança nossa — o lockfile é o do 9j. Decisão do dono (ADR 0037).
 ---
 
 ## 1. O modo de trabalho (não é opcional)
@@ -369,9 +388,9 @@ com evidência) · Proposta do próximo passo. E então **parar**.
 
 ## 2. O que está de pé
 
-Medido em 01/10, ao fechar o Passo 9j: 13 rotas de tela em `app/` (sem
-contar os `_layout`), 123 arquivos de fonte em `src/` (sem teste), 83 suítes,
-**2.437 testes**, 36 ADRs, 20 vetores gerados com 20 geradores versionados.
+Medido em 02/10, ao fechar o Passo 12a: 14 rotas de tela em `app/` (sem
+contar os `_layout`), 126 arquivos de fonte em `src/` (sem teste), 87 suítes,
+**2.527 testes**, 37 ADRs, 21 vetores gerados com 21 geradores versionados.
 `npm run conferir` (lint + prettier + tsc + jest com cobertura) verde **numa
 cópia limpa**, e os passos dos dois jobs do `mobile.yml` também. `expo
 export`: iOS 4.027 KiB de bundle + 651 KiB de assets, Android 4.322 + 1.595
@@ -516,12 +535,11 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### O que dá para fazer sem o dono
 
-- **O Passo 12 (perfil, dados e configurações) — recomendo como o
-  próximo**, começando pelo que lê a estante que já está no aparelho e não
-  pede dependência: estatísticas, meta, sequência e marcos, conquistas (as
-  regras da web por vetor). O Passo 9 acabou o que dava sem o dono. **Antes,
-  o teto de tamanho precisa de nova conta** (ver o ADR 0036): a folga não
-  cabe um passo de tela.
+- **O Passo 12b (conquistas, nível e título) — recomendo como o
+  próximo**, depois de o dono refazer a conta do teto (sobram 40 KiB). As 44
+  conquistas da web por vetor, com as contagens de amigos e grupos lidas do
+  servidor (só da própria conta), o nível pelo `lib/nivel.js` e o título
+  gravado em `perfis.titulo`.
 - **O MyAnimeList na importação**: arquivo `.xml.gz`, duas dependências
   novas (`expo-document-picker` e `fflate`) — decisão do dono (ADR 0035).
 - **Capa pela câmera ou galeria**: pede `expo-image-picker` (dependência
@@ -537,7 +555,7 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### Riscos abertos que valem repetir
 
-- **Nada disso jamais rodou num telefone.** 2.437 testes verdes e zero minutos
+- **Nada disso jamais rodou num telefone.** 2.527 testes verdes e zero minutos
   de aparelho. Capa, teclado, autofill, gerenciador de senhas, alvo de toque
   e desempenho em Android fraco só se julgam no dedo.
 - **A remoção de permissões foi verificada na diretiva, não no APK.** As três

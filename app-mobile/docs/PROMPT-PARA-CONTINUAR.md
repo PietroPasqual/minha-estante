@@ -100,8 +100,8 @@ porque a última definição de uma restrição é a que vale (ADR 0022).
 cd app-mobile && npm run conferir   # lint + prettier + tsc + jest com cobertura
 ```
 
-Deve estar verde ao fim de todo passo, **numa cópia limpa**. Em 01/10: 2.437
-testes em 83 suítes. Desde o Passo 15 o mesmo portão roda no CI
+Deve estar verde ao fim de todo passo, **numa cópia limpa**. Em 02/10: 2.527
+testes em 87 suítes. Desde o Passo 15 o mesmo portão roda no CI
 (`.github/workflows/mobile.yml`, ADR 0026), mais o `npm audit`, as versões
 do SDK (`npm run sdk`), o teto de tamanho (`npm run orcamento`, depois do
 export) e a deriva dos vetores (`npm run vetores`). Mudou uma regra em
@@ -172,6 +172,11 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   `perfis_share`, sem fila; o token não vai ao log. **Falta do Passo 9,
   tudo do dono:** capa por câmera ou galeria e o MyAnimeList (dependências
   novas), publicar a pasta (feed e Passo 11), página pública de uma obra.
+- **Passo 12a — feito em 02/10** (ADR 0037): as Estatísticas ("Ver
+  estatísticas →" na Pilha) — números do topo, oito semanas, seis meses em
+  mapa ou colunas, notas, gêneros, ritmo e ano a ano, tudo do aparelho e por
+  vetor. Faltam do Passo 12: conquistas, nível e título (12b) e o resto da
+  lista do prompt (perfil, privacidade, aparência, dados e backup).
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.
@@ -221,15 +226,14 @@ sonda de RLS.
 
 ## O que recomendo fazer primeiro
 
-O Passo 12 (perfil, dados e configurações), começando por estatísticas,
-meta, sequência e conquistas — as regras da web por vetor, lendo a estante
-que já está no aparelho. O Passo 9 acabou o que dava sem o dono. Antes, o
-dono precisa refazer a conta do teto de tamanho: sobram 74 KiB, e o 9j, o
-menor passo de tela recente, custou 22,6 KiB.
+O Passo 12b: as conquistas, o nível e o título. Antes, duas decisões do
+dono: a nova conta do teto de tamanho (sobram 40 KiB, e o 12a custou 34,7) e
+o que fazer com o aviso alto do `node-forge` no `npm audit` (novo em 02/10,
+sem versão corrigida, só na ferramenta de build — ADR 0037).
 
 ## Um item que nunca saiu de "não atendido"
 
-**Nada disso jamais rodou num telefone.** 2.437 testes verdes e zero minutos de
+**Nada disso jamais rodou num telefone.** 2.527 testes verdes e zero minutos de
 aparelho. A regra 11 exige validação real em iOS e Android incluindo um
 Android fraco. Não relate esse item como atendido até que seja.
 
