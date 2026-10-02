@@ -1,0 +1,1860 @@
+{
+  "gerado_de": "app-react/src/lib/nivel.js, titulos.js, insignias.js",
+  "constantes": {
+    "XP_POR_CAPITULO": 1,
+    "XP_POR_EPISODIO": 2,
+    "PAGINAS_POR_XP": 20,
+    "MINUTOS_POR_XP": 12,
+    "BASE": 25,
+    "EXPOENTE": 1.5,
+    "NIVEL_MAXIMO": 999,
+    "TITULO_PADRAO": "Leitor",
+    "LIMITE_INSIGNIAS": 3,
+    "INSIGNIAS_EM_TELA_ESTREITA": 1
+  },
+  "limiares": [
+    {
+      "n": -1,
+      "xp": 0
+    },
+    {
+      "n": 0,
+      "xp": 0
+    },
+    {
+      "n": 1,
+      "xp": 0
+    },
+    {
+      "n": 1.5,
+      "xp": 9
+    },
+    {
+      "n": 2,
+      "xp": 25
+    },
+    {
+      "n": 3,
+      "xp": 71
+    },
+    {
+      "n": 10,
+      "xp": 675
+    },
+    {
+      "n": 100,
+      "xp": 24626
+    },
+    {
+      "n": 998,
+      "xp": 787015
+    },
+    {
+      "n": 999,
+      "xp": 788199
+    },
+    {
+      "n": 1000,
+      "xp": 789384
+    },
+    {
+      "n": {
+        "especial": "NaN"
+      },
+      "xp": 0
+    },
+    {
+      "n": {
+        "especial": "Infinity"
+      },
+      "xp": 0
+    }
+  ],
+  "xps": [
+    {
+      "totais": null,
+      "xp": 0,
+      "nivel": {
+        "nivel": 1,
+        "xp": 0,
+        "xpAtual": 0,
+        "xpProximo": 25,
+        "progresso": 0
+      }
+    },
+    {
+      "totais": {},
+      "xp": 0,
+      "nivel": {
+        "nivel": 1,
+        "xp": 0,
+        "xpAtual": 0,
+        "xpProximo": 25,
+        "progresso": 0
+      }
+    },
+    {
+      "totais": {
+        "capitulos": 10
+      },
+      "xp": 10,
+      "nivel": {
+        "nivel": 1,
+        "xp": 10,
+        "xpAtual": 10,
+        "xpProximo": 25,
+        "progresso": 40
+      }
+    },
+    {
+      "totais": {
+        "episodios": 10
+      },
+      "xp": 20,
+      "nivel": {
+        "nivel": 1,
+        "xp": 20,
+        "xpAtual": 20,
+        "xpProximo": 25,
+        "progresso": 80
+      }
+    },
+    {
+      "totais": {
+        "paginas": 19
+      },
+      "xp": 1,
+      "nivel": {
+        "nivel": 1,
+        "xp": 1,
+        "xpAtual": 1,
+        "xpProximo": 25,
+        "progresso": 4
+      }
+    },
+    {
+      "totais": {
+        "paginas": 30
+      },
+      "xp": 2,
+      "nivel": {
+        "nivel": 1,
+        "xp": 2,
+        "xpAtual": 2,
+        "xpProximo": 25,
+        "progresso": 8
+      }
+    },
+    {
+      "totais": {
+        "paginas": 10
+      },
+      "xp": 1,
+      "nivel": {
+        "nivel": 1,
+        "xp": 1,
+        "xpAtual": 1,
+        "xpProximo": 25,
+        "progresso": 4
+      }
+    },
+    {
+      "totais": {
+        "minutos": 6
+      },
+      "xp": 1,
+      "nivel": {
+        "nivel": 1,
+        "xp": 1,
+        "xpAtual": 1,
+        "xpProximo": 25,
+        "progresso": 4
+      }
+    },
+    {
+      "totais": {
+        "minutos": 5
+      },
+      "xp": 0,
+      "nivel": {
+        "nivel": 1,
+        "xp": 0,
+        "xpAtual": 0,
+        "xpProximo": 25,
+        "progresso": 0
+      }
+    },
+    {
+      "totais": {
+        "minutos": 18
+      },
+      "xp": 2,
+      "nivel": {
+        "nivel": 1,
+        "xp": 2,
+        "xpAtual": 2,
+        "xpProximo": 25,
+        "progresso": 8
+      }
+    },
+    {
+      "totais": {
+        "capitulos": "12",
+        "episodios": "3",
+        "paginas": "200",
+        "minutos": "120"
+      },
+      "xp": 38,
+      "nivel": {
+        "nivel": 2,
+        "xp": 38,
+        "xpAtual": 13,
+        "xpProximo": 46,
+        "progresso": 28
+      }
+    },
+    {
+      "totais": {
+        "capitulos": "abc",
+        "episodios": null,
+        "minutos": {
+          "especial": "NaN"
+        }
+      },
+      "xp": 0,
+      "nivel": {
+        "nivel": 1,
+        "xp": 0,
+        "xpAtual": 0,
+        "xpProximo": 25,
+        "progresso": 0
+      }
+    },
+    {
+      "totais": {
+        "capitulos": -50,
+        "episodios": 2
+      },
+      "xp": 0,
+      "nivel": {
+        "nivel": 1,
+        "xp": 0,
+        "xpAtual": 0,
+        "xpProximo": 25,
+        "progresso": 0
+      }
+    },
+    {
+      "totais": {
+        "capitulos": 1200,
+        "episodios": 340,
+        "paginas": 15000,
+        "minutos": 9000
+      },
+      "xp": 3380,
+      "nivel": {
+        "nivel": 27,
+        "xp": 3380,
+        "xpAtual": 66,
+        "xpProximo": 193,
+        "progresso": 34
+      }
+    },
+    {
+      "totais": {
+        "capitulos": {
+          "especial": "Infinity"
+        },
+        "episodios": 3
+      },
+      "xp": 6,
+      "nivel": {
+        "nivel": 1,
+        "xp": 6,
+        "xpAtual": 6,
+        "xpProximo": 25,
+        "progresso": 24
+      }
+    },
+    {
+      "totais": {
+        "paginas": {
+          "especial": "-Infinity"
+        },
+        "minutos": 24
+      },
+      "xp": 2,
+      "nivel": {
+        "nivel": 1,
+        "xp": 2,
+        "xpAtual": 2,
+        "xpProximo": 25,
+        "progresso": 8
+      }
+    }
+  ],
+  "porXp": [
+    {
+      "xp": {
+        "especial": "NaN"
+      },
+      "nivel": {
+        "nivel": 1,
+        "xp": 0,
+        "xpAtual": 0,
+        "xpProximo": 25,
+        "progresso": 0
+      }
+    },
+    {
+      "xp": -5,
+      "nivel": {
+        "nivel": 1,
+        "xp": 0,
+        "xpAtual": 0,
+        "xpProximo": 25,
+        "progresso": 0
+      }
+    },
+    {
+      "xp": 0,
+      "nivel": {
+        "nivel": 1,
+        "xp": 0,
+        "xpAtual": 0,
+        "xpProximo": 25,
+        "progresso": 0
+      }
+    },
+    {
+      "xp": 12.4,
+      "nivel": {
+        "nivel": 1,
+        "xp": 12,
+        "xpAtual": 12,
+        "xpProximo": 25,
+        "progresso": 48
+      }
+    },
+    {
+      "xp": 12.6,
+      "nivel": {
+        "nivel": 1,
+        "xp": 13,
+        "xpAtual": 13,
+        "xpProximo": 25,
+        "progresso": 52
+      }
+    },
+    {
+      "xp": "abc",
+      "nivel": {
+        "nivel": 1,
+        "xp": 0,
+        "xpAtual": 0,
+        "xpProximo": 25,
+        "progresso": 0
+      }
+    },
+    {
+      "xp": null,
+      "nivel": {
+        "nivel": 1,
+        "xp": 0,
+        "xpAtual": 0,
+        "xpProximo": 25,
+        "progresso": 0
+      }
+    },
+    {
+      "xp": "60",
+      "nivel": {
+        "nivel": 2,
+        "xp": 60,
+        "xpAtual": 35,
+        "xpProximo": 46,
+        "progresso": 76
+      }
+    },
+    {
+      "xp": 1000000000,
+      "nivel": {
+        "nivel": 999,
+        "xp": 1000000000,
+        "xpAtual": 0,
+        "xpProximo": 0,
+        "progresso": 100
+      }
+    },
+    {
+      "xp": 24,
+      "nivel": {
+        "nivel": 1,
+        "xp": 24,
+        "xpAtual": 24,
+        "xpProximo": 25,
+        "progresso": 96
+      }
+    },
+    {
+      "xp": 25,
+      "nivel": {
+        "nivel": 2,
+        "xp": 25,
+        "xpAtual": 0,
+        "xpProximo": 46,
+        "progresso": 0
+      }
+    },
+    {
+      "xp": 26,
+      "nivel": {
+        "nivel": 2,
+        "xp": 26,
+        "xpAtual": 1,
+        "xpProximo": 46,
+        "progresso": 2
+      }
+    },
+    {
+      "xp": 70,
+      "nivel": {
+        "nivel": 2,
+        "xp": 70,
+        "xpAtual": 45,
+        "xpProximo": 46,
+        "progresso": 98
+      }
+    },
+    {
+      "xp": 71,
+      "nivel": {
+        "nivel": 3,
+        "xp": 71,
+        "xpAtual": 0,
+        "xpProximo": 59,
+        "progresso": 0
+      }
+    },
+    {
+      "xp": 72,
+      "nivel": {
+        "nivel": 3,
+        "xp": 72,
+        "xpAtual": 1,
+        "xpProximo": 59,
+        "progresso": 2
+      }
+    },
+    {
+      "xp": 129,
+      "nivel": {
+        "nivel": 3,
+        "xp": 129,
+        "xpAtual": 58,
+        "xpProximo": 59,
+        "progresso": 98
+      }
+    },
+    {
+      "xp": 130,
+      "nivel": {
+        "nivel": 4,
+        "xp": 130,
+        "xpAtual": 0,
+        "xpProximo": 70,
+        "progresso": 0
+      }
+    },
+    {
+      "xp": 131,
+      "nivel": {
+        "nivel": 4,
+        "xp": 131,
+        "xpAtual": 1,
+        "xpProximo": 70,
+        "progresso": 1
+      }
+    },
+    {
+      "xp": 199,
+      "nivel": {
+        "nivel": 4,
+        "xp": 199,
+        "xpAtual": 69,
+        "xpProximo": 70,
+        "progresso": 99
+      }
+    },
+    {
+      "xp": 200,
+      "nivel": {
+        "nivel": 5,
+        "xp": 200,
+        "xpAtual": 0,
+        "xpProximo": 80,
+        "progresso": 0
+      }
+    },
+    {
+      "xp": 201,
+      "nivel": {
+        "nivel": 5,
+        "xp": 201,
+        "xpAtual": 1,
+        "xpProximo": 80,
+        "progresso": 1
+      }
+    },
+    {
+      "xp": 279,
+      "nivel": {
+        "nivel": 5,
+        "xp": 279,
+        "xpAtual": 79,
+        "xpProximo": 80,
+        "progresso": 99
+      }
+    },
+    {
+      "xp": 280,
+      "nivel": {
+        "nivel": 6,
+        "xp": 280,
+        "xpAtual": 0,
+        "xpProximo": 87,
+        "progresso": 0
+      }
+    },
+    {
+      "xp": 281,
+      "nivel": {
+        "nivel": 6,
+        "xp": 281,
+        "xpAtual": 1,
+        "xpProximo": 87,
+        "progresso": 1
+      }
+    },
+    {
+      "xp": 674,
+      "nivel": {
+        "nivel": 9,
+        "xp": 674,
+        "xpAtual": 108,
+        "xpProximo": 109,
+        "progresso": 99
+      }
+    },
+    {
+      "xp": 675,
+      "nivel": {
+        "nivel": 10,
+        "xp": 675,
+        "xpAtual": 0,
+        "xpProximo": 116,
+        "progresso": 0
+      }
+    },
+    {
+      "xp": 676,
+      "nivel": {
+        "nivel": 10,
+        "xp": 676,
+        "xpAtual": 1,
+        "xpProximo": 116,
+        "progresso": 1
+      }
+    },
+    {
+      "xp": 790,
+      "nivel": {
+        "nivel": 10,
+        "xp": 790,
+        "xpAtual": 115,
+        "xpProximo": 116,
+        "progresso": 99
+      }
+    },
+    {
+      "xp": 791,
+      "nivel": {
+        "nivel": 11,
+        "xp": 791,
+        "xpAtual": 0,
+        "xpProximo": 121,
+        "progresso": 0
+      }
+    },
+    {
+      "xp": 792,
+      "nivel": {
+        "nivel": 11,
+        "xp": 792,
+        "xpAtual": 1,
+        "xpProximo": 121,
+        "progresso": 1
+      }
+    },
+    {
+      "xp": 2938,
+      "nivel": {
+        "nivel": 24,
+        "xp": 2938,
+        "xpAtual": 180,
+        "xpProximo": 181,
+        "progresso": 99
+      }
+    },
+    {
+      "xp": 2939,
+      "nivel": {
+        "nivel": 25,
+        "xp": 2939,
+        "xpAtual": 0,
+        "xpProximo": 186,
+        "progresso": 0
+      }
+    },
+    {
+      "xp": 2940,
+      "nivel": {
+        "nivel": 25,
+        "xp": 2940,
+        "xpAtual": 1,
+        "xpProximo": 186,
+        "progresso": 1
+      }
+    },
+    {
+      "xp": 8574,
+      "nivel": {
+        "nivel": 49,
+        "xp": 8574,
+        "xpAtual": 260,
+        "xpProximo": 261,
+        "progresso": 100
+      }
+    },
+    {
+      "xp": 8575,
+      "nivel": {
+        "nivel": 50,
+        "xp": 8575,
+        "xpAtual": 0,
+        "xpProximo": 264,
+        "progresso": 0
+      }
+    },
+    {
+      "xp": 8576,
+      "nivel": {
+        "nivel": 50,
+        "xp": 8576,
+        "xpAtual": 1,
+        "xpProximo": 264,
+        "progresso": 0
+      }
+    },
+    {
+      "xp": 24625,
+      "nivel": {
+        "nivel": 99,
+        "xp": 24625,
+        "xpAtual": 371,
+        "xpProximo": 372,
+        "progresso": 100
+      }
+    },
+    {
+      "xp": 24626,
+      "nivel": {
+        "nivel": 100,
+        "xp": 24626,
+        "xpAtual": 0,
+        "xpProximo": 374,
+        "progresso": 0
+      }
+    },
+    {
+      "xp": 24627,
+      "nivel": {
+        "nivel": 100,
+        "xp": 24627,
+        "xpAtual": 1,
+        "xpProximo": 374,
+        "progresso": 0
+      }
+    },
+    {
+      "xp": 278669,
+      "nivel": {
+        "nivel": 499,
+        "xp": 278669,
+        "xpAtual": 836,
+        "xpProximo": 837,
+        "progresso": 100
+      }
+    },
+    {
+      "xp": 278670,
+      "nivel": {
+        "nivel": 500,
+        "xp": 278670,
+        "xpAtual": 0,
+        "xpProximo": 838,
+        "progresso": 0
+      }
+    },
+    {
+      "xp": 278671,
+      "nivel": {
+        "nivel": 500,
+        "xp": 278671,
+        "xpAtual": 1,
+        "xpProximo": 838,
+        "progresso": 0
+      }
+    },
+    {
+      "xp": 787014,
+      "nivel": {
+        "nivel": 997,
+        "xp": 787014,
+        "xpAtual": 1183,
+        "xpProximo": 1184,
+        "progresso": 100
+      }
+    },
+    {
+      "xp": 787015,
+      "nivel": {
+        "nivel": 998,
+        "xp": 787015,
+        "xpAtual": 0,
+        "xpProximo": 1184,
+        "progresso": 0
+      }
+    },
+    {
+      "xp": 787016,
+      "nivel": {
+        "nivel": 998,
+        "xp": 787016,
+        "xpAtual": 1,
+        "xpProximo": 1184,
+        "progresso": 0
+      }
+    },
+    {
+      "xp": 788198,
+      "nivel": {
+        "nivel": 998,
+        "xp": 788198,
+        "xpAtual": 1183,
+        "xpProximo": 1184,
+        "progresso": 100
+      }
+    },
+    {
+      "xp": 788199,
+      "nivel": {
+        "nivel": 999,
+        "xp": 788199,
+        "xpAtual": 0,
+        "xpProximo": 0,
+        "progresso": 100
+      }
+    },
+    {
+      "xp": 788200,
+      "nivel": {
+        "nivel": 999,
+        "xp": 788200,
+        "xpAtual": 0,
+        "xpProximo": 0,
+        "progresso": 100
+      }
+    }
+  ],
+  "estatisticas": {
+    "nula": null,
+    "zerada": {
+      "totalObras": 0,
+      "totalCaps": 0,
+      "finalizadas": 0,
+      "favoritos": 0,
+      "notasDadas": 0,
+      "notas10": 0,
+      "temNota10": false,
+      "numTags": 0,
+      "tiposUsados": 0,
+      "filmes": 0,
+      "livros": 0,
+      "comCapa": 0,
+      "comNotas": 0,
+      "comLink": 0,
+      "pastas": 0,
+      "importadas": 0,
+      "naFila": 0,
+      "lendoAgora": 0,
+      "maiorObra": 0,
+      "maiorTemporada": 0,
+      "diasEstante": 0,
+      "metaBatida": false,
+      "amigos": 0,
+      "numGrupos": 0,
+      "maxSemana": 0,
+      "fezBackup": false,
+      "coruja": false
+    },
+    "poucas": {
+      "totalObras": 10,
+      "totalCaps": 120,
+      "finalizadas": 0,
+      "favoritos": 1,
+      "notasDadas": 0,
+      "notas10": 0,
+      "temNota10": false,
+      "numTags": 0,
+      "tiposUsados": 0,
+      "filmes": 0,
+      "livros": 0,
+      "comCapa": 0,
+      "comNotas": 0,
+      "comLink": 0,
+      "pastas": 0,
+      "importadas": 0,
+      "naFila": 0,
+      "lendoAgora": 0,
+      "maiorObra": 0,
+      "maiorTemporada": 0,
+      "diasEstante": 0,
+      "metaBatida": false,
+      "amigos": 1,
+      "numGrupos": 0,
+      "maxSemana": 0,
+      "fezBackup": false,
+      "coruja": false
+    },
+    "muitas": {
+      "totalObras": 600,
+      "totalCaps": 20000,
+      "finalizadas": 60,
+      "favoritos": 30,
+      "notasDadas": 60,
+      "notas10": 12,
+      "temNota10": true,
+      "numTags": 20,
+      "tiposUsados": 6,
+      "filmes": 30,
+      "livros": 30,
+      "comCapa": 200,
+      "comNotas": 60,
+      "comLink": 60,
+      "pastas": 12,
+      "importadas": 12,
+      "naFila": 30,
+      "lendoAgora": 12,
+      "maiorObra": 2000,
+      "maiorTemporada": 5,
+      "diasEstante": 400,
+      "metaBatida": true,
+      "amigos": 12,
+      "numGrupos": 4,
+      "maxSemana": 200,
+      "fezBackup": true,
+      "coruja": true
+    }
+  },
+  "titulos": [
+    {
+      "stats": "nula",
+      "disponiveis": [
+        "Leitor"
+      ],
+      "pedidos": [
+        {
+          "titulo": null,
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": {
+            "indefinido": true
+          },
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": "",
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": "Leitor",
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": "leitor",
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": "Colecionador",
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": "colecionador",
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": "Sociável",
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": "Lendário",
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": "Coruja",
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": "Precavido",
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": "Não existe",
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": 42,
+          "valido": false,
+          "emUso": "Leitor"
+        }
+      ]
+    },
+    {
+      "stats": "zerada",
+      "disponiveis": [
+        "Leitor"
+      ],
+      "pedidos": [
+        {
+          "titulo": null,
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": {
+            "indefinido": true
+          },
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": "",
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": "Leitor",
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": "leitor",
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": "Colecionador",
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": "colecionador",
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": "Sociável",
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": "Lendário",
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": "Coruja",
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": "Precavido",
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": "Não existe",
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": 42,
+          "valido": false,
+          "emUso": "Leitor"
+        }
+      ]
+    },
+    {
+      "stats": "poucas",
+      "disponiveis": [
+        "Leitor",
+        "Primeira página",
+        "Colecionador",
+        "Centenário",
+        "Sociável"
+      ],
+      "pedidos": [
+        {
+          "titulo": null,
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": {
+            "indefinido": true
+          },
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": "",
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": "Leitor",
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": "leitor",
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": "Colecionador",
+          "valido": true,
+          "emUso": "Colecionador"
+        },
+        {
+          "titulo": "colecionador",
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": "Sociável",
+          "valido": true,
+          "emUso": "Sociável"
+        },
+        {
+          "titulo": "Lendário",
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": "Coruja",
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": "Precavido",
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": "Não existe",
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": 42,
+          "valido": false,
+          "emUso": "Leitor"
+        }
+      ]
+    },
+    {
+      "stats": "muitas",
+      "disponiveis": [
+        "Leitor",
+        "Primeira página",
+        "Colecionador",
+        "Centenário",
+        "Devorador",
+        "Lendário",
+        "Fim de jornada",
+        "Maratonista",
+        "Coração dividido",
+        "Crítico",
+        "Obra-prima",
+        "Velocista",
+        "Organizado",
+        "Biblioteca",
+        "Imortal",
+        "Ponto final",
+        "Apaixonado",
+        "Escalada",
+        "Multimídia",
+        "Sem preferência",
+        "Cinéfilo",
+        "Rato de biblioteca",
+        "Estante ilustrada",
+        "Anotador",
+        "Arquivista",
+        "Meta batida",
+        "Sociável",
+        "Rede formada",
+        "Boa indicação",
+        "Fila cheia",
+        "Malabarista",
+        "Saga sem fim",
+        "Além do horizonte",
+        "Segunda temporada",
+        "Tudo à mão",
+        "Júri exigente",
+        "Padrão ouro",
+        "Taxonomista",
+        "Em boa companhia",
+        "Comunidade",
+        "Um mês de estante",
+        "Um ano juntos",
+        "Precavido",
+        "Coruja"
+      ],
+      "pedidos": [
+        {
+          "titulo": null,
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": {
+            "indefinido": true
+          },
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": "",
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": "Leitor",
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": "leitor",
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": "Colecionador",
+          "valido": true,
+          "emUso": "Colecionador"
+        },
+        {
+          "titulo": "colecionador",
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": "Sociável",
+          "valido": true,
+          "emUso": "Sociável"
+        },
+        {
+          "titulo": "Lendário",
+          "valido": true,
+          "emUso": "Lendário"
+        },
+        {
+          "titulo": "Coruja",
+          "valido": true,
+          "emUso": "Coruja"
+        },
+        {
+          "titulo": "Precavido",
+          "valido": true,
+          "emUso": "Precavido"
+        },
+        {
+          "titulo": "Não existe",
+          "valido": false,
+          "emUso": "Leitor"
+        },
+        {
+          "titulo": 42,
+          "valido": false,
+          "emUso": "Leitor"
+        }
+      ]
+    }
+  ],
+  "insignias": [
+    {
+      "stats": "nula",
+      "casos": [
+        {
+          "ids": null,
+          "emUso": []
+        },
+        {
+          "ids": {
+            "indefinido": true
+          },
+          "emUso": []
+        },
+        {
+          "ids": "sociavel",
+          "emUso": []
+        },
+        {
+          "ids": [],
+          "emUso": []
+        },
+        {
+          "ids": [
+            "sociavel"
+          ],
+          "emUso": []
+        },
+        {
+          "ids": [
+            "colecionador",
+            "sociavel"
+          ],
+          "emUso": []
+        },
+        {
+          "ids": [
+            "nao-existe",
+            "colecionador"
+          ],
+          "emUso": []
+        },
+        {
+          "ids": [
+            "lendario",
+            "coruja",
+            "precavido",
+            "centenario",
+            "sociavel"
+          ],
+          "emUso": []
+        },
+        {
+          "ids": [
+            "colecionador",
+            "colecionador"
+          ],
+          "emUso": []
+        },
+        {
+          "ids": [
+            null,
+            7,
+            "colecionador"
+          ],
+          "emUso": []
+        },
+        {
+          "ids": [
+            "primeira-pagina",
+            "colecionador",
+            "centenario",
+            "sociavel",
+            "lendario"
+          ],
+          "emUso": []
+        }
+      ]
+    },
+    {
+      "stats": "zerada",
+      "casos": [
+        {
+          "ids": null,
+          "emUso": []
+        },
+        {
+          "ids": {
+            "indefinido": true
+          },
+          "emUso": []
+        },
+        {
+          "ids": "sociavel",
+          "emUso": []
+        },
+        {
+          "ids": [],
+          "emUso": []
+        },
+        {
+          "ids": [
+            "sociavel"
+          ],
+          "emUso": []
+        },
+        {
+          "ids": [
+            "colecionador",
+            "sociavel"
+          ],
+          "emUso": []
+        },
+        {
+          "ids": [
+            "nao-existe",
+            "colecionador"
+          ],
+          "emUso": []
+        },
+        {
+          "ids": [
+            "lendario",
+            "coruja",
+            "precavido",
+            "centenario",
+            "sociavel"
+          ],
+          "emUso": []
+        },
+        {
+          "ids": [
+            "colecionador",
+            "colecionador"
+          ],
+          "emUso": []
+        },
+        {
+          "ids": [
+            null,
+            7,
+            "colecionador"
+          ],
+          "emUso": []
+        },
+        {
+          "ids": [
+            "primeira-pagina",
+            "colecionador",
+            "centenario",
+            "sociavel",
+            "lendario"
+          ],
+          "emUso": []
+        }
+      ]
+    },
+    {
+      "stats": "poucas",
+      "casos": [
+        {
+          "ids": null,
+          "emUso": []
+        },
+        {
+          "ids": {
+            "indefinido": true
+          },
+          "emUso": []
+        },
+        {
+          "ids": "sociavel",
+          "emUso": []
+        },
+        {
+          "ids": [],
+          "emUso": []
+        },
+        {
+          "ids": [
+            "sociavel"
+          ],
+          "emUso": [
+            "sociavel"
+          ]
+        },
+        {
+          "ids": [
+            "colecionador",
+            "sociavel"
+          ],
+          "emUso": [
+            "colecionador",
+            "sociavel"
+          ]
+        },
+        {
+          "ids": [
+            "nao-existe",
+            "colecionador"
+          ],
+          "emUso": [
+            "colecionador"
+          ]
+        },
+        {
+          "ids": [
+            "lendario",
+            "coruja",
+            "precavido",
+            "centenario",
+            "sociavel"
+          ],
+          "emUso": [
+            "centenario",
+            "sociavel"
+          ]
+        },
+        {
+          "ids": [
+            "colecionador",
+            "colecionador"
+          ],
+          "emUso": [
+            "colecionador",
+            "colecionador"
+          ]
+        },
+        {
+          "ids": [
+            null,
+            7,
+            "colecionador"
+          ],
+          "emUso": [
+            "colecionador"
+          ]
+        },
+        {
+          "ids": [
+            "primeira-pagina",
+            "colecionador",
+            "centenario",
+            "sociavel",
+            "lendario"
+          ],
+          "emUso": [
+            "primeira-pagina",
+            "colecionador",
+            "centenario"
+          ]
+        }
+      ]
+    },
+    {
+      "stats": "muitas",
+      "casos": [
+        {
+          "ids": null,
+          "emUso": []
+        },
+        {
+          "ids": {
+            "indefinido": true
+          },
+          "emUso": []
+        },
+        {
+          "ids": "sociavel",
+          "emUso": []
+        },
+        {
+          "ids": [],
+          "emUso": []
+        },
+        {
+          "ids": [
+            "sociavel"
+          ],
+          "emUso": [
+            "sociavel"
+          ]
+        },
+        {
+          "ids": [
+            "colecionador",
+            "sociavel"
+          ],
+          "emUso": [
+            "colecionador",
+            "sociavel"
+          ]
+        },
+        {
+          "ids": [
+            "nao-existe",
+            "colecionador"
+          ],
+          "emUso": [
+            "colecionador"
+          ]
+        },
+        {
+          "ids": [
+            "lendario",
+            "coruja",
+            "precavido",
+            "centenario",
+            "sociavel"
+          ],
+          "emUso": [
+            "lendario",
+            "coruja",
+            "precavido"
+          ]
+        },
+        {
+          "ids": [
+            "colecionador",
+            "colecionador"
+          ],
+          "emUso": [
+            "colecionador",
+            "colecionador"
+          ]
+        },
+        {
+          "ids": [
+            null,
+            7,
+            "colecionador"
+          ],
+          "emUso": [
+            "colecionador"
+          ]
+        },
+        {
+          "ids": [
+            "primeira-pagina",
+            "colecionador",
+            "centenario",
+            "sociavel",
+            "lendario"
+          ],
+          "emUso": [
+            "primeira-pagina",
+            "colecionador",
+            "centenario"
+          ]
+        }
+      ]
+    }
+  ],
+  "guardadas": [
+    {
+      "ids": null,
+      "guardadas": []
+    },
+    {
+      "ids": {
+        "indefinido": true
+      },
+      "guardadas": []
+    },
+    {
+      "ids": "sociavel",
+      "guardadas": []
+    },
+    {
+      "ids": [],
+      "guardadas": []
+    },
+    {
+      "ids": [
+        "sociavel"
+      ],
+      "guardadas": [
+        "sociavel"
+      ]
+    },
+    {
+      "ids": [
+        "colecionador",
+        "sociavel"
+      ],
+      "guardadas": [
+        "colecionador",
+        "sociavel"
+      ]
+    },
+    {
+      "ids": [
+        "nao-existe",
+        "colecionador"
+      ],
+      "guardadas": [
+        "colecionador"
+      ]
+    },
+    {
+      "ids": [
+        "lendario",
+        "coruja",
+        "precavido",
+        "centenario",
+        "sociavel"
+      ],
+      "guardadas": [
+        "lendario",
+        "coruja",
+        "precavido"
+      ]
+    },
+    {
+      "ids": [
+        "colecionador",
+        "colecionador"
+      ],
+      "guardadas": [
+        "colecionador",
+        "colecionador"
+      ]
+    },
+    {
+      "ids": [
+        null,
+        7,
+        "colecionador"
+      ],
+      "guardadas": [
+        "colecionador"
+      ]
+    },
+    {
+      "ids": [
+        "primeira-pagina",
+        "colecionador",
+        "centenario",
+        "sociavel",
+        "lendario"
+      ],
+      "guardadas": [
+        "primeira-pagina",
+        "colecionador",
+        "centenario"
+      ]
+    }
+  ],
+  "movimentos": [
+    {
+      "ids": [
+        "a",
+        "b",
+        "c"
+      ],
+      "de": 0,
+      "para": 1,
+      "resultado": [
+        "b",
+        "a",
+        "c"
+      ]
+    },
+    {
+      "ids": [
+        "a",
+        "b",
+        "c"
+      ],
+      "de": 1,
+      "para": 0,
+      "resultado": [
+        "b",
+        "a",
+        "c"
+      ]
+    },
+    {
+      "ids": [
+        "a",
+        "b",
+        "c"
+      ],
+      "de": 0,
+      "para": 2,
+      "resultado": [
+        "b",
+        "c",
+        "a"
+      ]
+    },
+    {
+      "ids": [
+        "a",
+        "b",
+        "c"
+      ],
+      "de": 2,
+      "para": 0,
+      "resultado": [
+        "c",
+        "a",
+        "b"
+      ]
+    },
+    {
+      "ids": [
+        "a",
+        "b",
+        "c"
+      ],
+      "de": 1,
+      "para": 1,
+      "resultado": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "ids": [
+        "a",
+        "b",
+        "c"
+      ],
+      "de": 0,
+      "para": -1,
+      "resultado": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "ids": [
+        "a",
+        "b",
+        "c"
+      ],
+      "de": 2,
+      "para": 3,
+      "resultado": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "ids": [
+        "a",
+        "b",
+        "c"
+      ],
+      "de": -1,
+      "para": 0,
+      "resultado": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "ids": [
+        "a",
+        "b",
+        "c"
+      ],
+      "de": 3,
+      "para": 0,
+      "resultado": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "ids": [],
+      "de": 0,
+      "para": 0,
+      "resultado": []
+    }
+  ],
+  "alternancias": [
+    {
+      "ids": [],
+      "id": "a",
+      "resultado": [
+        "a"
+      ]
+    },
+    {
+      "ids": [
+        "a"
+      ],
+      "id": "a",
+      "resultado": []
+    },
+    {
+      "ids": [
+        "a",
+        "b"
+      ],
+      "id": "c",
+      "resultado": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "ids": [
+        "a",
+        "b",
+        "c"
+      ],
+      "id": "d",
+      "resultado": null
+    },
+    {
+      "ids": [
+        "a",
+        "b",
+        "c"
+      ],
+      "id": "b",
+      "resultado": [
+        "a",
+        "c"
+      ]
+    },
+    {
+      "ids": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "id": "e",
+      "resultado": null
+    }
+  ]
+}

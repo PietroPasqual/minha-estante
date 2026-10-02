@@ -1,5 +1,5 @@
-import { Stack, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { Stack } from "expo-router";
+import { useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 
 import { Conquistas } from "@/componentes/Conquistas";
@@ -12,7 +12,7 @@ import { useUserId } from "@/dados/useUserId";
 import { useTema } from "@/design/tema";
 import { espaco, familias, tipografia } from "@/design/tokens";
 import { MINIMO_ANOS, fraseDoAno, porAno, semDataDeFim } from "@/nucleo/anos";
-import { calcularStats, estadoDasConquistas, leuDeMadrugada } from "@/nucleo/conquistas";
+import { estadoDasConquistas } from "@/nucleo/conquistas";
 import { diaLocal } from "@/nucleo/datas";
 import {
   MINIMO_NOTAS,
@@ -25,9 +25,7 @@ import {
   mediaEDesvio,
   semGenero,
 } from "@/nucleo/estatisticas";
-import { filtrarObras } from "@/nucleo/filtros";
 import { totalLido } from "@/nucleo/pastas";
-import { resumirSemana } from "@/nucleo/resumo";
 import {
   MINIMO_DURACOES,
   duracaoDaEstante,
@@ -35,16 +33,9 @@ import {
   fraseDeTempo,
   maratonas,
 } from "@/nucleo/ritmo";
-import { mapaDeCalor, porMesDeLeitura, porSemana, type Leitura } from "@/nucleo/streak";
+import { mapaDeCalor, porMesDeLeitura, type Leitura } from "@/nucleo/streak";
 import { fmtChap, tipoDe } from "@/nucleo/tipos";
-import {
-  contagensDaConta,
-  corujaMarcada,
-  marcarCoruja,
-  type Resultado,
-} from "@/recursos/conquistas/contagens";
-import { fonteDasContagens } from "@/recursos/conquistas/contexto";
-import { obterRepositorio } from "@/recursos/estante/contexto";
+import { diaMes, useConquistasDaConta } from "@/recursos/conquistas/useConquistasDaConta";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { registrar } from "@/seguranca/logger";
 
@@ -65,61 +56,16 @@ import { registrar } from "@/seguranca/logger";
 const CHAVE_DA_VISTA = "streak:vista";
 type Vista = "mapa" | "colunas";
 
-const JANELA_DA_HISTORIA = "1970-01-01T00:00:00.000Z";
-
-const diaMes = (t: number) => {
-  const d = new Date(t);
-  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
-};
-
 const emDias = (n: number) => (n === 0 ? "no mesmo dia" : n === 1 ? "em 1 dia" : `em ${n} dias`);
 
 export default function Estatisticas() {
   const { cor } = useTema();
   const userId = useUserId();
-  const [obras, setObras] = useState<Obra[] | null>(null);
-  const [leituras, setLeituras] = useState<Leitura[]>([]);
-  const [erro, setErro] = useState(false);
+  // A estante, as leituras e as conquistas (com as contagens do servidor)
+  // vêm do mesmo lugar que o Perfil usa (Passo 12c, ADR 0039).
+  const { obras, leituras, agora, erro, semanas, stats, servidorRespondeu, atualizadas } =
+    useConquistasDaConta(userId);
   const [vista, setVista] = useState<Vista>("mapa");
-  const [agora, setAgora] = useState(() => new Date());
-  // As contagens das conquistas (amigos, grupos, importadas, o alvo da
-  // meta) vêm do servidor, com o que ficou guardado como reserva; `null`
-  // enquanto não responderam.
-  const [contagens, setContagens] = useState<Resultado | null>(null);
-  const [coruja, setCoruja] = useState(false);
-
-  useFocusEffect(
-    useCallback(() => {
-      if (!userId) return undefined;
-      let viva = true;
-      void obterRepositorio()
-        .then(async (repo) => {
-          const todas = await repo.todas(userId);
-          const historia = await repo.leituras.desde(userId, JANELA_DA_HISTORIA);
-          if (!viva) return;
-          setObras(filtrarObras(todas));
-          setLeituras(historia);
-          setAgora(new Date());
-          setErro(false);
-          // A Coruja que abriu não fecha: a marca fica, mesmo quando a
-          // leitura da madrugada sair da janela de 182 dias.
-          if (leuDeMadrugada(historia)) await marcarCoruja(userId);
-          const marcada = await corujaMarcada(userId);
-          if (viva) setCoruja(marcada);
-        })
-        .catch((e: unknown) => {
-          registrar.erro("as estatísticas não conseguiram ler o aparelho", e);
-          if (viva) setErro(true);
-        });
-      // As contagens andam à parte: a tela não espera a rede para abrir.
-      void contagensDaConta(fonteDasContagens(), userId).then((r) => {
-        if (viva) setContagens(r);
-      });
-      return () => {
-        viva = false;
-      };
-    }, [userId])
-  );
 
   useEffect(() => {
     let viva = true;
@@ -155,7 +101,7 @@ export default function Estatisticas() {
     );
   }
 
-  if (!obras) {
+  if (!obras || !stats) {
     return (
       <Tela titulo="Estatísticas">
         <Stack.Screen options={{ title: "Estatísticas" }} />
@@ -166,27 +112,6 @@ export default function Estatisticas() {
 
   const notas = mediaEDesvio(obras);
   const lido = totalLido(obras);
-  const semanas = porSemana(leituras, agora);
-  const doServidor = contagens?.contagens ?? null;
-  const stats = calcularStats(
-    obras,
-    {
-      amigos: doServidor?.amigos,
-      grupos: doServidor?.grupos,
-      importadas: doServidor?.importadas,
-      maxSemana: Math.max(0, ...semanas.valores),
-      leituras,
-      meta: doServidor
-        ? { alvo: doServidor.alvo, lidos: resumirSemana(leituras, agora).lidos }
-        : null,
-      // O backup ainda não existe no app (a marca da web é do navegador).
-      fezBackup: false,
-      coruja,
-    },
-    agora.getTime()
-  );
-  const atualizadas =
-    doServidor && contagens && !contagens.aoVivo ? diaMes(Date.parse(doServidor.em)) : null;
 
   return (
     <Tela titulo="Estatísticas" contentContainerStyle={{ paddingBottom: espaco.bloco }}>
@@ -247,7 +172,7 @@ export default function Estatisticas() {
       <Ritmo obras={obras} fraco={fraco} forte={forte} />
       <Anos obras={obras} agora={agora} fraco={fraco} forte={forte} />
       <Conquistas
-        estados={estadoDasConquistas(stats, { servidorRespondeu: doServidor !== null })}
+        estados={estadoDasConquistas(stats, { servidorRespondeu })}
         atualizadas={atualizadas}
       />
     </Tela>

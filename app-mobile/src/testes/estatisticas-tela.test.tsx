@@ -130,6 +130,21 @@ async function montar() {
   await waitFor(() => expect(screen.queryByLabelText("Carregando")).toBeNull());
 }
 
+// ---------- o primeiro desenho é o mais caro ----------
+// Com o cache do jest frio (o do CI), o primeiro render paga a
+// transformação dos módulos do React Native que a tela puxa: 4,3 s no primeiro teste desta tela
+// medidos em 02/10, contra os 5 s de prazo de um teste. O aquecimento fica
+// fora dos testes, com prazo próprio: eles medem a tela, e não o babel.
+beforeAll(async () => {
+  const { unmount } = render(
+    <ProvedorDeTema>
+      <Estatisticas />
+    </ProvedorDeTema>
+  );
+  await waitFor(() => expect(screen.queryByLabelText("Carregando")).toBeNull());
+  unmount();
+}, 30_000);
+
 beforeEach(() => {
   jest.clearAllMocks();
   jest.useFakeTimers({ now: AGORA, doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
@@ -181,7 +196,7 @@ describe("os números do topo", () => {
     );
     expect(screen.queryByLabelText("Obras: 0")).toBeNull();
     expect(mockErro).toHaveBeenCalledWith(
-      "as estatísticas não conseguiram ler o aparelho",
+      "as conquistas não conseguiram ler o aparelho",
       expect.anything()
     );
   });

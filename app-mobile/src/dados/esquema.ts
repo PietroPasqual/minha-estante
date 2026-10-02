@@ -194,6 +194,10 @@ export const COLUNAS = {
     proprias: COLUNAS_DO_BANCO.perfis,
     deAmigo: ["user_id", "display_name", "username", "avatar_url", "bio", "titulo", "visibilidade"],
     publicas: ["user_id", "display_name", "username", "avatar_url", "bio", "titulo"],
+    // A tela de Perfil (Passo 12c, ADR 0039): o nome, o que se escolhe e se
+    // o nível aparece. A linha inteira traria bio, avatar, status e as
+    // escolhas da vitrine, que esta tela não mostra.
+    cabecalho: ["user_id", "display_name", "username", "titulo", "insignias", "mostrar_nivel"],
   },
   obras_notas: {
     proprias: COLUNAS_DO_BANCO.obras_notas,
@@ -241,7 +245,7 @@ export const COLUNAS = {
   [T in Tabela]: Partial<Record<Escopo, readonly ColunaDe<T>[]>>;
 }>;
 
-export type Escopo = "proprias" | "deAmigo" | "publicas" | "vinculo";
+export type Escopo = "proprias" | "deAmigo" | "publicas" | "vinculo" | "cabecalho";
 
 export type TabelaComColunas = keyof typeof COLUNAS;
 

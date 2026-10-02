@@ -79,15 +79,18 @@ describe("a gaveta da conta", () => {
 });
 
 describe("apagar a conta leva as marcas dela", () => {
-  it("as preferências, a conferida, o aviso do link e as marcas das conquistas, e nada de outra conta", async () => {
+  it("as preferências, a conferida, o aviso do link, as marcas das conquistas e o perfil guardado, e nada de outra conta", async () => {
     mockMarcas.set("descoberta:ana", "{}");
     mockMarcas.set("novidades:ultima-rodada:ana", "2026-10-01");
     mockMarcas.set("aviso-link-antigo:ana", "1");
     mockMarcas.set("conquistas:contagens:ana", "{}");
     mockMarcas.set("conquistas:coruja:ana", "1");
+    mockMarcas.set("perfil:linha:ana", "{}");
+    mockMarcas.set("perfil:totais:ana", "{}");
     mockMarcas.set("descoberta:bruno", "{}");
     mockMarcas.set("aviso-link-antigo:bruno", "1");
     mockMarcas.set("conquistas:coruja:bruno", "1");
+    mockMarcas.set("perfil:linha:bruno", "{}");
     await faxinaDaConta().tudoDaConta("ana");
     expect(mockApagadas).toEqual([
       "descoberta:ana",
@@ -95,11 +98,14 @@ describe("apagar a conta leva as marcas dela", () => {
       "aviso-link-antigo:ana",
       "conquistas:contagens:ana",
       "conquistas:coruja:ana",
+      "perfil:linha:ana",
+      "perfil:totais:ana",
     ]);
     expect([...mockMarcas.keys()]).toEqual([
       "descoberta:bruno",
       "aviso-link-antigo:bruno",
       "conquistas:coruja:bruno",
+      "perfil:linha:bruno",
     ]);
     expect(mockLimparEstante).toHaveBeenCalledWith("ana");
     expect(mockLimparFila).toHaveBeenCalledWith("ana");

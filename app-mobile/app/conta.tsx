@@ -107,6 +107,29 @@ export default function Conta() {
         </Pressable>
       ) : null}
 
+      {/* ---------- o perfil (Passo 12c, ADR 0039) ----------
+          Na web, o alto da aba Perfil e o cartão das insígnias das
+          Configurações. */}
+      <TituloDeSecao>Perfil</TituloDeSecao>
+      <Pressable
+        onPress={() => router.push("/perfil")}
+        accessibilityRole="button"
+        accessibilityHint="Mostra o seu nível e troca o título e as insígnias ao lado do seu nome"
+        style={{
+          minHeight: 48,
+          justifyContent: "center",
+          paddingHorizontal: espaco.padrao,
+          borderWidth: borda.padrao,
+          borderColor: cor.ink,
+          borderRadius: raio.pilula,
+          backgroundColor: cor.surface,
+        }}
+      >
+        <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
+          Nível, título e insígnias
+        </Text>
+      </Pressable>
+
       {/* ---------- a estante pública (Passo 9j, ADR 0036) ----------
           Na web, o cartão mora em Configurações → Privacidade. */}
       <TituloDeSecao>Compartilhar</TituloDeSecao>
