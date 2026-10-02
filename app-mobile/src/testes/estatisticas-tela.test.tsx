@@ -49,6 +49,32 @@ jest.mock("@/recursos/estante/contexto", () => ({
   },
 }));
 
+// As contagens das conquistas: um servidor de mentira que responde (ou não).
+type ContagensDeMentira = {
+  amigos: number;
+  grupos: number;
+  importadas: number;
+  alvo: number | null;
+};
+let mockServidor: ContagensDeMentira | null = null;
+jest.mock("@/recursos/conquistas/contexto", () => ({
+  fonteDasContagens: () => {
+    const responder = async (campo: "amigos" | "grupos" | "importadas") => {
+      if (!mockServidor) throw new Error("Network request failed");
+      return { count: mockServidor[campo], error: null };
+    };
+    return {
+      amigos: () => responder("amigos"),
+      grupos: () => responder("grupos"),
+      importadas: () => responder("importadas"),
+      alvo: async () => {
+        if (!mockServidor) throw new Error("Network request failed");
+        return mockServidor.alvo;
+      },
+    };
+  },
+}));
+
 const mockErro = jest.fn();
 const mockAviso = jest.fn();
 jest.mock("@/seguranca/logger", () => ({
@@ -111,6 +137,8 @@ beforeEach(() => {
   mockObras = [];
   mockLeituras = [];
   mockFalha = null;
+  mockServidor = { amigos: 0, grupos: 0, importadas: 0, alvo: null };
+  mockLocal.gravar.mockImplementation(async (k: string, v: string) => void mockMarcas.set(k, v));
 });
 
 afterEach(() => {
@@ -220,7 +248,11 @@ describe("as semanas e os meses", () => {
 
   it("a vista que não se lê nem se grava fica no log, e a tela segue", async () => {
     mockLocal.ler.mockRejectedValueOnce(new Error("disco"));
-    mockLocal.gravar.mockRejectedValueOnce(new Error("cheio"));
+    // só a vista falha ao gravar: as contagens das conquistas também gravam
+    mockLocal.gravar.mockImplementation(async (k: string, v: string) => {
+      if (k === "streak:vista") throw new Error("cheio");
+      mockMarcas.set(k, v);
+    });
     await montar();
     await act(async () => fireEvent.press(screen.getByLabelText(/^Colunas:/)));
     expect(screen.getByLabelText(/^Leituras por mês/)).toBeTruthy();
@@ -407,5 +439,103 @@ describe("o ano a ano", () => {
     expect(
       screen.getByText("2026 é o seu melhor ano até agora: 2 leituras terminadas.")
     ).toBeTruthy();
+  });
+});
+
+describe("as conquistas", () => {
+  const rotulo = (texto: RegExp) => screen.getByLabelText(texto);
+
+  it("o placar, a feita e a trancada com o quanto falta", async () => {
+    mockObras = [obra()];
+    await montar();
+    await waitFor(() => expect(screen.getByText(/^Conquistas · /)).toBeTruthy());
+    expect(rotulo(/^Primeira página\. Adicione sua primeira obra\. conquistada$/)).toBeTruthy();
+    expect(rotulo(/^Colecionador\. 10 obras na estante\. ainda não\. 1 de 10$/)).toBeTruthy();
+    expect(
+      (screen.getByTestId("progresso-colecionador").props.style as { width: string }).width
+    ).toBe("10%");
+    // a feita mostra o desenho dela; as outras, o cadeado
+    expect(screen.getByTestId("icone-Primeira página")).toBeTruthy();
+    expect(screen.queryByTestId("icone-Colecionador")).toBeNull();
+    // o placar e os cadeados contam a mesma coisa
+    const feitas = Number(
+      /Conquistas · (\d+)\/43/.exec(
+        screen.getByText(/^Conquistas · /).props.children as string
+      )?.[1]
+    );
+    expect(feitas).toBeGreaterThan(0);
+    expect(screen.getAllByTestId("icone-trancado").length).toBe(43 - feitas);
+  });
+
+  it("o servidor diz amigos, grupos, importadas e o alvo: as seis viram respostas", async () => {
+    mockServidor = { amigos: 1, grupos: 1, importadas: 1, alvo: 2 };
+    mockObras = [obra()];
+    mockLeituras = [{ delta: 3, created_at: "2026-09-30T15:00:00Z" }];
+    await montar();
+    await waitFor(() => expect(rotulo(/^Sociável\. .*conquistada$/)).toBeTruthy());
+    expect(rotulo(/^Em boa companhia\. .*conquistada$/)).toBeTruthy();
+    expect(rotulo(/^Boa indicação\. .*conquistada$/)).toBeTruthy();
+    expect(rotulo(/^Meta batida\. .*conquistada$/)).toBeTruthy();
+    expect(rotulo(/^Rede formada\. .*ainda não\. 1 de 5$/)).toBeTruthy();
+    expect(screen.queryByText(/dependem de amigos/)).toBeNull();
+    expect(screen.queryByText(/como na última conexão/)).toBeNull();
+  });
+
+  it("sem servidor e sem nada guardado: as seis ficam a conferir, e não trancadas", async () => {
+    mockServidor = null;
+    mockObras = [obra()];
+    await montar();
+    await waitFor(() =>
+      expect(screen.getByText(/^6 dependem de amigos, grupos e da meta/)).toBeTruthy()
+    );
+    expect(rotulo(/^Sociável\. .*falta conferir com a internet$/)).toBeTruthy();
+    expect(rotulo(/^Meta batida\. .*falta conferir com a internet$/)).toBeTruthy();
+    expect(screen.getAllByText("Falta conferir")).toHaveLength(6);
+  });
+
+  it("sem servidor, o que ficou da última vez, com a data", async () => {
+    mockMarcas.set(
+      "conquistas:contagens:ana",
+      JSON.stringify({ amigos: 5, grupos: 0, importadas: 0, alvo: 30, em: "2026-09-20T12:00:00Z" })
+    );
+    mockServidor = null;
+    mockObras = [obra()];
+    await montar();
+    await waitFor(() =>
+      expect(
+        screen.getByText("Amigos, grupos e meta como na última conexão, em 20/09.")
+      ).toBeTruthy()
+    );
+    expect(rotulo(/^Rede formada\. .*conquistada$/)).toBeTruthy();
+    expect(screen.queryByText("Falta conferir")).toBeNull();
+  });
+
+  it("o backup é pela web: nem feita, nem trancada", async () => {
+    await montar();
+    await waitFor(() =>
+      expect(
+        rotulo(/^Precavido\. .*o backup é pela web; o app não sabe se foi feito$/)
+      ).toBeTruthy()
+    );
+    expect(screen.getByText("Pela web")).toBeTruthy();
+  });
+
+  it("a leitura de madrugada abre a Coruja e deixa a marca, que não fecha", async () => {
+    mockLeituras = [{ delta: 1, created_at: "2026-09-30T05:30:00Z" }];
+    await montar();
+    await waitFor(() => expect(rotulo(/^Coruja\. .*conquistada$/)).toBeTruthy());
+    expect(mockMarcas.get("conquistas:coruja:ana")).toBe("1");
+  });
+
+  it("a marca sozinha basta, quando a leitura já saiu da janela", async () => {
+    mockMarcas.set("conquistas:coruja:ana", "1");
+    await montar();
+    await waitFor(() => expect(rotulo(/^Coruja\. .*conquistada$/)).toBeTruthy());
+  });
+
+  it("a maior semana conta para o Velocista", async () => {
+    mockLeituras = [{ delta: 50, created_at: "2026-09-29T15:00:00Z" }];
+    await montar();
+    await waitFor(() => expect(rotulo(/^Velocista\. .*conquistada$/)).toBeTruthy());
   });
 });

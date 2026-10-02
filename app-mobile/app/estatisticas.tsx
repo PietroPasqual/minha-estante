@@ -2,6 +2,7 @@ import { Stack, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 
+import { Conquistas } from "@/componentes/Conquistas";
 import { Chip } from "@/componentes/FiltrosDaEstante";
 import { GraficoDeBarras, MapaDeCalor } from "@/componentes/Graficos";
 import { Sombra } from "@/componentes/Sombra";
@@ -11,6 +12,7 @@ import { useUserId } from "@/dados/useUserId";
 import { useTema } from "@/design/tema";
 import { espaco, familias, tipografia } from "@/design/tokens";
 import { MINIMO_ANOS, fraseDoAno, porAno, semDataDeFim } from "@/nucleo/anos";
+import { calcularStats, estadoDasConquistas, leuDeMadrugada } from "@/nucleo/conquistas";
 import { diaLocal } from "@/nucleo/datas";
 import {
   MINIMO_NOTAS,
@@ -25,6 +27,7 @@ import {
 } from "@/nucleo/estatisticas";
 import { filtrarObras } from "@/nucleo/filtros";
 import { totalLido } from "@/nucleo/pastas";
+import { resumirSemana } from "@/nucleo/resumo";
 import {
   MINIMO_DURACOES,
   duracaoDaEstante,
@@ -34,6 +37,13 @@ import {
 } from "@/nucleo/ritmo";
 import { mapaDeCalor, porMesDeLeitura, porSemana, type Leitura } from "@/nucleo/streak";
 import { fmtChap, tipoDe } from "@/nucleo/tipos";
+import {
+  contagensDaConta,
+  corujaMarcada,
+  marcarCoruja,
+  type Resultado,
+} from "@/recursos/conquistas/contagens";
+import { fonteDasContagens } from "@/recursos/conquistas/contexto";
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { registrar } from "@/seguranca/logger";
@@ -47,8 +57,8 @@ import { registrar } from "@/seguranca/logger";
 //
 // As regras são as da web, por vetor (`nucleo/estatisticas`, `ritmo`,
 // `anos`, `streak`). As arquivadas ficam de fora, como no `useObrasAtivas`.
-// As conquistas e a comparação com a média dos amigos ficaram para depois:
-// dependem de amigos e grupos, que o app ainda não tem.
+// As conquistas chegaram no 12b (ADR 0038), no fim da tela, como na web; a
+// comparação com a média dos amigos ficou para o social (Passo 11).
 
 // A vista dos seis meses é do APARELHO, como na web (`streak:vista` no
 // localStorage): quem prefere colunas prefere colunas sempre.
@@ -72,6 +82,11 @@ export default function Estatisticas() {
   const [erro, setErro] = useState(false);
   const [vista, setVista] = useState<Vista>("mapa");
   const [agora, setAgora] = useState(() => new Date());
+  // As contagens das conquistas (amigos, grupos, importadas, o alvo da
+  // meta) vêm do servidor, com o que ficou guardado como reserva; `null`
+  // enquanto não responderam.
+  const [contagens, setContagens] = useState<Resultado | null>(null);
+  const [coruja, setCoruja] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -86,11 +101,20 @@ export default function Estatisticas() {
           setLeituras(historia);
           setAgora(new Date());
           setErro(false);
+          // A Coruja que abriu não fecha: a marca fica, mesmo quando a
+          // leitura da madrugada sair da janela de 182 dias.
+          if (leuDeMadrugada(historia)) await marcarCoruja(userId);
+          const marcada = await corujaMarcada(userId);
+          if (viva) setCoruja(marcada);
         })
         .catch((e: unknown) => {
           registrar.erro("as estatísticas não conseguiram ler o aparelho", e);
           if (viva) setErro(true);
         });
+      // As contagens andam à parte: a tela não espera a rede para abrir.
+      void contagensDaConta(fonteDasContagens(), userId).then((r) => {
+        if (viva) setContagens(r);
+      });
       return () => {
         viva = false;
       };
@@ -143,6 +167,26 @@ export default function Estatisticas() {
   const notas = mediaEDesvio(obras);
   const lido = totalLido(obras);
   const semanas = porSemana(leituras, agora);
+  const doServidor = contagens?.contagens ?? null;
+  const stats = calcularStats(
+    obras,
+    {
+      amigos: doServidor?.amigos,
+      grupos: doServidor?.grupos,
+      importadas: doServidor?.importadas,
+      maxSemana: Math.max(0, ...semanas.valores),
+      leituras,
+      meta: doServidor
+        ? { alvo: doServidor.alvo, lidos: resumirSemana(leituras, agora).lidos }
+        : null,
+      // O backup ainda não existe no app (a marca da web é do navegador).
+      fezBackup: false,
+      coruja,
+    },
+    agora.getTime()
+  );
+  const atualizadas =
+    doServidor && contagens && !contagens.aoVivo ? diaMes(Date.parse(doServidor.em)) : null;
 
   return (
     <Tela titulo="Estatísticas" contentContainerStyle={{ paddingBottom: espaco.bloco }}>
@@ -202,6 +246,10 @@ export default function Estatisticas() {
       <Generos obras={obras} fraco={fraco} />
       <Ritmo obras={obras} fraco={fraco} forte={forte} />
       <Anos obras={obras} agora={agora} fraco={fraco} forte={forte} />
+      <Conquistas
+        estados={estadoDasConquistas(stats, { servidorRespondeu: doServidor !== null })}
+        atualizadas={atualizadas}
+      />
     </Tela>
   );
 }
