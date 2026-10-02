@@ -191,8 +191,12 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
 - **Passo 12e — feito em 02/10** (ADR 0041): as anotações no perfil em lote,
   na Privacidade ("Esconder todas" e "Mostrar todas" com o número). O lote
   toma a trava da sincronização e reescreve as edições pendentes na fila.
-  Falta do Passo 12: aparência, notificações, dados e backup, bloqueados e
-  "Sobre".
+- **Passo 12f — feito em 02/10** (ADR 0042): Dados e backup, pela Conta.
+  Exporta o mesmo `.json` da web: no Android, para a pasta escolhida; no
+  iOS, pela folha do sistema. A Precavido abre com o backup feito no
+  aparelho. `expo-file-system` declarado (já vinha no Expo); +64,6 KiB,
+  sobram 83 KiB. Falta do Passo 12: importar um backup, exportar todos os
+  dados, aparência, notificações, bloqueados e "Sobre".
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.
@@ -243,16 +247,20 @@ sonda de RLS.
 
 ## O que recomendo fazer primeiro
 
-O Passo 12f: exportar a estante ("Dados e backup"). O `expo-file-system`
-já vem dentro do Expo; declará-lo é regra 10, sem código nativo novo. Há
-147 KiB de folga. Leve ao dono, junto, os 46 perfis públicos (ADR 0040) e a
-criação do perfil pelo app (ADR 0039). Em 01/11, rever a exceção do `node-forge` no `npm
+O Passo 12g: importar um backup, com validação e prévia (as regras de
+`lib/backup.js` por vetor, o `File.pickFileAsync` que já está no app, e a
+gravação em blocos do 9i). Há 83 KiB de folga, o que está perto do teto.
+Leve ao dono, junto:
+
+- o teto de tamanho;
+- os 46 perfis públicos (ADR 0040);
+- a criação do perfil pelo app (ADR 0039). Em 01/11, rever a exceção do `node-forge` no `npm
 audit` (ADR 0037): se ainda não houver versão corrigida, a decisão volta ao
 dono.
 
 ## Um item que nunca saiu de "não atendido"
 
-**Nada disso jamais rodou num telefone.** 2.987 testes verdes e zero minutos de
+**Nada disso jamais rodou num telefone.** 3.025 testes verdes e zero minutos de
 aparelho. A regra 11 exige validação real em iOS e Android incluindo um
 Android fraco. Não relate esse item como atendido até que seja.
 

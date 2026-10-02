@@ -27,8 +27,8 @@ ADR 0034), **Passo 9i, importar a lista do AniList** (seção 0.13, ADR
 ADR 0036) e, em 02/10, **Passo 12a, as Estatísticas** (seção 0.15, ADR
 0037), **Passo 12b, as conquistas** (seção 0.16, ADR 0038), **Passo 12c,
 o Perfil** (seção 0.17, ADR 0039), **Passo 12d, a Privacidade** (seção
-0.18, ADR 0040) e **Passo 12e, as anotações em lote** (seção 0.19, ADR
-0041).
+0.18, ADR 0040), **Passo 12e, as anotações em lote** (seção 0.19, ADR
+0041) e **Passo 12f, exportar a estante** (seção 0.20, ADR 0042).
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
 ---
@@ -420,6 +420,25 @@ esquecida aberta disparava um segundo lote. A trava da tela virou `useRef`.
 
 Custou +14,0 KiB; sobram **147 KiB**. Mutações: 20 de 21 depois da correção,
 e o último virou caso: 1 de 1.
+
+## 0.20 O Passo 12f (02/10): exportar a estante
+
+Detalhe no ADR 0042. A Conta abre **Dados e backup**, que exporta o mesmo
+`.json` da web. A prova é por vetor e com ida e volta: a obra desce pelo
+caminho do app e sai igual ao `limparObra` da web.
+
+- **O que sai:** a estante inteira do aparelho, com as arquivadas, as que
+  não subiram e as anotações, sem a marca de publicar.
+- **Para onde vai:** no Android, a pasta escolhida; no iOS, a folha do
+  sistema.
+- **Quando é "salvo":** só com a confirmação do sistema.
+- **A Precavido:** abre com o backup feito no aparelho.
+
+O `expo-file-system` foi declarado: já vinha dentro do Expo, sem código
+nativo novo (regra 10 no ADR).
+
+Custou **+64,6 KiB**, uns 55 do JavaScript do `expo-file-system`; sobram
+**83 KiB**. Mutações: 18 de 18.
 ---
 
 ## 1. O modo de trabalho (não é opcional)
@@ -478,14 +497,14 @@ com evidência) · Proposta do próximo passo. E então **parar**.
 
 ## 2. O que está de pé
 
-Medido em 02/10, ao fechar o Passo 12e: 16 rotas de tela em `app/` (sem
-contar os `_layout`), 138 arquivos de fonte em `src/` (sem teste), 100
-suítes, **2.987 testes**, 41 ADRs, 24 vetores gerados com 24 geradores
+Medido em 02/10, ao fechar o Passo 12f: 17 rotas de tela em `app/` (sem
+contar os `_layout`), 141 arquivos de fonte em `src/` (sem teste), 104
+suítes, **3.025 testes**, 42 ADRs, 25 vetores gerados com 25 geradores
 versionados.
 `npm run conferir` (lint + prettier + tsc + jest com cobertura) verde **numa
 cópia limpa**, e os passos dos dois jobs do `mobile.yml` também. `expo
-export`: iOS 4.193 KiB de bundle + 651 KiB de assets, Android 4.486 + 1.595
-(o teto está no `orcamento.json`; folga de 147 KiB nas duas).
+export`: iOS 4.257 KiB de bundle + 651 KiB de assets, Android 4.551 + 1.595
+(o teto está no `orcamento.json`; folga de 83 KiB nas duas).
 
 O app funciona de ponta a ponta para uma pessoa: **entrar / criar conta →
 adicionar obra (com busca no catálogo) → acompanhar capítulo → ver a Pilha
@@ -626,17 +645,19 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### O que dá para fazer sem o dono
 
-- **O Passo 12f (exportar a estante: "Dados e backup") — recomendo como
-  o próximo.**
-  - É o backup que o prompt pede, e o que abre a "Precavido".
-  - O `expo-file-system` **já vem dentro do Expo** (dependência do pacote
-    `expo`): declará-lo não traz código nativo novo, mas é uma dependência
-    declarada (regra 10).
-  - No Android, a pasta escolhida pela pessoa sai do próprio
-    `expo-file-system`. No iOS, sai da folha do sistema (`Share` com o
-    arquivo).
-  - Ler antes o `BackupCard` da web e o formato dela.
-  - A folga é de 147 KiB.
+- **O Passo 12g (importar um backup, com validação e prévia) —
+  recomendo como o próximo.**
+  - É o par do 12f que o prompt pede.
+  - O `File.pickFileAsync` do mesmo `expo-file-system` abre o arquivo, sem
+    o `expo-document-picker`.
+  - As regras da web estão em `lib/backup.js` (`problemaNoArquivo`,
+    `problemaNaObra`, `repartir`, `resumo`, `relatorio`), para portar por
+    vetor.
+  - A gravação em blocos é a da importação do 9i.
+  - A folga é de **83 KiB**, perto do teto (ver abaixo).
+- **O teto de tamanho** (decisão do dono, ADR 0026 e 0042): sobram 83 KiB.
+  O 12f custou 64,6 KiB, a maior parte do JavaScript do `expo-file-system`.
+  Mais um ou dois passos com tela nova pedem rever o teto.
 - **Os 46 perfis públicos** (decisão do dono, ADR 0040): o padrão do banco
   é `'publico'`, e o passo 2 do `feed-desligado.sql`, que fecharia, nunca
   rodou. A web acha que o padrão é "amigos".
@@ -658,7 +679,7 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### Riscos abertos que valem repetir
 
-- **Nada disso jamais rodou num telefone.** 2.987 testes verdes e zero minutos
+- **Nada disso jamais rodou num telefone.** 3.025 testes verdes e zero minutos
   de aparelho. Capa, teclado, autofill, gerenciador de senhas, alvo de toque
   e desempenho em Android fraco só se julgam no dedo.
 - **A remoção de permissões foi verificada na diretiva, não no APK.** As três
