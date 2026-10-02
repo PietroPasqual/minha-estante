@@ -53,7 +53,7 @@ dos meus commits **não** correspondem a eles.
 | 9 — Estante, detalhe, catálogo | **feito o que não depende do dono** (9a a 9j em 01/10, ADR 0027 a 0036) | ver seção própria abaixo |
 | 10 — Ler | **feito no MVP** (01/10, ADR 0024) | Live Activity e contagem viva adiadas; Firebase pendente do dono; aceite só no aparelho |
 | **11 — Social e mensagens** | **não feito** | — |
-| **12 — Perfil e configurações** | **parcial** (12a em 02/10, ADR 0037) | as Estatísticas; faltam conquistas, nível, título, perfil, privacidade, aparência, dados e backup |
+| **12 — Perfil e configurações** | **parcial** (12a e 12b em 02/10, ADR 0037 e 0038) | as Estatísticas e as conquistas; faltam nível, título, insígnias, perfil, privacidade, aparência, dados e backup |
 | **13 — Push e deep links** | **não feito** | `push_nativo` nem existe no banco |
 | **14 — Acessibilidade e desempenho** | **não feito** | rótulos e alvos foram cuidados por tela; **nada foi medido** |
 | 15 — testes e CI | **parcial** (01/10, ADR 0026) | CI do app com teto de tamanho e deriva dos vetores; **falta build nativo e E2E Maestro** (conta EAS do dono) |
@@ -291,9 +291,9 @@ Com o `main` fundido em 30/09, estão aqui também. Ver a seção 3 do
    obra por inteiro, ADR 0034), o 9i (importar do AniList, ADR 0035) e o
    9j (a estante pública pela folha do sistema, ADR 0036) foram feitos. O
    que sobrou do Passo 9 é do dono.
-4b. **Passo 12** — o 12a (as Estatísticas, ADR 0037) foi feito em 02/10.
-   O próximo recomendado é o 12b (conquistas, nível e título); o teto e o
-   aviso do `node-forge` no `npm audit` foram decididos pelo dono em 02/10.
+4b. **Passo 12** — o 12a (as Estatísticas, ADR 0037) e o 12b (as
+   conquistas, ADR 0038) foram feitos em 02/10. O próximo recomendado é o
+   12c (a tela de Perfil: nível, título e insígnias).
 5. **Passo 5** — mas ele **depende do dono** (moderação, inventário de
    dados, retenção de `erros`, as quatro URLs) e do Passo 11 para denúncia e
    bloqueio.

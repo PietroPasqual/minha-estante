@@ -25,7 +25,7 @@ capítulo** (seção 0.10, ADR 0032), **Passo 9g, o "Para você"** (seção
 ADR 0034), **Passo 9i, importar a lista do AniList** (seção 0.13, ADR
 0035), **Passo 9j, a estante pública pela folha do sistema** (seção 0.14,
 ADR 0036) e, em 02/10, **Passo 12a, as Estatísticas** (seção 0.15, ADR
-0037).
+0037) e **Passo 12b, as conquistas** (seção 0.16, ADR 0038).
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
 ---
@@ -333,6 +333,21 @@ Custou +34,7 KiB. **O dono decidiu em 02/10**, depois do passo:
   só para esse aviso, com data para rever (01/11)**: o CI roda `npm run
   audit` (`scripts/audit.js` + `audit-excecoes.json`), que barra todo outro
   aviso alto ou crítico e volta a barrar este quando a data passa.
+
+## 0.16 O Passo 12b (02/10): as conquistas
+
+Detalhe no ADR 0038. No fim das Estatísticas, "Conquistas · X/43", com o
+ícone traçado da web (43, em `react-native-svg`), o que cada uma pede e a
+barra do quanto falta. A lista e as regras vêm por vetor (22 geradores).
+Amigos, grupos, obras trazidas de amigo e o alvo da meta vêm do servidor
+(contagem só de cabeçalho, da própria conta), guardados para o offline;
+antes de qualquer resposta, essas seis ficam "falta conferir", e não
+trancadas. A Coruja tem marca para não fechar; a "Precavido" fica "pela
+web" (o app ainda não faz backup). Dois defeitos saíram antes do código:
+contagem nula virando zero e obra sem data virando 1970.
+
+Custou +41,6 KiB; sobram **214 KiB** nas duas plataformas. Nível, título e
+insígnias ficaram para o 12c, com a tela de Perfil.
 ---
 
 ## 1. O modo de trabalho (não é opcional)
@@ -391,9 +406,9 @@ com evidência) · Proposta do próximo passo. E então **parar**.
 
 ## 2. O que está de pé
 
-Medido em 02/10, ao fechar o Passo 12a: 14 rotas de tela em `app/` (sem
-contar os `_layout`), 126 arquivos de fonte em `src/` (sem teste), 87 suítes,
-**2.527 testes**, 37 ADRs, 21 vetores gerados com 21 geradores versionados.
+Medido em 02/10, ao fechar o Passo 12b: 14 rotas de tela em `app/` (sem
+contar os `_layout`), 131 arquivos de fonte em `src/` (sem teste), 91 suítes,
+**2.718 testes**, 38 ADRs, 22 vetores gerados com 22 geradores versionados.
 `npm run conferir` (lint + prettier + tsc + jest com cobertura) verde **numa
 cópia limpa**, e os passos dos dois jobs do `mobile.yml` também. `expo
 export`: iOS 4.027 KiB de bundle + 651 KiB de assets, Android 4.322 + 1.595
@@ -538,11 +553,11 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### O que dá para fazer sem o dono
 
-- **O Passo 12b (conquistas, nível e título) — recomendo como o
-  próximo**; o teto já tem folga (decisão de 02/10). As 44
-  conquistas da web por vetor, com as contagens de amigos e grupos lidas do
-  servidor (só da própria conta), o nível pelo `lib/nivel.js` e o título
-  gravado em `perfis.titulo`.
+- **O Passo 12c (a tela de Perfil: nível, título e insígnias) —
+  recomendo como o próximo.** O nível vem da `estatisticas_publicas` (o
+  histórico inteiro; o aparelho só tem 182 dias), o título grava
+  `perfis.titulo` (só os nomes das conquistas abertas, como na web) e as
+  insígnias, `perfis.insignias`. A folga é de 214 KiB.
 - **O MyAnimeList na importação**: arquivo `.xml.gz`, duas dependências
   novas (`expo-document-picker` e `fflate`) — decisão do dono (ADR 0035).
 - **Capa pela câmera ou galeria**: pede `expo-image-picker` (dependência
@@ -558,7 +573,7 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### Riscos abertos que valem repetir
 
-- **Nada disso jamais rodou num telefone.** 2.527 testes verdes e zero minutos
+- **Nada disso jamais rodou num telefone.** 2.718 testes verdes e zero minutos
   de aparelho. Capa, teclado, autofill, gerenciador de senhas, alvo de toque
   e desempenho em Android fraco só se julgam no dedo.
 - **A remoção de permissões foi verificada na diretiva, não no APK.** As três

@@ -100,8 +100,8 @@ porque a última definição de uma restrição é a que vale (ADR 0022).
 cd app-mobile && npm run conferir   # lint + prettier + tsc + jest com cobertura
 ```
 
-Deve estar verde ao fim de todo passo, **numa cópia limpa**. Em 02/10: 2.527
-testes em 87 suítes. Desde o Passo 15 o mesmo portão roda no CI
+Deve estar verde ao fim de todo passo, **numa cópia limpa**. Em 02/10: 2.718
+testes em 91 suítes. Desde o Passo 15 o mesmo portão roda no CI
 (`.github/workflows/mobile.yml`, ADR 0026), mais o `npm audit`, as versões
 do SDK (`npm run sdk`), o teto de tamanho (`npm run orcamento`, depois do
 export) e a deriva dos vetores (`npm run vetores`). Mudou uma regra em
@@ -175,8 +175,12 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
 - **Passo 12a — feito em 02/10** (ADR 0037): as Estatísticas ("Ver
   estatísticas →" na Pilha) — números do topo, oito semanas, seis meses em
   mapa ou colunas, notas, gêneros, ritmo e ano a ano, tudo do aparelho e por
-  vetor. Faltam do Passo 12: conquistas, nível e título (12b) e o resto da
-  lista do prompt (perfil, privacidade, aparência, dados e backup).
+  vetor.
+- **Passo 12b — feito em 02/10** (ADR 0038): as conquistas no fim das
+  Estatísticas (43, com os ícones da web, a barra do quanto falta e o
+  estado "falta conferir" para as que dependem do servidor). Faltam do
+  Passo 12: nível, título e insígnias (12c, com a tela de Perfil) e o resto
+  da lista do prompt (privacidade, aparência, dados e backup).
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.
@@ -226,15 +230,15 @@ sonda de RLS.
 
 ## O que recomendo fazer primeiro
 
-O Passo 12b: as conquistas, o nível e o título. As duas decisões que ele
-esperava saíram em 02/10 (ADR 0037): o teto subiu para o medido mais 256 KiB,
-e o aviso alto do `node-forge` no `npm audit` tem exceção nomeada até 01/11
-(`npm run audit`). Em 01/11, rever a exceção: se ainda não houver versão
-corrigida, a decisão volta ao dono.
+O Passo 12c: a tela de Perfil com o nível (da `estatisticas_publicas`), o
+título (de `perfis.titulo`, só entre as conquistas abertas) e as insígnias.
+Há 214 KiB de folga. Em 01/11, rever a exceção do `node-forge` no `npm
+audit` (ADR 0037): se ainda não houver versão corrigida, a decisão volta ao
+dono.
 
 ## Um item que nunca saiu de "não atendido"
 
-**Nada disso jamais rodou num telefone.** 2.527 testes verdes e zero minutos de
+**Nada disso jamais rodou num telefone.** 2.718 testes verdes e zero minutos de
 aparelho. A regra 11 exige validação real em iOS e Android incluindo um
 Android fraco. Não relate esse item como atendido até que seja.
 
