@@ -6,6 +6,7 @@ import { filtrarObras } from "@/nucleo/filtros";
 import { resumirSemana } from "@/nucleo/resumo";
 import { porSemana, type Leitura } from "@/nucleo/streak";
 import {
+  backupMarcado,
   contagensDaConta,
   corujaMarcada,
   marcarCoruja,
@@ -57,6 +58,7 @@ export function useConquistasDaConta(userId: string | null): ConquistasDaConta {
   const [agora, setAgora] = useState(() => new Date());
   const [contagens, setContagens] = useState<Resultado | null>(null);
   const [coruja, setCoruja] = useState(false);
+  const [fezBackup, setFezBackup] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -75,7 +77,11 @@ export function useConquistasDaConta(userId: string | null): ConquistasDaConta {
           // leitura da madrugada sair da janela de 182 dias.
           if (leuDeMadrugada(historia)) await marcarCoruja(userId);
           const marcada = await corujaMarcada(userId);
-          if (viva) setCoruja(marcada);
+          const backup = await backupMarcado(userId);
+          if (viva) {
+            setCoruja(marcada);
+            setFezBackup(backup);
+          }
         })
         .catch((e: unknown) => {
           registrar.erro("as conquistas não conseguiram ler o aparelho", e);
@@ -104,8 +110,9 @@ export function useConquistasDaConta(userId: string | null): ConquistasDaConta {
           meta: doServidor
             ? { alvo: doServidor.alvo, lidos: resumirSemana(leituras, agora).lidos }
             : null,
-          // O backup ainda não existe no app (a marca da web é do navegador).
-          fezBackup: false,
+          // O backup exportado NESTE aparelho (Passo 12f); o da web é do
+          // navegador e não chega aqui.
+          fezBackup,
           coruja,
         },
         agora.getTime()

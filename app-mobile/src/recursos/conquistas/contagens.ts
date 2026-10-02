@@ -141,3 +141,26 @@ export async function marcarCoruja(userId: string, armazem: Local = local): Prom
     registrar.aviso("não deu para guardar a marca da coruja", erro);
   }
 }
+
+// ---------- a Precavido (Passo 12f, ADR 0042) ----------
+// Abre quando a pessoa exporta a estante NESTE aparelho e o sistema
+// confirma que o arquivo foi salvo ou mandado. A marca da web é do
+// navegador e não chega aqui: o backup feito lá o app não tem como saber.
+export const chaveDoBackup = (userId: string) => `conquistas:backup:${userId}`;
+
+export async function backupMarcado(userId: string, armazem: Local = local): Promise<boolean> {
+  try {
+    return (await armazem.ler(chaveDoBackup(userId))) === "1";
+  } catch (erro) {
+    registrar.aviso("não deu para ler a marca do backup", erro);
+    return false;
+  }
+}
+
+export async function marcarBackup(userId: string, armazem: Local = local): Promise<void> {
+  try {
+    await armazem.gravar(chaveDoBackup(userId), "1");
+  } catch (erro) {
+    registrar.aviso("não deu para guardar a marca do backup", erro);
+  }
+}

@@ -525,14 +525,19 @@ describe("as conquistas", () => {
     expect(screen.queryByText("Falta conferir")).toBeNull();
   });
 
-  it("o backup é pela web: nem feita, nem trancada", async () => {
+  it("sem backup exportado no aparelho: nem feita, nem trancada — e a tela diz como abrir", async () => {
     await montar();
     await waitFor(() =>
-      expect(
-        rotulo(/^Precavido\. .*o backup é pela web; o app não sabe se foi feito$/)
-      ).toBeTruthy()
+      expect(rotulo(/^Precavido\. .*o app só sabe do backup exportado nele/)).toBeTruthy()
     );
-    expect(screen.getByText("Pela web")).toBeTruthy();
+    expect(screen.getByText("Exporte a estante para abrir")).toBeTruthy();
+  });
+
+  it("o backup exportado neste aparelho abre a Precavido (Passo 12f)", async () => {
+    mockMarcas.set("conquistas:backup:ana", "1");
+    await montar();
+    await waitFor(() => expect(rotulo(/^Precavido\. .*conquistada$/)).toBeTruthy());
+    expect(screen.queryByText("Exporte a estante para abrir")).toBeNull();
   });
 
   it("a leitura de madrugada abre a Coruja e deixa a marca, que não fecha", async () => {

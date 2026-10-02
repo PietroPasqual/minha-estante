@@ -16,7 +16,7 @@ const ROTULO_DO_ESTADO = {
   feita: "conquistada",
   trancada: "ainda não",
   conferir: "falta conferir com a internet",
-  web: "o backup é pela web; o app não sabe se foi feito",
+  web: "o app só sabe do backup exportado nele; exporte a estante em Conta, Seus dados",
 } as const;
 
 export function Conquistas({
@@ -112,7 +112,7 @@ export function Conquistas({
                   ) : null}
                   {estado === "conferir" || estado === "web" ? (
                     <Text style={{ ...fraco, fontStyle: "italic" }}>
-                      {estado === "web" ? "Pela web" : "Falta conferir"}
+                      {estado === "web" ? "Exporte a estante para abrir" : "Falta conferir"}
                     </Text>
                   ) : null}
                 </View>

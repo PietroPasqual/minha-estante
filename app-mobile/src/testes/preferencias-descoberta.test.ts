@@ -85,6 +85,7 @@ describe("apagar a conta leva as marcas dela", () => {
     mockMarcas.set("aviso-link-antigo:ana", "1");
     mockMarcas.set("conquistas:contagens:ana", "{}");
     mockMarcas.set("conquistas:coruja:ana", "1");
+    mockMarcas.set("conquistas:backup:ana", "1");
     mockMarcas.set("perfil:linha:ana", "{}");
     mockMarcas.set("perfil:totais:ana", "{}");
     mockMarcas.set("descoberta:bruno", "{}");
@@ -98,6 +99,7 @@ describe("apagar a conta leva as marcas dela", () => {
       "aviso-link-antigo:ana",
       "conquistas:contagens:ana",
       "conquistas:coruja:ana",
+      "conquistas:backup:ana",
       "perfil:linha:ana",
       "perfil:totais:ana",
     ]);

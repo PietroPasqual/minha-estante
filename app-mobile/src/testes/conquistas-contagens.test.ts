@@ -2,11 +2,14 @@ import type { Local } from "@/dados/local";
 import {
   ALVO_DO_BANCO,
   buscarContagens,
+  backupMarcado,
   chaveDaCoruja,
+  chaveDoBackup,
   chaveDasContagens,
   contagensDaConta,
   corujaMarcada,
   lerContagens,
+  marcarBackup,
   marcarCoruja,
   type FonteDasContagens,
 } from "@/recursos/conquistas/contagens";
@@ -251,5 +254,29 @@ describe("a fonte de verdade", () => {
       ["not", "compartilhada_de", "is", null],
       ["or", "tags.is.null,tags.not.cs.{_arquivada}"],
     ]);
+  });
+});
+
+// ---------- a Precavido (Passo 12f, ADR 0042) ----------
+describe("a marca do backup", () => {
+  it('marcada fica marcada, por conta, e só o "1" vale', async () => {
+    const a = armazem();
+    expect(await backupMarcado("ana", a)).toBe(false);
+    await marcarBackup("ana", a);
+    expect(await backupMarcado("ana", a)).toBe(true);
+    expect(await backupMarcado("bruno", a)).toBe(false);
+    expect(chaveDoBackup("ana")).toBe("conquistas:backup:ana");
+    a.dados.set(chaveDoBackup("bruno"), "sim");
+    expect(await backupMarcado("bruno", a)).toBe(false);
+  });
+
+  it("ler ou gravar que falha fica no log e não derruba nada", async () => {
+    expect(await backupMarcado("ana", armazem({ ler: true }))).toBe(false);
+    await marcarBackup("ana", armazem({ gravar: true }));
+    expect(mockAviso).toHaveBeenCalledWith("não deu para ler a marca do backup", expect.anything());
+    expect(mockAviso).toHaveBeenCalledWith(
+      "não deu para guardar a marca do backup",
+      expect.anything()
+    );
   });
 });

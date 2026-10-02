@@ -194,6 +194,24 @@ export default function Conta() {
           Importar lista do AniList
         </Text>
       </Pressable>
+      <Pressable
+        onPress={() => router.push("/dados")}
+        accessibilityRole="button"
+        accessibilityHint="Salva a sua estante num arquivo, como segurança ou para levar a outra conta"
+        style={{
+          minHeight: 48,
+          justifyContent: "center",
+          paddingHorizontal: espaco.padrao,
+          borderWidth: borda.padrao,
+          borderColor: cor.ink,
+          borderRadius: raio.pilula,
+          backgroundColor: cor.surface,
+        }}
+      >
+        <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
+          Exportar a estante (backup)
+        </Text>
+      </Pressable>
 
       <TituloDeSecao>Sair</TituloDeSecao>
       <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted, lineHeight: 20 }}>

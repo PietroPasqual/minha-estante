@@ -68,6 +68,7 @@ function Raiz() {
           <Stack.Screen name="estatisticas" />
           <Stack.Screen name="perfil" />
           <Stack.Screen name="privacidade" />
+          <Stack.Screen name="dados" />
           <Stack.Screen name="conta" />
           <Stack.Screen name="apagar-conta" />
         </Stack.Protected>

@@ -1,7 +1,7 @@
 import { local } from "@/dados/local";
 import { cofre, CHAVE_DA_SESSAO, obterCliente } from "@/dados/supabase";
 import { chaveDoAvisoDoLinkAntigo } from "@/nucleo/compartilhar";
-import { chaveDaCoruja, chaveDasContagens } from "@/recursos/conquistas/contagens";
+import { chaveDaCoruja, chaveDasContagens, chaveDoBackup } from "@/recursos/conquistas/contagens";
 import { chaveDasPreferencias } from "@/nucleo/gostos";
 import { esquecerCacheDeBusca, obterCacheDeBusca } from "@/recursos/catalogo/contexto";
 import type {
@@ -74,6 +74,7 @@ export const faxinaDaConta = (): FaxinaDaConta => ({
       chaveDoAvisoDoLinkAntigo(userId),
       chaveDasContagens(userId),
       chaveDaCoruja(userId),
+      chaveDoBackup(userId),
       chaveDoPerfil(userId),
       chaveDoNivel(userId),
     ]) {
