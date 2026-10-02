@@ -2,6 +2,7 @@ import { ESTADO_ANILIST } from "@/nucleo/catalogo/anilist";
 import { aOferecer } from "@/nucleo/generos";
 import { ehPublicacao, type Publicacao } from "@/nucleo/publicacao";
 import { NOMES_DE_TIPO, normalizar, type NomeDeStatus, type NomeDeTipo } from "@/nucleo/tipos";
+import type { Faixa } from "@/nucleo/volumes";
 
 // ---------- importar uma lista de fora (Passo 9i, ADR 0035) ----------
 // Porte de `lib/importar.js`, conferido por vetor. Só as REGRAS: como o
@@ -83,6 +84,18 @@ export type ObraImportada = {
   pubStatus?: Publicacao;
   // A anotação PRIVADA (`obras_notas`): o que a pessoa escreveu para si.
   nota?: string;
+  // ---------- o resto da obra, quando vem de um backup (Passo 12g) ----------
+  // A lista de fora (AniList) não tem estes campos; o backup do Estanty tem.
+  link?: string;
+  favorite?: boolean;
+  primeiroCapitulo?: number | null;
+  serie?: string;
+  temporada?: number | null;
+  volumes?: Faixa[];
+  releituras?: string[];
+  finalizacoes?: string[];
+  resenha?: string;
+  resenhaSpoiler?: boolean;
 };
 
 const inteiroPositivo = (v: unknown): number => {

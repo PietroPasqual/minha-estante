@@ -478,12 +478,15 @@ export function criarRepositorio(
     userId: string,
     obras: readonly ObraImportada[],
     aoAndar?: (feitas: number, total: number) => void
-  ): Promise<{ criadas: number; falhas: number }> {
+  ): Promise<{ criadas: number; falhas: number; naoEntraram: number[] }> {
     let criadas = 0;
     let falhas = 0;
+    // A POSIÇÃO de cada obra que não entrou, na lista recebida: o backup
+    // (Passo 12g) diz qual foi, e não só quantas.
+    const naoEntraram: number[] = [];
     for (let i = 0; i < obras.length; i += BLOCO_DA_IMPORTACAO) {
-      const parte = obras.slice(i, i + BLOCO_DA_IMPORTACAO);
-      const validas = parte.filter((o) => {
+      const parte = obras.slice(i, i + BLOCO_DA_IMPORTACAO).map((o, j) => ({ o, pos: i + j }));
+      const passa = (o: ObraImportada) => {
         const recusa =
           conferirNome(o.name) ??
           conferirCapitulo(o.chapter) ??
@@ -491,7 +494,9 @@ export function criarRepositorio(
           conferirTags(o.tags) ??
           (o.rating === undefined ? null : conferirNota(o.rating));
         return !recusa && NOMES_DE_TIPO.includes(o.tipo);
-      });
+      };
+      const validas = parte.filter(({ o }) => passa(o)).map(({ o }) => o);
+      for (const { o, pos } of parte) if (!passa(o)) naoEntraram.push(pos);
       falhas += parte.length - validas.length;
       try {
         await comFila(async () => {
@@ -501,11 +506,27 @@ export function criarRepositorio(
             const capa = o.coverUrl && !conferirCapa(o.coverUrl) ? o.coverUrl : null;
             const pub = o.pubStatus && ehPublicacao(o.pubStatus) ? o.pubStatus : null;
             const nota = o.nota?.trim() || null;
+            // O resto da obra, quando ela vem de um backup (Passo 12g): os
+            // limites já foram conferidos na prévia (`paraImportada`).
+            const extras = {
+              link: o.link?.trim() || null,
+              favorite: o.favorite === true,
+              first_chapter: o.primeiroCapitulo ?? null,
+              serie: o.serie?.trim() || null,
+              temporada: o.temporada ?? null,
+              volumes: o.volumes ?? [],
+              releituras: o.releituras ?? [],
+              finalizacoes: o.finalizacoes ?? [],
+              resenha: o.resenha?.trim() || null,
+              resenha_spoiler: o.resenhaSpoiler === true,
+            };
             await banco.executar(
               `insert into obras
                  (id, user_id, name, chapter, last_chapter, status, tipo, tags, cover_url,
-                  rating, pub_status, nota, created_at, updated_at)
-               values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                  rating, pub_status, nota, created_at, updated_at, link, favorite,
+                  first_chapter, serie, temporada, volumes, releituras, finalizacoes, resenha,
+                  resenha_spoiler)
+               values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
               [
                 tmp,
                 userId,
@@ -521,6 +542,16 @@ export function criarRepositorio(
                 nota,
                 new Date(momento).toISOString(),
                 momento,
+                extras.link,
+                extras.favorite ? 1 : 0,
+                extras.first_chapter,
+                extras.serie,
+                extras.temporada,
+                JSON.stringify(extras.volumes),
+                JSON.stringify(extras.releituras),
+                JSON.stringify(extras.finalizacoes),
+                extras.resenha,
+                extras.resenha_spoiler ? 1 : 0,
               ]
             );
             await fila.enfileirar(userId, {
@@ -538,6 +569,18 @@ export function criarRepositorio(
                 ...(pub ? { pub_status: pub } : {}),
                 // a anotação PRIVADA vai para `obras_notas` na subida
                 ...(nota ? { notes: nota, notes_publica: false } : {}),
+                // só o que difere do padrão do banco sobe: a obra da lista
+                // de fora continua subindo o mesmo insert de antes
+                ...(extras.link ? { link: extras.link } : {}),
+                ...(extras.favorite ? { favorite: true } : {}),
+                ...(extras.first_chapter !== null ? { first_chapter: extras.first_chapter } : {}),
+                ...(extras.serie ? { serie: extras.serie } : {}),
+                ...(extras.temporada !== null ? { temporada: extras.temporada } : {}),
+                ...(extras.volumes.length ? { volumes: extras.volumes } : {}),
+                ...(extras.releituras.length ? { releituras: extras.releituras } : {}),
+                ...(extras.finalizacoes.length ? { finalizacoes: extras.finalizacoes } : {}),
+                ...(extras.resenha ? { resenha: extras.resenha } : {}),
+                ...(extras.resenha_spoiler ? { resenha_spoiler: true } : {}),
               },
             });
           }
@@ -547,10 +590,11 @@ export function criarRepositorio(
         // O bloco inteiro voltou atrás (transação): conta como falha, e o
         // resto da lista segue.
         falhas += validas.length;
+        for (const { o, pos } of parte) if (passa(o)) naoEntraram.push(pos);
       }
       aoAndar?.(Math.min(i + BLOCO_DA_IMPORTACAO, obras.length), obras.length);
     }
-    return { criadas, falhas };
+    return { criadas, falhas, naoEntraram: naoEntraram.sort((a, b) => a - b) };
   }
 
   // ---------- uma mudança vira um plano, e o plano vira gravação ----------

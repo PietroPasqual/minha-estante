@@ -3,7 +3,9 @@
 // para o arquivo (`CAMPOS_DA_OBRA`, lista de aceite), a versão que a web
 // escreve e o limite de tamanho que ela lê. O app escreve o MESMO arquivo
 // (`src/nucleo/backup.ts`): exportado no celular, ele precisa entrar pela
-// importação da web, e o contrário.
+// importação da web, e o contrário. Desde o 12g (ADR 0043), o vetor leva
+// também as regras da IMPORTAÇÃO: o que há de errado com o arquivo e com
+// cada obra, a partilha em novas, repetidas e com problema, e as frases.
 //
 // As obras daqui têm a forma da loja da web: a linha de `obras` como o
 // banco devolve, com `notes` e `notes_publica` juntados de `obras_notas`
@@ -23,6 +25,12 @@ import {
   TAMANHO_MAX,
   VERSAO,
   limparObra,
+  problemaNaObra,
+  problemaNoArquivo,
+  problemaNoTamanho,
+  relatorio,
+  repartir,
+  resumo,
 } from "/tmp/claude-0/web-backup/backup.js";
 
 const linha = (n, campos) => ({
@@ -97,12 +105,119 @@ const obras = [
   linha(5, { name: "Akira", tipo: "filme", chapter: 124, status: "dropado" }),
 ];
 
+// ---------- a importação (Passo 12g) ----------
+// O JSON não leva `undefined` nem NaN: viajam marcados, e o teste desfaz.
+const marcar = (v) =>
+  v === undefined ? { indefinido: true } : Number.isNaN(v) ? { especial: "NaN" } : v;
+
+const tamanhos = [0, 100, TAMANHO_MAX, TAMANHO_MAX + 1, 50 * 1048576, undefined, Number.NaN].map(
+  (t) => ({ tamanho: marcar(t), problema: problemaNoTamanho(t) })
+);
+
+const arquivosBrutos = [
+  [],
+  [{ name: "a" }],
+  null,
+  "texto",
+  42,
+  {},
+  { obras: "x" },
+  { obras: [] },
+  { app: "Minha Estante", obras: [] },
+  { versao: 1, obras: [] },
+  { versao: 2, obras: [] },
+  { versao: "1", obras: [] },
+  { versao: "abc", obras: [] },
+  { versao: null, obras: [] },
+  { versao: 0, obras: [] },
+];
+const arquivos = arquivosBrutos.flatMap((dados) =>
+  [100, TAMANHO_MAX + 1].map((tamanho) => ({
+    dados,
+    tamanho,
+    problema: problemaNoArquivo(dados, tamanho),
+  }))
+);
+
+const obrasBrutas = [
+  null,
+  [],
+  "x",
+  {},
+  { name: "" },
+  { name: "   " },
+  { name: 123 },
+  { name: "a".repeat(300) },
+  { name: "a".repeat(301) },
+  { name: "A", chapter: "abc" },
+  { name: "A", chapter: "12" },
+  { name: "A", chapter: null },
+  { name: "A", chapter: true },
+  { name: "A", tags: "x" },
+  { name: "A", tags: [] },
+  { name: "A", status: "zzz" },
+  { name: "A", status: "dropado" },
+  { name: "A", status: "comecar" },
+  { name: "A", status: null },
+  { name: "A", status: "toString" },
+  { name: "A", status: "x".repeat(40) },
+];
+const problemas = obrasBrutas.map((obra) => ({ obra, problema: problemaNaObra(obra) }));
+
+const lista = [
+  { name: "Berserk", chapter: 10 },
+  { name: "  berserk  " },
+  { name: "Vagabond", extra: "campo estranho", notes: "nota" },
+  { name: "" },
+  "lixo",
+  { name: "Monster", status: "zzz" },
+  { name: "JÁ TENHO" },
+  { name: "Pluto", tags: ["a"] },
+];
+const atuais = [{ name: "já tenho" }, { name: null }, {}];
+const particao = { lista, atuais, resultado: repartir(lista, atuais) };
+const particaoSemAtuais = repartir([{ name: "A" }], null);
+const particaoVazia = repartir(null, []);
+
+const resumos = [
+  {},
+  { criadas: 1 },
+  { criadas: 3 },
+  { duplicadas: 1 },
+  { duplicadas: 2 },
+  { invalidas: 1 },
+  { falhas: 2 },
+  { invalidas: 1, falhas: 1, criadas: 5, duplicadas: 1 },
+].map((contas) => ({ contas, frase: resumo(contas) }));
+
+const QUANDO = new Date("2026-10-02T15:00:00.000Z");
+const relatorios = [
+  { invalidas: [], falhas: [] },
+  { invalidas: [{ linha: 4, nome: "(sem nome)", motivo: "sem nome" }], falhas: [] },
+  {
+    invalidas: [{ linha: 2, nome: "X", motivo: "não é uma obra" }],
+    falhas: [{ linha: 7, nome: "Y", motivo: "recusada pelo servidor" }],
+  },
+  {},
+].map((r) => ({ entrada: r, texto: relatorio(r, QUANDO) }));
+
 const saida = {
   gerado_de: "app-react/src/lib/backup.js",
   CAMPOS_DA_OBRA,
   VERSAO,
   TAMANHO_MAX,
   obras: obras.map((obra) => ({ obra, limpa: limparObra(obra) })),
+  importacao: {
+    tamanhos,
+    arquivos,
+    problemas,
+    particao,
+    particaoSemAtuais,
+    particaoVazia,
+    resumos,
+    quando: QUANDO.toISOString(),
+    relatorios,
+  },
 };
 
 writeFileSync(new URL("./backup.json", import.meta.url), JSON.stringify(saida, null, 2) + "\n");

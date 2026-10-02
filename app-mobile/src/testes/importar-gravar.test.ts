@@ -1,4 +1,6 @@
+import { obraParaBackup, previaDoBackup } from "@/nucleo/backup";
 import type { ObraImportada } from "@/nucleo/importar";
+import vetores from "@/nucleo/vetores/backup.json";
 import { descerEstante, esquecerDescidas, jaDesceu } from "@/recursos/estante/descer";
 import { criarRepositorio } from "@/recursos/estante/repositorio";
 import { criarFila } from "@/sync/fila";
@@ -60,7 +62,7 @@ describe("importar", () => {
         tags: [],
       }),
     ]);
-    expect(r).toEqual({ criadas: 2, falhas: 0 });
+    expect(r).toEqual({ criadas: 2, falhas: 0, naoEntraram: [] });
     expect(await inserts()).toEqual([
       {
         name: "Berserk",
@@ -105,7 +107,8 @@ describe("importar", () => {
       obra({ name: "Tipo estranho", tipo: "podcast" as never }),
       obra({ name: "Boa" }),
     ]);
-    expect(r).toEqual({ criadas: 1, falhas: 5 });
+    // e diz QUAIS não entraram, pela posição na lista (Passo 12g)
+    expect(r).toEqual({ criadas: 1, falhas: 5, naoEntraram: [0, 1, 2, 3, 4] });
     expect((await inserts()).map((c) => c.name)).toEqual(["Boa"]);
   });
 
@@ -118,7 +121,7 @@ describe("importar", () => {
     const andamento: [number, number][] = [];
     const muitas = Array.from({ length: 120 }, (_, i) => obra({ name: `Obra ${i}` }));
     const r = await repo.importar(ANA, muitas, (feitas, total) => andamento.push([feitas, total]));
-    expect(r).toEqual({ criadas: 120, falhas: 0 });
+    expect(r).toEqual({ criadas: 120, falhas: 0, naoEntraram: [] });
     expect(andamento).toEqual([
       [50, 120],
       [100, 120],
@@ -137,12 +140,131 @@ describe("importar", () => {
       return executar(sql, args);
     };
     const muitas = Array.from({ length: 60 }, (_, i) => obra({ name: `Obra ${i}` }));
-    expect(await repo.importar(ANA, muitas)).toEqual({ criadas: 10, falhas: 50 });
+    expect(await repo.importar(ANA, muitas)).toEqual({
+      criadas: 10,
+      falhas: 50,
+      naoEntraram: Array.from({ length: 50 }, (_, i) => i),
+    });
     // nada do bloco que caiu ficou no aparelho nem na fila
     expect((await repo.todas(ANA)).map((o) => o.name).sort()).toEqual(
       Array.from({ length: 10 }, (_, i) => `Obra ${50 + i}`).sort()
     );
     expect(await inserts()).toHaveLength(10);
+  });
+});
+
+// ---------- o resto da obra, quando vem de um backup (Passo 12g) ----------
+describe("importar um backup", () => {
+  const completa = obra({
+    name: "Vagabond",
+    rating: 9,
+    link: " https://exemplo.invalid/vagabond ",
+    favorite: true,
+    primeiroCapitulo: 1,
+    serie: " Clássicos ",
+    temporada: 2,
+    volumes: [
+      { v: 1, de: 1, ate: 9 },
+      { v: 2, de: 10, ate: 20 },
+    ],
+    releituras: ["2025-01-02"],
+    finalizacoes: ["2024-12-30"],
+    resenha: " Bonito. ",
+    resenhaSpoiler: true,
+    nota: "minha",
+  });
+
+  it("tudo o que o arquivo trouxe fica no aparelho", async () => {
+    expect(await repo.importar(ANA, [completa])).toEqual({
+      criadas: 1,
+      falhas: 0,
+      naoEntraram: [],
+    });
+    const [o] = await repo.todas(ANA);
+    expect(o).toMatchObject({
+      name: "Vagabond",
+      link: "https://exemplo.invalid/vagabond",
+      favorite: true,
+      primeiroCapitulo: 1,
+      serie: "Clássicos",
+      temporada: 2,
+      volumes: [
+        { v: 1, de: 1, ate: 9 },
+        { v: 2, de: 10, ate: 20 },
+      ],
+      releituras: ["2025-01-02"],
+      finalizacoes: ["2024-12-30"],
+      resenha: "Bonito.",
+      resenhaSpoiler: true,
+      nota: "minha",
+    });
+  });
+
+  it("e sobe pela fila, com a anotação privada", async () => {
+    await repo.importar(ANA, [completa]);
+    expect(await inserts()).toEqual([
+      {
+        name: "Vagabond",
+        chapter: 120,
+        last_chapter: 380,
+        status: "lendo",
+        tipo: "manga",
+        tags: ["Ação", "Drama"],
+        cover_url: null,
+        rating: 9,
+        notes: "minha",
+        notes_publica: false,
+        link: "https://exemplo.invalid/vagabond",
+        favorite: true,
+        first_chapter: 1,
+        serie: "Clássicos",
+        temporada: 2,
+        volumes: [
+          { v: 1, de: 1, ate: 9 },
+          { v: 2, de: 10, ate: 20 },
+        ],
+        releituras: ["2025-01-02"],
+        finalizacoes: ["2024-12-30"],
+        resenha: "Bonito.",
+        resenha_spoiler: true,
+      },
+    ]);
+  });
+
+  it("o que é o padrão do banco não sobe: favorita falsa, listas vazias, sem pasta", async () => {
+    await repo.importar(ANA, [
+      obra({
+        favorite: false,
+        primeiroCapitulo: null,
+        temporada: null,
+        volumes: [],
+        releituras: [],
+        finalizacoes: [],
+        resenhaSpoiler: false,
+        link: "  ",
+        serie: "",
+        resenha: "",
+      }),
+    ]);
+    expect(Object.keys((await inserts())[0] ?? {}).sort()).toEqual(
+      ["chapter", "cover_url", "last_chapter", "name", "status", "tags", "tipo"].sort()
+    );
+  });
+
+  // A volta inteira: a linha do arquivo da web entra no aparelho e sai de
+  // novo para um arquivo IGUAL — exportar e importar não perdem nada.
+  it("o arquivo da web entra e sai igual", async () => {
+    const linhas = vetores.obras.map((c) => c.limpa);
+    const previa = previaDoBackup({ versao: 1, obras: linhas }, []);
+    expect(previa.prontas).toHaveLength(linhas.length);
+    await repo.importar(
+      ANA,
+      previa.prontas.map((p) => p.obra)
+    );
+    const saida = (await repo.todas(ANA)).map(obraParaBackup);
+    const porNome = (a: { name: unknown }, b: { name: unknown }) =>
+      String(a.name).localeCompare(String(b.name));
+    expect([...saida].sort(porNome)).toEqual([...linhas].sort(porNome));
   });
 });
 

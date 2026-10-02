@@ -332,5 +332,584 @@
         "notes": null
       }
     }
-  ]
+  ],
+  "importacao": {
+    "tamanhos": [
+      {
+        "tamanho": 0,
+        "problema": null
+      },
+      {
+        "tamanho": 100,
+        "problema": null
+      },
+      {
+        "tamanho": 20971520,
+        "problema": null
+      },
+      {
+        "tamanho": 20971521,
+        "problema": "Arquivo grande demais (20 MB; o limite é 20 MB)."
+      },
+      {
+        "tamanho": 52428800,
+        "problema": "Arquivo grande demais (50 MB; o limite é 20 MB)."
+      },
+      {
+        "tamanho": {
+          "indefinido": true
+        },
+        "problema": null
+      },
+      {
+        "tamanho": {
+          "especial": "NaN"
+        },
+        "problema": null
+      }
+    ],
+    "arquivos": [
+      {
+        "dados": [],
+        "tamanho": 100,
+        "problema": null
+      },
+      {
+        "dados": [],
+        "tamanho": 20971521,
+        "problema": "Arquivo grande demais (20 MB; o limite é 20 MB)."
+      },
+      {
+        "dados": [
+          {
+            "name": "a"
+          }
+        ],
+        "tamanho": 100,
+        "problema": null
+      },
+      {
+        "dados": [
+          {
+            "name": "a"
+          }
+        ],
+        "tamanho": 20971521,
+        "problema": "Arquivo grande demais (20 MB; o limite é 20 MB)."
+      },
+      {
+        "dados": null,
+        "tamanho": 100,
+        "problema": "Arquivo não é um backup do Estanty."
+      },
+      {
+        "dados": null,
+        "tamanho": 20971521,
+        "problema": "Arquivo grande demais (20 MB; o limite é 20 MB)."
+      },
+      {
+        "dados": "texto",
+        "tamanho": 100,
+        "problema": "Arquivo não é um backup do Estanty."
+      },
+      {
+        "dados": "texto",
+        "tamanho": 20971521,
+        "problema": "Arquivo grande demais (20 MB; o limite é 20 MB)."
+      },
+      {
+        "dados": 42,
+        "tamanho": 100,
+        "problema": "Arquivo não é um backup do Estanty."
+      },
+      {
+        "dados": 42,
+        "tamanho": 20971521,
+        "problema": "Arquivo grande demais (20 MB; o limite é 20 MB)."
+      },
+      {
+        "dados": {},
+        "tamanho": 100,
+        "problema": "Arquivo sem a lista de obras."
+      },
+      {
+        "dados": {},
+        "tamanho": 20971521,
+        "problema": "Arquivo grande demais (20 MB; o limite é 20 MB)."
+      },
+      {
+        "dados": {
+          "obras": "x"
+        },
+        "tamanho": 100,
+        "problema": "Arquivo sem a lista de obras."
+      },
+      {
+        "dados": {
+          "obras": "x"
+        },
+        "tamanho": 20971521,
+        "problema": "Arquivo grande demais (20 MB; o limite é 20 MB)."
+      },
+      {
+        "dados": {
+          "obras": []
+        },
+        "tamanho": 100,
+        "problema": null
+      },
+      {
+        "dados": {
+          "obras": []
+        },
+        "tamanho": 20971521,
+        "problema": "Arquivo grande demais (20 MB; o limite é 20 MB)."
+      },
+      {
+        "dados": {
+          "app": "Minha Estante",
+          "obras": []
+        },
+        "tamanho": 100,
+        "problema": null
+      },
+      {
+        "dados": {
+          "app": "Minha Estante",
+          "obras": []
+        },
+        "tamanho": 20971521,
+        "problema": "Arquivo grande demais (20 MB; o limite é 20 MB)."
+      },
+      {
+        "dados": {
+          "versao": 1,
+          "obras": []
+        },
+        "tamanho": 100,
+        "problema": null
+      },
+      {
+        "dados": {
+          "versao": 1,
+          "obras": []
+        },
+        "tamanho": 20971521,
+        "problema": "Arquivo grande demais (20 MB; o limite é 20 MB)."
+      },
+      {
+        "dados": {
+          "versao": 2,
+          "obras": []
+        },
+        "tamanho": 100,
+        "problema": "Arquivo de uma versão mais nova (2) do que este app entende (1)."
+      },
+      {
+        "dados": {
+          "versao": 2,
+          "obras": []
+        },
+        "tamanho": 20971521,
+        "problema": "Arquivo grande demais (20 MB; o limite é 20 MB)."
+      },
+      {
+        "dados": {
+          "versao": "1",
+          "obras": []
+        },
+        "tamanho": 100,
+        "problema": null
+      },
+      {
+        "dados": {
+          "versao": "1",
+          "obras": []
+        },
+        "tamanho": 20971521,
+        "problema": "Arquivo grande demais (20 MB; o limite é 20 MB)."
+      },
+      {
+        "dados": {
+          "versao": "abc",
+          "obras": []
+        },
+        "tamanho": 100,
+        "problema": "Arquivo de uma versão mais nova (abc) do que este app entende (1)."
+      },
+      {
+        "dados": {
+          "versao": "abc",
+          "obras": []
+        },
+        "tamanho": 20971521,
+        "problema": "Arquivo grande demais (20 MB; o limite é 20 MB)."
+      },
+      {
+        "dados": {
+          "versao": null,
+          "obras": []
+        },
+        "tamanho": 100,
+        "problema": null
+      },
+      {
+        "dados": {
+          "versao": null,
+          "obras": []
+        },
+        "tamanho": 20971521,
+        "problema": "Arquivo grande demais (20 MB; o limite é 20 MB)."
+      },
+      {
+        "dados": {
+          "versao": 0,
+          "obras": []
+        },
+        "tamanho": 100,
+        "problema": null
+      },
+      {
+        "dados": {
+          "versao": 0,
+          "obras": []
+        },
+        "tamanho": 20971521,
+        "problema": "Arquivo grande demais (20 MB; o limite é 20 MB)."
+      }
+    ],
+    "problemas": [
+      {
+        "obra": null,
+        "problema": "não é uma obra"
+      },
+      {
+        "obra": [],
+        "problema": "não é uma obra"
+      },
+      {
+        "obra": "x",
+        "problema": "não é uma obra"
+      },
+      {
+        "obra": {},
+        "problema": "sem nome"
+      },
+      {
+        "obra": {
+          "name": ""
+        },
+        "problema": "sem nome"
+      },
+      {
+        "obra": {
+          "name": "   "
+        },
+        "problema": "sem nome"
+      },
+      {
+        "obra": {
+          "name": 123
+        },
+        "problema": "sem nome"
+      },
+      {
+        "obra": {
+          "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "problema": null
+      },
+      {
+        "obra": {
+          "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "problema": "nome longo demais"
+      },
+      {
+        "obra": {
+          "name": "A",
+          "chapter": "abc"
+        },
+        "problema": "capítulo não é número"
+      },
+      {
+        "obra": {
+          "name": "A",
+          "chapter": "12"
+        },
+        "problema": null
+      },
+      {
+        "obra": {
+          "name": "A",
+          "chapter": null
+        },
+        "problema": null
+      },
+      {
+        "obra": {
+          "name": "A",
+          "chapter": true
+        },
+        "problema": null
+      },
+      {
+        "obra": {
+          "name": "A",
+          "tags": "x"
+        },
+        "problema": "etiquetas em formato errado"
+      },
+      {
+        "obra": {
+          "name": "A",
+          "tags": []
+        },
+        "problema": null
+      },
+      {
+        "obra": {
+          "name": "A",
+          "status": "zzz"
+        },
+        "problema": "status desconhecido (zzz)"
+      },
+      {
+        "obra": {
+          "name": "A",
+          "status": "dropado"
+        },
+        "problema": null
+      },
+      {
+        "obra": {
+          "name": "A",
+          "status": "comecar"
+        },
+        "problema": null
+      },
+      {
+        "obra": {
+          "name": "A",
+          "status": null
+        },
+        "problema": null
+      },
+      {
+        "obra": {
+          "name": "A",
+          "status": "toString"
+        },
+        "problema": "status desconhecido (toString)"
+      },
+      {
+        "obra": {
+          "name": "A",
+          "status": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        "problema": "status desconhecido (xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx)"
+      }
+    ],
+    "particao": {
+      "lista": [
+        {
+          "name": "Berserk",
+          "chapter": 10
+        },
+        {
+          "name": "  berserk  "
+        },
+        {
+          "name": "Vagabond",
+          "extra": "campo estranho",
+          "notes": "nota"
+        },
+        {
+          "name": ""
+        },
+        "lixo",
+        {
+          "name": "Monster",
+          "status": "zzz"
+        },
+        {
+          "name": "JÁ TENHO"
+        },
+        {
+          "name": "Pluto",
+          "tags": [
+            "a"
+          ]
+        }
+      ],
+      "atuais": [
+        {
+          "name": "já tenho"
+        },
+        {
+          "name": null
+        },
+        {}
+      ],
+      "resultado": {
+        "validas": [
+          {
+            "linha": 1,
+            "obra": {
+              "name": "Berserk",
+              "chapter": 10
+            }
+          },
+          {
+            "linha": 3,
+            "obra": {
+              "name": "Vagabond",
+              "notes": "nota"
+            }
+          },
+          {
+            "linha": 8,
+            "obra": {
+              "name": "Pluto",
+              "tags": [
+                "a"
+              ]
+            }
+          }
+        ],
+        "duplicadas": 2,
+        "invalidas": [
+          {
+            "linha": 4,
+            "nome": "(sem nome)",
+            "motivo": "sem nome"
+          },
+          {
+            "linha": 5,
+            "nome": "(sem nome)",
+            "motivo": "não é uma obra"
+          },
+          {
+            "linha": 6,
+            "nome": "Monster",
+            "motivo": "status desconhecido (zzz)"
+          }
+        ]
+      }
+    },
+    "particaoSemAtuais": {
+      "validas": [
+        {
+          "linha": 1,
+          "obra": {
+            "name": "A"
+          }
+        }
+      ],
+      "duplicadas": 0,
+      "invalidas": []
+    },
+    "particaoVazia": {
+      "validas": [],
+      "duplicadas": 0,
+      "invalidas": []
+    },
+    "resumos": [
+      {
+        "contas": {},
+        "frase": "O arquivo não tinha obra nenhuma."
+      },
+      {
+        "contas": {
+          "criadas": 1
+        },
+        "frase": "1 importada."
+      },
+      {
+        "contas": {
+          "criadas": 3
+        },
+        "frase": "3 importadas."
+      },
+      {
+        "contas": {
+          "duplicadas": 1
+        },
+        "frase": "1 já estava aqui."
+      },
+      {
+        "contas": {
+          "duplicadas": 2
+        },
+        "frase": "2 já estavam aqui."
+      },
+      {
+        "contas": {
+          "invalidas": 1
+        },
+        "frase": "1 não entrou."
+      },
+      {
+        "contas": {
+          "falhas": 2
+        },
+        "frase": "2 não entraram."
+      },
+      {
+        "contas": {
+          "invalidas": 1,
+          "falhas": 1,
+          "criadas": 5,
+          "duplicadas": 1
+        },
+        "frase": "2 não entraram, 5 importadas, 1 já estava aqui."
+      }
+    ],
+    "quando": "2026-10-02T15:00:00.000Z",
+    "relatorios": [
+      {
+        "entrada": {
+          "invalidas": [],
+          "falhas": []
+        },
+        "texto": "Relatório de importação — Estanty\n2026-10-02T15:00:00.000Z\n\nNão entraram: 0\n"
+      },
+      {
+        "entrada": {
+          "invalidas": [
+            {
+              "linha": 4,
+              "nome": "(sem nome)",
+              "motivo": "sem nome"
+            }
+          ],
+          "falhas": []
+        },
+        "texto": "Relatório de importação — Estanty\n2026-10-02T15:00:00.000Z\n\nNão entraram: 1\n\n--- o arquivo trouxe assim ---\nlinha 4: (sem nome) — sem nome\n"
+      },
+      {
+        "entrada": {
+          "invalidas": [
+            {
+              "linha": 2,
+              "nome": "X",
+              "motivo": "não é uma obra"
+            }
+          ],
+          "falhas": [
+            {
+              "linha": 7,
+              "nome": "Y",
+              "motivo": "recusada pelo servidor"
+            }
+          ]
+        },
+        "texto": "Relatório de importação — Estanty\n2026-10-02T15:00:00.000Z\n\nNão entraram: 2\n\n--- o arquivo trouxe assim ---\nlinha 2: X — não é uma obra\n\n--- o servidor recusou ---\nlinha 7: Y — recusada pelo servidor"
+      },
+      {
+        "entrada": {},
+        "texto": "Relatório de importação — Estanty\n2026-10-02T15:00:00.000Z\n\nNão entraram: 0\n"
+      }
+    ]
+  }
 }
