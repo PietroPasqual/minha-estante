@@ -187,8 +187,12 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   Conta). Ela tem quem vê o perfil, quem vê a estante e se o nível aparece,
   com um resumo "quem vê o quê" por vetor. Lê só do servidor.
   **Os 46 perfis estão públicos** (padrão do banco), o que é decisão do
-  dono. Falta do Passo 12: as anotações em lote, aparência, notificações,
-  dados e backup, bloqueados e "Sobre".
+  dono.
+- **Passo 12e — feito em 02/10** (ADR 0041): as anotações no perfil em lote,
+  na Privacidade ("Esconder todas" e "Mostrar todas" com o número). O lote
+  toma a trava da sincronização e reescreve as edições pendentes na fila.
+  Falta do Passo 12: aparência, notificações, dados e backup, bloqueados e
+  "Sobre".
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.
@@ -239,16 +243,16 @@ sonda de RLS.
 
 ## O que recomendo fazer primeiro
 
-O Passo 12e: as anotações no perfil em lote ("Esconder todas" sem
-perguntar, "Mostrar todas" com o número na confirmação), o resto da
-Privacidade da web. Há 161 KiB de folga. Leve ao dono, junto, os 46 perfis
-públicos (ADR 0040) e a criação do perfil pelo app (ADR 0039). Em 01/11, rever a exceção do `node-forge` no `npm
+O Passo 12f: exportar a estante ("Dados e backup"). O `expo-file-system`
+já vem dentro do Expo; declará-lo é regra 10, sem código nativo novo. Há
+147 KiB de folga. Leve ao dono, junto, os 46 perfis públicos (ADR 0040) e a
+criação do perfil pelo app (ADR 0039). Em 01/11, rever a exceção do `node-forge` no `npm
 audit` (ADR 0037): se ainda não houver versão corrigida, a decisão volta ao
 dono.
 
 ## Um item que nunca saiu de "não atendido"
 
-**Nada disso jamais rodou num telefone.** 2.957 testes verdes e zero minutos de
+**Nada disso jamais rodou num telefone.** 2.987 testes verdes e zero minutos de
 aparelho. A regra 11 exige validação real em iOS e Android incluindo um
 Android fraco. Não relate esse item como atendido até que seja.
 
