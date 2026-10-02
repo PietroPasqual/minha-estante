@@ -1,6 +1,6 @@
 import { Stack, useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, Switch, Text, View } from "react-native";
+import { useCallback, useRef, useState } from "react";
+import { ActivityIndicator, Alert, Pressable, Switch, Text, View } from "react-native";
 
 import { Chip } from "@/componentes/FiltrosDaEstante";
 import { Sombra } from "@/componentes/Sombra";
@@ -9,6 +9,8 @@ import { useUserId } from "@/dados/useUserId";
 import { useTema } from "@/design/tema";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import { VISIBILIDADES, quemVe, sugeridaAEstranhos, type Visibilidade } from "@/nucleo/privacidade";
+import { marcarTodasAsNotasDaConta, obterRepositorio } from "@/recursos/estante/contexto";
+import { contarNotas, fraseDaFalhaDoLote, fraseDoLote } from "@/recursos/estante/notasEmLote";
 import { fonteDoPerfil } from "@/recursos/perfil/contexto";
 import {
   privacidadeDaConta,
@@ -126,6 +128,7 @@ export default function Privacidade() {
           web. Até lá, ninguém vê um perfil seu, e a sua estante vale como &quot;Amigos&quot; —
           amigos e quem está num grupo com você.
         </Text>
+        {userId ? <AnotacoesEmLote userId={userId} /> : null}
       </Tela>
     );
   }
@@ -265,6 +268,163 @@ export default function Privacidade() {
           {aviso.texto}
         </Text>
       ) : null}
+      {userId ? <AnotacoesEmLote userId={userId} /> : null}
     </Tela>
+  );
+}
+
+// ---------- as anotações no perfil, todas de uma vez (Passo 12e, ADR 0041) ----------
+// O par da web. Os dois lados não têm o mesmo peso: "Esconder todas" é a
+// saída de quem publicou demais e quer tudo fechado AGORA — não pergunta,
+// porque fechar não expõe ninguém e hesitar custa caro. "Mostrar todas"
+// pergunta, e diz o NÚMERO: publica de uma vez texto que foi escrito quando
+// ninguém ia ler.
+//
+// A anotação não depende da linha de `perfis`: a seção aparece para quem
+// tem perfil e para quem não tem.
+function AnotacoesEmLote({ userId }: { userId: string }) {
+  const { cor } = useTema();
+  const [contagem, setContagem] = useState<ReturnType<typeof contarNotas> | null>(null);
+  const [rodando, setRodando] = useState(false);
+  // ---------- a trava da tela é uma referência, e não o estado ----------
+  // O "Mostrar" da pergunta do sistema guarda a função do momento em que
+  // a pergunta abriu, com `rodando` ainda falso: com o estado como trava, a
+  // pergunta esquecida aberta disparava um segundo lote no meio do
+  // primeiro (o teste pegou). A referência é a mesma em todo desenho.
+  const emCurso = useRef(false);
+  const [aviso, setAviso] = useState<Aviso | null>(null);
+
+  const contar = useCallback(() => {
+    let viva = true;
+    void obterRepositorio()
+      .then((repo) => repo.todas(userId))
+      .then((obras) => {
+        if (viva) setContagem(contarNotas(obras));
+      })
+      .catch((e: unknown) => registrar.aviso("não deu para contar as anotações", e));
+    return () => {
+      viva = false;
+    };
+  }, [userId]);
+  useFocusEffect(contar);
+
+  const fraco = { fontSize: tipografia.meta.tamanho, color: cor.muted, lineHeight: 20 };
+
+  const executar = async (publica: boolean) => {
+    if (emCurso.current) return;
+    emCurso.current = true;
+    setRodando(true);
+    setAviso(null);
+    try {
+      const quantas = await marcarTodasAsNotasDaConta(userId, publica);
+      setAviso({ texto: fraseDoLote(quantas, publica), erro: false });
+    } catch (e) {
+      registrar.aviso("não deu para mudar as anotações em lote", e);
+      setAviso({ texto: fraseDaFalhaDoLote(e), erro: true });
+    } finally {
+      emCurso.current = false;
+      setRodando(false);
+      contar();
+    }
+  };
+
+  const confirmarMostrar = () => {
+    const n = contagem?.aPublicar ?? 0;
+    if (n === 0) {
+      Alert.alert(
+        "Mostrar as anotações no perfil",
+        contagem?.comTexto
+          ? "Todas as suas anotações já aparecem no perfil."
+          : "Você ainda não escreveu nenhuma anotação.",
+        [{ text: "Fechar", style: "cancel" }]
+      );
+      return;
+    }
+    Alert.alert(
+      `Mostrar ${n === 1 ? "1 anotação" : `${n} anotações`} no perfil?`,
+      "Quem abrir seu perfil no app passa a ler esses textos. Inclui anotação antiga, escrita " +
+        "quando ninguém ia ler — vale olhar antes. Dá para esconder tudo de novo aqui, mas o " +
+        "que já tiver sido lido não volta atrás.",
+      [
+        { text: "Cancelar", style: "cancel" },
+        { text: "Mostrar", onPress: () => void executar(true) },
+      ]
+    );
+  };
+
+  return (
+    <>
+      <TituloDeSecao>Anotações no perfil</TituloDeSecao>
+      <Text style={fraco}>
+        Todas de uma vez. Vale para as obras que já têm anotação escrita. Nenhum texto é criado nem
+        apagado — o que muda é quem lê.
+      </Text>
+      {contagem ? (
+        <Text style={fraco}>
+          {contagem.comTexto === 0
+            ? "Você ainda não escreveu nenhuma anotação."
+            : `${contagem.comTexto} ${contagem.comTexto === 1 ? "anotação" : "anotações"}; ${contagem.aEsconder} no perfil agora.`}
+        </Text>
+      ) : null}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.apertado }}>
+        <BotaoDoLote
+          rotulo="Mostrar todas no perfil"
+          desligado={rodando}
+          aoTocar={confirmarMostrar}
+        />
+        <BotaoDoLote
+          rotulo="Esconder todas"
+          desligado={rodando}
+          aoTocar={() => void executar(false)}
+        />
+      </View>
+      {rodando ? (
+        <ActivityIndicator color={cor.ink} accessibilityLabel="Mudando as anotações" />
+      ) : null}
+      {aviso ? (
+        <Text
+          accessibilityRole={aviso.erro ? "alert" : "text"}
+          accessibilityLiveRegion="polite"
+          style={{ ...fraco, color: aviso.erro ? cor.red : cor.ink }}
+        >
+          {aviso.texto}
+        </Text>
+      ) : null}
+    </>
+  );
+}
+
+function BotaoDoLote({
+  rotulo,
+  desligado,
+  aoTocar,
+}: {
+  rotulo: string;
+  desligado: boolean;
+  aoTocar: () => void;
+}) {
+  const { cor } = useTema();
+  return (
+    <Pressable
+      onPress={aoTocar}
+      disabled={desligado}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: desligado }}
+      style={{
+        minHeight: 48,
+        flexGrow: 1,
+        justifyContent: "center",
+        alignItems: "center",
+        paddingHorizontal: espaco.padrao,
+        borderWidth: borda.padrao,
+        borderColor: cor.ink,
+        borderRadius: raio.pilula,
+        backgroundColor: desligado ? cor.disabledBg : cor.surface,
+      }}
+    >
+      <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 14, color: cor.ink }}>
+        {rotulo}
+      </Text>
+    </Pressable>
   );
 }

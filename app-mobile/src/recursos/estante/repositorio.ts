@@ -838,6 +838,49 @@ export function criarRepositorio(
     });
   }
 
+  // ---------- as anotações em lote, no aparelho (Passo 12e, ADR 0041) ----------
+  // Chamada DEPOIS de o banco confirmar (`notasEmLote.ts`), com a trava da
+  // sincronização tomada. Muda a marca de toda obra com texto — sem mexer
+  // no `updated_at`: nada foi editado, e a obra não sobe em "Recentes" — e
+  // reescreve, na fila, cada edição de anotação ainda pendente com a marca
+  // nova. Sem a reescrita, uma edição offline antiga subiria depois e
+  // desfaria o lote. A reescrita leva o texto de agora: a fila funde com a
+  // operação parada; a que já estava no ar ganha uma sucessora que sobe
+  // depois dela.
+  async function marcarNotas(userId: string, publica: boolean): Promise<number> {
+    return comFila(async () => {
+      const comTexto = await banco.todas<{ id: string; nota: string }>(
+        "select id, nota from obras where user_id = ? and nota is not null and trim(nota) <> ''",
+        [userId]
+      );
+      await banco.executar(
+        "update obras set nota_publica = ? where user_id = ? and nota is not null and trim(nota) <> ''",
+        [publica ? 1 : 0, userId]
+      );
+      const textos = new Map(comTexto.map((o) => [o.id, o.nota.trim()]));
+      const pendentes = new Set<string>();
+      for (const op of await fila.pendentesDe(userId)) {
+        if (!("notes_publica" in op.campos)) continue;
+        const id = op.tipo === "insert" ? op.tmp : op.tipo === "update" ? op.id : null;
+        if (id) pendentes.add(id);
+      }
+      let reescritas = 0;
+      for (const id of pendentes) {
+        // Sem texto agora, a operação pendente já leva "sem anotação", e a
+        // marca some junto: não há o que reescrever.
+        const texto = textos.get(id);
+        if (texto === undefined) continue;
+        await fila.enfileirar(userId, {
+          tipo: "update",
+          id,
+          campos: { notes: texto, notes_publica: publica },
+        });
+        reescritas += 1;
+      }
+      return reescritas;
+    });
+  }
+
   // ---------- a resenha ----------
   // Coluna de `obras` (resenhas.sql), editável. A recusa vem antes da fila:
   // vazia, acima de 2.000 caracteres (a constraint) ou com palavrão (o
@@ -1304,6 +1347,7 @@ export function criarRepositorio(
     desfazer,
     desfazerTodas,
     mudarNota,
+    marcarNotas,
     mudarResenha,
     apagar,
     limparConta,
