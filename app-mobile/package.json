@@ -17,6 +17,7 @@
     "conferir": "npm run lint && npm run format:check && npm run typecheck && npm run test:cobertura",
     "sdk": "EXPO_OFFLINE=1 expo install --check",
     "orcamento": "node scripts/orcamento.js",
+    "audit": "node scripts/audit.js",
     "vetores": "node scripts/vetores.js"
   },
   "dependencies": {

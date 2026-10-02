@@ -1,0 +1,9 @@
+[
+  {
+    "aviso": "GHSA-86w9-cpqp-85rv",
+    "pacote": "node-forge",
+    "por_que": "Apareceu em 02/10 para todas as versões do node-forge, sem correção publicada (a mais nova, 1.4.0, também). Entra só pelo @expo/cli (@expo/code-signing-certificates), a ferramenta de build do Expo, e não vai para o bundle do app. Decisão do dono em 02/10 (ADR 0037).",
+    "decidido_em": "2026-10-02",
+    "rever_em": "2026-11-01"
+  }
+]

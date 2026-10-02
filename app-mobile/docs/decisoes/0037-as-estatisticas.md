@@ -112,18 +112,25 @@ primeira rodada, 42 pegos e 11 escaparam:
 
 Na segunda rodada, os onze (com a variante irmã do desvio) foram pegos.
 
-## Decisões pendentes
+## Decidido pelo dono em 02/10, depois do passo
 
-- **O teto de tamanho** (ver o custo acima): 40 KiB não cabem o 12b.
+- **O teto de tamanho subiu pela regra do 9d**: o medido depois do 12a mais
+  256 KiB, arredondado para baixo — iOS 5.111.000, Android 6.378.000
+  (`orcamento.json`, `por_que_subiu_em_02_10`).
 - **O `npm audit` alto que apareceu em 02/10**, e não por este passo: o
   aviso GHSA-86w9-cpqp-85rv (`node-forge`, verificação de assinatura RSA)
   vale para todas as versões, e a mais nova (1.4.0) também. Ele entra pelo
   `@expo/cli` (`@expo/code-signing-certificates`), a ferramenta de build —
-  não vai para o bundle do app. O lockfile é o mesmo do 9j; o aviso é que é
-  novo. O passo de audit do CI fica vermelho para todo commit até sair
-  versão corrigida. Recomendo uma exceção nomeada só para esse aviso, com
-  data para rever, em vez de baixar o nível do audit — decisão do dono,
-  porque afrouxa um portão.
+  não vai para o bundle do app. O lockfile era o mesmo do 9j; o aviso é que
+  era novo. O dono escolheu **uma exceção só para esse aviso, pelo id, com
+  data para rever (01/11)**: o CI passou a rodar `npm run audit`
+  (`scripts/audit.js`), que lê o `npm audit --json`, barra todo `high` ou
+  `critical` que não esteja em `audit-excecoes.json` e volta a barrar este
+  quando a data passa. Baixar o nível para `critical` foi recusado: deixaria
+  passar o próximo `high` sem ninguém ver.
+
+## Decisões pendentes
+
 - **As conquistas sem amigos e grupos**: quando o Passo 12b chegar, mostrar
   só as que o app sabe calcular, ou ler do servidor as contagens de amigos e
   grupos. Recomendo ler as contagens (duas consultas de contagem, só da

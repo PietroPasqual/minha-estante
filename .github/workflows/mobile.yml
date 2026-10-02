@@ -96,10 +96,16 @@ jobs:
       # Uma diferença: aqui o `expo` é dependência de produção e traz o
       # próprio CLI e o Metro, que não vão para o aparelho. O único `high`
       # medido no Passo 15 (brace-expansion) era desse ferramental, e saiu
-      # com o `npm audit fix` dentro do SDK 57 — o portão nasce verde sem
+      # com o `npm audit fix` dentro do SDK 57 — o portão nasceu verde sem
       # exceção escrita.
+      #
+      # Em 02/10 apareceu um `high` sem versão corrigida no `node-forge`, do
+      # mesmo ferramental. O dono decidiu (ADR 0037): exceção para ESSE
+      # aviso, pelo id e com data para rever, no audit-excecoes.json. O
+      # script barra todo outro `high` ou `critical`, e a exceção vencida
+      # volta a barrar sozinha.
       - name: Vulnerabilidades conhecidas
-        run: npm audit --omit=dev --audit-level=high
+        run: npm run audit
 
       # Os cinco avisos que sobram são dívida reconhecida (eslint.config.js);
       # o `--max-warnings 5` do script é a catraca para não virar seis.

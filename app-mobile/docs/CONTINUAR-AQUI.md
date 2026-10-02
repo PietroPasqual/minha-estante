@@ -324,12 +324,15 @@ roda de verdade no gerador, com o `fetch` respondendo). Os gráficos são
 `View`, cada um acessível com os números por extenso. As conquistas, o
 nível e o título ficaram para o 12b.
 
-Custou +34,7 KiB; sobram **40 KiB no iOS e 39 no Android**: o 12b não cabe
-sem nova conta do teto.
+Custou +34,7 KiB. **O dono decidiu em 02/10**, depois do passo:
 
-**E o `npm audit` alto ficou vermelho em 02/10** por um aviso novo no
-`node-forge` (ferramenta de build do Expo, sem versão corrigida), e não por
-mudança nossa — o lockfile é o do 9j. Decisão do dono (ADR 0037).
+- o teto subiu pela regra do 9d — o medido mais 256 KiB (iOS 5.111.000,
+  Android 6.378.000);
+- o `npm audit` alto, vermelho desde 02/10 por um aviso novo no `node-forge`
+  (ferramenta de build do Expo, sem versão corrigida), ganhou **uma exceção
+  só para esse aviso, com data para rever (01/11)**: o CI roda `npm run
+  audit` (`scripts/audit.js` + `audit-excecoes.json`), que barra todo outro
+  aviso alto ou crítico e volta a barrar este quando a data passa.
 ---
 
 ## 1. O modo de trabalho (não é opcional)
@@ -536,7 +539,7 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 ### O que dá para fazer sem o dono
 
 - **O Passo 12b (conquistas, nível e título) — recomendo como o
-  próximo**, depois de o dono refazer a conta do teto (sobram 40 KiB). As 44
+  próximo**; o teto já tem folga (decisão de 02/10). As 44
   conquistas da web por vetor, com as contagens de amigos e grupos lidas do
   servidor (só da própria conta), o nível pelo `lib/nivel.js` e o título
   gravado em `perfis.titulo`.

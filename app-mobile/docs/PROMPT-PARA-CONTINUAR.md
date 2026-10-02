@@ -226,10 +226,11 @@ sonda de RLS.
 
 ## O que recomendo fazer primeiro
 
-O Passo 12b: as conquistas, o nível e o título. Antes, duas decisões do
-dono: a nova conta do teto de tamanho (sobram 40 KiB, e o 12a custou 34,7) e
-o que fazer com o aviso alto do `node-forge` no `npm audit` (novo em 02/10,
-sem versão corrigida, só na ferramenta de build — ADR 0037).
+O Passo 12b: as conquistas, o nível e o título. As duas decisões que ele
+esperava saíram em 02/10 (ADR 0037): o teto subiu para o medido mais 256 KiB,
+e o aviso alto do `node-forge` no `npm audit` tem exceção nomeada até 01/11
+(`npm run audit`). Em 01/11, rever a exceção: se ainda não houver versão
+corrigida, a decisão volta ao dono.
 
 ## Um item que nunca saiu de "não atendido"
 
