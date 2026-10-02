@@ -182,14 +182,20 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
 - **Passo 12c — feito em 02/10** (ADR 0039): a tela Perfil (pela Conta), com
   o nível da `estatisticas_publicas`, o título e as insígnias (subir, descer,
   tirar). A linha de `perfis` que não existe (25 de 71 contas) não nasce no
-  app — nasceria pública; é decisão do dono. Falta do Passo 12: privacidade,
-  aparência, notificações, dados e backup, bloqueados e "Sobre".
+  app — nasceria pública; é decisão do dono.
+- **Passo 12d — feito em 02/10** (ADR 0040): a tela Privacidade (pela
+  Conta). Ela tem quem vê o perfil, quem vê a estante e se o nível aparece,
+  com um resumo "quem vê o quê" por vetor. Lê só do servidor.
+  **Os 46 perfis estão públicos** (padrão do banco), o que é decisão do
+  dono. Falta do Passo 12: as anotações em lote, aparência, notificações,
+  dados e backup, bloqueados e "Sobre".
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.
 - **Passo 11 — Social e mensagens.** Só depois do Passo 5 aprovado. Feed fora.
 - **Passo 12 — Perfil, dados e configurações.** Existem a Conta (sair,
-  apagar, estante pública, importar), as Estatísticas e o Perfil (12a–12c).
+  apagar, estante pública, importar), as Estatísticas, o Perfil e a
+  Privacidade (12a–12d).
 - **Passo 13 — Push e deep links.** A tabela `push_nativo` **não existe** no
   banco: a migração `supabase/push-nativo.sql` está pronta e nunca rodou.
 - **Passo 14 — Acessibilidade, desempenho e endurecimento.** Rótulos e alvos
@@ -233,17 +239,16 @@ sonda de RLS.
 
 ## O que recomendo fazer primeiro
 
-O Passo 12d: Privacidade — quem vê o perfil, a estante e o nível
-(`visibilidade`, `estante_visivel`, `mostrar_nivel`, já em `perfis`), sem
-dependência nova. Há 176 KiB de folga. Antes, vale perguntar ao dono se o
-app pode criar a linha de `perfis` de quem não tem (e com que visibilidade):
-a mesma trava do 12c volta aqui. Em 01/11, rever a exceção do `node-forge` no `npm
+O Passo 12e: as anotações no perfil em lote ("Esconder todas" sem
+perguntar, "Mostrar todas" com o número na confirmação), o resto da
+Privacidade da web. Há 161 KiB de folga. Leve ao dono, junto, os 46 perfis
+públicos (ADR 0040) e a criação do perfil pelo app (ADR 0039). Em 01/11, rever a exceção do `node-forge` no `npm
 audit` (ADR 0037): se ainda não houver versão corrigida, a decisão volta ao
 dono.
 
 ## Um item que nunca saiu de "não atendido"
 
-**Nada disso jamais rodou num telefone.** 2.878 testes verdes e zero minutos de
+**Nada disso jamais rodou num telefone.** 2.957 testes verdes e zero minutos de
 aparelho. A regra 11 exige validação real em iOS e Android incluindo um
 Android fraco. Não relate esse item como atendido até que seja.
 

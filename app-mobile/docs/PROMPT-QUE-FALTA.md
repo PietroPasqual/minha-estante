@@ -292,8 +292,9 @@ Com o `main` fundido em 30/09, estão aqui também. Ver a seção 3 do
    9j (a estante pública pela folha do sistema, ADR 0036) foram feitos. O
    que sobrou do Passo 9 é do dono.
 4b. **Passo 12** — o 12a (as Estatísticas, ADR 0037), o 12b (as
-   conquistas, ADR 0038) e o 12c (o Perfil: nível, título e insígnias, ADR
-   0039) foram feitos em 02/10. O próximo recomendado é o 12d (Privacidade).
+   conquistas, ADR 0038), o 12c (o Perfil: nível, título e insígnias, ADR
+   0039) e o 12d (a Privacidade, ADR 0040) foram feitos em 02/10. O próximo
+   recomendado é o 12e (as anotações no perfil, em lote).
 5. **Passo 5** — mas ele **depende do dono** (moderação, inventário de
    dados, retenção de `erros`, as quatro URLs) e do Passo 11 para denúncia e
    bloqueio.

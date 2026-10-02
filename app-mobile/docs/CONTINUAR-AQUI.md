@@ -25,8 +25,9 @@ capítulo** (seção 0.10, ADR 0032), **Passo 9g, o "Para você"** (seção
 ADR 0034), **Passo 9i, importar a lista do AniList** (seção 0.13, ADR
 0035), **Passo 9j, a estante pública pela folha do sistema** (seção 0.14,
 ADR 0036) e, em 02/10, **Passo 12a, as Estatísticas** (seção 0.15, ADR
-0037), **Passo 12b, as conquistas** (seção 0.16, ADR 0038) e **Passo 12c,
-o Perfil** (seção 0.17, ADR 0039).
+0037), **Passo 12b, as conquistas** (seção 0.16, ADR 0038), **Passo 12c,
+o Perfil** (seção 0.17, ADR 0039) e **Passo 12d, a Privacidade** (seção
+0.18, ADR 0040).
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
 ---
@@ -375,6 +376,31 @@ web não é apagada pelo app, que ainda não sabe julgar o backup.
 
 Custou +37,9 KiB; sobram **176 KiB** nas duas plataformas. Mutações: 49 de 55
 na primeira rodada (4 equivalentes e 2 que viraram caso), 2 de 2 na segunda.
+
+## 0.18 O Passo 12d (02/10): a Privacidade
+
+Detalhe no ADR 0040. A Conta abre a tela **Privacidade**, com três
+controles:
+
+- quem vê o perfil;
+- quem vê a estante;
+- se o nível aparece.
+
+Os textos são os da web. A tela também mostra:
+
+- um resumo "quem vê o quê" (amigo, quem só segue, qualquer pessoa), tirado
+  de `lib/relacao.js` por vetor (24 geradores);
+- o aviso do link público, com um botão para ele;
+- o aviso de ser sugerido a estranhos.
+
+Ela lê só do servidor: sem rede, diz que não sabe. Grava uma coluna por vez.
+
+**Achado para o dono:** os 46 perfis estão públicos e o padrão da coluna é
+`'publico'`. A web acredita que é "amigos", porque o passo 2 do
+`feed-desligado.sql`, comentado como opcional, nunca rodou.
+
+Custou +14,6 KiB; sobram **161 KiB**. Mutações: 23 de 24, e o que escapou (o
+interruptor passando por cima da guarda dos chips) virou caso: 1 de 1.
 ---
 
 ## 1. O modo de trabalho (não é opcional)
@@ -433,13 +459,13 @@ com evidência) · Proposta do próximo passo. E então **parar**.
 
 ## 2. O que está de pé
 
-Medido em 02/10, ao fechar o Passo 12c: 15 rotas de tela em `app/` (sem
-contar os `_layout`), 135 arquivos de fonte em `src/` (sem teste), 95 suítes,
-**2.878 testes**, 39 ADRs, 23 vetores gerados com 23 geradores versionados.
+Medido em 02/10, ao fechar o Passo 12d: 16 rotas de tela em `app/` (sem
+contar os `_layout`), 137 arquivos de fonte em `src/` (sem teste), 98 suítes,
+**2.957 testes**, 40 ADRs, 24 vetores gerados com 24 geradores versionados.
 `npm run conferir` (lint + prettier + tsc + jest com cobertura) verde **numa
 cópia limpa**, e os passos dos dois jobs do `mobile.yml` também. `expo
-export`: iOS 4.164 KiB de bundle + 651 KiB de assets, Android 4.458 + 1.595
-(o teto está no `orcamento.json`; folga de 176 KiB nas duas).
+export`: iOS 4.179 KiB de bundle + 651 KiB de assets, Android 4.473 + 1.595
+(o teto está no `orcamento.json`; folga de 161 KiB nas duas).
 
 O app funciona de ponta a ponta para uma pessoa: **entrar / criar conta →
 adicionar obra (com busca no catálogo) → acompanhar capítulo → ver a Pilha
@@ -580,12 +606,14 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### O que dá para fazer sem o dono
 
-- **O Passo 12d (Privacidade: quem vê o perfil, a estante e o nível) —
-  recomendo como o próximo.** As colunas existem em `perfis`
-  (`visibilidade`, `estante_visivel`, `mostrar_nivel`), sem dependência
-  nova. É a separação entre o que é da conta e o que é público, que o
-  Passo 12 pede. As 25 contas sem linha em `perfis` esbarram na mesma
-  decisão do dono do 12c. A folga é de 176 KiB.
+- **O Passo 12e (as anotações no perfil, em lote) — recomendo como o
+  próximo.** É o resto da Privacidade da web: "Esconder todas" sem
+  perguntar e "Mostrar todas" com o número na confirmação. Usa o
+  `obras_notas.publica`, que o app já sobe desde o 9c, e não pede
+  dependência nova. A folga é de 161 KiB.
+- **Os 46 perfis públicos** (decisão do dono, ADR 0040): o padrão do banco
+  é `'publico'`, e o passo 2 do `feed-desligado.sql`, que fecharia, nunca
+  rodou. A web acha que o padrão é "amigos".
 - **Criar o perfil pelo app** (decisão do dono): 25 de 71 contas não têm
   linha em `perfis`, e ela nasceria pública (o padrão do banco). Hoje o
   app diz que o perfil nasce na web (ADR 0039).
@@ -604,7 +632,7 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### Riscos abertos que valem repetir
 
-- **Nada disso jamais rodou num telefone.** 2.878 testes verdes e zero minutos
+- **Nada disso jamais rodou num telefone.** 2.957 testes verdes e zero minutos
   de aparelho. Capa, teclado, autofill, gerenciador de senhas, alvo de toque
   e desempenho em Android fraco só se julgam no dedo.
 - **A remoção de permissões foi verificada na diretiva, não no APK.** As três
