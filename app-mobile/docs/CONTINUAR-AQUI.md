@@ -25,7 +25,8 @@ capítulo** (seção 0.10, ADR 0032), **Passo 9g, o "Para você"** (seção
 ADR 0034), **Passo 9i, importar a lista do AniList** (seção 0.13, ADR
 0035), **Passo 9j, a estante pública pela folha do sistema** (seção 0.14,
 ADR 0036) e, em 02/10, **Passo 12a, as Estatísticas** (seção 0.15, ADR
-0037) e **Passo 12b, as conquistas** (seção 0.16, ADR 0038).
+0037), **Passo 12b, as conquistas** (seção 0.16, ADR 0038) e **Passo 12c,
+o Perfil** (seção 0.17, ADR 0039).
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
 ---
@@ -348,6 +349,32 @@ contagem nula virando zero e obra sem data virando 1970.
 
 Custou +41,6 KiB; sobram **214 KiB** nas duas plataformas. Nível, título e
 insígnias ficaram para o 12c, com a tela de Perfil.
+
+## 0.17 O Passo 12c (02/10): o Perfil
+
+Detalhe no ADR 0039. A Conta abre a tela **Perfil**, que mostra:
+
+- o nome, o título guardado e as insígnias, como os outros os veem;
+- a barra do nível;
+- a escolha do título, numa folha;
+- as insígnias, com subir, descer e tirar.
+
+O nível sai dos quatro totais da `estatisticas_publicas`, guardados para o
+offline. As regras são da web, por vetor (23 geradores).
+
+As conquistas abertas são as mesmas das Estatísticas: a conta saiu de lá
+para o hook `useConquistasDaConta`. A web faz essa conta de três jeitos, e
+"Sociável" nunca aparece como insígnia lá.
+
+**25 das 71 contas não têm linha em `perfis`.** O app não a cria, porque o
+padrão do banco é público, e diz que o perfil nasce na web; isso é decisão
+do dono.
+
+A troca só destrava com o servidor respondendo. A "Precavido" escolhida na
+web não é apagada pelo app, que ainda não sabe julgar o backup.
+
+Custou +37,9 KiB; sobram **176 KiB** nas duas plataformas. Mutações: 49 de 55
+na primeira rodada (4 equivalentes e 2 que viraram caso), 2 de 2 na segunda.
 ---
 
 ## 1. O modo de trabalho (não é opcional)
@@ -406,13 +433,13 @@ com evidência) · Proposta do próximo passo. E então **parar**.
 
 ## 2. O que está de pé
 
-Medido em 02/10, ao fechar o Passo 12b: 14 rotas de tela em `app/` (sem
-contar os `_layout`), 131 arquivos de fonte em `src/` (sem teste), 91 suítes,
-**2.718 testes**, 38 ADRs, 22 vetores gerados com 22 geradores versionados.
+Medido em 02/10, ao fechar o Passo 12c: 15 rotas de tela em `app/` (sem
+contar os `_layout`), 135 arquivos de fonte em `src/` (sem teste), 95 suítes,
+**2.878 testes**, 39 ADRs, 23 vetores gerados com 23 geradores versionados.
 `npm run conferir` (lint + prettier + tsc + jest com cobertura) verde **numa
 cópia limpa**, e os passos dos dois jobs do `mobile.yml` também. `expo
-export`: iOS 4.027 KiB de bundle + 651 KiB de assets, Android 4.322 + 1.595
-(o teto está no `orcamento.json`; folga de 97 KiB no iOS e 96 no Android).
+export`: iOS 4.164 KiB de bundle + 651 KiB de assets, Android 4.458 + 1.595
+(o teto está no `orcamento.json`; folga de 176 KiB nas duas).
 
 O app funciona de ponta a ponta para uma pessoa: **entrar / criar conta →
 adicionar obra (com busca no catálogo) → acompanhar capítulo → ver a Pilha
@@ -553,11 +580,15 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### O que dá para fazer sem o dono
 
-- **O Passo 12c (a tela de Perfil: nível, título e insígnias) —
-  recomendo como o próximo.** O nível vem da `estatisticas_publicas` (o
-  histórico inteiro; o aparelho só tem 182 dias), o título grava
-  `perfis.titulo` (só os nomes das conquistas abertas, como na web) e as
-  insígnias, `perfis.insignias`. A folga é de 214 KiB.
+- **O Passo 12d (Privacidade: quem vê o perfil, a estante e o nível) —
+  recomendo como o próximo.** As colunas existem em `perfis`
+  (`visibilidade`, `estante_visivel`, `mostrar_nivel`), sem dependência
+  nova. É a separação entre o que é da conta e o que é público, que o
+  Passo 12 pede. As 25 contas sem linha em `perfis` esbarram na mesma
+  decisão do dono do 12c. A folga é de 176 KiB.
+- **Criar o perfil pelo app** (decisão do dono): 25 de 71 contas não têm
+  linha em `perfis`, e ela nasceria pública (o padrão do banco). Hoje o
+  app diz que o perfil nasce na web (ADR 0039).
 - **O MyAnimeList na importação**: arquivo `.xml.gz`, duas dependências
   novas (`expo-document-picker` e `fflate`) — decisão do dono (ADR 0035).
 - **Capa pela câmera ou galeria**: pede `expo-image-picker` (dependência
@@ -573,7 +604,7 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### Riscos abertos que valem repetir
 
-- **Nada disso jamais rodou num telefone.** 2.718 testes verdes e zero minutos
+- **Nada disso jamais rodou num telefone.** 2.878 testes verdes e zero minutos
   de aparelho. Capa, teclado, autofill, gerenciador de senhas, alvo de toque
   e desempenho em Android fraco só se julgam no dedo.
 - **A remoção de permissões foi verificada na diretiva, não no APK.** As três

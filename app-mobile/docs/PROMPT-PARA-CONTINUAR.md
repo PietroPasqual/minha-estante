@@ -178,15 +178,18 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   vetor.
 - **Passo 12b — feito em 02/10** (ADR 0038): as conquistas no fim das
   Estatísticas (43, com os ícones da web, a barra do quanto falta e o
-  estado "falta conferir" para as que dependem do servidor). Faltam do
-  Passo 12: nível, título e insígnias (12c, com a tela de Perfil) e o resto
-  da lista do prompt (privacidade, aparência, dados e backup).
+  estado "falta conferir" para as que dependem do servidor).
+- **Passo 12c — feito em 02/10** (ADR 0039): a tela Perfil (pela Conta), com
+  o nível da `estatisticas_publicas`, o título e as insígnias (subir, descer,
+  tirar). A linha de `perfis` que não existe (25 de 71 contas) não nasce no
+  app — nasceria pública; é decisão do dono. Falta do Passo 12: privacidade,
+  aparência, notificações, dados e backup, bloqueados e "Sobre".
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.
 - **Passo 11 — Social e mensagens.** Só depois do Passo 5 aprovado. Feed fora.
-- **Passo 12 — Perfil, dados e configurações.** Hoje existe só "Conta", com
-  sair e apagar.
+- **Passo 12 — Perfil, dados e configurações.** Existem a Conta (sair,
+  apagar, estante pública, importar), as Estatísticas e o Perfil (12a–12c).
 - **Passo 13 — Push e deep links.** A tabela `push_nativo` **não existe** no
   banco: a migração `supabase/push-nativo.sql` está pronta e nunca rodou.
 - **Passo 14 — Acessibilidade, desempenho e endurecimento.** Rótulos e alvos
@@ -230,15 +233,17 @@ sonda de RLS.
 
 ## O que recomendo fazer primeiro
 
-O Passo 12c: a tela de Perfil com o nível (da `estatisticas_publicas`), o
-título (de `perfis.titulo`, só entre as conquistas abertas) e as insígnias.
-Há 214 KiB de folga. Em 01/11, rever a exceção do `node-forge` no `npm
+O Passo 12d: Privacidade — quem vê o perfil, a estante e o nível
+(`visibilidade`, `estante_visivel`, `mostrar_nivel`, já em `perfis`), sem
+dependência nova. Há 176 KiB de folga. Antes, vale perguntar ao dono se o
+app pode criar a linha de `perfis` de quem não tem (e com que visibilidade):
+a mesma trava do 12c volta aqui. Em 01/11, rever a exceção do `node-forge` no `npm
 audit` (ADR 0037): se ainda não houver versão corrigida, a decisão volta ao
 dono.
 
 ## Um item que nunca saiu de "não atendido"
 
-**Nada disso jamais rodou num telefone.** 2.718 testes verdes e zero minutos de
+**Nada disso jamais rodou num telefone.** 2.878 testes verdes e zero minutos de
 aparelho. A regra 11 exige validação real em iOS e Android incluindo um
 Android fraco. Não relate esse item como atendido até que seja.
 
