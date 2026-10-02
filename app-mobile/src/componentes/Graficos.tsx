@@ -1,0 +1,149 @@
+import { Text, View } from "react-native";
+
+import { useTema } from "@/design/tema";
+import { borda, espaco, familias } from "@/design/tokens";
+import type { DiaDoMapa } from "@/nucleo/streak";
+
+// ---------- os gráficos da tela de Estatísticas (Passo 12a, ADR 0037) ----------
+// Feitos de `View`, sem biblioteca de gráfico: são barras e quadrados, e uma
+// dependência nova para isso não passaria na regra 10. O leitor de tela não
+// enxerga altura de barra, então cada gráfico é UM elemento acessível com
+// os números ditos por extenso.
+export type Barra = { chave: string | number; rotulo: string; valor: number; destaque?: boolean };
+
+export function GraficoDeBarras({
+  barras,
+  titulo,
+  formatar = (v) => String(v),
+  piso = 6,
+}: {
+  barras: readonly Barra[];
+  titulo: string;
+  formatar?: (v: number) => string;
+  // A altura mínima, em %, de uma barra que não é zero: sem ela, 1 contra
+  // 900 vira nada e a barra some, dizendo "não li" onde a pessoa leu.
+  piso?: number;
+}) {
+  const { cor } = useTema();
+  const maximo = barras.reduce((m, b) => Math.max(m, Number(b.valor) || 0), 0) || 1;
+  const falado = barras.map((b) => `${b.rotulo}: ${formatar(Number(b.valor) || 0)}`).join("; ");
+
+  return (
+    <View accessible accessibilityLabel={`${titulo}. ${falado}.`} style={{ gap: 4 }}>
+      <View style={{ flexDirection: "row", alignItems: "flex-end", height: 120, gap: 4 }}>
+        {barras.map((b) => {
+          const v = Number(b.valor) || 0;
+          return (
+            <View key={b.chave} style={{ flex: 1, height: "100%", justifyContent: "flex-end" }}>
+              {/* O zero fica sem número e sem barra: um "0" pendurado em
+                  cada coluna vazia é ruído, e a ausência já diz o que houve. */}
+              {v > 0 ? (
+                <>
+                  <Text
+                    numberOfLines={1}
+                    style={{
+                      textAlign: "center",
+                      fontFamily: familias.contador,
+                      fontSize: 10,
+                      color: cor.muted,
+                    }}
+                  >
+                    {formatar(v)}
+                  </Text>
+                  <View
+                    testID={`barra-${b.chave}`}
+                    style={{
+                      height: `${Math.max(piso, (v / maximo) * 85)}%`,
+                      borderWidth: borda.padrao,
+                      borderColor: cor.ink,
+                      borderRadius: 3,
+                      backgroundColor: b.destaque ? cor.red : cor.surface2,
+                    }}
+                  />
+                </>
+              ) : null}
+            </View>
+          );
+        })}
+      </View>
+      <View style={{ flexDirection: "row", gap: 4 }}>
+        {barras.map((b) => (
+          <Text
+            key={b.chave}
+            numberOfLines={1}
+            style={{
+              flex: 1,
+              textAlign: "center",
+              fontFamily: familias.contador,
+              fontSize: 10,
+              color: cor.muted,
+            }}
+          >
+            {b.rotulo}
+          </Text>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+// ---------- o mapa de calor ----------
+// Uma coluna por semana, um quadrado por dia; o nível (0 a 4) é calculado
+// sobre o próprio histórico da pessoa, pelo `mapaDeCalor`.
+export function MapaDeCalor({ dias }: { dias: readonly DiaDoMapa[] }) {
+  const { cor } = useTema();
+  const semanas: DiaDoMapa[][] = [];
+  for (let i = 0; i < dias.length; i += 7) semanas.push(dias.slice(i, i + 7));
+  const comLeitura = dias.filter((d) => d.total > 0).length;
+  const maior = dias.reduce((m, d) => Math.max(m, d.total), 0);
+  const fundo = (nivel: number) =>
+    nivel === 0
+      ? { backgroundColor: cor.surface2 }
+      : { backgroundColor: cor.green, opacity: 0.25 + nivel * 0.1875 };
+
+  return (
+    <View
+      accessible
+      accessibilityLabel={
+        comLeitura
+          ? `Mapa dos últimos ${dias.length} dias: ${comLeitura} ${comLeitura === 1 ? "dia" : "dias"} com leitura, e o maior teve ${maior}.`
+          : `Mapa dos últimos ${dias.length} dias: nenhum dia com leitura.`
+      }
+      style={{ gap: espaco.respiro }}
+    >
+      <View style={{ flexDirection: "row", gap: 2 }}>
+        {semanas.map((semana) => (
+          <View key={semana[0]?.dia} style={{ flex: 1, gap: 2 }}>
+            {semana.map((d) => (
+              <View
+                key={d.dia}
+                style={{
+                  aspectRatio: 1,
+                  borderRadius: 2,
+                  borderWidth: d.nivel === 4 ? 1 : 0,
+                  borderColor: cor.ink,
+                  ...fundo(d.nivel),
+                }}
+              />
+            ))}
+          </View>
+        ))}
+      </View>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+        <Text style={{ fontFamily: familias.contador, fontSize: 10, color: cor.muted }}>menos</Text>
+        {[0, 1, 2, 3, 4].map((n) => (
+          <View
+            key={n}
+            style={{
+              width: 10,
+              height: 10,
+              borderRadius: 2,
+              ...fundo(n),
+            }}
+          />
+        ))}
+        <Text style={{ fontFamily: familias.contador, fontSize: 10, color: cor.muted }}>mais</Text>
+      </View>
+    </View>
+  );
+}

@@ -256,6 +256,29 @@ export default function Pilha() {
 
       {resumo.semana ? <MetaDaSemana resumo={resumo} alvo={alvo} /> : null}
 
+      {/* ---------- as Estatísticas (Passo 12a, ADR 0037) ----------
+          Logo abaixo da meta: é o número da semana que leva a querer ver
+          os outros. */}
+      {nenhumaObra === false ? (
+        <Pressable
+          onPress={() => router.push("/estatisticas")}
+          accessibilityRole="button"
+          accessibilityHint="Abre as estatísticas da sua estante: semanas, meses, notas, gêneros, ritmo e anos"
+          style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
+        >
+          <Text
+            style={{
+              fontFamily: familias.corpoExtrabold,
+              fontSize: 15,
+              color: cor.ink,
+              textDecorationLine: "underline",
+            }}
+          >
+            Ver estatísticas →
+          </Text>
+        </Pressable>
+      ) : null}
+
       {nenhumaObra !== true ? (
         <>
           <TituloDeSecao>Em cima da mesa</TituloDeSecao>

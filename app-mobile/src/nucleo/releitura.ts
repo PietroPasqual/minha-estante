@@ -44,13 +44,15 @@ const datas = (bruto: unknown): string[] =>
     ? bruto.filter((d): d is string => typeof d === "string" && d.trim() !== "")
     : [];
 
-export const datasDeReleitura = (obra: ObraDeLeitura | null | undefined) => datas(obra?.releituras);
+export const datasDeReleitura = (obra: Pick<ObraDeLeitura, "releituras"> | null | undefined) =>
+  datas(obra?.releituras);
 
 export const vezesRelida = (obra: ObraDeLeitura | null | undefined) =>
   datasDeReleitura(obra).length;
 
 // `finalizacoes[i]` é o fim da leitura i+1.
-export const datasDeFim = (obra: ObraDeLeitura | null | undefined) => datas(obra?.finalizacoes);
+export const datasDeFim = (obra: Pick<ObraDeLeitura, "finalizacoes"> | null | undefined) =>
+  datas(obra?.finalizacoes);
 
 const carimbo = (quando: string | Date): string => {
   const d = quando instanceof Date ? quando : new Date(quando);

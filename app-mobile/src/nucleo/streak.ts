@@ -113,3 +113,85 @@ export function porMesDeLeitura(
   }
   return saida;
 }
+
+// ---------- o mapa de calor dos seis meses (Passo 12a, ADR 0037) ----------
+// Um valor por dia nos últimos N dias, com o nível de 0 a 4 calculado
+// sobre o próprio histórico da pessoa: os quartis dos dias em que ela leu.
+// Quem lê 2 por dia e quem lê 40 veem o mesmo mapa cheio nos dias bons.
+export type DiaDoMapa = { dia: string; total: number; nivel: number };
+
+export function mapaDeCalor(
+  leituras: readonly Leitura[] | null | undefined,
+  dias = 182,
+  hoje: string = diaLocal()
+): DiaDoMapa[] {
+  const porDia: Record<string, number> = {};
+  for (const l of leituras ?? []) {
+    const n = Number(l.delta);
+    if (n > 0) {
+      const d = soData(l.created_at);
+      porDia[d] = (porDia[d] ?? 0) + n;
+    }
+  }
+
+  const saida: DiaDoMapa[] = [];
+  for (let i = dias - 1; i >= 0; i -= 1) {
+    const chave = somarDias(hoje, -i);
+    saida.push({ dia: chave, total: porDia[chave] ?? 0, nivel: 0 });
+  }
+
+  const totais = saida
+    .map((x) => x.total)
+    .filter((n) => n > 0)
+    .sort((a, b) => a - b);
+  if (totais.length) {
+    const p = (f: number) =>
+      totais[Math.min(totais.length - 1, Math.floor(totais.length * f))] as number;
+    const [a, b, c] = [p(0.25), p(0.5), p(0.75)];
+    for (const x of saida) {
+      if (x.total === 0) x.nivel = 0;
+      else if (x.total <= a) x.nivel = 1;
+      else if (x.total <= b) x.nivel = 2;
+      else if (x.total <= c) x.nivel = 3;
+      else x.nivel = 4;
+    }
+  }
+  return saida;
+}
+
+// ---------- as últimas oito semanas ----------
+// O `leiturasPorSemana` da web (`services/statsService.js`), sem o banco: as
+// leituras dos últimos 182 dias já estão no aparelho, inclusive as que ainda
+// não subiram. A semana começa na segunda à meia-noite LOCAL.
+//
+// Ao contrário do mapa e dos meses, aqui o `−` CONTA: o gráfico é o saldo da
+// semana, como na web — corrigir um engano tira da semana o que foi posto
+// nela. Saldo negativo vira zero, e o resto arredonda para um décimo.
+const SEMANA_MS = 7 * 86_400_000;
+
+export function inicioSemana(d: Date | string | number): Date {
+  const x = new Date(d);
+  const dia = (x.getDay() + 6) % 7;
+  x.setDate(x.getDate() - dia);
+  x.setHours(0, 0, 0, 0);
+  return x;
+}
+
+export type Semanas = { inicios: number[]; valores: number[] };
+
+export function porSemana(
+  leituras: readonly Leitura[] | null | undefined,
+  agora: Date = new Date()
+): Semanas {
+  const atual = inicioSemana(agora).getTime();
+  const inicios = Array.from({ length: 8 }, (_, i) => atual - (7 - i) * SEMANA_MS);
+  const valores = new Array<number>(8).fill(0);
+  const primeiro = inicios[0] as number;
+  // A web pede ao banco só o que vem depois da primeira segunda; aqui o
+  // índice faz o mesmo corte: leitura anterior cai em semana negativa.
+  for (const l of leituras ?? []) {
+    const i = Math.floor((inicioSemana(new Date(l.created_at)).getTime() - primeiro) / SEMANA_MS);
+    if (i >= 0 && i < 8) valores[i] = (valores[i] as number) + Number(l.delta);
+  }
+  return { inicios, valores: valores.map((v) => Math.max(0, Math.round(v * 10) / 10)) };
+}
