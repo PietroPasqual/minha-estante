@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, cleanup, screen, fireEvent } from "@testing-library/react";
+import { render, cleanup, screen, fireEvent, waitFor } from "@testing-library/react";
 
 vi.mock("../../../services/authService", () => ({
   login: vi.fn(async () => ({})),
@@ -94,5 +94,57 @@ describe("o ← Voltar do formulário", () => {
     render(<PortaDeEntrada />);
     expect(document.getElementById("auth-pass")).not.toBeNull();
     expect(screen.queryByRole("button", { name: /voltar/i })).toBeNull();
+  });
+});
+
+describe("demonstração e ajuda antes de entrar", () => {
+  it("experimenta sem autenticar e segue para um cadastro sem exemplos", async () => {
+    render(<PortaDeEntrada />);
+    fireEvent.click(screen.getByRole("button", { name: "Experimentar uma estante" }));
+    expect(
+      await screen.findByRole("heading", { name: "Sua próxima história começa aqui." })
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Aumentar progresso de Berserk" }));
+    fireEvent.click(screen.getByRole("button", { name: "Criar minha estante" }));
+    expect(screen.getByRole("heading", { name: "Criar conta" })).toBeTruthy();
+    expect(screen.getByLabelText("Email").value).toBe("");
+    expect(screen.queryByRole("article", { name: "Berserk" })).toBeNull();
+  });
+
+  it("a ajuda preserva email e senha e devolve o foco ao botão que a abriu", async () => {
+    localStorage.setItem("estante:ja-entrou", "1");
+    render(<PortaDeEntrada />);
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "leitor@example.com" } });
+    fireEvent.change(screen.getByLabelText(/^Senha/), { target: { value: "Senha123" } });
+    const ajuda = screen.getByRole("button", { name: "Ajuda" });
+    ajuda.focus();
+    fireEvent.click(ajuda);
+    const dialogo = await screen.findByRole("dialog", { name: "Ajuda do Estanty" });
+    expect(dialogo.contains(document.activeElement)).toBe(true);
+    expect(document.getElementById("auth-email").closest("[inert]")).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(ajuda));
+    expect(screen.getByLabelText("Email").value).toBe("leitor@example.com");
+    expect(screen.getByLabelText(/^Senha/).value).toBe("Senha123");
+  });
+
+  it("a ajuda preserva o progresso e sair da demonstração descarta as alterações", async () => {
+    render(<PortaDeEntrada />);
+    fireEvent.click(screen.getByRole("button", { name: "Experimentar uma estante" }));
+    await screen.findByRole("heading", { name: "Sua próxima história começa aqui." });
+    fireEvent.click(screen.getByRole("button", { name: "Aumentar progresso de Berserk" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ajuda" }));
+    await screen.findByRole("dialog");
+    fireEvent.click(screen.getByRole("button", { name: "Fechar ajuda" }));
+    expect(screen.getByRole("status", { name: "Progresso de Berserk" }).textContent).toBe(
+      "213 de 364"
+    );
+    fireEvent.click(screen.getByRole("button", { name: /voltar/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Experimentar uma estante" }));
+    await screen.findByRole("heading", { name: "Sua próxima história começa aqui." });
+    expect(screen.getByRole("status", { name: "Progresso de Berserk" }).textContent).toBe(
+      "212 de 364"
+    );
   });
 });

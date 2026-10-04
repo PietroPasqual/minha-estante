@@ -1,8 +1,12 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import AuthScreen from "./AuthScreen";
 import Apresentacao from "./Apresentacao";
 import { jaEntrouNesteAparelho } from "../../lib/apresentacao";
 import { erroDoLink } from "../../lib/erroAuth";
+import { adiar } from "../../lib/adiado";
+
+const Demonstracao = lazy(() => adiar(() => import("./Demonstracao")));
+const AjudaPublica = lazy(() => adiar(() => import("./AjudaPublica")));
 
 // ---------- Apresentação ou formulário, dependendo de quem chegou ----------
 // Visitante que nunca entrou neste aparelho vê a apresentação — é a
@@ -43,7 +47,52 @@ export default function PortaDeEntrada() {
   const [porta, setPorta] = useState(
     () => inicio || (erroDoLink(window.location.hash, window.location.search) ? "login" : null)
   );
-  if (porta)
-    return <AuthScreen modoInicial={porta} aoVoltar={inicio ? undefined : () => setPorta(null)} />;
-  return <Apresentacao aoEntrar={setPorta} />;
+  const [ajuda, setAjuda] = useState(false);
+  const abrirAjuda = () => setAjuda(true);
+  return (
+    <>
+      {/* A ajuda abre por cima: os campos e a demonstração permanecem
+          montados, preservando o que a pessoa estava preenchendo. */}
+      <div inert={ajuda ? "" : undefined} aria-hidden={ajuda ? true : undefined}>
+        {porta === "demo" ? (
+          <Suspense
+            fallback={
+              <p className="loading mono" role="status">
+                Carregando demonstração…
+              </p>
+            }
+          >
+            <Demonstracao
+              aoVoltar={() => setPorta(null)}
+              aoCriarConta={() => setPorta("cadastro")}
+              aoAjuda={abrirAjuda}
+            />
+          </Suspense>
+        ) : porta ? (
+          <AuthScreen
+            modoInicial={porta}
+            aoVoltar={inicio ? undefined : () => setPorta(null)}
+            aoAjuda={abrirAjuda}
+          />
+        ) : (
+          <Apresentacao
+            aoEntrar={setPorta}
+            aoExperimentar={() => setPorta("demo")}
+            aoAjuda={abrirAjuda}
+          />
+        )}
+      </div>
+      {ajuda && (
+        <Suspense
+          fallback={
+            <p className="loading mono" role="status">
+              Carregando ajuda…
+            </p>
+          }
+        >
+          <AjudaPublica aoFechar={() => setAjuda(false)} />
+        </Suspense>
+      )}
+    </>
+  );
 }

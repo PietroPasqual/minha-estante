@@ -17,6 +17,7 @@ import Marca from "../../components/Marca";
 import MensagemDaEntrada, { ID_DO_ERRO } from "./MensagemDaEntrada.jsx";
 import { erroDeEntrada, okDeEntrada, trabalhandoNaEntrada } from "./mensagemDaEntrada";
 import { camposDoErro, marcado } from "./campoDoErro";
+import RodapePublico from "./RodapePublico";
 
 // ---------- Tela de entrada (login / criar conta / recuperar) ----------
 // `modoInicial` chega da PortaDeEntrada: quem clicou em "Criar conta" na
@@ -32,7 +33,7 @@ import { camposDoErro, marcado } from "./campoDoErro";
 // primeira versão tinha a troca de modo e o "esqueci" DEPOIS do botão:
 // quem procurava "criar conta" tinha de rolar até o rodapé do cartão, e
 // quem esqueceu a senha procurava embaixo do campo dela — e não achava.
-export default function AuthScreen({ modoInicial = "login", aoVoltar }) {
+export default function AuthScreen({ modoInicial = "login", aoVoltar, aoAjuda }) {
   // A vitrine do lado direito só existe acima deste piso — ver o
   // comentário junto do JSX, lá embaixo.
   const largo = useTelaLarga(1000);
@@ -97,6 +98,11 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar }) {
   // lê-lo à vontade.
   const trocouDeModo = useRef(false);
   const primeiroCampo = useRef(null);
+  const camposOpcionais = useRef(null);
+  const revelarNick = () => {
+    if (camposOpcionais.current) camposOpcionais.current.open = true;
+    document.getElementById("auth-nick")?.focus();
+  };
   const [anuncio, setAnuncio] = useState("");
   useEffect(() => {
     if (!trocouDeModo.current) return;
@@ -226,10 +232,12 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar }) {
       // daqui com um @nick que serve, e não com um que o app vai
       // recusar em silêncio na primeira sessão.
       if (nick && nick.length < 3) {
+        revelarNick();
         setMsg(erroDeEntrada("O @nick precisa ter ao menos 3 caracteres.", ["nick"]));
         return;
       }
       if (estadoNick === "ocupado") {
+        revelarNick();
         // A frase é diferente da que está embaixo do campo de propósito:
         // repetir "já está em uso" duas vezes na mesma tela faz a pessoa
         // procurar dois problemas. Aqui só se diz por que o botão não
@@ -281,6 +289,7 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar }) {
       // que se cala de propósito.
       const frase = mensagemDeAuth(err);
       setMsg(erroDeEntrada(frase, camposDoErro(frase)));
+      if (camposDoErro(frase).includes("nick")) revelarNick();
     } finally {
       setOcupado(false);
     }
@@ -502,87 +511,11 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar }) {
               formulário inteiro está no meio de uma operação, e que o
               que ela lê agora pode mudar. */}
               <form onSubmit={enviar} aria-busy={ocupado}>
-                {modo === "cadastro" && (
-                  <div className="field campo-novo">
-                    {/* Marcado o que é OPCIONAL, e não o que é obrigatório:
-                    dos quatro campos, dois são exigidos — asterisco em
-                    obrigatório seria ruído na maioria deles. Na tela os
-                    quatro eram idênticos, e nada dizia que dá para
-                    passar sem estes dois. */}
-                    <label htmlFor="auth-name">
-                      Nome de usuário <span className="label-hint">opcional</span>
-                    </label>
-                    <input
-                      id="auth-name"
-                      ref={primeiroCampo}
-                      autoComplete="nickname"
-                      maxLength={30}
-                      placeholder="Como quer ser chamado?"
-                      value={nome}
-                      onChange={(e) => setNome(e.target.value)}
-                    />
-                  </div>
-                )}
-
-                {modo === "cadastro" && (
-                  <div className="field campo-novo">
-                    <label htmlFor="auth-nick">
-                      Seu @nick{" "}
-                      <span className="label-hint">opcional · é assim que amigos te acham</span>
-                    </label>
-                    <div className="name-row">
-                      <span className="nick-prefix">@</span>
-                      <input
-                        id="auth-nick"
-                        value={nick}
-                        /* o mesmo saneador das Configurações: minúsculas,
-                       sem acento, só letra/número/underscore, 20 no
-                       máximo. Escolher aqui e escolher lá tem de dar no
-                       mesmo @nick. */
-                        onChange={(e) => setNick(limparNick(e.target.value))}
-                        maxLength={20}
-                        autoCapitalize="none"
-                        autoComplete="off"
-                        placeholder="leitor"
-                        aria-invalid={invalido("nick")}
-                        aria-describedby={descritoPor("nick", "auth-nick-aviso")}
-                      />
-                    </div>
-                    {/* Sempre no DOM, mesmo vazio: um aviso que aparece e
-                    some empurra o formulário inteiro para baixo a cada
-                    tecla, e o `aria-live` só é anunciado se o elemento
-                    já existia quando o texto mudou. */}
-                    <p
-                      className={`auth-aviso ${
-                        estadoNick === "ocupado"
-                          ? "err"
-                          : estadoNick === "livre"
-                            ? "ok"
-                            : estadoNick === "olhando"
-                              ? "trabalhando"
-                              : ""
-                      }`}
-                      id="auth-nick-aviso"
-                      aria-live="polite"
-                    >
-                      {estadoNick === "curto" && "Precisa de ao menos 3 caracteres."}
-                      {estadoNick === "olhando" && "Conferindo…"}
-                      {estadoNick === "livre" && `@${nick} está livre.`}
-                      {estadoNick === "ocupado" && `@${nick} já está em uso — escolha outro.`}
-                    </p>
-                  </div>
-                )}
-
                 <div className="field">
                   <label htmlFor="auth-email">Email</label>
                   <input
                     id="auth-email"
-                    /* No login o primeiro campo é este; no cadastro é o
-                   "Nome de usuário", que só existe lá. Cada modo aponta
-                   para o SEU primeiro campo — mandar o foco para o email
-                   depois de abrir o cadastro pularia os dois campos que
-                   acabaram de aparecer. */
-                    ref={modo === "login" ? primeiroCampo : undefined}
+                    ref={primeiroCampo}
                     type="email"
                     autoComplete="email"
                     required
@@ -670,6 +603,80 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar }) {
                   )}
                 </div>
 
+                {modo === "cadastro" && (
+                  <details className="auth-opcionais" ref={camposOpcionais}>
+                    <summary>Personalizar perfil (opcional)</summary>
+                    <p className="auth-opcionais-dica">
+                      Você também pode escolher nome e @nick depois, em Perfil › Configurações.
+                    </p>
+                    <div className="field campo-novo">
+                      {/* Marcado o que é OPCIONAL, e não o que é obrigatório:
+                    dos quatro campos, dois são exigidos — asterisco em
+                    obrigatório seria ruído na maioria deles. Na tela os
+                    quatro eram idênticos, e nada dizia que dá para
+                    passar sem estes dois. */}
+                      <label htmlFor="auth-name">
+                        Nome de usuário <span className="label-hint">opcional</span>
+                      </label>
+                      <input
+                        id="auth-name"
+                        autoComplete="nickname"
+                        maxLength={30}
+                        placeholder="Como quer ser chamado?"
+                        value={nome}
+                        onChange={(e) => setNome(e.target.value)}
+                      />
+                    </div>
+
+                    <div className="field campo-novo">
+                      <label htmlFor="auth-nick">
+                        Seu @nick{" "}
+                        <span className="label-hint">opcional · é assim que amigos te acham</span>
+                      </label>
+                      <div className="name-row">
+                        <span className="nick-prefix">@</span>
+                        <input
+                          id="auth-nick"
+                          value={nick}
+                          /* o mesmo saneador das Configurações: minúsculas,
+                       sem acento, só letra/número/underscore, 20 no
+                       máximo. Escolher aqui e escolher lá tem de dar no
+                       mesmo @nick. */
+                          onChange={(e) => setNick(limparNick(e.target.value))}
+                          maxLength={20}
+                          autoCapitalize="none"
+                          autoComplete="off"
+                          placeholder="leitor"
+                          aria-invalid={invalido("nick")}
+                          aria-describedby={descritoPor("nick", "auth-nick-aviso")}
+                        />
+                      </div>
+                      {/* Sempre no DOM, mesmo vazio: um aviso que aparece e
+                    some empurra o formulário inteiro para baixo a cada
+                    tecla, e o `aria-live` só é anunciado se o elemento
+                    já existia quando o texto mudou. */}
+                      <p
+                        className={`auth-aviso ${
+                          estadoNick === "ocupado"
+                            ? "err"
+                            : estadoNick === "livre"
+                              ? "ok"
+                              : estadoNick === "olhando"
+                                ? "trabalhando"
+                                : ""
+                        }`}
+                        id="auth-nick-aviso"
+                        aria-live="polite"
+                      >
+                        {estadoNick === "curto" && "Precisa de ao menos 3 caracteres."}
+                        {estadoNick === "olhando" && "Conferindo…"}
+                        {estadoNick === "livre" && `@${nick} está livre.`}
+                        {estadoNick === "ocupado" && `@${nick} já está em uso — escolha outro.`}
+                      </p>
+                    </div>
+                  </details>
+                )}
+
                 <MensagemDaEntrada mensagem={msg} />
 
                 <div className="auth-actions">
@@ -699,6 +706,7 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar }) {
               </form>
             </div>
           </div>
+          <RodapePublico aoAjuda={aoAjuda} />
         </div>
         {largo && <VitrineEntrada />}
       </div>
