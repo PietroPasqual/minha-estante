@@ -26,7 +26,7 @@ describe("a troca entre entrar e criar conta", () => {
   it("leva o foco para o primeiro campo que apareceu", () => {
     render(<AuthScreen />);
     trocar(/^Criar conta$/);
-    // O cadastro começa pelos dados necessários; o perfil é opcional.
+    // Email é o primeiro campo nos dois modos.
     expect(document.activeElement.id).toBe("auth-email");
   });
 

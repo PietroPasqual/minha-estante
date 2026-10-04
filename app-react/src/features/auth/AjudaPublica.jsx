@@ -11,7 +11,7 @@ const perguntas = [
   {
     titulo: "Como começo minha estante?",
     resposta:
-      "Crie sua conta com email e senha. Se receber um link de confirmação, abra-o para entrar. Depois, adicione sua primeira obra ou importe uma lista. Nome e @nick podem ser escolhidos depois, em Perfil › Configurações.",
+      "Crie sua conta preenchendo email, senha, nome de usuário e @nick. Se receber um link de confirmação, abra-o para entrar. Depois, adicione sua primeira obra ou importe uma lista. Nome e @nick são obrigatórios no cadastro; você pode alterá-los depois, em Perfil › Configurações.",
   },
   {
     titulo: "Posso trazer minha lista do AniList ou MyAnimeList?",

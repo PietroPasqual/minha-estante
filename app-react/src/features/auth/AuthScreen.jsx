@@ -4,6 +4,7 @@ import { nickDisponivel } from "../../services/perfilService";
 import { limparNick } from "../../lib/helpers";
 import { mensagemDeAuth, ehEmailNaoConfirmado, erroDoLink } from "../../lib/erroAuth";
 import { problemaNaSenha, DICA_SENHA, MINIMO_SENHA } from "../../lib/senha";
+import { problemaNoPerfil } from "../../lib/perfilCadastro";
 // As MESMAS frases da apresentação, e não cópias delas: as duas telas
 // dizem a promessa do app, e duas cópias de um texto são duas cópias que
 // vão divergir. É o motivo de o `Marca.jsx` existir, escrito no topo
@@ -98,11 +99,6 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar, aoAjuda })
   // lê-lo à vontade.
   const trocouDeModo = useRef(false);
   const primeiroCampo = useRef(null);
-  const camposOpcionais = useRef(null);
-  const revelarNick = () => {
-    if (camposOpcionais.current) camposOpcionais.current.open = true;
-    document.getElementById("auth-nick")?.focus();
-  };
   const [anuncio, setAnuncio] = useState("");
   useEffect(() => {
     if (!trocouDeModo.current) return;
@@ -227,17 +223,16 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar, aoAjuda })
         setMsg(erroDeEntrada("Revise a senha para continuar.", ["senha"]));
         return;
       }
-      // O @nick é opcional — quem não quiser escolher agora escolhe
-      // depois, nas Configurações. Mas quem digitou algo tem de sair
-      // daqui com um @nick que serve, e não com um que o app vai
-      // recusar em silêncio na primeira sessão.
-      if (nick && nick.length < 3) {
-        revelarNick();
-        setMsg(erroDeEntrada("O @nick precisa ter ao menos 3 caracteres.", ["nick"]));
+      const problemaPerfil = problemaNoPerfil(nome, nick);
+      if (problemaPerfil) {
+        setMsg(erroDeEntrada(problemaPerfil.texto, [problemaPerfil.campo]));
+        document
+          .getElementById(problemaPerfil.campo === "nome" ? "auth-name" : "auth-nick")
+          ?.focus();
         return;
       }
       if (estadoNick === "ocupado") {
-        revelarNick();
+        document.getElementById("auth-nick")?.focus();
         // A frase é diferente da que está embaixo do campo de propósito:
         // repetir "já está em uso" duas vezes na mesma tela faz a pessoa
         // procurar dois problemas. Aqui só se diz por que o botão não
@@ -254,7 +249,7 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar, aoAjuda })
       if (modo === "login") {
         await authService.login(email, senha);
       } else {
-        const dados = await authService.cadastrar(email, senha, nome.trim() || "Leitor", nick);
+        const dados = await authService.cadastrar(email, senha, nome.trim(), nick);
         // Daqui a pessoa sai do app: o próximo passo é a caixa de
         // entrada dela. O `.auth-msg.ok` desenha isso como bloco, e não
         // como mais uma linha de 13px igual a "Entrando…" — ver o
@@ -289,7 +284,6 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar, aoAjuda })
       // que se cala de propósito.
       const frase = mensagemDeAuth(err);
       setMsg(erroDeEntrada(frase, camposDoErro(frase)));
-      if (camposDoErro(frase).includes("nick")) revelarNick();
     } finally {
       setOcupado(false);
     }
@@ -604,22 +598,14 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar, aoAjuda })
                 </div>
 
                 {modo === "cadastro" && (
-                  <details className="auth-opcionais" ref={camposOpcionais}>
-                    <summary>Personalizar perfil (opcional)</summary>
-                    <p className="auth-opcionais-dica">
-                      Você também pode escolher nome e @nick depois, em Perfil › Configurações.
-                    </p>
+                  <>
                     <div className="field campo-novo">
-                      {/* Marcado o que é OPCIONAL, e não o que é obrigatório:
-                    dos quatro campos, dois são exigidos — asterisco em
-                    obrigatório seria ruído na maioria deles. Na tela os
-                    quatro eram idênticos, e nada dizia que dá para
-                    passar sem estes dois. */}
-                      <label htmlFor="auth-name">
-                        Nome de usuário <span className="label-hint">opcional</span>
-                      </label>
+                      <label htmlFor="auth-name">Nome de usuário</label>
                       <input
                         id="auth-name"
+                        required
+                        aria-invalid={invalido("nome")}
+                        aria-describedby={descritoPor("nome")}
                         autoComplete="nickname"
                         maxLength={30}
                         placeholder="Como quer ser chamado?"
@@ -630,13 +616,15 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar, aoAjuda })
 
                     <div className="field campo-novo">
                       <label htmlFor="auth-nick">
-                        Seu @nick{" "}
-                        <span className="label-hint">opcional · é assim que amigos te acham</span>
+                        Seu @nick <span className="label-hint">é assim que amigos te acham</span>
                       </label>
                       <div className="name-row">
                         <span className="nick-prefix">@</span>
                         <input
                           id="auth-nick"
+                          required
+                          minLength={3}
+                          pattern="[a-z0-9_]{3,20}"
                           value={nick}
                           /* o mesmo saneador das Configurações: minúsculas,
                        sem acento, só letra/número/underscore, 20 no
@@ -674,7 +662,7 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar, aoAjuda })
                         {estadoNick === "ocupado" && `@${nick} já está em uso — escolha outro.`}
                       </p>
                     </div>
-                  </details>
+                  </>
                 )}
 
                 <MensagemDaEntrada mensagem={msg} />

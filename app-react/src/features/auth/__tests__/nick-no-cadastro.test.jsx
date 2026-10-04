@@ -20,6 +20,7 @@ const digitar = (rotulo, valor) =>
   fireEvent.change(screen.getByLabelText(rotulo, { exact: false }), { target: { value: valor } });
 
 const preencher = () => {
+  fireEvent.change(document.getElementById("auth-name"), { target: { value: "Pietro" } });
   // por id, e não por rótulo: "Senha" casa também com o botão de
   // mostrar/ocultar, e o `getByLabelText` recusa dois
   fireEvent.change(document.getElementById("auth-email"), { target: { value: "p@x.com" } });
@@ -111,14 +112,13 @@ describe("o @nick no cadastro", () => {
     ]);
   });
 
-  // Escolher o apelido não pode ser obrigação: quem só quer entrar
-  // entra, e escolhe depois nas Configurações.
-  it("sem @nick, o cadastro continua indo", async () => {
+  it("sem @nick, o cadastro não é enviado", () => {
     render(<AuthScreen modoInicial="cadastro" />);
     preencher();
-    fireEvent.click(screen.getByRole("button", { name: "Criar conta" }));
-    await waitFor(() => expect(cadastrar).toHaveBeenCalled());
-    expect(cadastrar.mock.calls[0][3]).toBe("");
+    fireEvent.submit(document.getElementById("auth-pass").closest("form"));
+    expect(cadastrar).not.toHaveBeenCalled();
+    expect(screen.getByText("Escolha seu @nick para continuar.")).toBeTruthy();
+    expect(document.activeElement.id).toBe("auth-nick");
   });
 
   // ---------- a espera junta as teclas ----------

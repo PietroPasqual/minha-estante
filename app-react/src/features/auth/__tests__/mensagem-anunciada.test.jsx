@@ -22,6 +22,11 @@ beforeEach(() => {
 afterEach(cleanup);
 
 const preencher = (email, senha) => {
+  const nome = document.getElementById("auth-name");
+  const nick = document.getElementById("auth-nick");
+  if (nome && !nome.value) fireEvent.change(nome, { target: { value: "Ana" } });
+  if (nick && !nick.value) fireEvent.change(nick, { target: { value: "ana_leitora" } });
+
   fireEvent.change(screen.getByPlaceholderText(/voce@email.com/i), { target: { value: email } });
   fireEvent.change(document.getElementById("auth-pass"), { target: { value: senha } });
 };

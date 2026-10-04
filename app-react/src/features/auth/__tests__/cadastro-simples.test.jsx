@@ -8,51 +8,57 @@ import AuthScreen from "../AuthScreen";
 
 beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);
-const preencher = () => {
+const preencher = (nome = "Ana", nick = "ana_leitora") => {
   fireEvent.change(screen.getByLabelText("Email"), { target: { value: "leitor@example.com" } });
   fireEvent.change(screen.getByLabelText(/^Senha/), { target: { value: "Senha123" } });
+  fireEvent.change(screen.getByLabelText(/^Nome de usuário/), { target: { value: nome } });
+  fireEvent.change(screen.getByLabelText(/^Seu @nick/), { target: { value: nick } });
 };
 
-describe("cadastro com perfil opcional", () => {
-  it("começa por email e senha e cadastra sem abrir os campos opcionais", async () => {
+describe("identificação obrigatória no cadastro", () => {
+  it("deixa os quatro campos visíveis e obrigatórios", () => {
     const { container } = render(<AuthScreen modoInicial="cadastro" />);
-    expect(
-      [...container.querySelectorAll("form input")].slice(0, 2).map((input) => input.id)
-    ).toEqual(["auth-email", "auth-pass"]);
-    expect(container.querySelector("details").open).toBe(false);
-    preencher();
-    fireEvent.click(screen.getByRole("button", { name: "Criar conta" }));
-    await waitFor(() =>
-      expect(cadastrar).toHaveBeenCalledWith("leitor@example.com", "Senha123", "Leitor", "")
-    );
-    expect(screen.getByText(/Enviamos um link de confirmação/)).toBeTruthy();
+    const campos = [...container.querySelectorAll("form input")];
+    expect(campos.map((input) => input.id)).toEqual([
+      "auth-email",
+      "auth-pass",
+      "auth-name",
+      "auth-nick",
+    ]);
+    expect(campos.every((input) => input.required)).toBe(true);
+    expect(screen.getByRole("textbox", { name: "Nome de usuário" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: /Seu @nick/ })).toBeTruthy();
+    expect(container.querySelector("details")).toBeNull();
+    expect(screen.queryByText(/opcional|Personalizar perfil/)).toBeNull();
   });
 
-  it("preserva todos os campos ao abrir e fechar a personalização", async () => {
+  it.each([
+    ["", "ana_leitora", "auth-name", "Preencha seu nome de usuário."],
+    ["   ", "ana_leitora", "auth-name", "Preencha seu nome de usuário."],
+    ["Ana", "", "auth-nick", "Escolha seu @nick para continuar."],
+    ["Ana", "ab", "auth-nick", "O @nick precisa ter ao menos 3 caracteres."],
+  ])("bloqueia perfil incompleto: %s / %s", (nome, nick, campo, mensagem) => {
     render(<AuthScreen modoInicial="cadastro" />);
-    preencher();
-    fireEvent.click(screen.getByText("Personalizar perfil (opcional)"));
-    fireEvent.change(screen.getByLabelText(/^Nome de usuário/), { target: { value: "Ana" } });
-    fireEvent.change(screen.getByLabelText(/^Seu @nick/), { target: { value: "ana_leitora" } });
-    fireEvent.click(screen.getByText("Personalizar perfil (opcional)"));
-    expect(screen.getByLabelText("Email").value).toBe("leitor@example.com");
-    expect(screen.getByLabelText(/^Senha/).value).toBe("Senha123");
+    preencher(nome, nick);
+    fireEvent.submit(document.getElementById("auth-pass").closest("form"));
+    expect(cadastrar).not.toHaveBeenCalled();
+    expect(screen.getByText(mensagem)).toBeTruthy();
+    expect(document.activeElement.id).toBe(campo);
+    expect(document.activeElement.getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("envia nome e nick preenchidos e preserva os valores ao trocar de aba", async () => {
+    render(<AuthScreen modoInicial="cadastro" />);
+    preencher("  Ana  ");
+    fireEvent.click(screen.getByRole("tab", { name: "Entrar" }));
+    expect(screen.queryByRole("textbox", { name: "Nome de usuário" })).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Criar conta" }));
+    expect(screen.getByLabelText(/^Nome de usuário/).value).toBe("  Ana  ");
+    expect(screen.getByLabelText(/^Seu @nick/).value).toBe("ana_leitora");
     fireEvent.click(screen.getByRole("button", { name: "Criar conta" }));
     await waitFor(() =>
       expect(cadastrar).toHaveBeenCalledWith("leitor@example.com", "Senha123", "Ana", "ana_leitora")
     );
-  });
-
-  it("revela e foca um nick inválido mesmo depois de fechar a seção", () => {
-    const { container } = render(<AuthScreen modoInicial="cadastro" />);
-    preencher();
-    fireEvent.click(screen.getByText("Personalizar perfil (opcional)"));
-    fireEvent.change(screen.getByLabelText(/^Seu @nick/), { target: { value: "ab" } });
-    fireEvent.click(screen.getByText("Personalizar perfil (opcional)"));
-    fireEvent.click(screen.getByRole("button", { name: "Criar conta" }));
-    expect(container.querySelector("details").open).toBe(true);
-    expect(document.activeElement.id).toBe("auth-nick");
-    expect(document.activeElement.getAttribute("aria-invalid")).toBe("true");
-    expect(cadastrar).not.toHaveBeenCalled();
+    expect(screen.getByText(/Enviamos um link de confirmação/)).toBeTruthy();
   });
 });

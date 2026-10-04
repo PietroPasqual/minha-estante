@@ -51,6 +51,8 @@ describe("a regra da senha na tela de entrada", () => {
   it("senha com letra e número segue para a rede", async () => {
     render(<AuthScreen />);
     irParaCadastro();
+    fireEvent.change(document.getElementById("auth-name"), { target: { value: "Ana" } });
+    fireEvent.change(document.getElementById("auth-nick"), { target: { value: "ana_leitora" } });
 
     fireEvent.change(screen.getByPlaceholderText(/voce@email.com/i), {
       target: { value: "p@x.com" },
