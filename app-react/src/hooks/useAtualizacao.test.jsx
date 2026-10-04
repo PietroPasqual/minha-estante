@@ -100,6 +100,41 @@ describe("o que NÃO é atualização", () => {
     expect(avisos(), "avisou na primeira instalação").toBe(false);
   });
 
+  it("a primeira aquisição de controle não avisa, mas a troca seguinte avisa", async () => {
+    const { sw, disparar } = montarSw({ controller: null });
+    renderHook(() => useAtualizacao(sw));
+    await act(async () => {});
+
+    await act(async () => {
+      sw.controller = {};
+      disparar("sw", "controllerchange");
+    });
+    expect(avisos(), "confundiu clients.claim() com atualização").toBe(false);
+    expect(toast()).toBeNull();
+
+    await act(async () => {
+      sw.controller = {};
+      disparar("sw", "controllerchange");
+    });
+    expect(avisos()).toBe(true);
+  });
+
+  it("a primeira instalação continua silenciosa se o controle chegar antes do estado installed", async () => {
+    const { sw, instalando, disparar } = montarSw({ controller: null });
+    renderHook(() => useAtualizacao(sw));
+    await act(async () => {});
+
+    await act(async () => {
+      disparar("registro", "updatefound");
+      sw.controller = {};
+      disparar("sw", "controllerchange");
+      instalando.state = "installed";
+      disparar("instalando", "statechange");
+    });
+    expect(avisos()).toBe(false);
+    expect(toast()).toBeNull();
+  });
+
   it("instalando ainda, sem terminar, não avisa", async () => {
     const { sw, disparar } = montarSw();
     renderHook(() => useAtualizacao(sw));

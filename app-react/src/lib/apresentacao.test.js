@@ -95,6 +95,7 @@ describe("o texto de cabeçalho existe e não está vazio", () => {
   // conta de quem digitou; guardado em caixa normal, quem transforma é
   // o `text-transform` do navegador, sobre a frase acentuada.
   it("BORDAO existe, não está vazio e não está em maiúsculas", () => {
+    expect(BORDAO).toBe("Você esquece, Estanty não.");
     expect(BORDAO.length).toBeGreaterThan(10);
     expect(BORDAO.trim().endsWith(".")).toBe(true);
     expect(BORDAO, "a caixa alta é trabalho do CSS, não do texto").not.toBe(BORDAO.toUpperCase());

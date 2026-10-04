@@ -35,9 +35,9 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("primeiros passos", () => {
-  it("torna MyAnimeList a ação principal para montar a estante", async () => {
+  it("oferece a importação como ação principal para montar a estante", async () => {
     render(<OnboardingInicial />);
-    fireEvent.click(screen.getByRole("button", { name: "Importar MyAnimeList" }));
+    fireEvent.click(screen.getByRole("button", { name: "Importar minha lista" }));
     expect(await screen.findByRole("button", { name: "Fechar importação" })).toBeTruthy();
   });
 

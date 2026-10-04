@@ -2,6 +2,7 @@ import {
   BORDAO,
   TAGLINE,
   SUBTITULO,
+  IMPORTACAO,
   LEGENDA_EXEMPLO,
   TITULO_DESTAQUES,
   EXEMPLOS,
@@ -83,6 +84,10 @@ export default function Apresentacao({ aoEntrar }) {
               Já tenho conta
             </button>
           </div>
+          <p className="apresenta-importacao">
+            <strong>{IMPORTACAO.titulo}</strong>
+            {IMPORTACAO.desc}
+          </p>
         </section>
 
         {/* ---------- o produto, e não um desenho dele ----------

@@ -62,6 +62,13 @@ export const TAGLINE = "Acompanhe mangás, animes, livros, séries e filmes em u
 // não roda JavaScript.
 export const SUBTITULO = "Sua estante te acompanha em qualquer dispositivo.";
 
+// A migração já existe no app; quem chega precisa conhecer esse caminho
+// antes de decidir montar toda a estante manualmente.
+export const IMPORTACAO = {
+  titulo: "Já usa AniList ou MyAnimeList?",
+  desc: "Importe progresso e notas depois de criar sua conta.",
+};
+
 // ---------- a legenda dos dois cards de exemplo ----------
 // Os cards são o produto de verdade, inertes (ver Apresentacao.jsx), e
 // sem uma linha acima eles pareciam uma estante que a pessoa não
