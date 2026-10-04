@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import Marca from "../../components/Marca";
 import { EXEMPLOS } from "../../lib/apresentacao";
 import { TIPOS } from "../../lib/helpers";
+import { prepararImportacao } from "../../lib/importar";
+import DemonstracaoImportacao from "./DemonstracaoImportacao";
 import RodapePublico from "./RodapePublico";
 import "./publico.css";
 
@@ -37,6 +39,7 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
   const [total, setTotal] = useState("12");
   const [erro, setErro] = useState("");
   const [anuncio, setAnuncio] = useState("");
+  const [reinicios, setReinicios] = useState(0);
   const proximoId = useRef(0);
   const titulo = useRef(null);
   useEffect(() => {
@@ -93,6 +96,21 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
   const visiveis = obras.filter(
     (obra) => (tipo === "todos" || obra.tipo === tipo) && (!favoritos || obra.favorite)
   );
+  const importarExemplos = (entradas) => {
+    // Reconfere as duplicatas: alguém pode adicionar uma obra à mão
+    // depois de abrir a prévia. O progresso existente nunca é substituído.
+    const preparada = prepararImportacao(entradas, obras);
+    const novas = preparada.novas.map(({ obra }) => ({
+      ...obra,
+      id: `demo-nova-${++proximoId.current}`,
+      favorite: false,
+    }));
+    setObras((atuais) => [...novas, ...atuais]);
+    setTipo("todos");
+    setFavoritos(false);
+    setAnuncio("Importação de exemplo concluída. Confira as obras na demonstração.");
+    return { criadas: novas.length, falhas: 0, duplicadas: preparada.duplicadas.length };
+  };
 
   return (
     <div id="demonstracao-view">
@@ -143,6 +161,7 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
               setObras(exemplos());
               setTipo("todos");
               setFavoritos(false);
+              setReinicios((atual) => atual + 1);
               setAnuncio("Exemplos reiniciados.");
             }}
           >
@@ -199,6 +218,7 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
             </p>
           </form>
         </details>
+        <DemonstracaoImportacao key={reinicios} obras={obras} aoImportar={importarExemplos} />
         <p className="sr-only" role="status" aria-live="polite">
           {anuncio}
         </p>

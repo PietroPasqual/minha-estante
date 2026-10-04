@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import AuthScreen from "./AuthScreen";
 import Apresentacao from "./Apresentacao";
 import { jaEntrouNesteAparelho } from "../../lib/apresentacao";
@@ -48,7 +48,19 @@ export default function PortaDeEntrada() {
     () => inicio || (erroDoLink(window.location.hash, window.location.search) ? "login" : null)
   );
   const [ajuda, setAjuda] = useState(false);
-  const abrirAjuda = () => setAjuda(true);
+  const retornoAjuda = useRef(null);
+  const abrirAjuda = (evento) => {
+    // O inert pode tirar o foco antes de a ajuda carregada sob demanda
+    // montar. Capture o botão aqui, enquanto ele ainda está ativo.
+    retornoAjuda.current = evento?.currentTarget || document.activeElement;
+    setAjuda(true);
+  };
+  useEffect(() => {
+    if (ajuda || !retornoAjuda.current) return;
+    const alvo = retornoAjuda.current;
+    retornoAjuda.current = null;
+    if (alvo.isConnected) alvo.focus({ preventScroll: true });
+  }, [ajuda]);
   return (
     <>
       {/* A ajuda abre por cima: os campos e a demonstração permanecem

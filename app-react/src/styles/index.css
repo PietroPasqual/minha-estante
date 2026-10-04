@@ -2679,6 +2679,9 @@
     border-color: var(--red);
     box-shadow: 0 0 0 2px rgba(var(--ink-rgb), 0.06);
   }
+  /* Limites dos campos e exemplos legíveis também antes do foco. */
+  .auth-card .field input:not(:focus):not([aria-invalid="true"]) { border-color: rgba(var(--ink-rgb), 0.5); }
+  .auth-card .field input::placeholder { color: rgba(var(--ink-rgb), 0.65); }
   .publico-rodape { margin-top: 28px; padding-top: 16px; border-top: 1px solid rgba(var(--ink-rgb), 0.2); text-align: center; }
   .auth-actions { display: flex; gap: 10px; margin-top: 18px; }
   .link-btn {
