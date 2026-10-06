@@ -19,14 +19,27 @@ function linearizar(valor: number): number {
   return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 }
 
-function luminancia(hex: string): number {
-  const [r, g, b] = canais(hex);
+// Uma cor com transparência (o `muted`, a tinta da dica) é a que o olho vê
+// depois de misturada ao fundo — e é essa que se mede (Passo 14f, ADR 0053).
+function compor(cor: string, fundo: string): [number, number, number] {
+  const m = /^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/.exec(cor);
+  if (!m) return canais(cor);
+  const alfa = Number(m[4]);
+  const base = canais(fundo);
+  return [m[1], m[2], m[3]].map((v, i) => Math.round(Number(v) * alfa + base[i]! * (1 - alfa))) as [
+    number,
+    number,
+    number,
+  ];
+}
+
+function luminancia([r, g, b]: [number, number, number]): number {
   return 0.2126 * linearizar(r) + 0.7152 * linearizar(g) + 0.0722 * linearizar(b);
 }
 
 export function contraste(frente: string, fundo: string): number {
-  const a = luminancia(frente);
-  const b = luminancia(fundo);
+  const a = luminancia(compor(frente, fundo));
+  const b = luminancia(canais(fundo));
   const [alto, baixo] = a > b ? [a, b] : [b, a];
   return (alto + 0.05) / (baixo + 0.05);
 }
@@ -34,6 +47,13 @@ export function contraste(frente: string, fundo: string): number {
 describe("contraste", () => {
   it("reproduz um par conhecido", () => {
     expect(contraste("#000000", "#FFFFFF")).toBeCloseTo(21, 1);
+  });
+
+  it("mistura a transparência ao fundo antes de medir", () => {
+    // preto a 50% sobre branco é o cinza #808080 (ou #7F7F7F), 3,9:1
+    expect(contraste("rgba(0, 0, 0, 0.5)", "#FFFFFF")).toBeCloseTo(3.95, 1);
+    expect(contraste("rgba(0, 0, 0, 1)", "#FFFFFF")).toBeCloseTo(21, 1);
+    expect(contraste("rgba(0, 0, 0, 0)", "#FFFFFF")).toBeCloseTo(1, 1);
   });
 });
 
@@ -113,6 +133,49 @@ describe.each(NOMES_DE_TEMA)("paleta %s", (tema) => {
     const MINIMO_GRAFICO = 3;
     expect(contraste(cor.red, cor.surface2)).toBeGreaterThanOrEqual(MINIMO_GRAFICO);
     expect(contraste(cor.green, cor.surface2)).toBeGreaterThanOrEqual(MINIMO_GRAFICO);
+  });
+
+  // ---------- os pares que faltavam (Passo 14f, ADR 0053) ----------
+  // O texto secundário é o segundo mais usado do app, e é transparente: o
+  // que o olho vê depende do fundo. Ele é medido em todos os fundos em que
+  // aparece — inclusive o do botão desligado, que a WCAG dispensa, mas que
+  // o app quer legível.
+  it("o texto secundário passa AA em todos os fundos onde aparece", () => {
+    const fundos = ["paper", "surface", "surface2", "coverBg", "disabledBg", "tipBg"] as const;
+    const reprovados = fundos
+      .map((fundo) => ({ fundo, razao: contraste(cor.muted, cor[fundo]) }))
+      .filter(({ razao }) => razao < MINIMO_AA)
+      .map(({ fundo, razao }) => `${fundo}: ${razao.toFixed(2)}`);
+    expect(reprovados).toEqual([]);
+  });
+
+  it("a tinta da dica passa AA no fundo da dica", () => {
+    expect(contraste(cor.tipInk, cor.tipBg)).toBeGreaterThanOrEqual(MINIMO_AA);
+  });
+
+  // No escuro a superfície do cartão é MAIS CLARA que o papel: uma cor que
+  // passa sobre o papel pode não passar sobre o cartão.
+  it("os status, o erro e o sucesso passam AA como texto sobre o cartão", () => {
+    const tintas = ["red", "blue", "green", "purple", "bronze", "social"] as const;
+    const reprovados = tintas
+      .map((tinta) => ({ tinta, razao: contraste(cor[tinta], cor.surface) }))
+      .filter(({ razao }) => razao < MINIMO_AA)
+      .map(({ tinta, razao }) => `${tinta}: ${razao.toFixed(2)}`);
+    expect(reprovados).toEqual([]);
+  });
+
+  it("o texto principal passa AA nos fundos de capa, de botão desligado e de conquista", () => {
+    for (const fundo of ["coverBg", "disabledBg", "achvBg", "badgeSharedBg", "tipBg"] as const) {
+      expect(contraste(cor.ink, cor[fundo])).toBeGreaterThanOrEqual(MINIMO_AA);
+    }
+  });
+
+  // O vermelho sobre `surface2` reprova como texto no claro (4,21) e só
+  // aparece como preenchimento — a barra da meta e o gráfico —, onde o
+  // mínimo é 3:1. Se um dia virar texto, este caso lembra.
+  it("o vermelho sobre surface2 só serve de preenchimento no claro", () => {
+    if (tema === "claro") expect(contraste(cor.red, cor.surface2)).toBeLessThan(MINIMO_AA);
+    expect(contraste(cor.red, cor.surface2)).toBeGreaterThanOrEqual(3);
   });
 
   it("nenhuma cor de status está na lista de somente preenchimento", () => {
