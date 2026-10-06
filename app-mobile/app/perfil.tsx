@@ -16,6 +16,11 @@ import { IconeDaConquista } from "@/componentes/IconesConquista";
 import { Sombra } from "@/componentes/Sombra";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
+import {
+  ESCALA_MAXIMA_DO_SIMBOLO,
+  entradaDaFolha,
+  useMovimentoReduzido,
+} from "@/design/acessibilidade";
 import { useTema } from "@/design/tema";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import { conquistaPorId } from "@/nucleo/conquistas";
@@ -509,7 +514,10 @@ function BotaoPequeno({
         opacity: desligado ? 0.35 : 1,
       }}
     >
-      <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 18, color: cor.ink }}>
+      <Text
+        maxFontSizeMultiplier={ESCALA_MAXIMA_DO_SIMBOLO}
+        style={{ fontFamily: familias.corpoExtrabold, fontSize: 18, color: cor.ink }}
+      >
         {rotulo}
       </Text>
     </Pressable>
@@ -534,9 +542,15 @@ function FolhaDoTitulo({
   aoFechar: () => void;
 }) {
   const { cor } = useTema();
+  const movimentoReduzido = useMovimentoReduzido();
   const insercoes = useSafeAreaInsets();
   return (
-    <Modal visible={visivel} transparent animationType="slide" onRequestClose={aoFechar}>
+    <Modal
+      visible={visivel}
+      transparent
+      animationType={entradaDaFolha(movimentoReduzido)}
+      onRequestClose={aoFechar}
+    >
       <View style={{ flex: 1, justifyContent: "flex-end" }}>
         <Pressable
           onPress={aoFechar}

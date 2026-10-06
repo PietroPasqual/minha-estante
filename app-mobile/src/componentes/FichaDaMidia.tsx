@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BotaoQueroComecar } from "@/componentes/BotaoQueroComecar";
 import { Capa } from "@/componentes/Capa";
+import { entradaDaFolha, useMovimentoReduzido } from "@/design/acessibilidade";
 import { useTema } from "@/design/tema";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import { limpar, resumo } from "@/nucleo/catalogo/sinopse";
@@ -61,6 +62,7 @@ export function FichaDaMidia({
   aoFechar: () => void;
 }) {
   const { cor } = useTema();
+  const movimentoReduzido = useMovimentoReduzido();
   const insercoes = useSafeAreaInsets();
   const [inteira, setInteira] = useState(false);
 
@@ -88,7 +90,12 @@ export function FichaDaMidia({
   const textoMenor = { fontSize: tipografia.meta.tamanho, color: cor.muted } as const;
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={aoFechar}>
+    <Modal
+      visible
+      transparent
+      animationType={entradaDaFolha(movimentoReduzido)}
+      onRequestClose={aoFechar}
+    >
       <View style={{ flex: 1, justifyContent: "flex-end" }}>
         {/* O véu fica fora do leitor de tela: a folha é modal, e fecha pelo
             "Fechar" ou pelo voltar. Para o dedo, tocar fora fecha. */}

@@ -1,6 +1,7 @@
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { entradaDaFolha, useMovimentoReduzido } from "@/design/acessibilidade";
 import { useTema } from "@/design/tema";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import { NOTAS_MINIMAS, ORDENS, type Criterios, type ModoTag } from "@/nucleo/filtros";
@@ -38,6 +39,7 @@ export function FiltrosDaEstante({
   aoFechar: () => void;
 }) {
   const { cor } = useTema();
+  const movimentoReduzido = useMovimentoReduzido();
   const insercoes = useSafeAreaInsets();
   const ordem = criterios.ordem ?? "recent";
   const tipo = criterios.tipo ?? "";
@@ -49,7 +51,12 @@ export function FiltrosDaEstante({
     aoMudar({ tags: ativas.includes(tag) ? ativas.filter((t) => t !== tag) : [...ativas, tag] });
 
   return (
-    <Modal visible={visivel} transparent animationType="slide" onRequestClose={aoFechar}>
+    <Modal
+      visible={visivel}
+      transparent
+      animationType={entradaDaFolha(movimentoReduzido)}
+      onRequestClose={aoFechar}
+    >
       <View style={{ flex: 1, justifyContent: "flex-end" }}>
         <Pressable
           onPress={aoFechar}

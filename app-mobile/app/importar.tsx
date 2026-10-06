@@ -7,6 +7,7 @@ import { Chip } from "@/componentes/FiltrosDaEstante";
 import { Sombra } from "@/componentes/Sombra";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
+import { ESCALA_MAXIMA_DO_SIMBOLO } from "@/design/acessibilidade";
 import { useTema } from "@/design/tema";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import { prepararImportacao, resumoDaImportacao, type Previa } from "@/nucleo/importar";
@@ -273,7 +274,10 @@ export default function Importar() {
                       }}
                     >
                       {marcada ? (
-                        <Text style={{ color: cor.paper, fontFamily: familias.corpoExtrabold }}>
+                        <Text
+                          maxFontSizeMultiplier={ESCALA_MAXIMA_DO_SIMBOLO}
+                          style={{ color: cor.paper, fontFamily: familias.corpoExtrabold }}
+                        >
                           ✓
                         </Text>
                       ) : null}

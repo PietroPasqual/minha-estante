@@ -13,6 +13,7 @@ import { IconePasta } from "@/componentes/Icones";
 import { Sombra } from "@/componentes/Sombra";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
+import { ESCALA_MAXIMA_DO_SIMBOLO } from "@/design/acessibilidade";
 import { useTema } from "@/design/tema";
 import {
   borda,
@@ -495,6 +496,7 @@ function Contador({
         }}
       >
         <Text
+          maxFontSizeMultiplier={ESCALA_MAXIMA_DO_SIMBOLO}
           style={{
             fontFamily: familias.corpoExtrabold,
             fontSize: 20,
@@ -529,7 +531,10 @@ function Contador({
           alignItems: "center",
         }}
       >
-        <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 16, color: cor.sobreRed }}>
+        <Text
+          maxFontSizeMultiplier={ESCALA_MAXIMA_DO_SIMBOLO}
+          style={{ fontFamily: familias.corpoExtrabold, fontSize: 16, color: cor.sobreRed }}
+        >
           +1
         </Text>
       </Pressable>

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 
 import { TituloDeSecao } from "@/componentes/Tela";
+import { ESCALA_MAXIMA_DO_SIMBOLO } from "@/design/acessibilidade";
 import { useTema } from "@/design/tema";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import { LIMITE_RESENHA, resenhaValida } from "@/nucleo/resenha";
@@ -68,7 +69,14 @@ function Marca({
           justifyContent: "center",
         }}
       >
-        {marcada ? <Text style={{ color: cor.paper, fontSize: 14 }}>✓</Text> : null}
+        {marcada ? (
+          <Text
+            maxFontSizeMultiplier={ESCALA_MAXIMA_DO_SIMBOLO}
+            style={{ color: cor.paper, fontSize: 14 }}
+          >
+            ✓
+          </Text>
+        ) : null}
       </View>
       <Text style={{ flex: 1, fontSize: 14, color: cor.ink, lineHeight: 20 }}>
         {rotulo}

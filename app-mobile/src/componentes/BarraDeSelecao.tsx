@@ -1,5 +1,6 @@
 import { Pressable, ScrollView, Text, View } from "react-native";
 
+import { ESCALA_MAXIMA_DO_SIMBOLO } from "@/design/acessibilidade";
 import { useTema } from "@/design/tema";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import { ORDEM_DOS_STATUS, STATUS, type NomeDeStatus } from "@/nucleo/tipos";
@@ -191,7 +192,10 @@ export function Marcavel({
         }}
       >
         {marcada ? (
-          <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 12, color: cor.sobreRed }}>
+          <Text
+            maxFontSizeMultiplier={ESCALA_MAXIMA_DO_SIMBOLO}
+            style={{ fontFamily: familias.corpoExtrabold, fontSize: 12, color: cor.sobreRed }}
+          >
             ✓
           </Text>
         ) : null}
