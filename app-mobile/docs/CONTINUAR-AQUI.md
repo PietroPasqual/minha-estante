@@ -29,7 +29,8 @@ ADR 0036) e, em 02/10, **Passo 12a, as Estatísticas** (seção 0.15, ADR
 o Perfil** (seção 0.17, ADR 0039), **Passo 12d, a Privacidade** (seção
 0.18, ADR 0040), **Passo 12e, as anotações em lote** (seção 0.19, ADR
 0041), **Passo 12f, exportar a estante** (seção 0.20, ADR 0042) e
-**Passo 12g, importar um backup** (seção 0.21, ADR 0043).
+**Passo 12g, importar um backup** (seção 0.21, ADR 0043) e, em 06/10,
+**Passo 12h, exportar todos os dados** (seção 0.22, ADR 0044).
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
 ---
@@ -467,6 +468,38 @@ aconteceu. Nada é gravado antes de a pessoa mandar.
 Custou **+24,9 KiB** (sem dependência nova; o seletor já vinha do 12f); a
 folga caiu para **58 KiB**. Mutações: 42 de 42, uma depois de fortalecer o
 teste do toque duplo.
+
+## 0.22 O Passo 12h (06/10): exportar todos os dados
+
+Detalhe no ADR 0044. **Dados e backup** exporta também o arquivo de leitura
+da web: perfil, obras e anotações, leituras, coleções, amizades, seguidores,
+mensagens, grupos, publicações, curtidas, denúncias, avisos e visitas. O
+passo "Leve uma cópia antes" da exclusão da conta usa o mesmo botão, e não
+manda mais para o site.
+
+- **O manifesto e o arquivo são os da web, por vetor:** 20 fontes, filtros,
+  montagem, `incompleto` e as referências ao Storage.
+- **Colunas explícitas, nunca o curinga:** a tabela inteira coluna por
+  coluna, a partir de `COLUNAS_DO_BANCO`. A RLS decide o que a pessoa lê.
+- **Diferenças da web:**
+  - as chaves de criptografia da inscrição de aviso não saem;
+  - quando nada veio do servidor, não sai arquivo;
+  - a tela conta antes o que ainda não subiu deste aparelho.
+- **A produção, lida em 03/10:**
+  - quatro tabelas legíveis pela pessoa ficam fora das duas exportações
+    (`bloqueios`, `depoimentos`, `conversas_lidas`, `molduras_cedidas`);
+  - duas tabelas de backup de correções antigas não têm política;
+  - as duas coisas são decisão do dono.
+
+Custou **+15,6 KiB**; a folga caiu para **42 KiB**. Mutações: 36 de 36.
+
+**O audit mudou em 06/10.** Dois avisos novos apareceram:
+
+- **`shell-quote`** (crítico): corrigido pela 1.12.0, que cabe na faixa do
+  `react-devtools-core`. Só o lockfile mudou.
+- **`braces`** (alto): não tem versão corrigida, e entra só pela ferramenta
+  de build do Expo (Metro). **O job de audit do CI fica vermelho** até o
+  dono decidir a exceção.
 ---
 
 ## 1. O modo de trabalho (não é opcional)
@@ -525,14 +558,16 @@ com evidência) · Proposta do próximo passo. E então **parar**.
 
 ## 2. O que está de pé
 
-Medido em 02/10, ao fechar o Passo 12g: 17 rotas de tela em `app/` (sem
-contar os `_layout`), 142 arquivos de fonte em `src/` (sem teste), 105
-suítes, **3.126 testes**, 43 ADRs, 25 vetores gerados com 25 geradores
+Medido em 06/10, ao fechar o Passo 12h: 17 rotas de tela em `app/` (sem
+contar os `_layout`), 146 arquivos de fonte em `src/` (sem teste), 109
+suítes, **3.191 testes**, 44 ADRs, 26 vetores gerados com 26 geradores
 versionados.
 `npm run conferir` (lint + prettier + tsc + jest com cobertura) verde **numa
 cópia limpa**, e os passos dos dois jobs do `mobile.yml` também. `expo
-export`: iOS 4.282 KiB de bundle + 651 KiB de assets, Android 4.576 + 1.595
-(o teto está no `orcamento.json`; folga de 58 KiB nas duas).
+export`: iOS 4.298 KiB de bundle + 651 KiB de assets, Android 4.591 + 1.595
+(o teto está no `orcamento.json`; folga de 42 KiB nas duas). **O audit está
+barrado pelo `braces`** desde 06/10, à espera da decisão do dono (seção
+0.22).
 
 O app funciona de ponta a ponta para uma pessoa: **entrar / criar conta →
 adicionar obra (com busca no catálogo) → acompanhar capítulo → ver a Pilha
@@ -673,20 +708,27 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### O que dá para fazer sem o dono
 
-- **O Passo 12h (exportar todos os dados) — recomendo como o próximo.**
-  - É o que falta na tela Dados e backup: o arquivo de LGPD da web (o
-    `exportarTudo` do `BackupCard`), com perfil, leituras, coleções,
-    amigos, mensagens e o resto.
-  - Ele fecha também o passo de backup da exclusão, que hoje manda para o
-    site.
-  - A entrega é a do 12f (`entregarArquivo`), sem dependência nova.
-  - O diagnóstico precisa ler o servidor: de onde a web tira cada parte, e
-    o que a RLS deixa ler.
-  - A folga é de **58 KiB**, perto do teto (ver abaixo).
-- **O teto de tamanho** (decisão do dono, ADR 0026, 0042 e 0043): sobram
-  58 KiB. O 12f custou 64,6 KiB, a maior parte do JavaScript do
-  `expo-file-system`; o 12g, 24,9 KiB. Mais um passo com tela nova pede
-  rever o teto.
+- **O Passo 12i (Aparência) — recomendo como o próximo.**
+  - O prompt pede a tela, e a web guarda o tema como **preferência do
+    aparelho**. O app hoje só segue o sistema (`useColorScheme`).
+  - Pede claro, escuro ou o do sistema, guardado no aparelho e separado do
+    que é da conta (o requisito do Passo 12).
+  - É pequeno e não precisa do dono.
+  - A folga é de **42 KiB** (ver abaixo).
+- **A exceção do `braces` no audit** (decisão do dono, ADR 0037): o aviso
+  alto de 06/10 não tem versão corrigida (a 3.0.3 é a última). Entra só por
+  `@expo/cli` → `@expo/metro-file-map` → `micromatch`, ferramenta de build
+  que não vai para o app; os padrões vêm da configuração, e não de quem
+  usa. Recomendo aceitar até 01/11, junto com o `node-forge`. Até lá, o job
+  de audit fica vermelho.
+- **O teto de tamanho** (decisão do dono, ADR 0026, 0042, 0043 e 0044):
+  sobram 42 KiB. O 12f custou 64,6 KiB, a maior parte do JavaScript do
+  `expo-file-system`; o 12g, 24,9 KiB; o 12h, 15,6 KiB. Mais um passo com
+  tela nova pode não caber.
+- **As tabelas fora da exportação** (decisão do dono, ADR 0044):
+  - quatro tabelas legíveis pela pessoa não saem em nenhuma das duas
+    exportações;
+  - duas tabelas de backup sem política guardam dado que nem ela lê.
 - **Os 46 perfis públicos** (decisão do dono, ADR 0040): o padrão do banco
   é `'publico'`, e o passo 2 do `feed-desligado.sql`, que fecharia, nunca
   rodou. A web acha que o padrão é "amigos".
@@ -704,12 +746,10 @@ O gargalo **não é mais código nem servidor**. É aparelho.
   em produção). Ler dele é de graça; escrever é registrar a escolha, que o
   vínculo do 9e já permite. A assimetria "ler sem contribuir" é decisão do
   dono (ADR 0017).
-- **Exportar todos os dados no app** — hoje o passo de backup da exclusão
-  manda para o site (ver o 12h acima).
 
 ### Riscos abertos que valem repetir
 
-- **Nada disso jamais rodou num telefone.** 3.126 testes verdes e zero minutos
+- **Nada disso jamais rodou num telefone.** 3.191 testes verdes e zero minutos
   de aparelho. Capa, teclado, autofill, gerenciador de senhas, alvo de toque
   e desempenho em Android fraco só se julgam no dedo.
 - **A remoção de permissões foi verificada na diretiva, não no APK.** As três

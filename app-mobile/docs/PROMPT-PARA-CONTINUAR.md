@@ -200,15 +200,20 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   backup, com prévia: as regras da web por vetor, os limites do banco
   conferidos antes, a gravação do 9i (entra sem internet) e a volta inteira
   provada (o arquivo entra e sai igual). +24,9 KiB, sobram 58 KiB.
-  Falta do Passo 12: exportar todos os dados, aparência, notificações,
-  bloqueados e "Sobre".
+- **Passo 12h — feito em 06/10** (ADR 0044): exportar todos os dados em Dados
+  e backup e no passo de cópia da exclusão. É o arquivo de leitura da web
+  (20 fontes, por vetor), com colunas explícitas, a RLS decidindo e o
+  `incompleto` dizendo o que faltou. +15,6 KiB, sobram 42 KiB.
+  - Falta do Passo 12: aparência, notificações, bloqueados e "Sobre".
+  - **O audit está barrado pelo `braces`** (aviso alto de 06/10, sem versão
+    corrigida): a exceção é decisão do dono.
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.
 - **Passo 11 — Social e mensagens.** Só depois do Passo 5 aprovado. Feed fora.
 - **Passo 12 — Perfil, dados e configurações.** Existem a Conta (sair,
   apagar, estante pública, importar), as Estatísticas, o Perfil, a
-  Privacidade e Dados e backup (12a–12g).
+  Privacidade e Dados e backup (12a–12h).
 - **Passo 13 — Push e deep links.** A tabela `push_nativo` **não existe** no
   banco: a migração `supabase/push-nativo.sql` está pronta e nunca rodou.
 - **Passo 14 — Acessibilidade, desempenho e endurecimento.** Rótulos e alvos
@@ -252,21 +257,26 @@ sonda de RLS.
 
 ## O que recomendo fazer primeiro
 
-O Passo 12h: exportar todos os dados (o arquivo de LGPD da web, na mesma
-tela Dados e backup e com a entrega do 12f). O diagnóstico lê primeiro de
-onde a web tira cada parte e o que a RLS deixa ler. Há 58 KiB de folga, o
-que está perto do teto.
+O Passo 12i: a Aparência. É o tema claro, escuro ou o do sistema, guardado
+**no aparelho**, como a web faz; o app hoje só segue o sistema. Há 42 KiB
+de folga, o que está perto do teto.
+
+Antes de tudo, leve ao dono a exceção do `braces` no audit (ADR 0037 e
+0044): sem ela, o job de audit do CI fica vermelho.
 Leve ao dono, junto:
 
 - o teto de tamanho;
 - os 46 perfis públicos (ADR 0040);
-- a criação do perfil pelo app (ADR 0039). Em 01/11, rever a exceção do `node-forge` no `npm
-audit` (ADR 0037): se ainda não houver versão corrigida, a decisão volta ao
-dono.
+- a criação do perfil pelo app (ADR 0039);
+- as seis tabelas fora da exportação (ADR 0044).
+
+Em 01/11, rever as exceções do `npm audit` (ADR 0037): a do `node-forge` e,
+se o dono a aceitar, a do `braces`. Se ainda não houver versão corrigida, a
+decisão volta ao dono.
 
 ## Um item que nunca saiu de "não atendido"
 
-**Nada disso jamais rodou num telefone.** 3.126 testes verdes e zero minutos de
+**Nada disso jamais rodou num telefone.** 3.191 testes verdes e zero minutos de
 aparelho. A regra 11 exige validação real em iOS e Android incluindo um
 Android fraco. Não relate esse item como atendido até que seja.
 
