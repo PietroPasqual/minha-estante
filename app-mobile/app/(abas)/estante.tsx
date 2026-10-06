@@ -69,6 +69,10 @@ const LARGURA_DA_LOMBADA = 36;
 const doAviso = (aviso: Aviso, obraId: string): AvisoDoLote =>
   aviso.volta ? { texto: aviso.texto, voltas: [{ id: obraId, volta: aviso.volta }] } : aviso;
 
+// O aviso da leitura que falhou é um objeto só: a leitura seguinte que der
+// certo o reconhece e tira da tela (ADR 0051).
+const FALHA_DA_LEITURA: AvisoDoLote = { texto: "Não foi possível ler a estante deste aparelho." };
+
 export default function Estante() {
   const { cor } = useTema();
   const router = useRouter();
@@ -79,6 +83,9 @@ export default function Estante() {
   // O selo 🆕 de cada obra (a conferida diária, ADR 0032).
   const [novidades, setNovidades] = useState<Record<string, number>>({});
   const [lida, setLida] = useState(false);
+  // A última leitura falhou: sem nada lido, a tela não sabe se a estante
+  // está vazia, e não pode dizer que está (regra 5, ADR 0051).
+  const [falhou, setFalhou] = useState(false);
   const [criterios, setCriterios] = useState<Criterios>({});
   const [modo, setModo] = useState<Modo>("lista");
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
@@ -101,9 +108,12 @@ export default function Estante() {
       const repo = await obterRepositorio();
       setTodas(await repo.todas(userId));
       setNovidades(await repo.novidades(userId));
+      setFalhou(false);
+      setAviso((atual) => (atual === FALHA_DA_LEITURA ? null : atual));
     } catch (erro) {
       registrar.erro("não foi possível ler a estante", erro);
-      setAviso({ texto: "Não foi possível ler a estante deste aparelho." });
+      setFalhou(true);
+      setAviso(FALHA_DA_LEITURA);
     } finally {
       setLida(true);
     }
@@ -295,9 +305,10 @@ export default function Estante() {
     }));
 
   const filtrosAtivos = contarFiltros({ ...criterios, busca: "" });
+  const naoLida = falhou && todas.length === 0;
   const vazio =
     naPasta === null
-      ? mensagemDeVazio({ carregando, visiveis, todas, criterios })
+      ? mensagemDeVazio({ carregando: carregando || naoLida, visiveis, todas, criterios })
       : naPasta.length === 0
         ? "Nenhuma obra nesta pasta por aqui."
         : null;
@@ -341,6 +352,7 @@ export default function Estante() {
             pasta={pasta}
             selecionando={selecionando}
             carregando={carregando}
+            naoLida={naoLida}
             filtrosAtivos={filtrosAtivos}
             aviso={aviso}
             vazio={vazio}
@@ -441,6 +453,7 @@ function CabecalhoDaEstante({
   pasta,
   selecionando,
   carregando,
+  naoLida,
   filtrosAtivos,
   aviso,
   vazio,
@@ -460,6 +473,7 @@ function CabecalhoDaEstante({
   pasta: string | null;
   selecionando: boolean;
   carregando: boolean;
+  naoLida: boolean;
   filtrosAtivos: number;
   aviso: AvisoDoLote | null;
   vazio: string | null;
@@ -588,7 +602,11 @@ function CabecalhoDaEstante({
 
       <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}>
         <Text style={{ flex: 1, fontSize: tipografia.meta.tamanho, color: cor.muted }}>
-          {carregando ? "Carregando…" : `${total} ${total === 1 ? "obra" : "obras"}`}
+          {carregando
+            ? "Carregando…"
+            : naoLida
+              ? "Estante não lida"
+              : `${total} ${total === 1 ? "obra" : "obras"}`}
         </Text>
         <Pressable
           onPress={aoAbrirFiltros}
