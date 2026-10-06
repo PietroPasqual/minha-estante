@@ -126,10 +126,12 @@ export default function Ler() {
 
   const encerrar = () => {
     const unidade = s.obra ? tipoDe(s.obra).unidade : "cap.";
+    // "cap.", "ep." e "pág." já fecham a frase; só "min" pede o ponto.
+    const fim = unidade.endsWith(".") ? "" : ".";
     Alert.alert(
       "Encerrar a sessão?",
       nestaSessao > 0
-        ? `Nesta sessão: +${fmtChap(nestaSessao)} ${unidade}. O progresso já está salvo.`
+        ? `Nesta sessão: +${fmtChap(nestaSessao)} ${unidade}${fim} O progresso já está salvo.`
         : "O cronômetro para e a sessão sai do aparelho.",
       [
         { text: "Continuar lendo", style: "cancel" },
