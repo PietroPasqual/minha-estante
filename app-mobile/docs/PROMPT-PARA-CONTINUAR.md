@@ -227,7 +227,11 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   chave da sessão, estado só nos `.then`), a regra voltou a ser erro e o
   lint roda com `--max-warnings 0`. −0,4 KiB, sobram 18 KiB.
   - O vão que as mutações mostraram: a aba Ler e o `useSessaoLeitura` não
-    têm teste de render.
+    tinham teste de render.
+- **Passo 14b — feito em 06/10** (ADR 0049): o `useSessaoLeitura` e a aba
+  Ler ganharam teste de render (44 casos, sessão no SQLite em memória). O
+  teste achou um defeito: o alerta de encerrar tinha ponto duplo ("+2
+  cap.. O progresso") em 5 dos 6 tipos. Corrigido.
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.
@@ -281,8 +285,8 @@ sonda de RLS.
 
 ## O que recomendo fazer primeiro
 
-Os testes de render da aba Ler e do `useSessaoLeitura`, o vão que o 14a
-mostrou (ADR 0048). Não custa nada no pacote, e com 18 KiB de folga quase
+O teste de render das duas telas que ainda não têm: Entrar e a Estante
+(ADR 0049). Não custa nada no pacote, e com 18 KiB de folga quase
 nenhuma tela nova cabe sem rever o teto. Leve ao dono, antes de tudo, o
 teto e a exceção do `braces`.
 
@@ -301,7 +305,7 @@ decisão volta ao dono.
 
 ## Um item que nunca saiu de "não atendido"
 
-**Nada disso jamais rodou num telefone.** 3.280 testes verdes e zero minutos de
+**Nada disso jamais rodou num telefone.** 3.324 testes verdes e zero minutos de
 aparelho. A regra 11 exige validação real em iOS e Android incluindo um
 Android fraco. Não relate esse item como atendido até que seja.
 

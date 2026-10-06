@@ -32,8 +32,9 @@ o Perfil** (seção 0.17, ADR 0039), **Passo 12d, a Privacidade** (seção
 **Passo 12g, importar um backup** (seção 0.21, ADR 0043) e, em 06/10,
 **Passo 12h, exportar todos os dados** (seção 0.22, ADR 0044), **Passo
 12i, a Aparência** (seção 0.23, ADR 0045), **Passo 12j, os Bloqueados**
-(seção 0.24, ADR 0046), **Passo 12k, o "Sobre"** (seção 0.25, ADR 0047) e
-**Passo 14a, zero avisos de lint** (seção 0.26, ADR 0048).
+(seção 0.24, ADR 0046), **Passo 12k, o "Sobre"** (seção 0.25, ADR 0047),
+**Passo 14a, zero avisos de lint** (seção 0.26, ADR 0048) e **Passo 14b,
+a aba Ler testada** (seção 0.27, ADR 0049).
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
 ---
@@ -582,6 +583,18 @@ primeiro teste de hook. O pacote encolheu 0,4 KiB (**folga de 18 KiB**).
 Mutações: 7 de 10 pegos e 1 equivalente (a condição redundante saiu do
 código). **Os dois que escaparam mostram um vão antigo:** a aba Ler e o
 `useSessaoLeitura` não têm teste de render.
+
+## 0.27 O Passo 14b (06/10): a aba Ler testada
+
+Detalhe no ADR 0049. O vão do 14a fechou: o `useSessaoLeitura` (21 casos)
+e a aba Ler (23) ganharam teste de render, com a sessão no SQLite em
+memória.
+
+- **Um defeito achado:** o alerta de encerrar dizia "+2 cap.**.** O
+  progresso já está salvo", com ponto duplo em 5 dos 6 tipos. Corrigido.
+- **Sob carga**, 8 de 8.
+- Mutações: 38 de 38 (37 na primeira rodada; o que escapou pediu um caso
+  novo). O pacote cresceu 36 bytes; a folga continua em 18 KiB.
 ---
 
 ## 1. O modo de trabalho (não é opcional)
@@ -640,9 +653,9 @@ com evidência) · Proposta do próximo passo. E então **parar**.
 
 ## 2. O que está de pé
 
-Medido em 06/10, ao fechar o Passo 14a: 20 rotas de tela em `app/` (sem
-contar os `_layout`), 152 arquivos de fonte em `src/` (sem teste), 118
-suítes, **3.280 testes**, 48 ADRs, 26 vetores gerados com 26 geradores
+Medido em 06/10, ao fechar o Passo 14b: 20 rotas de tela em `app/` (sem
+contar os `_layout`), 152 arquivos de fonte em `src/` (sem teste), 120
+suítes, **3.324 testes**, 49 ADRs, 26 vetores gerados com 26 geradores
 versionados. **O lint tem zero avisos**, e a catraca está em zero.
 `npm run conferir` (lint + prettier + tsc + jest com cobertura) verde **numa
 cópia limpa**, e os passos dos dois jobs do `mobile.yml` também. `expo
@@ -790,11 +803,11 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### O que dá para fazer sem o dono
 
-- **Testes de render da aba Ler e do `useSessaoLeitura` — recomendo como
-  o próximo.** São o vão que as mutações do 14a mostraram (ADR 0048): a
-  regra está testada, mas a cola entre ela e a tela, não. Não custa nada
-  no pacote. Com **18 KiB de folga**, quase nenhuma tela nova cabe sem
-  rever o teto (ver abaixo).
+- **Teste de render das duas telas que ainda não têm — recomendo como o
+  próximo.** São **Entrar** (396 linhas) e **a Estante** (703), que hoje só
+  têm conferências no texto-fonte. O 14b mostrou que esse teste acha
+  defeito de verdade (o ponto duplo). Não custa nada no pacote. Com **18 KiB de folga**, quase nenhuma
+  tela nova cabe sem rever o teto (ver abaixo).
 - **A exceção do `braces` no audit** (decisão do dono, ADR 0037): o aviso
   alto de 06/10 não tem versão corrigida (a 3.0.3 é a última). Entra só por
   `@expo/cli` → `@expo/metro-file-map` → `micromatch`, ferramenta de build
@@ -833,7 +846,7 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### Riscos abertos que valem repetir
 
-- **Nada disso jamais rodou num telefone.** 3.280 testes verdes e zero minutos
+- **Nada disso jamais rodou num telefone.** 3.324 testes verdes e zero minutos
   de aparelho. Capa, teclado, autofill, gerenciador de senhas, alvo de toque
   e desempenho em Android fraco só se julgam no dedo.
 - **A remoção de permissões foi verificada na diretiva, não no APK.** As três
