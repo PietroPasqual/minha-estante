@@ -1,6 +1,14 @@
 import * as Haptics from "expo-haptics";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import {
+  ActivityIndicator,
+  Linking,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Marca } from "@/componentes/Marca";
@@ -8,6 +16,7 @@ import { Sombra } from "@/componentes/Sombra";
 import { useTema } from "@/design/tema";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import { DICA_SENHA } from "@/nucleo/auth/senha";
+import { urlDe } from "@/nucleo/sobre";
 import { clienteDeAuth } from "@/recursos/auth/contexto";
 import { cadastrar, entrar, recuperarSenha } from "@/recursos/auth/servico";
 import { registrar } from "@/seguranca/logger";
@@ -276,7 +285,33 @@ export default function Entrar() {
             lineHeight: 19,
           }}
         >
-          Ao criar conta você aceita os termos e a política de privacidade em estanty.com.br.
+          {/* Passo 12k (ADR 0047): os dois documentos com link, e não só o
+              nome do site — é aqui que a pessoa aceita os dois. */}
+          Ao criar conta você aceita os{" "}
+          <Text
+            accessibilityRole="link"
+            onPress={() =>
+              void Linking.openURL(urlDe("termos")).catch((e: unknown) =>
+                registrar.aviso("não deu para abrir um documento do site", e)
+              )
+            }
+            style={{ textDecorationLine: "underline", color: cor.ink }}
+          >
+            Termos de uso
+          </Text>{" "}
+          e a{" "}
+          <Text
+            accessibilityRole="link"
+            onPress={() =>
+              void Linking.openURL(urlDe("privacidade")).catch((e: unknown) =>
+                registrar.aviso("não deu para abrir um documento do site", e)
+              )
+            }
+            style={{ textDecorationLine: "underline", color: cor.ink }}
+          >
+            Política de privacidade
+          </Text>
+          .
         </Text>
       </ScrollView>
     </View>

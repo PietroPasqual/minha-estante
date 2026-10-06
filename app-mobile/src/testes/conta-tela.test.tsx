@@ -52,6 +52,7 @@ it.each([
   ["Importar lista do AniList", "/importar"],
   ["Dados e backup", "/dados"],
   ["Aparência", "/aparencia"],
+  ["Versão, termos, privacidade e suporte", "/sobre"],
 ])("%s abre %s", async (rotulo, rota) => {
   render(
     <ProvedorDeTema>

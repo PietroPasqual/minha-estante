@@ -76,6 +76,24 @@ describe("a porta de entrada", () => {
   });
 });
 
+// ---------- os documentos que a pessoa aceita ao criar a conta ----------
+// Passo 12k (ADR 0047): a frase da tela de entrar citava "estanty.com.br"
+// sem link; agora os dois documentos abrem, e a falha vai ao registro.
+describe("a tela de entrar liga os documentos", () => {
+  const entrar = fonte("entrar.tsx");
+
+  it("os Termos e a Política, cada um com o seu endereço", () => {
+    expect(entrar).toContain('urlDe("termos")');
+    expect(entrar).toContain('urlDe("privacidade")');
+    expect(entrar).toContain('accessibilityRole="link"');
+  });
+
+  it("e não engole a falha de abrir o navegador", () => {
+    expect(entrar).not.toContain(".catch(() => undefined)");
+    expect(entrar).toContain('registrar.aviso("não deu para abrir um documento do site", e)');
+  });
+});
+
 // ---------- senha nunca em log ----------
 // Regra 7. O redator já existe desde o Passo 3; este teste confere que ele
 // cobre os nomes que a tela de entrada usa de verdade.

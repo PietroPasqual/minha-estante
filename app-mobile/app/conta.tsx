@@ -254,6 +254,27 @@ export default function Conta() {
         </Text>
       </Pressable>
 
+      {/* ---------- o "Sobre" (Passo 12k, ADR 0047) ---------- */}
+      <TituloDeSecao>Sobre</TituloDeSecao>
+      <Pressable
+        onPress={() => router.push("/sobre")}
+        accessibilityRole="button"
+        accessibilityHint="Mostra a versão, os Termos, a Política de privacidade e o suporte"
+        style={{
+          minHeight: 48,
+          justifyContent: "center",
+          paddingHorizontal: espaco.padrao,
+          borderWidth: borda.padrao,
+          borderColor: cor.ink,
+          borderRadius: raio.pilula,
+          backgroundColor: cor.surface,
+        }}
+      >
+        <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
+          Versão, termos, privacidade e suporte
+        </Text>
+      </Pressable>
+
       <TituloDeSecao>Sair</TituloDeSecao>
       <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted, lineHeight: 20 }}>
         Sair apaga a sessão deste aparelho. A sua estante, o histórico de leitura e o que ainda não
