@@ -62,7 +62,7 @@ SDK.
 - O APK fica nos **artefatos do run**, por 14 dias. O repositório é
   privado: só quem tem acesso baixa.
 - **Roda só quando o arquivo do workflow muda**, e só no branch de
-  trabalho do app. Um build leva uns 20 minutos de runner, e o repositório
+  trabalho do app. Um build leva uns 31 minutos de runner (medido no primeiro APK, em 06/10; a estimativa era 20), e o repositório
   privado gasta a cota do Actions. Para um APK novo, muda-se a linha
   "pedido" do arquivo.
 

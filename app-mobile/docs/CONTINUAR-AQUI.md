@@ -682,10 +682,11 @@ Detalhe no ADR 0055. O dono pediu uma versão para validar no aparelho.
   sozinho, sem o Metro, e que não é development client.
 - **`docs/ROTEIRO-DE-VALIDACAO.md`** diz o que validar no aparelho, área
   por área.
-- **Este ambiente não gera o APK ainda:** `dl.google.com` (o Android SDK)
-  está bloqueado na rede, e os domínios da Expo também. Com
-  `dl.google.com` liberado, o APK sai daqui. Sem ele, o dono gera pela
-  conta Expo (`eas build -p android --profile teste`).
+- **O APK sai do GitHub Actions** (`.github/workflows/apk-de-teste.yml`),
+  porque este ambiente não baixa o Android SDK (`dl.google.com`
+  bloqueado). O primeiro APK saiu em 06/10: run 37543354489, 36,6 MB, 31
+  minutos de runner, artefato válido até 20/10. Para um APK novo, muda-se
+  a linha "pedido" do workflow.
 - **O iPhone** depende da conta de desenvolvedor Apple.
 ---
 
