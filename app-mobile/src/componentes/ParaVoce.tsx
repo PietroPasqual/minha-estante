@@ -236,7 +236,7 @@ export function ParaVoce({
 
   return (
     <View style={{ gap: espaco.apertado }}>
-      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: espaco.apertado }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}>
         <View style={{ flex: 1 }}>
           <TituloDeSecao>Recomendadas</TituloDeSecao>
         </View>

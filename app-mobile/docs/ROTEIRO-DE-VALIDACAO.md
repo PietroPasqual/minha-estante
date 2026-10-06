@@ -13,6 +13,28 @@ pede também um **Android fraco**.
 - O app pede uma permissão só: **notificações**, e só no primeiro
   cronômetro.
 
+## 0. O que mudou desde o primeiro APK (ADR 0056)
+
+O primeiro APK mostrou o fim das telas atrás da barra do Android, a Conta
+se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
+
+- [ ] Perfil: tocar ↑, ↓ e ✕ na **última** insígnia. **Deve:** mudar a
+      ordem e continuar no Perfil. A lista inteira deve aparecer acima dos
+      botões do Android.
+- [ ] Conta: rolar até o fim. **Deve:** "Aparência", "Sobre" e "Apagar a
+      conta" aparecem inteiros, acima da barra do sistema.
+- [ ] Toda tela aberta por cima (Conta, Perfil, uma obra) **deve** ter, no
+      topo, o "‹" (voltar) à esquerda e a casinha (início) à direita. A
+      casinha leva à Pilha de uma vez, de qualquer profundidade.
+- [ ] Da Descobrir: Conta → Perfil → voltar → Privacidade → voltar →
+      voltar. **Deve:** passar pela Conta e chegar à Descobrir, sem
+      repetir telas.
+- [ ] A porta da Conta (a pessoa no círculo vermelho) **só** aparece nas
+      quatro abas.
+- [ ] A barra de abas: quatro abas na largura inteira, "DESCOBRIR" numa
+      linha, o "LER" com o ícone de um livro.
+- [ ] Descobrir: a dica da busca numa linha.
+
 ## 1. Entrar
 
 - [ ] Criar a conta de teste. **Deve:** dizer "Conta criada. Confira seu

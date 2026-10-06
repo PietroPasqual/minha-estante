@@ -149,7 +149,7 @@ export default function Ler() {
       (await s.despachar({ tipo, minutos }))?.retorno === true;
 
   return (
-    <Tela titulo="Ler">
+    <Tela titulo="Ler" naAba>
       {s.aviso ? (
         <Pressable
           onPress={s.limparAviso}

@@ -330,7 +330,7 @@ export default function Estante() {
 
   return (
     <View style={{ flex: 1, backgroundColor: cor.paper }}>
-      <Masthead titulo="Estante" />
+      <Masthead titulo="Estante" naAba />
       <FlatList
         key={`${modo}-${colunas}`}
         data={itens}

@@ -310,6 +310,8 @@ Com o `main` fundido em 30/09, estão aqui também. Ver a seção 3 do
    em 06/10. O que resta do Passo 14 pede aparelho. O resto do Passo 14 só faz
    sentido com aparelho na mão.
 
-**Nada disso jamais rodou num telefone.** O prompt exige, na regra 11,
-validação real em iOS e Android incluindo um Android fraco. Esse item nunca
-saiu de "não atendido".
+**Em 06/10, pela primeira vez, o app rodou num telefone:** o dono
+instalou o APK de teste (ADR 0055) num Android e mandou o que viu. Daí
+saiu o Passo 16a (ADR 0056). A regra 11 continua **não atendida**: falta o
+iPhone, falta o Android fraco, e falta o roteiro inteiro
+(`docs/ROTEIRO-DE-VALIDACAO.md`).

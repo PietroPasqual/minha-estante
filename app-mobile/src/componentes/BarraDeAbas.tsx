@@ -3,7 +3,14 @@ import { Tabs } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { IconeBusca, IconeLivroFechado, IconePasta, IconePessoas } from "@/componentes/Icones";
+import {
+  IconeBusca,
+  IconeLivroAberto,
+  IconeLivroFechado,
+  IconePasta,
+  IconePessoas,
+} from "@/componentes/Icones";
+import { ESCALA_MAXIMA_DO_SIMBOLO } from "@/design/acessibilidade";
 import { useTema } from "@/design/tema";
 import {
   ALVO_MINIMO,
@@ -41,6 +48,29 @@ const ICONES = {
 
 type PropsDaBarra = Parameters<NonNullable<React.ComponentProps<typeof Tabs>["tabBar"]>>[0];
 
+// ---------- o rótulo cabe numa linha (Passo 16a, ADR 0056) ----------
+// No primeiro APK, "DESCOBRIR" quebrou em "DESCOBRI / R". O rótulo da aba
+// é moldura, como na barra de abas do iOS: cresce com o texto do sistema
+// até o teto dos símbolos, e não quebra.
+function Rotulo({ texto, cor }: { texto: string; cor: string }) {
+  return (
+    <Text
+      numberOfLines={1}
+      maxFontSizeMultiplier={ESCALA_MAXIMA_DO_SIMBOLO}
+      style={{
+        fontFamily: familias.corpoExtrabold,
+        fontSize: 11,
+        letterSpacing: 0.6,
+        textTransform: "uppercase",
+        textAlign: "center",
+        color: cor,
+      }}
+    >
+      {texto}
+    </Text>
+  );
+}
+
 export function BarraDeAbas({ state, navigation }: PropsDaBarra) {
   const { cor } = useTema();
   const inserções = useSafeAreaInsets();
@@ -67,12 +97,11 @@ export function BarraDeAbas({ state, navigation }: PropsDaBarra) {
       }}
     >
       {destinos.map((destino) => {
-        const montado = DESTINOS_DA_FASE_1.includes(destino);
         const ativo = estaAtivo(destino);
 
-        if (!montado) {
-          return <View key={destino} style={{ flex: 1 }} accessibilityElementsHidden />;
-        }
+        // Um destino fora desta fase não ocupa lugar: a vaga vazia da
+        // Social espremia as outras quatro em 4/5 da largura.
+        if (!DESTINOS_DA_FASE_1.includes(destino)) return null;
 
         if (destino === "ler") {
           return (
@@ -86,27 +115,20 @@ export function BarraDeAbas({ state, navigation }: PropsDaBarra) {
             >
               <View
                 style={{
-                  height: 30,
+                  height: 34,
+                  alignItems: "center",
+                  justifyContent: "center",
                   backgroundColor: cor.red,
                   borderWidth: borda.padrao,
                   borderColor: cor.ink,
                   borderRadius: raio.pequeno,
                   marginBottom: espaco.respiro,
-                  marginHorizontal: espaco.respiro,
-                }}
-              />
-              <Text
-                style={{
-                  fontFamily: familias.corpoExtrabold,
-                  fontSize: 10,
-                  letterSpacing: 0.6,
-                  textTransform: "uppercase",
-                  textAlign: "center",
-                  color: cor.ink,
+                  marginHorizontal: espaco.apertado,
                 }}
               >
-                {ROTULOS[destino]}
-              </Text>
+                <IconeLivroAberto tamanho={20} cor={cor.sobreRed} />
+              </View>
+              <Rotulo texto={ROTULOS[destino]} cor={cor.ink} />
             </Pressable>
           );
         }
@@ -130,17 +152,7 @@ export function BarraDeAbas({ state, navigation }: PropsDaBarra) {
             }}
           >
             <Icone tamanho={20} cor={tinta} />
-            <Text
-              style={{
-                fontFamily: familias.corpoExtrabold,
-                fontSize: 10,
-                letterSpacing: 0.6,
-                textTransform: "uppercase",
-                color: tinta,
-              }}
-            >
-              {ROTULOS[destino]}
-            </Text>
+            <Rotulo texto={ROTULOS[destino]} cor={tinta} />
           </Pressable>
         );
       })}

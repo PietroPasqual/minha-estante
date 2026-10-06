@@ -328,6 +328,16 @@ describe("a tela Descobrir", () => {
     await screen.findByText("Ainda sem nada em alta");
   });
 
+  // Passo 16a (ADR 0056): no primeiro APK, a dica quebrava em duas linhas
+  // e o campo parecia torto.
+  it("a dica da busca cabe numa linha", async () => {
+    mockFonte = fonteCom({});
+    const Descobrir = DESCOBRIR();
+    comTema(<Descobrir />);
+    expect(screen.getByText("Buscar mangá, anime, filme…").props.numberOfLines).toBe(1);
+    await screen.findByText("Ainda sem nada em alta");
+  });
+
   it("tocar no item abre a ficha, que pede a mídia e a nota", async () => {
     mockFonte = fonteCom({
       populares_de_sempre: [{ midia_id: M2, titulo: "Frieren", n_pessoas: 7 }],

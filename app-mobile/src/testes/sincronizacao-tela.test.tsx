@@ -106,9 +106,10 @@ it("tentar agora dispara a subida e relê; a releitura que dá certo apaga o err
 });
 
 // ---------- os alvos de toque (Passo 14e, ADR 0052) ----------
-// Os três botões tinham só o tamanho do texto (o "Voltar", uns 20 de
-// altura). Agora: 48 nos dois principais e 44 no "Voltar".
-it("os três botões têm alvo de toque de 44 ou mais", async () => {
+// Os botões tinham só o tamanho do texto. Agora: 48 nos dois principais.
+// O "Voltar" do fim da tela saiu no Passo 16a (ADR 0056): o do topo faz o
+// mesmo, e dois botões com o mesmo nome confundem o leitor de tela.
+it("os dois botões têm alvo de 48, e há um só Voltar", async () => {
   montar();
   await waitFor(() => expect(screen.getByText("4")).toBeTruthy());
   const altura = (nome: string) =>
@@ -117,5 +118,5 @@ it("os três botões têm alvo de toque de 44 ou mais", async () => {
     );
   expect(altura("Tentar agora")).toBeGreaterThanOrEqual(48);
   expect(altura("Copiar detalhes")).toBeGreaterThanOrEqual(48);
-  expect(altura("Voltar")).toBeGreaterThanOrEqual(44);
+  expect(screen.getAllByRole("button", { name: "Voltar" })).toHaveLength(1);
 });

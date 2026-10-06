@@ -241,7 +241,7 @@ export default function Descobrir() {
   const textoMenor = { fontSize: tipografia.meta.tamanho, color: cor.muted } as const;
 
   return (
-    <Tela titulo="Descobrir">
+    <Tela titulo="Descobrir" naAba>
       {aviso ? (
         <AvisoComDesfazer
           // a chave troca o aviso inteiro: um novo não herda o tempo do velho
@@ -272,8 +272,13 @@ export default function Descobrir() {
         }}
       >
         <IconeBusca tamanho={18} cor={cor.muted} />
-        <Text style={{ fontSize: tipografia.corpo.tamanho, color: cor.muted }}>
-          Procurar mangá, anime, série, filme, livro…
+        {/* Uma linha só: quebrada em duas, a dica parecia um campo
+            torto (primeiro APK, Passo 16a). */}
+        <Text
+          numberOfLines={1}
+          style={{ flexShrink: 1, fontSize: tipografia.corpo.tamanho, color: cor.muted }}
+        >
+          Buscar mangá, anime, filme…
         </Text>
       </Pressable>
 

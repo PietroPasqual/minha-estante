@@ -327,7 +327,7 @@ function ImportarBackup({ userId, aoTerminar }: { userId: string; aoTerminar: ()
               style={{ minHeight: 44, justifyContent: "center", alignItems: "center" }}
             >
               <Text style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}>
-                {previa.prontas.length ? "Cancelar" : "Voltar"}
+                {previa.prontas.length ? "Cancelar" : "Fechar"}
               </Text>
             </Pressable>
           </View>

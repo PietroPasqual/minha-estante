@@ -99,6 +99,37 @@ export function IconePasta(props: PropsDeIcone) {
   );
 }
 
+// ---------- o topo das telas (Passo 16a, ADR 0056) ----------
+export function IconeVoltar(props: PropsDeIcone) {
+  const base = useBase(props);
+  return (
+    <Moldura {...base}>
+      <Path d="M15 18l-6-6 6-6" />
+    </Moldura>
+  );
+}
+
+export function IconeCasa(props: PropsDeIcone) {
+  const base = useBase(props);
+  return (
+    <Moldura {...base}>
+      <Path d="M3 10.5L12 3l9 7.5" />
+      <Path d="M5 9.5V21h14V9.5" />
+      <Path d="M10 21v-6h4v6" />
+    </Moldura>
+  );
+}
+
+export function IconePessoa(props: PropsDeIcone) {
+  const base = useBase(props);
+  return (
+    <Moldura {...base}>
+      <Circle cx={12} cy={8} r={4} />
+      <Path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" />
+    </Moldura>
+  );
+}
+
 // ---------- a estrela do favorito ----------
 // O dourado é PREENCHIMENTO (ADR 0002): sobre o papel ele tem 1,94:1, e
 // sozinho não diria nada a quem enxerga pouco. Por isso o contorno é a

@@ -254,6 +254,17 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   "reduzir movimento" do sistema, e os seis símbolos em caixa fixa param
   de crescer em 1,5× (o texto de verdade continua sem teto). +1,7 KiB,
   sobram 15 KiB. **Com ele, o Passo 14 sem aparelho acabou.**
+- **A versão de teste — 06/10** (ADR 0055): o perfil `teste` do
+  `eas.json` e o APK pelo GitHub Actions (`apk-de-teste.yml`; muda-se a
+  linha "pedido" para gerar outro). O roteiro do aparelho está em
+  `docs/ROTEIRO-DE-VALIDACAO.md`.
+- **Passo 16a — feito em 06/10** (ADR 0056): o que o dono viu no primeiro
+  APK. O fim das telas ficava atrás da barra do Android, e o "◁" do
+  sistema levava o toque das últimas linhas: era o "o Perfil volta de
+  tela". A porta da Conta empilhava Contas. Agora há margem embaixo; as
+  telas abertas por cima têm "Voltar" e "Início"; a Conta só abre das
+  abas; e a barra de abas tem quatro abas de verdade. +2,2 KiB, sobram
+  13 KiB. **Ainda não visto no aparelho.**
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.
@@ -308,7 +319,7 @@ sonda de RLS.
 ## O que recomendo fazer primeiro
 
 O Passo 14 sem aparelho acabou (ADR 0054); o que resta pede aparelho ou
-o dono. Com 15 KiB de folga, quase nenhuma tela nova cabe sem rever o
+o dono. Com 13 KiB de folga (ADR 0056), quase nenhuma tela nova cabe sem rever o
 teto. Leve ao dono, antes de tudo, o
 teto e a exceção do `braces`.
 

@@ -204,7 +204,7 @@ export default function Pilha() {
   };
 
   return (
-    <Tela comMarca>
+    <Tela comMarca naAba>
       {aviso ? (
         <AvisoComDesfazer
           texto={aviso.texto}

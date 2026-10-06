@@ -318,7 +318,7 @@ describe("importar um backup", () => {
     expect(screen.getByText("Nada novo para importar.")).toBeTruthy();
     expect(screen.getByText("2 já estavam aqui (mesmo nome) e não entram de novo.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Importar/ })).toBeNull();
-    fireEvent.press(screen.getByRole("button", { name: "Voltar" }));
+    fireEvent.press(screen.getByRole("button", { name: "Fechar" }));
     expect(escolher()).toBeTruthy();
   });
 

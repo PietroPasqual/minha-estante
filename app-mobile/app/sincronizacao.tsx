@@ -1,5 +1,5 @@
 import * as Clipboard from "expo-clipboard";
-import { Stack, useRouter } from "expo-router";
+import { Stack } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
@@ -23,7 +23,6 @@ const VAZIO: Quadro = { pendentes: 0, quarentena: 0, esperandoBackoff: 0, deOutr
 
 export default function Sincronizacao() {
   const { cor } = useTema();
-  const router = useRouter();
   const userId = useUserId();
   const { disparar } = useSincronizacao();
   const [quadro, setQuadro] = useState<Quadro>(VAZIO);
@@ -194,14 +193,9 @@ export default function Sincronizacao() {
           Os detalhes copiados trazem números e nada do que você escreveu — nem título de obra, nem
           texto de mensagem.
         </Text>
-
-        <Pressable
-          onPress={() => router.back()}
-          accessibilityRole="button"
-          style={{ minHeight: 44, justifyContent: "center" }}
-        >
-          <Text style={{ fontFamily: familias.corpoBold, color: cor.red }}>Voltar</Text>
-        </Pressable>
+        {/* O "Voltar" daqui saiu no Passo 16a (ADR 0056): o topo da tela
+            já tem o seu, e dois botões com o mesmo nome confundem quem
+            ouve a tela. */}
       </Tela>
     </>
   );

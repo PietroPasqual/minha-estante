@@ -39,7 +39,8 @@ a aba Ler testada** (seção 0.27, ADR 0049), **Passo 14c, Entrar testada**
 0051), **Passo 14e, nomes acessíveis conferidos** (seção 0.30, ADR 0052) e
 **Passo 14f, o contraste com transparência** (seção 0.31, ADR 0053) e
 **Passo 14g, o movimento reduzido e o texto ampliado** (seção 0.32, ADR
-0054).
+0054), a **versão de teste** (seção 0.33, ADR 0055) e o **Passo 16a, o
+que o primeiro APK mostrou** (seção 0.34, ADR 0056).
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
 ---
@@ -690,6 +691,32 @@ Detalhe no ADR 0055. O dono pediu uma versão para validar no aparelho.
 - **O iPhone** depende da conta de desenvolvedor Apple.
 ---
 
+## 0.34 O Passo 16a (06/10): o que o primeiro APK mostrou
+
+Detalhe no ADR 0056. O dono instalou o APK e mandou quatro capturas: "ta
+bem feinho e cágado". No Perfil, toda mudança voltava de tela, e o
+histórico embaralhava. Não havia botão rápido para a Pilha.
+
+- **A causa do "voltava", pelas capturas:** o fim das telas ficava atrás
+  da barra do Android. As setas da última insígnia ficavam sob o "◁" do
+  sistema, que levava o toque. **Agora a `Tela` soma a barra do sistema ao
+  fim da rolagem**, fora das abas.
+- **O histórico embaralhado:** a porta da Conta estava em toda tela e
+  empilhava Contas. **Agora ela só existe nas quatro abas.** Nas telas
+  abertas por cima, o topo é "Voltar", título e "Início"; o "Início"
+  desempilha tudo até a Pilha (`router.dismissTo("/")`).
+- **A barra de abas** perdeu a vaga vazia da Social. "DESCOBRIR" cabe numa
+  linha, e o "Ler" tem ícone.
+- **A dica da busca da Descobrir** cabe numa linha, e o "Trocar" das
+  Recomendadas ficou alinhado ao título.
+- **O primeiro teste com o Expo Router de verdade**
+  (`topo-no-roteador.test.tsx`, com `renderRouter`). Para ele rodar, o
+  `standard-navigation` entrou na lista do Jest.
+- **O roteiro ganhou a seção 0**, com o que conferir no APK novo.
+
+Mutações: 25 de 25. Testes: 3.431. Custou **+2,2 KiB**; a folga caiu para
+**13 KiB**. Nada disto foi visto num aparelho ainda.
+
 ## 1. O modo de trabalho (não é opcional)
 
 O prompt mestre do dono estabelece regras que valeram em todos os passos e
@@ -746,14 +773,14 @@ com evidência) · Proposta do próximo passo. E então **parar**.
 
 ## 2. O que está de pé
 
-Medido em 06/10, ao fechar o Passo 14g: 20 rotas de tela em `app/` (sem
-contar os `_layout`), 153 arquivos de fonte em `src/` (sem teste), 124
-suítes, **3.408 testes**, 54 ADRs, 26 vetores gerados com 26 geradores
+Medido em 06/10, ao fechar o Passo 16a: 20 rotas de tela em `app/` (sem
+contar os `_layout`), 153 arquivos de fonte em `src/` (sem teste), 126
+suítes, **3.431 testes**, 56 ADRs, 26 vetores gerados com 26 geradores
 versionados. **O lint tem zero avisos**, e a catraca está em zero.
 `npm run conferir` (lint + prettier + tsc + jest com cobertura) verde **numa
 cópia limpa**, e os passos dos dois jobs do `mobile.yml` também. `expo
-export`: iOS 4.325 KiB de bundle + 651 KiB de assets, Android 4.618 + 1.595
-(o teto está no `orcamento.json`; folga de 15 KiB nas duas). **O audit está
+export`: iOS 4.327 KiB de bundle + 651 KiB de assets, Android 4.621 + 1.595
+(o teto está no `orcamento.json`; folga de 13 KiB nas duas). **O audit está
 barrado pelo `braces`** desde 06/10, à espera da decisão do dono (seção
 0.22).
 
@@ -898,7 +925,7 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 - **O Passo 14 sem aparelho acabou (14a a 14g).** O que resta dele pede
   aparelho: o VoiceOver e o TalkBack de verdade, os alvos medidos no dedo,
-  o desempenho num Android fraco. Com **15 KiB de folga**, quase nenhuma
+  o desempenho num Android fraco. Com **13 KiB de folga**, quase nenhuma
   tela nova cabe sem rever o teto (ver abaixo).
 - **A exceção do `braces` no audit** (decisão do dono, ADR 0037): o aviso
   alto de 06/10 não tem versão corrigida (a 3.0.3 é a última). Entra só por
