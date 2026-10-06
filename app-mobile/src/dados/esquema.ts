@@ -243,6 +243,11 @@ export const COLUNAS = {
   mensagens: {
     proprias: COLUNAS_DO_BANCO.mensagens,
   },
+  // Os Bloqueados (Passo 12j, ADR 0046): quem e desde quando. O
+  // `bloqueador` é a própria pessoa, e não precisa voltar.
+  bloqueios: {
+    proprias: ["bloqueado", "created_at"],
+  },
 } as const satisfies Partial<{
   [T in Tabela]: Partial<Record<Escopo, readonly ColunaDe<T>[]>>;
 }>;

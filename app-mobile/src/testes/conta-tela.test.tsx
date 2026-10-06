@@ -47,6 +47,7 @@ beforeEach(() => jest.clearAllMocks());
 it.each([
   ["Nível, título e insígnias", "/perfil"],
   ["Quem vê o seu perfil e a sua estante", "/privacidade"],
+  ["Bloqueados", "/bloqueados"],
   ["Estante pública (link só de leitura)", "/compartilhar"],
   ["Importar lista do AniList", "/importar"],
   ["Dados e backup", "/dados"],

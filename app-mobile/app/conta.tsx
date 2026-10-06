@@ -150,6 +150,24 @@ export default function Conta() {
           Quem vê o seu perfil e a sua estante
         </Text>
       </Pressable>
+      <Pressable
+        onPress={() => router.push("/bloqueados")}
+        accessibilityRole="button"
+        accessibilityHint="Mostra quem você bloqueou, e desbloqueia"
+        style={{
+          minHeight: 48,
+          justifyContent: "center",
+          paddingHorizontal: espaco.padrao,
+          borderWidth: borda.padrao,
+          borderColor: cor.ink,
+          borderRadius: raio.pilula,
+          backgroundColor: cor.surface,
+        }}
+      >
+        <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
+          Bloqueados
+        </Text>
+      </Pressable>
 
       {/* ---------- a estante pública (Passo 9j, ADR 0036) ----------
           Na web, o cartão mora em Configurações → Privacidade. */}
