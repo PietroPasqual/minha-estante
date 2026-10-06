@@ -302,9 +302,10 @@ Com o `main` fundido em 30/09, estão aqui também. Ver a seção 3 do
 5. **Passo 5** — mas ele **depende do dono** (moderação, inventário de
    dados, retenção de `erros`, as quatro URLs) e do Passo 11 para denúncia e
    bloqueio.
-6. **Passo 14** — o 14a (zero avisos de lint, ADR 0048) e o 14b (a aba
-   Ler testada, ADR 0049) foram feitos em 06/10. O próximo recomendado é o
-   teste de render de Entrar e da Estante, as duas telas que ainda não têm. O resto do Passo 14 só faz
+6. **Passo 14** — o 14a (zero avisos de lint, ADR 0048), o 14b (a aba Ler
+   testada, ADR 0049) e o 14c (Entrar testada, ADR 0050) foram feitos em
+   06/10. O próximo recomendado é o teste de render da Estante, a última
+   tela que ainda não tem. O resto do Passo 14 só faz
    sentido com aparelho na mão.
 
 **Nada disso jamais rodou num telefone.** O prompt exige, na regra 11,

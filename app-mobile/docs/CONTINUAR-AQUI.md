@@ -33,8 +33,9 @@ o Perfil** (seção 0.17, ADR 0039), **Passo 12d, a Privacidade** (seção
 **Passo 12h, exportar todos os dados** (seção 0.22, ADR 0044), **Passo
 12i, a Aparência** (seção 0.23, ADR 0045), **Passo 12j, os Bloqueados**
 (seção 0.24, ADR 0046), **Passo 12k, o "Sobre"** (seção 0.25, ADR 0047),
-**Passo 14a, zero avisos de lint** (seção 0.26, ADR 0048) e **Passo 14b,
-a aba Ler testada** (seção 0.27, ADR 0049).
+**Passo 14a, zero avisos de lint** (seção 0.26, ADR 0048), **Passo 14b,
+a aba Ler testada** (seção 0.27, ADR 0049) e **Passo 14c, Entrar testada**
+(seção 0.28, ADR 0050).
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
 ---
@@ -595,6 +596,21 @@ memória.
 - **Sob carga**, 8 de 8.
 - Mutações: 38 de 38 (37 na primeira rodada; o que escapou pediu um caso
   novo). O pacote cresceu 36 bytes; a folga continua em 18 KiB.
+
+## 0.28 O Passo 14c (06/10): Entrar testada
+
+Detalhe no ADR 0050. A tela Entrar ganhou teste de render (17 casos). Ele
+achou dois defeitos, e os dois se repetiam em outras telas:
+
+- **O botão ocupado ficava sem nome.** Ocupado, o botão troca o texto pela
+  roda de carregamento, e o leitor de tela dizia só "botão". Corrigido em
+  Entrar, Sair da conta e Apagar a minha conta; a busca da Nova obra passou
+  a dizer que está ocupada.
+- **Dois toques mandavam dois pedidos.** A guarda lia o estado da última
+  renderização, e não protegia nada antes de a tela redesenhar. Os cinco
+  lugares (Entrar, conferir a senha, **apagar a conta**, sair e buscar)
+  passaram à trava por referência do ADR 0041.
+- Mutações: 36 de 36. O pacote cresceu 511 bytes; a folga é de 17 KiB.
 ---
 
 ## 1. O modo de trabalho (não é opcional)
@@ -653,14 +669,14 @@ com evidência) · Proposta do próximo passo. E então **parar**.
 
 ## 2. O que está de pé
 
-Medido em 06/10, ao fechar o Passo 14b: 20 rotas de tela em `app/` (sem
-contar os `_layout`), 152 arquivos de fonte em `src/` (sem teste), 120
-suítes, **3.324 testes**, 49 ADRs, 26 vetores gerados com 26 geradores
+Medido em 06/10, ao fechar o Passo 14c: 20 rotas de tela em `app/` (sem
+contar os `_layout`), 152 arquivos de fonte em `src/` (sem teste), 121
+suítes, **3.347 testes**, 50 ADRs, 26 vetores gerados com 26 geradores
 versionados. **O lint tem zero avisos**, e a catraca está em zero.
 `npm run conferir` (lint + prettier + tsc + jest com cobertura) verde **numa
 cópia limpa**, e os passos dos dois jobs do `mobile.yml` também. `expo
-export`: iOS 4.322 KiB de bundle + 651 KiB de assets, Android 4.616 + 1.595
-(o teto está no `orcamento.json`; folga de 18 KiB nas duas). **O audit está
+export`: iOS 4.323 KiB de bundle + 651 KiB de assets, Android 4.617 + 1.595
+(o teto está no `orcamento.json`; folga de 17 KiB nas duas). **O audit está
 barrado pelo `braces`** desde 06/10, à espera da decisão do dono (seção
 0.22).
 
@@ -803,22 +819,24 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### O que dá para fazer sem o dono
 
-- **Teste de render das duas telas que ainda não têm — recomendo como o
-  próximo.** São **Entrar** (396 linhas) e **a Estante** (703), que hoje só
-  têm conferências no texto-fonte. O 14b mostrou que esse teste acha
-  defeito de verdade (o ponto duplo). Não custa nada no pacote. Com **18 KiB de folga**, quase nenhuma
-  tela nova cabe sem rever o teto (ver abaixo).
+- **Teste de render da Estante, a última tela sem — recomendo como o
+  próximo.** São 703 linhas, que hoje só têm conferências no texto-fonte.
+  O 14b e o 14c mostraram que esse teste acha defeito de verdade (o ponto
+  duplo, o botão sem nome, os dois toques). O diagnóstico já achou um
+  candidato: quando a leitura falha, a tela diz "Estante vazia" e "0 obras"
+  junto com o aviso de erro. Com **17 KiB de folga**, quase nenhuma tela
+  nova cabe sem rever o teto (ver abaixo).
 - **A exceção do `braces` no audit** (decisão do dono, ADR 0037): o aviso
   alto de 06/10 não tem versão corrigida (a 3.0.3 é a última). Entra só por
   `@expo/cli` → `@expo/metro-file-map` → `micromatch`, ferramenta de build
   que não vai para o app; os padrões vêm da configuração, e não de quem
   usa. Recomendo aceitar até 01/11, junto com o `node-forge`. Até lá, o job
   de audit fica vermelho.
-- **O teto de tamanho** (decisão do dono, ADR 0026, 0042 a 0048): sobram
-  **18 KiB**. O 12f custou 64,6 KiB, a maior parte do JavaScript do
+- **O teto de tamanho** (decisão do dono, ADR 0026, 0042 a 0050): sobram
+  **17 KiB**. O 12f custou 64,6 KiB, a maior parte do JavaScript do
   `expo-file-system`; o 12g, 24,9 KiB; o 12h, 15,6 KiB; o 12i, 7,5 KiB; o
-  12j, 12,0 KiB; o 12k, 5,4 KiB; o 14a devolveu 0,4 KiB. **Nenhuma tela de tamanho normal cabe
-  mais** sem rever o teto.
+  12j, 12,0 KiB; o 12k, 5,4 KiB; o 14a devolveu 0,4 KiB; o 14c custou
+  0,5 KiB. **Nenhuma tela de tamanho normal cabe mais** sem rever o teto.
 - **Os 15 marcadores PREENCHER** das páginas de Termos, Privacidade,
   suporte e exclusão (decisão do dono, ADR 0047): o "Sobre" e a tela de
   entrar já abrem essas páginas.
@@ -846,7 +864,7 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### Riscos abertos que valem repetir
 
-- **Nada disso jamais rodou num telefone.** 3.324 testes verdes e zero minutos
+- **Nada disso jamais rodou num telefone.** 3.347 testes verdes e zero minutos
   de aparelho. Capa, teclado, autofill, gerenciador de senhas, alvo de toque
   e desempenho em Android fraco só se julgam no dedo.
 - **A remoção de permissões foi verificada na diretiva, não no APK.** As três
