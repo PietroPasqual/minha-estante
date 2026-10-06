@@ -1,6 +1,6 @@
 import * as Haptics from "expo-haptics";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, Text, TextInput, View } from "react-native";
 
 import { ExportarMeusDados } from "@/componentes/ExportarMeusDados";
@@ -44,6 +44,9 @@ export default function ApagarConta() {
   const [erro, setErro] = useState<string | null>(null);
   const [pendencia, setPendencia] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  // A trava é uma referência (ADR 0041 e 0050): dois toques antes de a
+  // tela redesenhar não podem mandar dois pedidos de exclusão.
+  const emCurso = useRef(false);
   const [copiada, setCopiada] = useState(false);
 
   // ---------- o relatório conta o que ESTE aparelho sabe ----------
@@ -86,7 +89,8 @@ export default function ApagarConta() {
   };
 
   const conferirSenha = async () => {
-    if (ocupado) return;
+    if (emCurso.current) return;
+    emCurso.current = true;
     setOcupado(true);
     setErro(null);
     try {
@@ -99,16 +103,18 @@ export default function ApagarConta() {
       setSenha("");
       setPasso("confirmar");
     } finally {
+      emCurso.current = false;
       setOcupado(false);
     }
   };
 
   const executar = async () => {
-    if (ocupado) return;
+    if (emCurso.current) return;
     if (!confirmacaoConfere(confirmacao, email)) {
       setErro("O endereço digitado não é o desta conta.");
       return;
     }
+    emCurso.current = true;
     setOcupado(true);
     setErro(null);
     setPasso("apagando");
@@ -153,6 +159,7 @@ export default function ApagarConta() {
       setPasso("confirmar");
       setErro("Não foi possível continuar. Nada foi apagado.");
     } finally {
+      emCurso.current = false;
       setOcupado(false);
     }
   };
@@ -282,7 +289,11 @@ export default function ApagarConta() {
             onPress={() => void executar()}
             disabled={ocupado || !confirmacaoConfere(confirmacao, email)}
             accessibilityRole="button"
-            accessibilityState={{ disabled: ocupado || !confirmacaoConfere(confirmacao, email) }}
+            accessibilityLabel="Apagar a minha conta"
+            accessibilityState={{
+              disabled: ocupado || !confirmacaoConfere(confirmacao, email),
+              busy: passo === "apagando",
+            }}
             style={{
               minHeight: 52,
               justifyContent: "center",

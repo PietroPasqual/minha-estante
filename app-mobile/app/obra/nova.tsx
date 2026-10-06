@@ -1,6 +1,6 @@
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
 
 import { Capa } from "@/componentes/Capa";
@@ -62,6 +62,8 @@ export default function NovaObra() {
   );
   const [sugestoes, setSugestoes] = useState<SugestaoComNota[] | null>(null);
   const [buscando, setBuscando] = useState(false);
+  // Uma busca por vez, com trava por referência (ADR 0041 e 0050).
+  const emBusca = useRef(false);
 
   const unidade = TIPOS[tipo];
   const podeBuscar = nome.trim().length >= MINIMO_DE_LETRAS;
@@ -72,7 +74,8 @@ export default function NovaObra() {
   // botão deixa a escolha com quem digita, e é o mesmo caminho quando a
   // rede está ruim: quem não quiser esperar, não toca.
   const buscar = async () => {
-    if (buscando || !podeBuscar) return;
+    if (emBusca.current || !podeBuscar) return;
+    emBusca.current = true;
     setBuscando(true);
     setSugestoes(null);
     try {
@@ -81,6 +84,7 @@ export default function NovaObra() {
       registrar.aviso("a busca no catálogo não respondeu", erro);
       setSugestoes([]);
     } finally {
+      emBusca.current = false;
       setBuscando(false);
     }
   };
@@ -172,7 +176,7 @@ export default function NovaObra() {
           disabled={buscando || !podeBuscar}
           accessibilityRole="button"
           accessibilityLabel="Buscar no catálogo"
-          accessibilityState={{ disabled: buscando || !podeBuscar }}
+          accessibilityState={{ disabled: buscando || !podeBuscar, busy: buscando }}
           style={{
             minWidth: 88,
             minHeight: 48,

@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { Alert, type AlertButton } from "react-native";
 
 import { ProvedorDeTema } from "@/design/tema";
 
@@ -62,4 +63,57 @@ it.each([
   await waitFor(() => expect(screen.getByText(rotulo)).toBeTruthy());
   fireEvent.press(screen.getByText(rotulo));
   expect(mockPush).toHaveBeenCalledWith(rota);
+});
+
+// ---------- sair (Passo 14c, ADR 0050) ----------
+// Enquanto a saída corre, a roda gira no lugar do texto; o botão continua
+// com nome para o leitor de tela, e diz que está ocupado.
+it("sair pergunta, e o botão ocupado continua dizendo o que é", async () => {
+  const { sair } = jest.requireMock<{ sair: jest.Mock }>("@/recursos/auth/servico");
+  sair.mockReturnValue(new Promise(() => {}));
+  const alerta = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  render(
+    <ProvedorDeTema>
+      <Conta />
+    </ProvedorDeTema>
+  );
+  fireEvent.press(await screen.findByRole("button", { name: "Sair da conta" }));
+  const botoes = alerta.mock.calls[0]?.[2] as AlertButton[];
+  expect(alerta.mock.calls[0]?.[0]).toBe("Sair da conta?");
+  await act(async () => {
+    botoes.find((b) => b.text === "Sair")?.onPress?.();
+  });
+  expect(sair).toHaveBeenCalledTimes(1);
+  // o "Sair" do alerta guarda o fecho de quando o alerta abriu: um segundo
+  // toque nele não sai de novo
+  await act(async () => {
+    botoes.find((b) => b.text === "Sair")?.onPress?.();
+  });
+  expect(sair).toHaveBeenCalledTimes(1);
+  expect(
+    screen.getByRole("button", { name: "Sair da conta", busy: true, disabled: true })
+  ).toBeTruthy();
+  alerta.mockRestore();
+});
+
+it("se a saída falha de um jeito não previsto, a trava solta e dá para tentar de novo", async () => {
+  const { sair } = jest.requireMock<{ sair: jest.Mock }>("@/recursos/auth/servico");
+  sair.mockRejectedValue(new Error("cofre"));
+  const alerta = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  render(
+    <ProvedorDeTema>
+      <Conta />
+    </ProvedorDeTema>
+  );
+  const sairDoAlerta = async () => {
+    fireEvent.press(await screen.findByRole("button", { name: "Sair da conta", busy: false }));
+    const botoes = alerta.mock.calls.at(-1)?.[2] as AlertButton[];
+    await act(async () => {
+      botoes.find((b) => b.text === "Sair")?.onPress?.();
+    });
+  };
+  await sairDoAlerta();
+  await sairDoAlerta();
+  expect(sair).toHaveBeenCalledTimes(2);
+  alerta.mockRestore();
 });

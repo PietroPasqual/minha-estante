@@ -1,6 +1,6 @@
 import * as Haptics from "expo-haptics";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, Text, View } from "react-native";
 
 import { Sombra } from "@/componentes/Sombra";
@@ -19,6 +19,9 @@ export default function Conta() {
   const { userId, email } = useSessao();
   const [pendencia, setPendencia] = useState<string | null>(null);
   const [saindo, setSaindo] = useState(false);
+  // A trava é uma referência (ADR 0041 e 0050): o "Sair" do alerta guarda
+  // o `saindo` de quando o alerta abriu.
+  const emCurso = useRef(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -47,7 +50,8 @@ export default function Conta() {
   };
 
   const executarSaida = async () => {
-    if (saindo) return;
+    if (emCurso.current) return;
+    emCurso.current = true;
     setSaindo(true);
     void Haptics.selectionAsync();
     try {
@@ -61,6 +65,7 @@ export default function Conta() {
       router.replace("/entrar");
     } catch (erroInesperado) {
       registrar.erro("a saída falhou de um jeito não previsto", erroInesperado);
+      emCurso.current = false;
       setSaindo(false);
     }
   };
@@ -285,7 +290,8 @@ export default function Conta() {
         onPress={confirmarSaida}
         disabled={saindo}
         accessibilityRole="button"
-        accessibilityState={{ disabled: saindo }}
+        accessibilityLabel="Sair da conta"
+        accessibilityState={{ disabled: saindo, busy: saindo }}
         style={{
           minHeight: 52,
           justifyContent: "center",

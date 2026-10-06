@@ -70,6 +70,37 @@ beforeEach(() => {
   mockRepo.adicionar.mockResolvedValue({});
 });
 
+// ---------- o "Buscar", ocupado (Passo 14c, ADR 0050) ----------
+it("buscando, o botão diz que está ocupado, e volta quando a busca chega", async () => {
+  let entregar: (v: SugestaoComNota[]) => void = () => {};
+  mockBuscar.mockReturnValue(
+    new Promise((r) => {
+      entregar = r;
+    })
+  );
+  render(
+    <ProvedorDeTema>
+      <NovaObra />
+    </ProvedorDeTema>
+  );
+  fireEvent.changeText(screen.getByLabelText("Nome da obra"), "Berserk");
+  const buscar = screen.getByLabelText("Buscar no catálogo");
+  // dois toques antes de a tela redesenhar: uma busca só (ADR 0050)
+  await act(async () => {
+    fireEvent.press(buscar);
+    fireEvent.press(buscar);
+  });
+  expect(mockBuscar).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole("button", { name: "Buscar no catálogo", busy: true })).toBeTruthy();
+  await act(async () => entregar([sugestao]));
+  expect(screen.getByRole("button", { name: "Buscar no catálogo", busy: false })).toBeTruthy();
+  // e a trava soltou: buscar de novo busca
+  await act(async () => {
+    fireEvent.press(screen.getByLabelText("Buscar no catálogo"));
+  });
+  expect(mockBuscar).toHaveBeenCalledTimes(2);
+});
+
 describe("o vínculo na Nova obra", () => {
   it("escolher pede o vínculo; salvar depois que ele chegou leva o midia_id", async () => {
     mockVincular.mockResolvedValue(M1);

@@ -1,5 +1,5 @@
 import * as Haptics from "expo-haptics";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ActivityIndicator,
   Linking,
@@ -47,6 +47,10 @@ export default function Entrar() {
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  // A trava é uma referência (ADR 0041 e 0050): o `ocupado` do toque é o
+  // da última renderização, e dois toques antes de a tela redesenhar —
+  // num Android fraco, centenas de milissegundos — mandavam dois pedidos.
+  const emCurso = useRef(false);
 
   const trocarModo = (novo: Modo) => {
     void Haptics.selectionAsync();
@@ -56,7 +60,8 @@ export default function Entrar() {
   };
 
   const enviar = async () => {
-    if (ocupado) return;
+    if (emCurso.current) return;
+    emCurso.current = true;
     setOcupado(true);
     setErro(null);
     setAviso(null);
@@ -92,6 +97,7 @@ export default function Entrar() {
       registrar.erro("a entrada falhou de um jeito não previsto", erroInesperado);
       setErro("Não foi possível continuar. Tente de novo.");
     } finally {
+      emCurso.current = false;
       setOcupado(false);
     }
   };
@@ -234,11 +240,14 @@ export default function Entrar() {
               </Text>
             ) : null}
 
+            {/* O nome fica enquanto a roda gira: sem ele, o leitor de tela
+                diria só "botão" (Passo 14c, ADR 0050). */}
             <Pressable
               onPress={() => void enviar()}
               disabled={ocupado}
               accessibilityRole="button"
-              accessibilityState={{ disabled: ocupado }}
+              accessibilityLabel={BOTAO[modo]}
+              accessibilityState={{ disabled: ocupado, busy: ocupado }}
               style={{
                 minHeight: 52,
                 justifyContent: "center",

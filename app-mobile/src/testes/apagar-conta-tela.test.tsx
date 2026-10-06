@@ -117,3 +117,79 @@ it("com a cópia salva, o continuar vira o principal", async () => {
   });
   expect(screen.getByText("Confirme que é você")).toBeTruthy();
 });
+
+// ---------- o botão de apagar, ocupado (Passo 14c, ADR 0050) ----------
+it("apagando, o botão continua dizendo o que é, e diz que está ocupado", async () => {
+  const servico = jest.requireMock<{ reautenticar: jest.Mock; apagarConta: jest.Mock }>(
+    "@/recursos/auth/servico"
+  );
+  servico.reautenticar.mockResolvedValue({ erro: null });
+  servico.apagarConta.mockReturnValue(new Promise(() => {}));
+  await irAteACopia();
+  await act(async () => {
+    fireEvent.press(screen.getByRole("button", { name: "Já tenho a cópia, continuar" }));
+  });
+  fireEvent.changeText(screen.getByLabelText("Sua senha"), "segredo123");
+  await act(async () => {
+    fireEvent.press(screen.getByRole("button", { name: "Conferir" }));
+  });
+  fireEvent.changeText(
+    screen.getByLabelText("Digite o e-mail da conta para confirmar"),
+    "ana@exemplo.invalid"
+  );
+  await act(async () => {
+    fireEvent.press(screen.getByRole("button", { name: "Apagar a minha conta" }));
+  });
+  expect(servico.apagarConta).toHaveBeenCalledTimes(1);
+  expect(
+    screen.getByRole("button", { name: "Apagar a minha conta", busy: true, disabled: true })
+  ).toBeTruthy();
+});
+
+// ---------- a trava é uma referência (Passo 14c, ADR 0050) ----------
+async function irAteConfirmar() {
+  const servico = jest.requireMock<{ reautenticar: jest.Mock; apagarConta: jest.Mock }>(
+    "@/recursos/auth/servico"
+  );
+  servico.reautenticar.mockResolvedValue({ erro: null });
+  await irAteACopia();
+  await act(async () => {
+    fireEvent.press(screen.getByRole("button", { name: "Já tenho a cópia, continuar" }));
+  });
+  fireEvent.changeText(screen.getByLabelText("Sua senha"), "segredo123");
+  const conferir = screen.getByRole("button", { name: "Conferir" });
+  await act(async () => {
+    fireEvent.press(conferir);
+    fireEvent.press(conferir);
+  });
+  expect(servico.reautenticar).toHaveBeenCalledTimes(1);
+  fireEvent.changeText(
+    screen.getByLabelText("Digite o e-mail da conta para confirmar"),
+    "ana@exemplo.invalid"
+  );
+  return servico;
+}
+
+it("dois toques em apagar, antes de a tela redesenhar, mandam um pedido só", async () => {
+  const servico = await irAteConfirmar();
+  servico.apagarConta.mockReturnValue(new Promise(() => {}));
+  const apagar = screen.getByRole("button", { name: "Apagar a minha conta" });
+  await act(async () => {
+    fireEvent.press(apagar);
+    fireEvent.press(apagar);
+  });
+  expect(servico.apagarConta).toHaveBeenCalledTimes(1);
+});
+
+it("depois de uma falha, a trava solta e dá para tentar de novo", async () => {
+  const servico = await irAteConfirmar();
+  servico.apagarConta.mockResolvedValue({ estado: "erro", mensagem: "Sem conexão." });
+  await act(async () => {
+    fireEvent.press(screen.getByRole("button", { name: "Apagar a minha conta" }));
+  });
+  expect(screen.getByText("Sem conexão.")).toBeTruthy();
+  await act(async () => {
+    fireEvent.press(screen.getByRole("button", { name: "Apagar a minha conta" }));
+  });
+  expect(servico.apagarConta).toHaveBeenCalledTimes(2);
+});
