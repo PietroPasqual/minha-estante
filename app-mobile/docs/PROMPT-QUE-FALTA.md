@@ -296,7 +296,8 @@ Com o `main` fundido em 30/09, estão aqui também. Ver a seção 3 do
    0039), o 12d (a Privacidade, ADR 0040), o 12e (as anotações em lote,
    ADR 0041), o 12f (exportar a estante, ADR 0042) e o 12g (importar um
    backup, ADR 0043) foram feitos em 02/10; o 12h (exportar todos os
-   dados, ADR 0044), em 06/10. O próximo recomendado é o 12i (Aparência).
+   dados, ADR 0044) e o 12i (a Aparência, ADR 0045), em 06/10. O próximo
+   recomendado é o 12j (Bloqueados).
 5. **Passo 5** — mas ele **depende do dono** (moderação, inventário de
    dados, retenção de `erros`, as quatro URLs) e do Passo 11 para denúncia e
    bloqueio.
