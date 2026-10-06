@@ -75,6 +75,9 @@ pede também um **Android fraco**.
       ligado: os filtros da Estante devem **aparecer**, sem deslizar.
 - [ ] Conta → Aparência: claro, escuro e "do sistema". O teclado e os
       alertas devem acompanhar.
+- [ ] **No Android, com o sistema no escuro e a Aparência em "do
+      sistema":** o app deve abrir escuro, sem clarão branco. Se não abrir,
+      é o `expo-system-ui` que falta (ADR 0055).
 
 ## 6. Descobrir
 
