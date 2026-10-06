@@ -210,14 +210,18 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   aparelho"). O tema do sistema, claro ou escuro, muda na hora e fica no
   aparelho (fora da faxina da conta). A splash espera a escolha, e o
   sistema acompanha (`Appearance.setColorScheme`). +7,5 KiB, sobram 35 KiB.
-  Falta do Passo 12: notificações, bloqueados e "Sobre".
+- **Passo 12j — feito em 06/10** (ADR 0046): os Bloqueados, pela Conta
+  (Privacidade). Lista e desbloqueia, com pergunta antes e confirmação do
+  servidor. O nome não é buscado, porque a RLS de `perfis` esconde o
+  bloqueado dos dois lados. +12,0 KiB, sobram 23 KiB.
+  Falta do Passo 12: notificações (depende do Passo 13) e "Sobre".
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.
 - **Passo 11 — Social e mensagens.** Só depois do Passo 5 aprovado. Feed fora.
 - **Passo 12 — Perfil, dados e configurações.** Existem a Conta (sair,
   apagar, estante pública, importar), as Estatísticas, o Perfil, a
-  Privacidade, Dados e backup e a Aparência (12a–12i).
+  Privacidade, Dados e backup, a Aparência e os Bloqueados (12a–12j).
 - **Passo 13 — Push e deep links.** A tabela `push_nativo` **não existe** no
   banco: a migração `supabase/push-nativo.sql` está pronta e nunca rodou.
 - **Passo 14 — Acessibilidade, desempenho e endurecimento.** Rótulos e alvos
@@ -261,10 +265,11 @@ sonda de RLS.
 
 ## O que recomendo fazer primeiro
 
-O Passo 12j: Bloqueados. É o único caminho para desbloquear, porque a RLS
-de `perfis` esconde a pessoa bloqueada; quem bloqueou pela web hoje não tem
-como desbloquear pelo celular. O diagnóstico confere de onde a web tira o
-nome (`nomesDe`), já que a RLS o esconde. Há 35 KiB de folga.
+O Passo 12k: "Sobre". É a versão, mais Termos, Privacidade e suporte com
+link; o aceite da loja exige que o revisor os ache, e hoje o app só os
+cita numa frase. As páginas têm marcadores PREENCHER, que são conteúdo do
+dono. Há 23 KiB de folga: depois disso, quase nada mais cabe sem rever o
+teto.
 
 Antes de tudo, leve ao dono a exceção do `braces` no audit (ADR 0037 e
 0044): sem ela, o job de audit do CI fica vermelho.
@@ -281,7 +286,7 @@ decisão volta ao dono.
 
 ## Um item que nunca saiu de "não atendido"
 
-**Nada disso jamais rodou num telefone.** 3.227 testes verdes e zero minutos de
+**Nada disso jamais rodou num telefone.** 3.247 testes verdes e zero minutos de
 aparelho. A regra 11 exige validação real em iOS e Android incluindo um
 Android fraco. Não relate esse item como atendido até que seja.
 

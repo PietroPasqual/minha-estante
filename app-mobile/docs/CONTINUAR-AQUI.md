@@ -30,8 +30,9 @@ o Perfil** (seção 0.17, ADR 0039), **Passo 12d, a Privacidade** (seção
 0.18, ADR 0040), **Passo 12e, as anotações em lote** (seção 0.19, ADR
 0041), **Passo 12f, exportar a estante** (seção 0.20, ADR 0042) e
 **Passo 12g, importar um backup** (seção 0.21, ADR 0043) e, em 06/10,
-**Passo 12h, exportar todos os dados** (seção 0.22, ADR 0044) e **Passo
-12i, a Aparência** (seção 0.23, ADR 0045).
+**Passo 12h, exportar todos os dados** (seção 0.22, ADR 0044), **Passo
+12i, a Aparência** (seção 0.23, ADR 0045) e **Passo 12j, os Bloqueados**
+(seção 0.24, ADR 0046).
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
 ---
@@ -521,6 +522,25 @@ Detalhe no ADR 0045. A Conta ganhou a seção **"Este aparelho"**, com a tela
   chamar "Exportar a estante (backup)".
 
 Custou **+7,5 KiB**; a folga caiu para **35 KiB**. Mutações: 21 de 21.
+
+## 0.24 O Passo 12j (06/10): os Bloqueados
+
+Detalhe no ADR 0046. A Conta (Privacidade) abre **Bloqueados**: quem a
+pessoa bloqueou, e o botão de desbloquear. É o único caminho para isso,
+porque a RLS de `perfis` esconde o bloqueado dos dois lados. O app ainda não
+bloqueia (Passo 11).
+
+- **O nome não é buscado:** `ha_bloqueio` é simétrica, e um `nomesDe`
+  voltaria sempre vazio. A linha mostra "Pessoa bloqueada", o começo do id
+  e o dia do bloqueio.
+- **Pergunta antes de desbloquear**, porque no app ainda não dá para
+  bloquear de novo.
+- **"Desbloqueada" só com a linha apagada devolvida pelo servidor.**
+- **Colunas explícitas** (`bloqueado,created_at`).
+
+Custou **+12,0 KiB**; a folga caiu para **23 KiB**. Mutações: 21 de 22,
+uma equivalente; um defeito achado pelos mutantes (data que não é texto)
+virou caso de teste.
 ---
 
 ## 1. O modo de trabalho (não é opcional)
@@ -579,14 +599,14 @@ com evidência) · Proposta do próximo passo. E então **parar**.
 
 ## 2. O que está de pé
 
-Medido em 06/10, ao fechar o Passo 12i: 18 rotas de tela em `app/` (sem
-contar os `_layout`), 148 arquivos de fonte em `src/` (sem teste), 111
-suítes, **3.227 testes**, 45 ADRs, 26 vetores gerados com 26 geradores
+Medido em 06/10, ao fechar o Passo 12j: 19 rotas de tela em `app/` (sem
+contar os `_layout`), 150 arquivos de fonte em `src/` (sem teste), 113
+suítes, **3.247 testes**, 46 ADRs, 26 vetores gerados com 26 geradores
 versionados.
 `npm run conferir` (lint + prettier + tsc + jest com cobertura) verde **numa
 cópia limpa**, e os passos dos dois jobs do `mobile.yml` também. `expo
-export`: iOS 4.305 KiB de bundle + 651 KiB de assets, Android 4.599 + 1.595
-(o teto está no `orcamento.json`; folga de 35 KiB nas duas). **O audit está
+export`: iOS 4.317 KiB de bundle + 651 KiB de assets, Android 4.611 + 1.595
+(o teto está no `orcamento.json`; folga de 23 KiB nas duas). **O audit está
 barrado pelo `braces`** desde 06/10, à espera da decisão do dono (seção
 0.22).
 
@@ -729,28 +749,26 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### O que dá para fazer sem o dono
 
-- **O Passo 12j (Bloqueados) — recomendo como o próximo.**
-  - O prompt pede a tela, e a web a trata como **obrigatória**: é o único
-    caminho para desbloquear (o `BloqueadosCard`).
-  - Assim que o bloqueio existe, a RLS de `perfis` esconde a pessoa, e o
-    perfil, a busca e o menu somem junto.
-  - O app ainda não bloqueia (isso é do Passo 11), mas quem bloqueou pela
-    web hoje não tem como desbloquear pelo celular.
-  - Em produção, `bloqueios` deixa ler e apagar a própria linha.
-  - O nome do bloqueado nem sempre vem, porque a RLS o esconde; a web
-    mostra o começo do id nesse caso. O diagnóstico confere o
-    `socialService.nomesDe`.
-  - A folga é de **35 KiB** (ver abaixo).
+- **O Passo 12k ("Sobre") — recomendo como o próximo.**
+  - O prompt pede a tela: versão, Termos, Privacidade e suporte.
+  - O aceite da loja (Passo 5) exige que o revisor **ache** Termos,
+    Privacidade e suporte; hoje o app só cita "estanty.com.br" numa frase
+    da tela de entrar, sem link.
+  - As páginas existem em `app-react/public/`, mas ainda com marcadores
+    PREENCHER (conteúdo do dono). A tela pode existir antes; o texto delas
+    é do dono.
+  - É pequeno. A folga é de **23 KiB** (ver abaixo).
 - **A exceção do `braces` no audit** (decisão do dono, ADR 0037): o aviso
   alto de 06/10 não tem versão corrigida (a 3.0.3 é a última). Entra só por
   `@expo/cli` → `@expo/metro-file-map` → `micromatch`, ferramenta de build
   que não vai para o app; os padrões vêm da configuração, e não de quem
   usa. Recomendo aceitar até 01/11, junto com o `node-forge`. Até lá, o job
   de audit fica vermelho.
-- **O teto de tamanho** (decisão do dono, ADR 0026, 0042 a 0045): sobram
-  35 KiB. O 12f custou 64,6 KiB, a maior parte do JavaScript do
-  `expo-file-system`; o 12g, 24,9 KiB; o 12h, 15,6 KiB; o 12i, 7,5 KiB.
-  Uma tela pequena ainda cabe; uma grande, não.
+- **O teto de tamanho** (decisão do dono, ADR 0026, 0042 a 0046): sobram
+  23 KiB. O 12f custou 64,6 KiB, a maior parte do JavaScript do
+  `expo-file-system`; o 12g, 24,9 KiB; o 12h, 15,6 KiB; o 12i, 7,5 KiB; o
+  12j, 12,0 KiB. **Depois do "Sobre", quase nada mais cabe** sem rever o
+  teto.
 - **As tabelas fora da exportação** (decisão do dono, ADR 0044):
   - quatro tabelas legíveis pela pessoa não saem em nenhuma das duas
     exportações;
@@ -775,7 +793,7 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### Riscos abertos que valem repetir
 
-- **Nada disso jamais rodou num telefone.** 3.227 testes verdes e zero minutos
+- **Nada disso jamais rodou num telefone.** 3.247 testes verdes e zero minutos
   de aparelho. Capa, teclado, autofill, gerenciador de senhas, alvo de toque
   e desempenho em Android fraco só se julgam no dedo.
 - **A remoção de permissões foi verificada na diretiva, não no APK.** As três
