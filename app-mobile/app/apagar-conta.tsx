@@ -3,6 +3,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, Text, TextInput, View } from "react-native";
 
+import { ExportarMeusDados } from "@/componentes/ExportarMeusDados";
 import { Sombra } from "@/componentes/Sombra";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useSessao } from "@/dados/useSessao";
@@ -25,7 +26,6 @@ import { apagarConta, limparAConta, reautenticar, sair } from "@/recursos/auth/s
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import { registrar } from "@/seguranca/logger";
 
-const EXPORTAR = "https://estanty.com.br";
 const SUPORTE = "https://estanty.com.br/suporte.html";
 
 const DESDE_SEMPRE = "1970-01-01T00:00:00.000Z";
@@ -44,6 +44,7 @@ export default function ApagarConta() {
   const [erro, setErro] = useState<string | null>(null);
   const [pendencia, setPendencia] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  const [copiada, setCopiada] = useState(false);
 
   // ---------- o relatório conta o que ESTE aparelho sabe ----------
   // A web conta a partir da mesma consulta que a exportação faz, e assim o
@@ -221,14 +222,15 @@ export default function ApagarConta() {
         <>
           <TituloDeSecao>Leve uma cópia antes</TituloDeSecao>
           <Text style={{ fontSize: tipografia.corpo.tamanho, color: cor.ink, lineHeight: 24 }}>
-            O app ainda não exporta. O site exporta tudo num arquivo, e depois de apagar não há como
-            recuperar nada — nem por suporte.
+            Depois de apagar não há como recuperar nada — nem por suporte.
           </Text>
-          <Botao
-            texto="Abrir o site para exportar"
-            aoTocar={() => void Linking.openURL(EXPORTAR)}
-          />
-          <Botao texto="Já tenho a cópia, continuar" aoTocar={avancar} discreto />
+          {/* O mesmo arquivo da tela Dados e backup (Passo 12h, ADR 0044). */}
+          {userId ? <ExportarMeusDados userId={userId} aoSalvar={() => setCopiada(true)} /> : null}
+          {copiada ? (
+            <Botao texto="Continuar" aoTocar={avancar} />
+          ) : (
+            <Botao texto="Já tenho a cópia, continuar" aoTocar={avancar} discreto />
+          )}
         </>
       ) : null}
 

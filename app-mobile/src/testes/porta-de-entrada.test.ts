@@ -174,7 +174,11 @@ describe("a tela de apagar conta", () => {
     expect(tela).toContain("Esta contagem é do que está neste aparelho");
   });
 
-  it("e que o app não exporta, em vez de fingir que exporta", () => {
-    expect(tela).toContain("O app ainda não exporta");
+  // Até o 12g, a tela dizia que o app não exportava e mandava para o site.
+  // Desde o 12h (ADR 0044), a cópia sai pelo próprio app — e a frase antiga
+  // não pode sobrar, que seria mentir no passo mais irreversível do app.
+  it("a cópia sai pelo app, e a frase de que ele não exporta não sobrou", () => {
+    expect(tela).toContain("<ExportarMeusDados");
+    expect(tela).not.toContain("O app ainda não exporta");
   });
 });

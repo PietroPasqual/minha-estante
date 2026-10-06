@@ -2,6 +2,7 @@ import { Stack, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, Platform, Pressable, Share, Text, View } from "react-native";
 
+import { ExportarMeusDados } from "@/componentes/ExportarMeusDados";
 import { Sombra } from "@/componentes/Sombra";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
@@ -38,9 +39,9 @@ import { useSincronizacao } from "@/sync/useSincronizacao";
 // aparelho, que a importação da web lê. Sai do aparelho, e não do servidor
 // — leva também o que ainda não subiu, e funciona sem internet.
 //
-// Desde o 12g (ADR 0043), também IMPORTA um backup, com prévia. "Exportar
-// todos os meus dados" (perfil, leituras, mensagens…) ainda é da web; a
-// tela diz isso.
+// Desde o 12g (ADR 0043), também IMPORTA um backup, com prévia; e desde o
+// 12h (ADR 0044), exporta TODOS os dados da conta — o arquivo de leitura da
+// web, com perfil, leituras, mensagens e o resto.
 type Aviso = { texto: string; erro: boolean };
 
 export default function Dados() {
@@ -164,11 +165,12 @@ export default function Dados() {
 
       {userId ? <ImportarBackup userId={userId} aoTerminar={contar} /> : null}
 
-      <TituloDeSecao>Ainda pela web</TituloDeSecao>
-      <Text style={fraco}>
-        Exportar todos os seus dados (perfil, leituras, coleções, amigos, mensagens) ainda é feito
-        pela web.
-      </Text>
+      {userId ? (
+        <>
+          <TituloDeSecao>Exportar todos os seus dados</TituloDeSecao>
+          <ExportarMeusDados userId={userId} />
+        </>
+      ) : null}
     </Tela>
   );
 }

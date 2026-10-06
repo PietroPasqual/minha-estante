@@ -43,6 +43,19 @@ const mockDisparar = jest.fn();
 jest.mock("@/sync/useSincronizacao", () => ({
   useSincronizacao: () => ({ disparar: mockDisparar }),
 }));
+// Passo 12h: o botão de exportar tudo (testado à parte, em
+// exportar-meus-dados.test.tsx); aqui só a fila e o servidor de mentira.
+jest.mock("@/sync/contexto", () => ({
+  obterFila: async () => ({
+    diagnostico: async () => ({
+      pendentes: 0,
+      quarentena: 0,
+      esperandoBackoff: 0,
+      deOutraConta: 0,
+    }),
+  }),
+}));
+jest.mock("@/recursos/backup/contexto", () => ({ fonteDosDados: () => ({ pagina: jest.fn() }) }));
 const mockEntregar = jest.fn();
 jest.mock("@/recursos/backup/entregar", () => ({
   entregarArquivo: (nome: string, texto: string) => mockEntregar(nome, texto),
@@ -448,9 +461,11 @@ describe("importar um backup", () => {
     );
   });
 
-  it("o texto do fim da tela: só exportar tudo é da web", async () => {
+  it("nada mais fica para a web: exportar tudo também é daqui (Passo 12h)", async () => {
     await montar();
-    expect(screen.getByText(/^Exportar todos os seus dados/)).toBeTruthy();
-    expect(screen.queryByText(/Importar um backup e exportar/)).toBeNull();
+    expect(screen.getByText("Exportar todos os seus dados")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Exportar todos os meus dados" })).toBeTruthy();
+    expect(screen.queryByText("Ainda pela web")).toBeNull();
+    expect(screen.queryByText(/pela web\.$/)).toBeNull();
   });
 });

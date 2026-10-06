@@ -1,0 +1,317 @@
+{
+  "gerado_de": "app-react/src/lib/exportacao.js",
+  "FONTES": [
+    {
+      "chave": "perfil",
+      "tabela": "perfis",
+      "por": "user_id"
+    },
+    {
+      "chave": "estante_publica",
+      "tabela": "perfis_share",
+      "por": "user_id"
+    },
+    {
+      "chave": "configuracoes_de_meta",
+      "tabela": "metas",
+      "por": "user_id"
+    },
+    {
+      "chave": "obras",
+      "tabela": "obras",
+      "por": "user_id"
+    },
+    {
+      "chave": "anotacoes",
+      "tabela": "obras_notas",
+      "por": "user_id"
+    },
+    {
+      "chave": "colecoes",
+      "tabela": "colecoes",
+      "por": "user_id"
+    },
+    {
+      "chave": "sessoes_de_leitura",
+      "tabela": "leituras",
+      "por": "user_id"
+    },
+    {
+      "chave": "amizades",
+      "tabela": "amizades",
+      "ou": [
+        "de",
+        "para"
+      ]
+    },
+    {
+      "chave": "seguidores",
+      "tabela": "seguidores",
+      "ou": [
+        "seguidor",
+        "seguido"
+      ]
+    },
+    {
+      "chave": "mensagens",
+      "tabela": "mensagens",
+      "ou": [
+        "de",
+        "para"
+      ]
+    },
+    {
+      "chave": "grupos",
+      "tabela": "grupos"
+    },
+    {
+      "chave": "grupos_membros",
+      "tabela": "grupo_membros"
+    },
+    {
+      "chave": "grupos_mensagens",
+      "tabela": "grupo_mensagens"
+    },
+    {
+      "chave": "publicacoes",
+      "tabela": "atividades",
+      "por": "user_id"
+    },
+    {
+      "chave": "comentarios",
+      "tabela": "comentarios",
+      "por": "user_id"
+    },
+    {
+      "chave": "curtidas_em_obras",
+      "tabela": "curtidas",
+      "por": "user_id"
+    },
+    {
+      "chave": "curtidas_em_publicacoes",
+      "tabela": "curtidas_atividade",
+      "por": "user_id"
+    },
+    {
+      "chave": "denuncias_feitas",
+      "tabela": "denuncias"
+    },
+    {
+      "chave": "aparelhos_com_aviso",
+      "tabela": "push_inscricoes",
+      "por": "user_id"
+    },
+    {
+      "chave": "visitas_ao_perfil",
+      "tabela": "visitas",
+      "por": "dono"
+    }
+  ],
+  "VERSAO_COMPLETA": 1,
+  "enviados": [
+    {
+      "dados": {},
+      "urls": []
+    },
+    {
+      "dados": {
+        "perfil": null,
+        "obras": null,
+        "comentarios": null
+      },
+      "urls": []
+    },
+    {
+      "dados": {
+        "perfil": [
+          {
+            "avatar_url": "https://exemplo.supabase.co/storage/v1/object/public/avatars/a.png"
+          }
+        ],
+        "obras": [
+          {
+            "cover_url": "https://exemplo.supabase.co/storage/v1/object/public/capas/1.jpg"
+          },
+          {
+            "cover_url": "https://s4.anilist.co/capa.jpg"
+          },
+          {
+            "cover_url": null
+          },
+          {
+            "cover_url": "https://exemplo.supabase.co/storage/v1/object/public/capas/1.jpg"
+          },
+          null,
+          {
+            "cover_url": 42
+          }
+        ],
+        "comentarios": [
+          {
+            "imagem_url": "https://exemplo.supabase.co/storage/v1/object/public/capas/c.webp"
+          },
+          {}
+        ]
+      },
+      "urls": [
+        "https://exemplo.supabase.co/storage/v1/object/public/avatars/a.png",
+        "https://exemplo.supabase.co/storage/v1/object/public/capas/1.jpg",
+        "https://exemplo.supabase.co/storage/v1/object/public/capas/c.webp"
+      ]
+    },
+    {
+      "dados": {
+        "obras": [
+          {
+            "cover_url": "https://exemplo.supabase.co/storage/v1/object/public/capas/so.jpg"
+          }
+        ],
+        "mensagens": [
+          {
+            "texto": "x"
+          }
+        ]
+      },
+      "urls": [
+        "https://exemplo.supabase.co/storage/v1/object/public/capas/so.jpg"
+      ]
+    }
+  ],
+  "quando": "2026-10-03T23:30:00.000Z",
+  "montagens": [
+    {
+      "entrada": {
+        "dados": {},
+        "erros": []
+      },
+      "arquivo": {
+        "app": "Estanty",
+        "tipo": "dados-completos",
+        "versao": 1,
+        "exportado_em": "2026-10-03T23:30:00.000Z",
+        "aviso": "Este arquivo é uma cópia dos seus dados, para leitura. Ele NÃO é restaurável pela importação do app — para isso, use 'Exportar estante'.",
+        "completo": true,
+        "contagem": {},
+        "arquivos_enviados": [],
+        "dados": {}
+      }
+    },
+    {
+      "entrada": {
+        "dados": {
+          "perfil": [
+            {
+              "user_id": "u",
+              "avatar_url": "https://exemplo.supabase.co/storage/v1/object/public/avatars/a.png"
+            }
+          ],
+          "obras": [
+            {
+              "id": "o1"
+            },
+            {
+              "id": "o2"
+            }
+          ],
+          "mensagens": [],
+          "grupos": "não é lista"
+        },
+        "erros": []
+      },
+      "arquivo": {
+        "app": "Estanty",
+        "tipo": "dados-completos",
+        "versao": 1,
+        "exportado_em": "2026-10-03T23:30:00.000Z",
+        "aviso": "Este arquivo é uma cópia dos seus dados, para leitura. Ele NÃO é restaurável pela importação do app — para isso, use 'Exportar estante'.",
+        "completo": true,
+        "contagem": {
+          "perfil": 1,
+          "obras": 2,
+          "mensagens": 0,
+          "grupos": 0
+        },
+        "arquivos_enviados": [
+          "https://exemplo.supabase.co/storage/v1/object/public/avatars/a.png"
+        ],
+        "dados": {
+          "perfil": [
+            {
+              "user_id": "u",
+              "avatar_url": "https://exemplo.supabase.co/storage/v1/object/public/avatars/a.png"
+            }
+          ],
+          "obras": [
+            {
+              "id": "o1"
+            },
+            {
+              "id": "o2"
+            }
+          ],
+          "mensagens": [],
+          "grupos": "não é lista"
+        }
+      }
+    },
+    {
+      "entrada": {
+        "dados": {
+          "obras": [
+            {
+              "id": "o1"
+            }
+          ],
+          "mensagens": []
+        },
+        "erros": [
+          {
+            "o_que": "mensagens",
+            "motivo": "o servidor recusou a gravação"
+          }
+        ]
+      },
+      "arquivo": {
+        "app": "Estanty",
+        "tipo": "dados-completos",
+        "versao": 1,
+        "exportado_em": "2026-10-03T23:30:00.000Z",
+        "aviso": "Este arquivo é uma cópia dos seus dados, para leitura. Ele NÃO é restaurável pela importação do app — para isso, use 'Exportar estante'.",
+        "completo": false,
+        "incompleto": [
+          {
+            "o_que": "mensagens",
+            "motivo": "o servidor recusou a gravação"
+          }
+        ],
+        "contagem": {
+          "obras": 1,
+          "mensagens": 0
+        },
+        "arquivos_enviados": [],
+        "dados": {
+          "obras": [
+            {
+              "id": "o1"
+            }
+          ],
+          "mensagens": []
+        }
+      }
+    }
+  ],
+  "nomes": [
+    {
+      "quando": "2026-10-03T23:30:00.000Z",
+      "nome": "estanty-meus-dados-2026-10-03.json"
+    },
+    {
+      "quando": "2026-10-04T02:59:59.000Z",
+      "nome": "estanty-meus-dados-2026-10-04.json"
+    },
+    {
+      "quando": "2026-01-01T00:00:00.000Z",
+      "nome": "estanty-meus-dados-2026-01-01.json"
+    }
+  ]
+}
