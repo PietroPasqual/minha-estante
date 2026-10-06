@@ -37,7 +37,9 @@ o Perfil** (seção 0.17, ADR 0039), **Passo 12d, a Privacidade** (seção
 a aba Ler testada** (seção 0.27, ADR 0049), **Passo 14c, Entrar testada**
 (seção 0.28, ADR 0050), **Passo 14d, a Estante testada** (seção 0.29, ADR
 0051), **Passo 14e, nomes acessíveis conferidos** (seção 0.30, ADR 0052) e
-**Passo 14f, o contraste com transparência** (seção 0.31, ADR 0053).
+**Passo 14f, o contraste com transparência** (seção 0.31, ADR 0053) e
+**Passo 14g, o movimento reduzido e o texto ampliado** (seção 0.32, ADR
+0054).
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
 ---
@@ -656,6 +658,21 @@ Detalhe no ADR 0053. O teste de contraste passou a misturar as cores
 secundário nos seis fundos onde aparece, a dica, e os status, o erro e o
 sucesso sobre o cartão (no escuro, mais claro que o papel). **Todos passam
 AA; nenhuma cor mudou.** Mutações: 8 de 8. O app não mudou.
+
+## 0.32 O Passo 14g (06/10): o movimento reduzido e o texto ampliado
+
+Detalhe no ADR 0054.
+
+- **As três folhas** (filtros, ficha, escolha do título) só aparecem, sem
+  deslizar, quando o "reduzir movimento" do sistema está ligado
+  (`useMovimentoReduzido`, em `src/design/acessibilidade.ts`).
+- **Os seis símbolos em caixa fixa** (o ✓, o −1 e o +1, as setas) param
+  de crescer em 1,5×; o texto de verdade continua sem teto. Nada no app
+  trava o tamanho do texto do sistema.
+- **O teste fixa as duas coisas no código-fonte**: toda folha nova tem de
+  usar a entrada certa.
+
+Mutações: 12 de 12. Custou **+1,7 KiB**; a folga caiu para **15 KiB**.
 ---
 
 ## 1. O modo de trabalho (não é opcional)
@@ -714,14 +731,14 @@ com evidência) · Proposta do próximo passo. E então **parar**.
 
 ## 2. O que está de pé
 
-Medido em 06/10, ao fechar o Passo 14f: 20 rotas de tela em `app/` (sem
-contar os `_layout`), 152 arquivos de fonte em `src/` (sem teste), 123
-suítes, **3.399 testes**, 53 ADRs, 26 vetores gerados com 26 geradores
+Medido em 06/10, ao fechar o Passo 14g: 20 rotas de tela em `app/` (sem
+contar os `_layout`), 153 arquivos de fonte em `src/` (sem teste), 124
+suítes, **3.408 testes**, 54 ADRs, 26 vetores gerados com 26 geradores
 versionados. **O lint tem zero avisos**, e a catraca está em zero.
 `npm run conferir` (lint + prettier + tsc + jest com cobertura) verde **numa
 cópia limpa**, e os passos dos dois jobs do `mobile.yml` também. `expo
-export`: iOS 4.323 KiB de bundle + 651 KiB de assets, Android 4.617 + 1.595
-(o teto está no `orcamento.json`; folga de 17 KiB nas duas). **O audit está
+export`: iOS 4.325 KiB de bundle + 651 KiB de assets, Android 4.618 + 1.595
+(o teto está no `orcamento.json`; folga de 15 KiB nas duas). **O audit está
 barrado pelo `braces`** desde 06/10, à espera da decisão do dono (seção
 0.22).
 
@@ -864,11 +881,10 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### O que dá para fazer sem o dono
 
-- **O texto ampliado e o movimento reduzido — recomendo como o próximo.**
-  É o que resta do Passo 14 sem aparelho: conferir no código que nada trava
-  o tamanho do texto do sistema e que as animações respeitam "reduzir
-  movimento". Não custa nada no pacote. Com **17 KiB de folga**, quase nenhuma tela nova cabe sem
-  rever o teto (ver abaixo).
+- **O Passo 14 sem aparelho acabou (14a a 14g).** O que resta dele pede
+  aparelho: o VoiceOver e o TalkBack de verdade, os alvos medidos no dedo,
+  o desempenho num Android fraco. Com **15 KiB de folga**, quase nenhuma
+  tela nova cabe sem rever o teto (ver abaixo).
 - **A exceção do `braces` no audit** (decisão do dono, ADR 0037): o aviso
   alto de 06/10 não tem versão corrigida (a 3.0.3 é a última). Entra só por
   `@expo/cli` → `@expo/metro-file-map` → `micromatch`, ferramenta de build
@@ -876,10 +892,10 @@ O gargalo **não é mais código nem servidor**. É aparelho.
   usa. Recomendo aceitar até 01/11, junto com o `node-forge`. Até lá, o job
   de audit fica vermelho.
 - **O teto de tamanho** (decisão do dono, ADR 0026, 0042 a 0050): sobram
-  **17 KiB**. O 12f custou 64,6 KiB, a maior parte do JavaScript do
+  **15 KiB**. O 12f custou 64,6 KiB, a maior parte do JavaScript do
   `expo-file-system`; o 12g, 24,9 KiB; o 12h, 15,6 KiB; o 12i, 7,5 KiB; o
   12j, 12,0 KiB; o 12k, 5,4 KiB; o 14a devolveu 0,4 KiB; o 14c custou
-  0,5 KiB. **Nenhuma tela de tamanho normal cabe mais** sem rever o teto.
+  0,5 KiB; o 14g, 1,7 KiB. **Nenhuma tela de tamanho normal cabe mais** sem rever o teto.
 - **Os 15 marcadores PREENCHER** das páginas de Termos, Privacidade,
   suporte e exclusão (decisão do dono, ADR 0047): o "Sobre" e a tela de
   entrar já abrem essas páginas.
@@ -907,7 +923,7 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### Riscos abertos que valem repetir
 
-- **Nada disso jamais rodou num telefone.** 3.399 testes verdes e zero minutos
+- **Nada disso jamais rodou num telefone.** 3.408 testes verdes e zero minutos
   de aparelho. Capa, teclado, autofill, gerenciador de senhas, alvo de toque
   e desempenho em Android fraco só se julgam no dedo.
 - **A remoção de permissões foi verificada na diretiva, não no APK.** As três

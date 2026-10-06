@@ -250,6 +250,10 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
 - **Passo 14f — feito em 06/10** (ADR 0053): o contraste passou a medir as
   cores com transparência (o texto secundário, a dica) e os pares sobre o
   cartão. Todos passam AA; nenhuma cor mudou.
+- **Passo 14g — feito em 06/10** (ADR 0054): as três folhas respeitam o
+  "reduzir movimento" do sistema, e os seis símbolos em caixa fixa param
+  de crescer em 1,5× (o texto de verdade continua sem teto). +1,7 KiB,
+  sobram 15 KiB. **Com ele, o Passo 14 sem aparelho acabou.**
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.
@@ -303,9 +307,9 @@ sonda de RLS.
 
 ## O que recomendo fazer primeiro
 
-O texto ampliado e o movimento reduzido, conferidos no código (ADR 0053).
-Não custa nada no pacote, e com 17 KiB de folga quase nenhuma tela nova cabe sem
-rever o teto. Leve ao dono, antes de tudo, o
+O Passo 14 sem aparelho acabou (ADR 0054); o que resta pede aparelho ou
+o dono. Com 15 KiB de folga, quase nenhuma tela nova cabe sem rever o
+teto. Leve ao dono, antes de tudo, o
 teto e a exceção do `braces`.
 
 Antes de tudo, leve ao dono a exceção do `braces` no audit (ADR 0037 e
@@ -323,7 +327,7 @@ decisão volta ao dono.
 
 ## Um item que nunca saiu de "não atendido"
 
-**Nada disso jamais rodou num telefone.** 3.399 testes verdes e zero minutos de
+**Nada disso jamais rodou num telefone.** 3.408 testes verdes e zero minutos de
 aparelho. A regra 11 exige validação real em iOS e Android incluindo um
 Android fraco. Não relate esse item como atendido até que seja.
 

@@ -305,9 +305,9 @@ Com o `main` fundido em 30/09, estão aqui também. Ver a seção 3 do
 6. **Passo 14** — o 14a (zero avisos de lint, ADR 0048), o 14b (a aba Ler
    testada, ADR 0049), o 14c (Entrar testada, ADR 0050), o 14d (a Estante
    testada, ADR 0051) e o 14e (nomes acessíveis conferidos em todo caso
-   desenhado, ADR 0052) e o 14f (o contraste com transparência, ADR 0053)
-   foram feitos em 06/10. O próximo recomendado é o texto ampliado e o
-   movimento reduzido. O resto do Passo 14 só faz
+   desenhado, ADR 0052), o 14f (o contraste com transparência, ADR 0053) e
+   o 14g (o movimento reduzido e o texto ampliado, ADR 0054) foram feitos
+   em 06/10. O que resta do Passo 14 pede aparelho. O resto do Passo 14 só faz
    sentido com aparelho na mão.
 
 **Nada disso jamais rodou num telefone.** O prompt exige, na regra 11,
