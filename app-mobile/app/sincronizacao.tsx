@@ -149,10 +149,14 @@ export default function Sincronizacao() {
         ) : null}
 
         <View style={{ flexDirection: "row", gap: espaco.apertado, flexWrap: "wrap" }}>
+          {/* Os alvos de toque têm 48 de altura, como os outros botões
+              principais (Passo 14e, ADR 0052). */}
           <Pressable
             onPress={tentarAgora}
             accessibilityRole="button"
             style={{
+              minHeight: 48,
+              justifyContent: "center",
               borderWidth: borda.padrao,
               borderColor: cor.ink,
               borderRadius: raio.pequeno,
@@ -170,6 +174,8 @@ export default function Sincronizacao() {
             onPress={copiar}
             accessibilityRole="button"
             style={{
+              minHeight: 48,
+              justifyContent: "center",
               borderWidth: borda.padrao,
               borderColor: cor.ink,
               borderRadius: raio.pequeno,
@@ -189,7 +195,11 @@ export default function Sincronizacao() {
           texto de mensagem.
         </Text>
 
-        <Pressable onPress={() => router.back()} accessibilityRole="button">
+        <Pressable
+          onPress={() => router.back()}
+          accessibilityRole="button"
+          style={{ minHeight: 44, justifyContent: "center" }}
+        >
           <Text style={{ fontFamily: familias.corpoBold, color: cor.red }}>Voltar</Text>
         </Pressable>
       </Tela>

@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 
 import { ProvedorDeTema } from "@/design/tema";
 
@@ -102,4 +103,19 @@ it("tentar agora dispara a subida e relê; a releitura que dá certo apaga o err
   expect(mockDisparar).toHaveBeenCalledWith("manual");
   await waitFor(() => expect(screen.getByText("7")).toBeTruthy());
   expect(screen.queryByText("Não foi possível ler a fila agora.")).toBeNull();
+});
+
+// ---------- os alvos de toque (Passo 14e, ADR 0052) ----------
+// Os três botões tinham só o tamanho do texto (o "Voltar", uns 20 de
+// altura). Agora: 48 nos dois principais e 44 no "Voltar".
+it("os três botões têm alvo de toque de 44 ou mais", async () => {
+  montar();
+  await waitFor(() => expect(screen.getByText("4")).toBeTruthy());
+  const altura = (nome: string) =>
+    Number(
+      StyleSheet.flatten(screen.getByRole("button", { name: nome }).props.style)?.minHeight ?? 0
+    );
+  expect(altura("Tentar agora")).toBeGreaterThanOrEqual(48);
+  expect(altura("Copiar detalhes")).toBeGreaterThanOrEqual(48);
+  expect(altura("Voltar")).toBeGreaterThanOrEqual(44);
 });
