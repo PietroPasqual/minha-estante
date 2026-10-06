@@ -12,13 +12,16 @@ export type Sessao = { userId: string | null; email: string | null; pronto: bool
 // login na cara de quem já entrou é o tipo de coisa que faz a pessoa achar
 // que foi desconectada.
 export function useSessao(): Sessao {
-  const [sessao, setSessao] = useState<Sessao>({ userId: null, email: null, pronto: false });
+  // Sem configuração, não há cofre para perguntar: a resposta "sem sessão"
+  // já é a definitiva, desde o primeiro desenho.
+  const [sessao, setSessao] = useState<Sessao>(() => ({
+    userId: null,
+    email: null,
+    pronto: !config.ok,
+  }));
 
   useEffect(() => {
-    if (!config.ok) {
-      setSessao({ userId: null, email: null, pronto: true });
-      return undefined;
-    }
+    if (!config.ok) return undefined;
 
     const cliente = obterCliente();
     let vivo = true;

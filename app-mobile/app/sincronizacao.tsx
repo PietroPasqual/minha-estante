@@ -31,17 +31,24 @@ export default function Sincronizacao() {
   const [copiado, setCopiado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
-  const recarregar = useCallback(async () => {
-    if (!userId) return;
-    try {
-      const fila = await obterFila();
-      setQuadro(await fila.diagnostico(userId));
-      setErro(null);
-    } catch (e) {
-      registrar.erro("não foi possível ler o diagnóstico da fila", e);
-      setErro("Não foi possível ler a fila agora.");
-    }
-  }, [userId]);
+  // O estado muda só dentro dos `.then`: mudar no corpo do efeito, antes da
+  // primeira espera, faria a tela desenhar duas vezes seguidas à toa.
+  const recarregar = useCallback(
+    (): Promise<void> =>
+      userId
+        ? obterFila()
+            .then((fila) => fila.diagnostico(userId))
+            .then((q) => {
+              setQuadro(q);
+              setErro(null);
+            })
+            .catch((e: unknown) => {
+              registrar.erro("não foi possível ler o diagnóstico da fila", e);
+              setErro("Não foi possível ler a fila agora.");
+            })
+        : Promise.resolve(),
+    [userId]
+  );
 
   useEffect(() => {
     void recarregar();

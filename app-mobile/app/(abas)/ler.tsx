@@ -16,6 +16,7 @@ import { avisoDoAvanco, type Aviso } from "@/recursos/estante/avisoDoAvanco";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { useSessaoLeitura } from "@/recursos/sessao/useSessaoLeitura";
 import { registrar } from "@/seguranca/logger";
+import { somaDesde, valorDaChave, type DaChave } from "@/nucleo/daSessao";
 
 // ---------- Ler: a sessão de leitura no nativo ----------
 // O que a "janelinha" PiP tentava fazer na web. A regra é a da web, portada
@@ -35,7 +36,8 @@ export default function Ler() {
   const sessao = s.maquina.sessao;
   const [mesa, setMesa] = useState<Obra[]>([]);
   const [escolhendo, setEscolhendo] = useState(false);
-  const [nestaSessao, setNestaSessao] = useState(0);
+  // A soma guardada junto com a sessão a que pertence (ver abaixo).
+  const [somaDaSessao, setSomaDaSessao] = useState<DaChave<number> | null>(null);
   // O aviso do capítulo é separado do da sessão (`s.aviso`): um fala do
   // cronômetro, o outro do + — fim da obra, total, trava (ADR 0028).
   const [avisoDoCapitulo, setAvisoDoCapitulo] = useState<(Aviso & { obraId: string }) | null>(null);
@@ -59,22 +61,26 @@ export default function Ler() {
   const obraId = s.obra?.id ?? null;
   const criadaEm = sessao?.criadaEm ?? null;
   const capitulo = s.obra?.chapter ?? null;
+  //
+  // A soma vale só para a sessão em que foi feita: quando a sessão acaba ou
+  // troca, a chave muda e a soma velha deixa de valer sem que o efeito
+  // precise zerá-la (zerar no corpo do efeito desenhava a tela duas vezes).
+  const chaveDaSessao =
+    userId && obraId && criadaEm !== null ? `${userId}:${obraId}:${criadaEm}` : null;
+  const nestaSessao = valorDaChave(somaDaSessao, chaveDaSessao, 0);
   useEffect(() => {
-    if (!userId || !obraId || criadaEm === null) {
-      setNestaSessao(0);
-      return;
-    }
-    void (async () => {
-      const repo = await obterRepositorio();
-      // Instante contra instante: as leituras que descem do servidor vêm
-      // como "+00:00" e as gravadas aqui como "Z", e comparar o TEXTO das
-      // duas erraria na fronteira.
-      const linhas = await repo.leituras.todasDaObra(userId, obraId);
-      setNestaSessao(
-        linhas.filter((l) => Date.parse(l.created_at) >= criadaEm).reduce((t, l) => t + l.delta, 0)
-      );
-    })().catch((erro) => registrar.erro("não foi possível somar a sessão", erro));
-  }, [userId, obraId, criadaEm, capitulo]);
+    if (!chaveDaSessao || !userId || !obraId || criadaEm === null) return undefined;
+    let viva = true;
+    void obterRepositorio()
+      .then((repo) => repo.leituras.todasDaObra(userId, obraId))
+      .then((linhas) => {
+        if (viva) setSomaDaSessao({ chave: chaveDaSessao, valor: somaDesde(linhas, criadaEm) });
+      })
+      .catch((erro: unknown) => registrar.erro("não foi possível somar a sessão", erro));
+    return () => {
+      viva = false;
+    };
+  }, [chaveDaSessao, userId, obraId, criadaEm, capitulo]);
 
   const avancar = async (quanto: number) => {
     if (!userId || !s.obra) return;

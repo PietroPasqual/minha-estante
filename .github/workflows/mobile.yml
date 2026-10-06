@@ -107,8 +107,8 @@ jobs:
       - name: Vulnerabilidades conhecidas
         run: npm run audit
 
-      # Os cinco avisos que sobram são dívida reconhecida (eslint.config.js);
-      # o `--max-warnings 5` do script é a catraca para não virar seis.
+      # Zero avisos desde o Passo 14a (ADR 0048): o `--max-warnings 0` do
+      # script é a catraca, e a regra que gerava os avisos voltou a ser erro.
       - name: Lint
         run: npm run lint
 

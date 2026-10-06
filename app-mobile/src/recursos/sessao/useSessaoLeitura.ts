@@ -11,6 +11,7 @@ import { obterRepositorioDaSessao } from "@/recursos/sessao/contexto";
 import { criarControleDaSessao, type ControleDaSessao } from "@/recursos/sessao/controle";
 import { PREFERENCIAS_PADRAO, type Preferencias } from "@/recursos/sessao/repositorio";
 import { registrar } from "@/seguranca/logger";
+import { valorDaChave, type DaChave } from "@/nucleo/daSessao";
 
 const TAG_DA_TELA_ACESA = "sessao-leitura";
 
@@ -24,8 +25,19 @@ export function useSessaoLeitura(userId: string | null) {
   const [preferencias, setPreferencias] = useState<Preferencias>(PREFERENCIAS_PADRAO);
   const [aviso, setAviso] = useState<string | null>(null);
   const [permissao, setPermissao] = useState<boolean | null>(null);
-  const [obra, setObra] = useState<Obra | null | undefined>(undefined);
+  // A obra lida, com o id de que ela é (ver `nucleo/daSessao`).
+  const [obraLida, setObraLida] = useState<DaChave<Obra | null> | null>(null);
   const [emFoco, setEmFoco] = useState(false);
+
+  // A obra da sessão: `undefined` é "ainda lendo" (ou sessão nenhuma);
+  // `null` é "a obra saiu da estante". Vale só para a obra da sessão de
+  // agora (ver `nucleo/daSessao`).
+  const obraId = maquina.sessao?.obraId ?? null;
+  const obra: Obra | null | undefined = valorDaChave<Obra | null | undefined>(
+    obraLida,
+    userId && obraId ? obraId : null,
+    undefined
+  );
 
   const controle = useRef<ControleDaSessao | null>(null);
   const prefs = useRef(preferencias);
@@ -108,16 +120,17 @@ export function useSessaoLeitura(userId: string | null) {
   }, [userId]);
 
   // ---------- a obra da sessão, lida da estante ----------
-  // `undefined` é "ainda lendo"; `null` é "a obra saiu da estante".
-  const obraId = maquina.sessao?.obraId ?? null;
-  const recarregarObra = useCallback(async () => {
-    if (!userId || !obraId) {
-      setObra(undefined);
-      return;
-    }
-    const repo = await obterRepositorio();
-    setObra(await repo.porId(userId, obraId));
-  }, [userId, obraId]);
+  // O estado muda só no `.then`: mudar no corpo do efeito (o antigo
+  // `setObra(undefined)` sem sessão) desenhava a tela duas vezes.
+  const recarregarObra = useCallback(
+    (): Promise<void> =>
+      userId && obraId
+        ? obterRepositorio()
+            .then((repo) => repo.porId(userId, obraId))
+            .then((lida) => setObraLida({ chave: obraId, valor: lida }))
+        : Promise.resolve(),
+    [userId, obraId]
+  );
 
   useEffect(() => {
     void recarregarObra().catch((erro) => registrar.erro("não foi possível ler a obra", erro));

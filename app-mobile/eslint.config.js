@@ -23,21 +23,15 @@ module.exports = [
     files: ["scripts/*.js"],
     languageOptions: { globals: { __dirname: "readonly" } },
   },
-  // ---------- aviso, e não erro: dívida reconhecida ----------
-  // O `eslint-config-expo` que o SDK 57 pede (~57.0.2; o projeto estava no
-  // 10.0.0) traz o `react-hooks` 7, cuja regra nova acusou cinco efeitos
-  // que carregam dados do SQLite. A Estante saiu da lista no Passo 9a (o
-  // "carregando" virou derivado); sobram ler.tsx, sincronizacao.tsx,
-  // useSessao.ts e useSessaoLeitura.ts. A regra está certa em três — um
-  // `setState` síncrono num caminho de borda (sem usuário, sem obra, sem
-  // configuração), uma renderização a mais — e erra no da sincronização: a
-  // análise não enxerga o `await`, e o carregar de lá só grava DEPOIS dele.
-  //
-  // É a mesma decisão da web (app-react/eslint.config.js): consertar é
-  // derivar o estado da chave que mudou, tela por tela, e isso é tarefa
-  // própria. O `--max-warnings` do script `lint` é a catraca: a dívida só
-  // desce — era 5 no Passo 15, é 4 desde o 9a (ADR 0026 e 0027).
+  // ---------- a dívida foi paga: erro, e não aviso (Passo 14a, ADR 0048) ----------
+  // O `react-hooks` 7 (do `eslint-config-expo` do SDK 57) acusou cinco
+  // efeitos com `setState` síncrono; a regra ficou como aviso, com a
+  // catraca do `--max-warnings` descendo (5 no Passo 15, 4 desde o 9a). As
+  // quatro que sobravam foram consertadas como a regra pede — derivar o
+  // estado da chave que mudou (`nucleo/daSessao`), ou mudar o estado só
+  // nos `.then` —, e a regra volta a ser erro: um efeito novo assim não
+  // passa mais nem como aviso.
   {
-    rules: { "react-hooks/set-state-in-effect": "warn" },
+    rules: { "react-hooks/set-state-in-effect": "error" },
   },
 ];
