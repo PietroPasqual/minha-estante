@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-
 import { Alert, type AlertButton } from "react-native";
 
 import { ProvedorDeTema } from "@/design/tema";
+import { sumiu } from "@/testes/esperar";
 
 // ---------- a tela de Privacidade (Passo 12d, ADR 0040) ----------
 const mockPush = jest.fn();
@@ -66,7 +67,7 @@ async function montar() {
       <Privacidade />
     </ProvedorDeTema>
   );
-  await waitFor(() => expect(screen.queryByLabelText("Carregando")).toBeNull());
+  await waitFor(() => sumiu(screen.queryByLabelText("Carregando")));
 }
 
 // O primeiro render paga a transformação dos módulos com o cache frio (ver
@@ -78,7 +79,7 @@ beforeAll(async () => {
       <Privacidade />
     </ProvedorDeTema>
   );
-  await waitFor(() => expect(screen.queryByLabelText("Carregando")).toBeNull());
+  await waitFor(() => sumiu(screen.queryByLabelText("Carregando")));
   unmount();
 }, 30_000);
 
@@ -379,7 +380,7 @@ describe("as anotações em lote", () => {
     expect(mockLote).toHaveBeenCalledTimes(1);
     expect(screen.getByLabelText("Mudando as anotações")).toBeTruthy();
     await act(async () => soltar(1));
-    await waitFor(() => expect(screen.queryByLabelText("Mudando as anotações")).toBeNull());
+    await waitFor(() => sumiu(screen.queryByLabelText("Mudando as anotações")));
   });
 
   it("a pergunta que ficou aberta não dispara um segundo lote no meio do primeiro", async () => {

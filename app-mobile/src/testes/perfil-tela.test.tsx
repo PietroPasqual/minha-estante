@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { ProvedorDeTema } from "@/design/tema";
 import type { Leitura } from "@/nucleo/streak";
 import type { Obra } from "@/recursos/estante/repositorio";
+import { sumiu } from "@/testes/esperar";
 
 // ---------- a tela de Perfil (Passo 12c, ADR 0039) ----------
 // O foco da tela vira um efeito comum: abrir é focar.
@@ -153,7 +154,7 @@ async function montar() {
       <Perfil />
     </ProvedorDeTema>
   );
-  await waitFor(() => expect(screen.queryByLabelText("Carregando")).toBeNull());
+  await waitFor(() => sumiu(screen.queryByLabelText("Carregando")));
 }
 
 // ---------- o primeiro desenho é o mais caro ----------
@@ -167,7 +168,7 @@ beforeAll(async () => {
       <Perfil />
     </ProvedorDeTema>
   );
-  await waitFor(() => expect(screen.queryByLabelText("Carregando")).toBeNull());
+  await waitFor(() => sumiu(screen.queryByLabelText("Carregando")));
   unmount();
 }, 30_000);
 

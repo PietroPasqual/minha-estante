@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-
 import { ProvedorDeTema } from "@/design/tema";
 import type { Leitura } from "@/nucleo/streak";
 import type { Obra } from "@/recursos/estante/repositorio";
+import { sumiu } from "@/testes/esperar";
 
 // ---------- a tela de Estatísticas (ADR 0037) ----------
 // O foco da tela vira um efeito comum: abrir é focar.
@@ -127,7 +128,7 @@ async function montar() {
       <Estatisticas />
     </ProvedorDeTema>
   );
-  await waitFor(() => expect(screen.queryByLabelText("Carregando")).toBeNull());
+  await waitFor(() => sumiu(screen.queryByLabelText("Carregando")));
 }
 
 // ---------- o primeiro desenho é o mais caro ----------
@@ -141,7 +142,7 @@ beforeAll(async () => {
       <Estatisticas />
     </ProvedorDeTema>
   );
-  await waitFor(() => expect(screen.queryByLabelText("Carregando")).toBeNull());
+  await waitFor(() => sumiu(screen.queryByLabelText("Carregando")));
   unmount();
 }, 30_000);
 

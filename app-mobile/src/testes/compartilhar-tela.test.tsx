@@ -5,6 +5,7 @@ import { Switch } from "react-native";
 import { ProvedorDeTema } from "@/design/tema";
 import { AVISO_DO_LINK_ANTIGO, FRASES } from "@/nucleo/compartilhar";
 import type { LinhaDoLink, Resposta } from "@/recursos/compartilhar/estantePublica";
+import { sumiu } from "@/testes/esperar";
 
 // ---------- a tela Estante pública (ADR 0036) ----------
 const TOKEN = "0f8e7d6c-5b4a-4321-9876-0123456789ab";
@@ -86,7 +87,7 @@ async function montar() {
       <Compartilhar />
     </ProvedorDeTema>
   );
-  await waitFor(() => expect(screen.queryByLabelText("Carregando")).toBeNull());
+  await waitFor(() => sumiu(screen.queryByLabelText("Carregando")));
 }
 
 const interruptor = () => screen.getByLabelText("Estante pública");

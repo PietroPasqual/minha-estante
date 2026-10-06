@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-
 import { Alert } from "react-native";
 
 import { ProvedorDeTema } from "@/design/tema";
+import { sumiu } from "@/testes/esperar";
 
 // ---------- a tela Bloqueados (Passo 12j, ADR 0046) ----------
 jest.mock("expo-router", () => ({
@@ -56,7 +57,7 @@ async function montar() {
       <Bloqueados />
     </ProvedorDeTema>
   );
-  await waitFor(() => expect(screen.queryByLabelText("Carregando os bloqueios")).toBeNull());
+  await waitFor(() => sumiu(screen.queryByLabelText("Carregando os bloqueios")));
 }
 
 beforeAll(async () => {
@@ -199,7 +200,7 @@ it("um desbloqueio por vez: o segundo toque no alerta não manda outro pedido", 
   await act(async () => {
     soltar({ data: [{ bloqueado: UM }], error: null });
   });
-  await waitFor(() => expect(screen.queryByText("Desbloqueando…")).toBeNull());
+  await waitFor(() => sumiu(screen.queryByText("Desbloqueando…")));
   fireEvent.press(desbloquearDe("22222222"));
   expect(alerta).toHaveBeenCalledTimes(1);
 });
