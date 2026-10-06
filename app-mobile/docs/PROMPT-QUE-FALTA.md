@@ -297,12 +297,15 @@ Com o `main` fundido em 30/09, estão aqui também. Ver a seção 3 do
    ADR 0041), o 12f (exportar a estante, ADR 0042) e o 12g (importar um
    backup, ADR 0043) foram feitos em 02/10; o 12h (exportar todos os
    dados, ADR 0044), o 12i (a Aparência, ADR 0045), o 12j (os Bloqueados,
-   ADR 0046) e o 12k (o "Sobre", ADR 0047), em 06/10. O próximo recomendado
-   é zerar os avisos de lint; telas novas pedem rever o teto de tamanho.
+   ADR 0046) e o 12k (o "Sobre", ADR 0047), em 06/10. Telas novas pedem
+   rever o teto de tamanho.
 5. **Passo 5** — mas ele **depende do dono** (moderação, inventário de
    dados, retenção de `erros`, as quatro URLs) e do Passo 11 para denúncia e
    bloqueio.
-6. **Passo 14** só faz sentido com aparelho na mão.
+6. **Passo 14** — o 14a (zero avisos de lint, ADR 0048) foi feito em
+   06/10. O próximo recomendado são os testes de render da aba Ler e do
+   `useSessaoLeitura`, o vão que ele mostrou. O resto do Passo 14 só faz
+   sentido com aparelho na mão.
 
 **Nada disso jamais rodou num telefone.** O prompt exige, na regra 11,
 validação real em iOS e Android incluindo um Android fraco. Esse item nunca

@@ -222,6 +222,12 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   - Falta do Passo 12: as notificações (dependem do Passo 13) e o que pede
     dependência nova (avatar com recorte).
   - De passagem: o ajudante `sumiu` acabou com testes instáveis sob carga.
+- **Passo 14a — feito em 06/10** (ADR 0048): zero avisos de lint. Os quatro
+  `set-state-in-effect` acabaram (estado inicial certo, guardado com a
+  chave da sessão, estado só nos `.then`), a regra voltou a ser erro e o
+  lint roda com `--max-warnings 0`. −0,4 KiB, sobram 18 KiB.
+  - O vão que as mutações mostraram: a aba Ler e o `useSessaoLeitura` não
+    têm teste de render.
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.
@@ -233,10 +239,12 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
 - **Passo 13 — Push e deep links.** A tabela `push_nativo` **não existe** no
   banco: a migração `supabase/push-nativo.sql` está pronta e nunca rodou.
 - **Passo 14 — Acessibilidade, desempenho e endurecimento.** Rótulos e alvos
-  foram cuidados por tela; **nada foi medido.** Só faz sentido com aparelho.
+  foram cuidados por tela; **nada foi medido.** O que não pede aparelho
+  começou no 14a (lint em zero); o resto só faz sentido com aparelho.
 - **Passo 15 — CI feito em 01/10** (ADR 0026): `mobile.yml` com audit, lint
-  (catraca de 5 avisos), tipos, cobertura com piso, versões do SDK, export
-  iOS+Android com teto de tamanho e a deriva dos vetores. **Falta build
+  (catraca de 5 avisos, zero desde o 14a), tipos, cobertura com piso,
+  versões do SDK, export iOS+Android com teto de tamanho e a deriva dos
+  vetores. **Falta build
   nativo e E2E Maestro**, que precisam da conta EAS do dono. Achado
   pendente: o `react-native-reanimated` não é usado por nada (recomendo
   remover).
@@ -273,8 +281,8 @@ sonda de RLS.
 
 ## O que recomendo fazer primeiro
 
-Acabar com os 4 avisos de lint (setState síncrono em efeito) e baixar a
-catraca a zero. Não custa nada no pacote, e com 17 KiB de folga quase
+Os testes de render da aba Ler e do `useSessaoLeitura`, o vão que o 14a
+mostrou (ADR 0048). Não custa nada no pacote, e com 18 KiB de folga quase
 nenhuma tela nova cabe sem rever o teto. Leve ao dono, antes de tudo, o
 teto e a exceção do `braces`.
 
@@ -293,7 +301,7 @@ decisão volta ao dono.
 
 ## Um item que nunca saiu de "não atendido"
 
-**Nada disso jamais rodou num telefone.** 3.266 testes verdes e zero minutos de
+**Nada disso jamais rodou num telefone.** 3.280 testes verdes e zero minutos de
 aparelho. A regra 11 exige validação real em iOS e Android incluindo um
 Android fraco. Não relate esse item como atendido até que seja.
 

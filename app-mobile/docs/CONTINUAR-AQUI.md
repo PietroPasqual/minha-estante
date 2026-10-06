@@ -32,7 +32,8 @@ o Perfil** (seção 0.17, ADR 0039), **Passo 12d, a Privacidade** (seção
 **Passo 12g, importar um backup** (seção 0.21, ADR 0043) e, em 06/10,
 **Passo 12h, exportar todos os dados** (seção 0.22, ADR 0044), **Passo
 12i, a Aparência** (seção 0.23, ADR 0045), **Passo 12j, os Bloqueados**
-(seção 0.24, ADR 0046) e **Passo 12k, o "Sobre"** (seção 0.25, ADR 0047).
+(seção 0.24, ADR 0046), **Passo 12k, o "Sobre"** (seção 0.25, ADR 0047) e
+**Passo 14a, zero avisos de lint** (seção 0.26, ADR 0048).
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
 ---
@@ -563,6 +564,24 @@ falhavam sob carga. A causa era `expect(elemento).toBeNull()` dentro de
 desse tipo.
 
 Custou **+5,4 KiB**; a folga caiu para **17 KiB**. Mutações: 14 de 14.
+
+## 0.26 O Passo 14a (06/10): zero avisos de lint
+
+Detalhe no ADR 0048. Os quatro avisos de `set-state-in-effect` que
+sobravam (`useSessao`, Sincronização, aba Ler e `useSessaoLeitura`)
+acabaram, e **a regra voltou a ser erro**, com `--max-warnings 0`.
+
+- **`useSessao`:** sem configuração, o estado já nasce "pronto".
+- **Aba Ler e `useSessaoLeitura`:** o guardado leva a chave da sessão a que
+  pertence (`nucleo/daSessao.valorDaChave`) e cai no padrão quando ela muda,
+  sem ninguém apagar nada.
+- **Sincronização:** o estado muda só dentro dos `.then`.
+
+A Sincronização ganhou o primeiro teste de tela, e o `useSessao` o
+primeiro teste de hook. O pacote encolheu 0,4 KiB (**folga de 18 KiB**).
+Mutações: 7 de 10 pegos e 1 equivalente (a condição redundante saiu do
+código). **Os dois que escaparam mostram um vão antigo:** a aba Ler e o
+`useSessaoLeitura` não têm teste de render.
 ---
 
 ## 1. O modo de trabalho (não é opcional)
@@ -621,14 +640,14 @@ com evidência) · Proposta do próximo passo. E então **parar**.
 
 ## 2. O que está de pé
 
-Medido em 06/10, ao fechar o Passo 12k: 20 rotas de tela em `app/` (sem
-contar os `_layout`), 151 arquivos de fonte em `src/` (sem teste), 115
-suítes, **3.266 testes**, 47 ADRs, 26 vetores gerados com 26 geradores
-versionados.
+Medido em 06/10, ao fechar o Passo 14a: 20 rotas de tela em `app/` (sem
+contar os `_layout`), 152 arquivos de fonte em `src/` (sem teste), 118
+suítes, **3.280 testes**, 48 ADRs, 26 vetores gerados com 26 geradores
+versionados. **O lint tem zero avisos**, e a catraca está em zero.
 `npm run conferir` (lint + prettier + tsc + jest com cobertura) verde **numa
 cópia limpa**, e os passos dos dois jobs do `mobile.yml` também. `expo
-export`: iOS 4.323 KiB de bundle + 651 KiB de assets, Android 4.616 + 1.595
-(o teto está no `orcamento.json`; folga de 17 KiB nas duas). **O audit está
+export`: iOS 4.322 KiB de bundle + 651 KiB de assets, Android 4.616 + 1.595
+(o teto está no `orcamento.json`; folga de 18 KiB nas duas). **O audit está
 barrado pelo `braces`** desde 06/10, à espera da decisão do dono (seção
 0.22).
 
@@ -771,24 +790,21 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### O que dá para fazer sem o dono
 
-- **Acabar com os 4 avisos de lint e baixar a catraca a zero —
-  recomendo como o próximo.**
-  - São todos o mesmo caso ("setState síncrono dentro de efeito") em
-    `ler.tsx`, `sincronizacao.tsx`, `useSessao.ts` e `useSessaoLeitura.ts`.
-  - A correção conhecida é derivar o valor, ou mexer no estado só em
-    callbacks `.then`.
-  - Não custa nada no pacote. Com **17 KiB de folga**, quase nenhuma tela
-    nova cabe sem rever o teto (ver abaixo).
+- **Testes de render da aba Ler e do `useSessaoLeitura` — recomendo como
+  o próximo.** São o vão que as mutações do 14a mostraram (ADR 0048): a
+  regra está testada, mas a cola entre ela e a tela, não. Não custa nada
+  no pacote. Com **18 KiB de folga**, quase nenhuma tela nova cabe sem
+  rever o teto (ver abaixo).
 - **A exceção do `braces` no audit** (decisão do dono, ADR 0037): o aviso
   alto de 06/10 não tem versão corrigida (a 3.0.3 é a última). Entra só por
   `@expo/cli` → `@expo/metro-file-map` → `micromatch`, ferramenta de build
   que não vai para o app; os padrões vêm da configuração, e não de quem
   usa. Recomendo aceitar até 01/11, junto com o `node-forge`. Até lá, o job
   de audit fica vermelho.
-- **O teto de tamanho** (decisão do dono, ADR 0026, 0042 a 0047): sobram
-  **17 KiB**. O 12f custou 64,6 KiB, a maior parte do JavaScript do
+- **O teto de tamanho** (decisão do dono, ADR 0026, 0042 a 0048): sobram
+  **18 KiB**. O 12f custou 64,6 KiB, a maior parte do JavaScript do
   `expo-file-system`; o 12g, 24,9 KiB; o 12h, 15,6 KiB; o 12i, 7,5 KiB; o
-  12j, 12,0 KiB; o 12k, 5,4 KiB. **Nenhuma tela de tamanho normal cabe
+  12j, 12,0 KiB; o 12k, 5,4 KiB; o 14a devolveu 0,4 KiB. **Nenhuma tela de tamanho normal cabe
   mais** sem rever o teto.
 - **Os 15 marcadores PREENCHER** das páginas de Termos, Privacidade,
   suporte e exclusão (decisão do dono, ADR 0047): o "Sobre" e a tela de
@@ -817,7 +833,7 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### Riscos abertos que valem repetir
 
-- **Nada disso jamais rodou num telefone.** 3.266 testes verdes e zero minutos
+- **Nada disso jamais rodou num telefone.** 3.280 testes verdes e zero minutos
   de aparelho. Capa, teclado, autofill, gerenciador de senhas, alvo de toque
   e desempenho em Android fraco só se julgam no dedo.
 - **A remoção de permissões foi verificada na diretiva, não no APK.** As três
