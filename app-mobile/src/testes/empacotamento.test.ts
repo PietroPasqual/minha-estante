@@ -160,8 +160,8 @@ describe("os alvos, e as decisões que eles carregam", () => {
 });
 
 describe("os perfis de build", () => {
-  it("existem os três: local, preview e produção", () => {
-    expect(Object.keys(eas.build).sort()).toEqual(["local", "preview", "producao"]);
+  it("existem os quatro: local, preview, teste e produção", () => {
+    expect(Object.keys(eas.build).sort()).toEqual(["local", "preview", "producao", "teste"]);
   });
 
   // ---------- produção NÃO é development client ----------
@@ -171,6 +171,15 @@ describe("os perfis de build", () => {
     expect(eas.build.local?.developmentClient).toBe(true);
     expect(eas.build.preview?.developmentClient).toBe(true);
     expect(eas.build.producao?.developmentClient).toBeUndefined();
+    expect(eas.build.teste?.developmentClient).toBeUndefined();
+  });
+
+  // ---------- o perfil de teste (ADR 0055) ----------
+  // O APK que o dono instala para validar no aparelho: roda sozinho, com o
+  // JavaScript embutido e sem o Metro, e não vai para a loja.
+  it("o de teste é um APK interno que roda sozinho", () => {
+    expect(eas.build.teste?.distribution).toBe("internal");
+    expect(eas.build.teste?.android).toEqual({ buildType: "apk" });
   });
 
   it("produção vai para a loja, e os outros não", () => {

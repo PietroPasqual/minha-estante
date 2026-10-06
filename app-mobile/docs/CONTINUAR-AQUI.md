@@ -673,6 +673,20 @@ Detalhe no ADR 0054.
   usar a entrada certa.
 
 Mutações: 12 de 12. Custou **+1,7 KiB**; a folga caiu para **15 KiB**.
+
+## 0.33 A versão de teste (06/10): o perfil e o roteiro
+
+Detalhe no ADR 0055. O dono pediu uma versão para validar no aparelho.
+
+- **O `eas.json` ganhou o perfil `teste`:** um APK interno que roda
+  sozinho, sem o Metro, e que não é development client.
+- **`docs/ROTEIRO-DE-VALIDACAO.md`** diz o que validar no aparelho, área
+  por área.
+- **Este ambiente não gera o APK ainda:** `dl.google.com` (o Android SDK)
+  está bloqueado na rede, e os domínios da Expo também. Com
+  `dl.google.com` liberado, o APK sai daqui. Sem ele, o dono gera pela
+  conta Expo (`eas build -p android --profile teste`).
+- **O iPhone** depende da conta de desenvolvedor Apple.
 ---
 
 ## 1. O modo de trabalho (não é opcional)
