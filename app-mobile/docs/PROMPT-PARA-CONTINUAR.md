@@ -247,6 +247,9 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   tocável e todo campo de texto têm nome para o leitor de tela. Hoje o app
   está limpo (429 casos); a varredura é a catraca. De passagem, três alvos
   de toque pequenos na Sincronização passaram a 48, 48 e 44.
+- **Passo 14f — feito em 06/10** (ADR 0053): o contraste passou a medir as
+  cores com transparência (o texto secundário, a dica) e os pares sobre o
+  cartão. Todos passam AA; nenhuma cor mudou.
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.
@@ -300,8 +303,8 @@ sonda de RLS.
 
 ## O que recomendo fazer primeiro
 
-O contraste das cores das duas paletas, calculado por par texto e fundo
-(ADR 0052). Não custa nada no pacote, e com 17 KiB de folga quase nenhuma tela nova cabe sem
+O texto ampliado e o movimento reduzido, conferidos no código (ADR 0053).
+Não custa nada no pacote, e com 17 KiB de folga quase nenhuma tela nova cabe sem
 rever o teto. Leve ao dono, antes de tudo, o
 teto e a exceção do `braces`.
 
@@ -320,7 +323,7 @@ decisão volta ao dono.
 
 ## Um item que nunca saiu de "não atendido"
 
-**Nada disso jamais rodou num telefone.** 3.388 testes verdes e zero minutos de
+**Nada disso jamais rodou num telefone.** 3.399 testes verdes e zero minutos de
 aparelho. A regra 11 exige validação real em iOS e Android incluindo um
 Android fraco. Não relate esse item como atendido até que seja.
 

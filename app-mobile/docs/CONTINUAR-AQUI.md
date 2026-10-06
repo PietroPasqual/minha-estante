@@ -36,7 +36,8 @@ o Perfil** (seção 0.17, ADR 0039), **Passo 12d, a Privacidade** (seção
 **Passo 14a, zero avisos de lint** (seção 0.26, ADR 0048), **Passo 14b,
 a aba Ler testada** (seção 0.27, ADR 0049), **Passo 14c, Entrar testada**
 (seção 0.28, ADR 0050), **Passo 14d, a Estante testada** (seção 0.29, ADR
-0051) e **Passo 14e, nomes acessíveis conferidos** (seção 0.30, ADR 0052).
+0051), **Passo 14e, nomes acessíveis conferidos** (seção 0.30, ADR 0052) e
+**Passo 14f, o contraste com transparência** (seção 0.31, ADR 0053).
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
 ---
@@ -647,6 +648,14 @@ nome para o leitor de tela.
   dois sistemas.
 
 Mutações: 20 de 20. O pacote cresceu 11 bytes; a folga continua em 17 KiB.
+
+## 0.31 O Passo 14f (06/10): o contraste com transparência
+
+Detalhe no ADR 0053. O teste de contraste passou a misturar as cores
+`rgba` ao fundo antes de medir, e cobre os pares que faltavam: o texto
+secundário nos seis fundos onde aparece, a dica, e os status, o erro e o
+sucesso sobre o cartão (no escuro, mais claro que o papel). **Todos passam
+AA; nenhuma cor mudou.** Mutações: 8 de 8. O app não mudou.
 ---
 
 ## 1. O modo de trabalho (não é opcional)
@@ -705,9 +714,9 @@ com evidência) · Proposta do próximo passo. E então **parar**.
 
 ## 2. O que está de pé
 
-Medido em 06/10, ao fechar o Passo 14e: 20 rotas de tela em `app/` (sem
+Medido em 06/10, ao fechar o Passo 14f: 20 rotas de tela em `app/` (sem
 contar os `_layout`), 152 arquivos de fonte em `src/` (sem teste), 123
-suítes, **3.388 testes**, 52 ADRs, 26 vetores gerados com 26 geradores
+suítes, **3.399 testes**, 53 ADRs, 26 vetores gerados com 26 geradores
 versionados. **O lint tem zero avisos**, e a catraca está em zero.
 `npm run conferir` (lint + prettier + tsc + jest com cobertura) verde **numa
 cópia limpa**, e os passos dos dois jobs do `mobile.yml` também. `expo
@@ -855,10 +864,10 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### O que dá para fazer sem o dono
 
-- **O contraste das cores — recomendo como o próximo.** As duas paletas
-  (clara e escura) estão em `src/design/tokens.ts`, e a razão de contraste
-  de cada par texto e fundo é uma conta, sem aparelho (ADR 0052). Não custa
-  nada no pacote. Com **17 KiB de folga**, quase nenhuma tela nova cabe sem
+- **O texto ampliado e o movimento reduzido — recomendo como o próximo.**
+  É o que resta do Passo 14 sem aparelho: conferir no código que nada trava
+  o tamanho do texto do sistema e que as animações respeitam "reduzir
+  movimento". Não custa nada no pacote. Com **17 KiB de folga**, quase nenhuma tela nova cabe sem
   rever o teto (ver abaixo).
 - **A exceção do `braces` no audit** (decisão do dono, ADR 0037): o aviso
   alto de 06/10 não tem versão corrigida (a 3.0.3 é a última). Entra só por
@@ -898,7 +907,7 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### Riscos abertos que valem repetir
 
-- **Nada disso jamais rodou num telefone.** 3.388 testes verdes e zero minutos
+- **Nada disso jamais rodou num telefone.** 3.399 testes verdes e zero minutos
   de aparelho. Capa, teclado, autofill, gerenciador de senhas, alvo de toque
   e desempenho em Android fraco só se julgam no dedo.
 - **A remoção de permissões foi verificada na diretiva, não no APK.** As três
