@@ -39,7 +39,24 @@ validação.
 
 ## Como gerar
 
-Três caminhos, e nenhum depende de decisão de produto:
+**O caminho escolhido: o GitHub Actions** (`.github/workflows/apk-de-teste.yml`).
+O dono estava só com o celular, e a máquina do GitHub já traz o Android
+SDK.
+
+- O APK sai do `expo prebuild` e do `gradlew assembleRelease`, com o Java
+  17, só para as duas arquiteturas de celular (64 e 32 bits).
+- É **assinado com a chave de depuração:** instala direto, sem loja.
+- A URL e a chave `anon` vêm dos segredos que o `ci.yml` já usa
+  (`VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`). Sem eles, o build para
+  e diz o que falta.
+- O APK fica nos **artefatos do run**, por 14 dias. O repositório é
+  privado: só quem tem acesso baixa.
+- **Roda só quando o arquivo do workflow muda**, e só no branch de
+  trabalho do app. Um build leva uns 20 minutos de runner, e o repositório
+  privado gasta a cota do Actions. Para um APK novo, muda-se a linha
+  "pedido" do arquivo.
+
+Os outros três caminhos continuam valendo:
 
 1. **Daqui, numa sessão do Claude:** falta um domínio na rede do ambiente.
    O Android SDK, o NDK e as bibliotecas Android do Google vêm de
@@ -57,6 +74,16 @@ Três caminhos, e nenhum depende de decisão de produto:
 
 **O iPhone não sai de nenhum desses caminhos sem a conta de desenvolvedor
 Apple.** Ela já é a primeira pendência do dono.
+
+## De passagem: o tema no Android
+
+O `expo prebuild` avisa: "userInterfaceStyle: Install expo-system-ui in
+your project to enable this feature". Sem o `expo-system-ui`, o Android
+pode ignorar o `userInterfaceStyle: automatic`. O tema "do sistema"
+(ADR 0045) talvez não acompanhe, ou haja um clarão branco na abertura.
+
+Instalar seria **dependência nova** (regra 10), decisão do dono. O roteiro
+pede para conferir isso no aparelho primeiro.
 
 ## Riscos
 
