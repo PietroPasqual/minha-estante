@@ -35,8 +35,8 @@ o Perfil** (seção 0.17, ADR 0039), **Passo 12d, a Privacidade** (seção
 (seção 0.24, ADR 0046), **Passo 12k, o "Sobre"** (seção 0.25, ADR 0047),
 **Passo 14a, zero avisos de lint** (seção 0.26, ADR 0048), **Passo 14b,
 a aba Ler testada** (seção 0.27, ADR 0049), **Passo 14c, Entrar testada**
-(seção 0.28, ADR 0050) e **Passo 14d, a Estante testada** (seção 0.29, ADR
-0051).
+(seção 0.28, ADR 0050), **Passo 14d, a Estante testada** (seção 0.29, ADR
+0051) e **Passo 14e, nomes acessíveis conferidos** (seção 0.30, ADR 0052).
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
 ---
@@ -629,6 +629,24 @@ O teste achou dois defeitos na leitura que falha:
 
 Mutações: 40 de 40 (39 na primeira rodada). O pacote cresceu 314 bytes; a
 folga continua em 17 KiB.
+
+## 0.30 O Passo 14e (06/10): nomes acessíveis conferidos
+
+Detalhe no ADR 0052. Depois de **todo** caso de teste que desenha alguma
+coisa, uma varredura (`src/testes/acessivel.ts`, chamada no
+`preparar.ts`) confere que todo elemento tocável e todo campo de texto têm
+nome para o leitor de tela.
+
+- **Hoje o app está limpo:** nenhum achado em 429 casos com tela. A
+  conferência é a catraca, e pegou os quatro mutantes que tiravam um nome
+  real.
+- **O inventário dos alvos de toque** achou três pequenos na
+  Sincronização. Agora têm 48, 48 e 44.
+- **O ajudante tem teste de controle** (12 casos). As mutações dele
+  mudaram duas regras: o rótulo em branco é acusado, e "escondido" exige os
+  dois sistemas.
+
+Mutações: 20 de 20. O pacote cresceu 11 bytes; a folga continua em 17 KiB.
 ---
 
 ## 1. O modo de trabalho (não é opcional)
@@ -687,9 +705,9 @@ com evidência) · Proposta do próximo passo. E então **parar**.
 
 ## 2. O que está de pé
 
-Medido em 06/10, ao fechar o Passo 14d: 20 rotas de tela em `app/` (sem
-contar os `_layout`), 152 arquivos de fonte em `src/` (sem teste), 122
-suítes, **3.375 testes**, 51 ADRs, 26 vetores gerados com 26 geradores
+Medido em 06/10, ao fechar o Passo 14e: 20 rotas de tela em `app/` (sem
+contar os `_layout`), 152 arquivos de fonte em `src/` (sem teste), 123
+suítes, **3.388 testes**, 52 ADRs, 26 vetores gerados com 26 geradores
 versionados. **O lint tem zero avisos**, e a catraca está em zero.
 `npm run conferir` (lint + prettier + tsc + jest com cobertura) verde **numa
 cópia limpa**, e os passos dos dois jobs do `mobile.yml` também. `expo
@@ -837,11 +855,10 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### O que dá para fazer sem o dono
 
-- **Uma varredura de nomes acessíveis — recomendo como o próximo.** As 20
-  telas têm teste de render (ADR 0051), e o 14c achou um botão que ficava
-  sem nome para o leitor de tela. Um ajudante de teste pode conferir, em
-  cada tela desenhada, que todo elemento tocável tem nome. Não custa nada
-  no pacote. Com **17 KiB de folga**, quase nenhuma tela nova cabe sem
+- **O contraste das cores — recomendo como o próximo.** As duas paletas
+  (clara e escura) estão em `src/design/tokens.ts`, e a razão de contraste
+  de cada par texto e fundo é uma conta, sem aparelho (ADR 0052). Não custa
+  nada no pacote. Com **17 KiB de folga**, quase nenhuma tela nova cabe sem
   rever o teto (ver abaixo).
 - **A exceção do `braces` no audit** (decisão do dono, ADR 0037): o aviso
   alto de 06/10 não tem versão corrigida (a 3.0.3 é a última). Entra só por
@@ -881,7 +898,7 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 ### Riscos abertos que valem repetir
 
-- **Nada disso jamais rodou num telefone.** 3.375 testes verdes e zero minutos
+- **Nada disso jamais rodou num telefone.** 3.388 testes verdes e zero minutos
   de aparelho. Capa, teclado, autofill, gerenciador de senhas, alvo de toque
   e desempenho em Android fraco só se julgam no dedo.
 - **A remoção de permissões foi verificada na diretiva, não no APK.** As três

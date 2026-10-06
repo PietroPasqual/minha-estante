@@ -242,6 +242,11 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   render (28 casos), e as 20 telas agora têm. O teste achou a leitura que
   falha dizendo "Estante vazia" e "0 obras", e o aviso da falha que ficava
   depois de uma leitura boa. Os dois foram corrigidos.
+- **Passo 14e — feito em 06/10** (ADR 0052): depois de todo caso de teste
+  que desenha alguma coisa, uma varredura confere que todo elemento
+  tocável e todo campo de texto têm nome para o leitor de tela. Hoje o app
+  está limpo (429 casos); a varredura é a catraca. De passagem, três alvos
+  de toque pequenos na Sincronização passaram a 48, 48 e 44.
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.
@@ -295,8 +300,8 @@ sonda de RLS.
 
 ## O que recomendo fazer primeiro
 
-Uma varredura de nomes acessíveis nas 20 telas desenhadas (ADR 0051).
-Não custa nada no pacote, e com 17 KiB de folga quase nenhuma tela nova cabe sem
+O contraste das cores das duas paletas, calculado por par texto e fundo
+(ADR 0052). Não custa nada no pacote, e com 17 KiB de folga quase nenhuma tela nova cabe sem
 rever o teto. Leve ao dono, antes de tudo, o
 teto e a exceção do `braces`.
 
@@ -315,7 +320,7 @@ decisão volta ao dono.
 
 ## Um item que nunca saiu de "não atendido"
 
-**Nada disso jamais rodou num telefone.** 3.375 testes verdes e zero minutos de
+**Nada disso jamais rodou num telefone.** 3.388 testes verdes e zero minutos de
 aparelho. A regra 11 exige validação real em iOS e Android incluindo um
 Android fraco. Não relate esse item como atendido até que seja.
 
