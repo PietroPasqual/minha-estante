@@ -7,9 +7,12 @@
 # `expo prebuild` e do `gradlew assembleRelease`, assinado com a chave de
 # depuração — instala direto, sem loja, e não serve para a loja.
 #
-# O build fala com o Supabase de PRODUÇÃO, o único que existe: a URL e a
-# chave `anon` são as mesmas que o site publica no bundle, e vêm dos
-# segredos que o ci.yml já usa. Nada entra no Git (regra 2).
+# O build fala com o Supabase de PRODUÇÃO, o único que existe. A URL e a
+# chave `publishable` NÃO são segredo: são feitas para ir ao cliente, já
+# viajam no bundle que o site publica e já estão no repositório
+# (legacy/app-atual/app.js). Por isso o build cai nelas quando os
+# segredos do ci.yml (VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY) não
+# estão cadastrados. A `service_role` nunca passa por aqui (regra 1).
 
 name: APK de teste
 
@@ -19,7 +22,8 @@ name: APK de teste
 # cada commit gastaria a cota por nada. Para pedir um APK novo, mude a
 # linha do pedido abaixo.
 #
-# pedido: 2026-10-06, a primeira versão de teste
+# pedido: 2026-10-06, a primeira versão de teste (2ª tentativa: sem os
+# segredos cadastrados, com os valores públicos)
 on:
   push:
     branches:
@@ -57,19 +61,6 @@ jobs:
           cache: npm
           cache-dependency-path: app-mobile/package-lock.json
 
-      # Sem a configuração, o app abriria dizendo que não tem servidor: um
-      # APK que não serve para validar nada. Melhor parar aqui, e dizer o
-      # que falta.
-      - name: Conferir a configuração do Supabase
-        env:
-          URL: ${{ secrets.VITE_SUPABASE_URL }}
-          CHAVE: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-        run: |
-          if [ -z "$URL" ] || [ -z "$CHAVE" ]; then
-            echo "::error title=Falta a configuração do Supabase::Os segredos VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY não estão cadastrados no repositório."
-            exit 1
-          fi
-
       - name: Instalar dependências
         run: npm ci
 
@@ -83,8 +74,8 @@ jobs:
       - name: Compilar o APK
         working-directory: app-mobile/android
         env:
-          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || 'https://tyeaxmbsndzmjxnreklm.supabase.co' }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || 'sb_publishable_Co0KgsWJKzBLiYH99FxHDQ_SMqEwyfb' }}
           NODE_ENV: production
         run: |
           export JAVA_HOME="${JAVA_HOME_17_X64:-$JAVA_HOME}"

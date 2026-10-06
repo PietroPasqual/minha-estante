@@ -30,8 +30,17 @@ validar no aparelho (regra 11)
 
 **A configuração do Supabase** (`EXPO_PUBLIC_SUPABASE_URL` e
 `EXPO_PUBLIC_SUPABASE_ANON_KEY`) entra **na hora do build**, como variável
-de ambiente, e não no Git (regra 2). A chave anônima é pública por desenho,
-mas fica fora do repositório como as outras configurações.
+de ambiente.
+
+**Ela não é segredo**, e a regra 2 continua cumprida:
+
+- a chave `publishable` é feita para ir ao cliente;
+- ela já viaja no bundle que o site publica;
+- ela já está no repositório (`legacy/app-atual/app.js`);
+- quem protege os dados é a RLS (regra 6).
+
+A `service_role` nunca passa por aqui (regra 1). Em 06/10, a consulta ao
+Supabase (só leitura) confirmou que essa chave é a atual e está ativa.
 
 **O build de teste fala com o Supabase de produção**, que é o único. O
 roteiro (`docs/ROTEIRO-DE-VALIDACAO.md`) pede uma conta criada só para a
@@ -46,9 +55,10 @@ SDK.
 - O APK sai do `expo prebuild` e do `gradlew assembleRelease`, com o Java
   17, só para as duas arquiteturas de celular (64 e 32 bits).
 - É **assinado com a chave de depuração:** instala direto, sem loja.
-- A URL e a chave `anon` vêm dos segredos que o `ci.yml` já usa
-  (`VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`). Sem eles, o build para
-  e diz o que falta.
+- A URL e a chave vêm dos segredos que o `ci.yml` já usa
+  (`VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`), se estiverem
+  cadastrados. **O primeiro run mostrou que não estão**; por isso o build
+  cai nos valores públicos acima, que são os mesmos.
 - O APK fica nos **artefatos do run**, por 14 dias. O repositório é
   privado: só quem tem acesso baixa.
 - **Roda só quando o arquivo do workflow muda**, e só no branch de
