@@ -214,14 +214,22 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   (Privacidade). Lista e desbloqueia, com pergunta antes e confirmação do
   servidor. O nome não é buscado, porque a RLS de `perfis` esconde o
   bloqueado dos dois lados. +12,0 KiB, sobram 23 KiB.
-  Falta do Passo 12: notificações (depende do Passo 13) e "Sobre".
+- **Passo 12k — feito em 06/10** (ADR 0047): o "Sobre", pela Conta. Mostra
+  a versão, os Termos, a Política de privacidade e o suporte com link
+  (páginas do site, ainda com PREENCHER), e as fontes do catálogo com o
+  aviso do TMDB. A tela de entrar liga os dois documentos. +5,4 KiB, sobram
+  17 KiB.
+  - Falta do Passo 12: as notificações (dependem do Passo 13) e o que pede
+    dependência nova (avatar com recorte).
+  - De passagem: o ajudante `sumiu` acabou com testes instáveis sob carga.
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.
 - **Passo 11 — Social e mensagens.** Só depois do Passo 5 aprovado. Feed fora.
 - **Passo 12 — Perfil, dados e configurações.** Existem a Conta (sair,
   apagar, estante pública, importar), as Estatísticas, o Perfil, a
-  Privacidade, Dados e backup, a Aparência e os Bloqueados (12a–12j).
+  Privacidade, Dados e backup, a Aparência, os Bloqueados e o "Sobre"
+  (12a–12k).
 - **Passo 13 — Push e deep links.** A tabela `push_nativo` **não existe** no
   banco: a migração `supabase/push-nativo.sql` está pronta e nunca rodou.
 - **Passo 14 — Acessibilidade, desempenho e endurecimento.** Rótulos e alvos
@@ -265,11 +273,10 @@ sonda de RLS.
 
 ## O que recomendo fazer primeiro
 
-O Passo 12k: "Sobre". É a versão, mais Termos, Privacidade e suporte com
-link; o aceite da loja exige que o revisor os ache, e hoje o app só os
-cita numa frase. As páginas têm marcadores PREENCHER, que são conteúdo do
-dono. Há 23 KiB de folga: depois disso, quase nada mais cabe sem rever o
-teto.
+Acabar com os 4 avisos de lint (setState síncrono em efeito) e baixar a
+catraca a zero. Não custa nada no pacote, e com 17 KiB de folga quase
+nenhuma tela nova cabe sem rever o teto. Leve ao dono, antes de tudo, o
+teto e a exceção do `braces`.
 
 Antes de tudo, leve ao dono a exceção do `braces` no audit (ADR 0037 e
 0044): sem ela, o job de audit do CI fica vermelho.
@@ -286,7 +293,7 @@ decisão volta ao dono.
 
 ## Um item que nunca saiu de "não atendido"
 
-**Nada disso jamais rodou num telefone.** 3.247 testes verdes e zero minutos de
+**Nada disso jamais rodou num telefone.** 3.266 testes verdes e zero minutos de
 aparelho. A regra 11 exige validação real em iOS e Android incluindo um
 Android fraco. Não relate esse item como atendido até que seja.
 
