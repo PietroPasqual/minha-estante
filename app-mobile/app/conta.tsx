@@ -197,7 +197,7 @@ export default function Conta() {
       <Pressable
         onPress={() => router.push("/dados")}
         accessibilityRole="button"
-        accessibilityHint="Salva a sua estante num arquivo, como segurança ou para levar a outra conta"
+        accessibilityHint="Exporta a estante, importa um backup e exporta todos os seus dados"
         style={{
           minHeight: 48,
           justifyContent: "center",
@@ -209,7 +209,30 @@ export default function Conta() {
         }}
       >
         <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
-          Exportar a estante (backup)
+          Dados e backup
+        </Text>
+      </Pressable>
+
+      {/* ---------- a Aparência (Passo 12i, ADR 0045) ----------
+          Preferência do aparelho, e não da conta: fica separada das
+          seções acima, que vão para o servidor. */}
+      <TituloDeSecao>Este aparelho</TituloDeSecao>
+      <Pressable
+        onPress={() => router.push("/aparencia")}
+        accessibilityRole="button"
+        accessibilityHint="Escolhe o tema: do sistema, claro ou escuro"
+        style={{
+          minHeight: 48,
+          justifyContent: "center",
+          paddingHorizontal: espaco.padrao,
+          borderWidth: borda.padrao,
+          borderColor: cor.ink,
+          borderRadius: raio.pilula,
+          backgroundColor: cor.surface,
+        }}
+      >
+        <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
+          Aparência
         </Text>
       </Pressable>
 

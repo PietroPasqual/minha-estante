@@ -79,6 +79,15 @@ describe("a gaveta da conta", () => {
 });
 
 describe("apagar a conta leva as marcas dela", () => {
+  // Passo 12i (ADR 0045): o tema é de quem usa o aparelho, e não da conta —
+  // como o `me-theme` da web, que a faxina de lá também não leva.
+  it("e deixa o tema escolhido, que é do aparelho", async () => {
+    mockMarcas.set("aparelho:tema", "escuro");
+    await faxinaDaConta().tudoDaConta("ana");
+    expect(mockMarcas.get("aparelho:tema")).toBe("escuro");
+    expect(mockApagadas).not.toContain("aparelho:tema");
+  });
+
   it("as preferências, a conferida, o aviso do link, as marcas das conquistas e o perfil guardado, e nada de outra conta", async () => {
     mockMarcas.set("descoberta:ana", "{}");
     mockMarcas.set("novidades:ultima-rodada:ana", "2026-10-01");

@@ -21,6 +21,8 @@ import { arrancar } from "@/dados/arranque";
 import { config } from "@/dados/config";
 import { aplicarEstado, obterCliente, type EstadoDoApp } from "@/dados/supabase";
 import { ProvedorDeTema, useTema } from "@/design/tema";
+import type { EscolhaDeTema } from "@/nucleo/aparencia";
+import { gravarEscolha, lerEscolha } from "@/recursos/aparencia/preferencia";
 import { useConferida } from "@/recursos/novidades/useConferida";
 import { useSincronizacao } from "@/sync/useSincronizacao";
 import { registrar } from "@/seguranca/logger";
@@ -69,6 +71,7 @@ function Raiz() {
           <Stack.Screen name="perfil" />
           <Stack.Screen name="privacidade" />
           <Stack.Screen name="dados" />
+          <Stack.Screen name="aparencia" />
           <Stack.Screen name="conta" />
           <Stack.Screen name="apagar-conta" />
         </Stack.Protected>
@@ -82,6 +85,10 @@ function Raiz() {
 
 export default function Layout() {
   const [arrancou, setArrancou] = useState(false);
+  // A escolha do tema (Passo 12i, ADR 0045) é lida ANTES de a tela abrir:
+  // abrir no tema do sistema e trocar um instante depois pisca a tela
+  // inteira na cara de quem escolheu o contrário.
+  const [escolhaDoTema, setEscolhaDoTema] = useState<EscolhaDeTema | null>(null);
   const [fontesProntas, erroDeFonte] = useFonts({
     Anton_400Regular,
     Archivo_400Regular,
@@ -132,14 +139,20 @@ export default function Layout() {
   }, [arrancou]);
 
   useEffect(() => {
-    if (fontesProntas || erroDeFonte) void SplashScreen.hideAsync();
-  }, [fontesProntas, erroDeFonte]);
+    void lerEscolha().then(setEscolhaDoTema);
+  }, []);
 
-  if (!fontesProntas && !erroDeFonte) return null;
+  const pronto = (fontesProntas || Boolean(erroDeFonte)) && escolhaDoTema !== null;
+
+  useEffect(() => {
+    if (pronto) void SplashScreen.hideAsync();
+  }, [pronto]);
+
+  if (!pronto) return null;
 
   return (
     <SafeAreaProvider>
-      <ProvedorDeTema>
+      <ProvedorDeTema escolhaInicial={escolhaDoTema} gravar={gravarEscolha}>
         <Raiz />
       </ProvedorDeTema>
     </SafeAreaProvider>

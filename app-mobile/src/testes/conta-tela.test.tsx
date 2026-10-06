@@ -49,7 +49,8 @@ it.each([
   ["Quem vê o seu perfil e a sua estante", "/privacidade"],
   ["Estante pública (link só de leitura)", "/compartilhar"],
   ["Importar lista do AniList", "/importar"],
-  ["Exportar a estante (backup)", "/dados"],
+  ["Dados e backup", "/dados"],
+  ["Aparência", "/aparencia"],
 ])("%s abre %s", async (rotulo, rota) => {
   render(
     <ProvedorDeTema>

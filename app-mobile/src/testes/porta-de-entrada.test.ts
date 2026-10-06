@@ -66,6 +66,14 @@ describe("a porta de entrada", () => {
   it("enquanto o cofre não responde, nenhuma das duas é desenhada", () => {
     expect(layout).toContain("if (!pronto) return");
   });
+
+  // Passo 12i (ADR 0045): abrir no tema do sistema e trocar um instante
+  // depois pisca a tela inteira.
+  it("a splash espera a escolha do tema, e o provedor nasce nela", () => {
+    expect(layout).toContain("escolhaDoTema !== null");
+    expect(layout).toContain("if (pronto) void SplashScreen.hideAsync()");
+    expect(layout).toContain("escolhaInicial={escolhaDoTema} gravar={gravarEscolha}");
+  });
 });
 
 // ---------- senha nunca em log ----------
