@@ -106,4 +106,29 @@ describe("informações públicas antes do cadastro", () => {
     );
     expect(conteudo.scrollTop).toBe(0);
   });
+
+  it("explica a visibilidade e permite consultar os passos de exclusão sem esconder o aviso", async () => {
+    render(<PortaDeEntrada />);
+    fireEvent.click(screen.getByRole("button", { name: "Sobre seus dados" }));
+    const dialogo = await screen.findByRole("dialog");
+    const opcoes = within(dialogo).getByRole("list", { name: "Opções de visibilidade da estante" });
+    expect(within(opcoes).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(opcoes).getByText("Amigos")).toBeTruthy();
+    expect(within(opcoes).getByText("Qualquer pessoa")).toBeTruthy();
+    expect(within(opcoes).getByText("Só eu")).toBeTruthy();
+    const abrir = within(dialogo).getByRole("button", { name: "Como confirmar a exclusão" });
+    const etapas = document.getElementById(abrir.getAttribute("aria-controls"));
+    expect(etapas.hidden).toBe(true);
+    const aviso = within(dialogo).getByText("A exclusão não pode ser desfeita.");
+    expect(aviso.closest("[hidden]")).toBeNull();
+    fireEvent.click(abrir);
+    expect(abrir.getAttribute("aria-expanded")).toBe("true");
+    expect(etapas.hidden).toBe(false);
+    expect(within(etapas).getByText("Confirme com sua senha e seu @nick.")).toBeTruthy();
+    fireEvent.click(abrir);
+    expect(etapas.hidden).toBe(true);
+    expect(aviso.closest("[hidden]")).toBeNull();
+    expect(cadastrar).not.toHaveBeenCalled();
+    expect(login).not.toHaveBeenCalled();
+  });
 });
