@@ -146,7 +146,7 @@ describe("a leitura", () => {
   it("a estante vazia de verdade ensina a adicionar", async () => {
     await abrir([]);
     expect(
-      screen.getByText("Estante vazia. Toque em + Adicionar para pôr a primeira obra.")
+      screen.getByText("Estante vazia. Toque no + vermelho, no canto, para pôr a primeira obra.")
     ).toBeTruthy();
     expect(screen.getByText("0 obras")).toBeTruthy();
   });
@@ -287,10 +287,42 @@ describe("tocar numa obra", () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: "/obra/[id]", params: { id: "o1" } });
   });
 
-  it("+ Adicionar leva à Nova obra", async () => {
+  it("o + redondo do canto leva à Nova obra", async () => {
     await abrir();
     fireEvent.press(screen.getByLabelText("Adicionar obra à estante"));
     expect(mockPush).toHaveBeenCalledWith("/obra/nova");
+  });
+
+  // Passo 16b (ADR 0057): a fileira de abas é a do site, com a contagem
+  // dentro; o nome continua sendo só o da aba, e a contagem vai no valor.
+  it("cada aba diz quantas obras mostraria", async () => {
+    await abrir();
+    const valor = (nome: string) =>
+      screen.getAllByRole("button", { name: nome })[0]!.props.accessibilityValue;
+    expect(valor("Todos")).toMatchObject({ text: "3 obras" });
+    expect(valor("Fila")).toMatchObject({ text: "1 obra" });
+    expect(valor("Finalizados")).toMatchObject({ text: "1 obra" });
+    expect(valor("Em pausa")).toMatchObject({ text: "0 obras" });
+  });
+
+  it("o modo de ver em uso fica marcado", async () => {
+    await abrir();
+    expect(screen.getByRole("button", { name: "Lista" }).props.accessibilityState).toEqual({
+      selected: true,
+    });
+    fireEvent.press(screen.getByRole("button", { name: "Grade" }));
+    expect(screen.getByRole("button", { name: "Grade" }).props.accessibilityState).toEqual({
+      selected: true,
+    });
+    expect(screen.getByRole("button", { name: "Lista" }).props.accessibilityState).toEqual({
+      selected: false,
+    });
+  });
+
+  it("na seleção, o + do canto sai: a seleção tem a própria barra", async () => {
+    await abrir();
+    fireEvent.press(screen.getByLabelText("Selecionar várias obras"));
+    sumiu(screen.queryByLabelText("Adicionar obra à estante"));
   });
 
   it("o + avança e relê", async () => {

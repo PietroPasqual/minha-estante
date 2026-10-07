@@ -5,6 +5,7 @@ import {
   BackHandler,
   FlatList,
   Pressable,
+  ScrollView,
   Text,
   TextInput,
   View,
@@ -16,12 +17,29 @@ import { BarraDeSelecao, Marcavel } from "@/componentes/BarraDeSelecao";
 import { CartaoDaObra, CartaoDeGrade } from "@/componentes/CartaoDaObra";
 import { CartaoDePasta, PastaDeGrade } from "@/componentes/CartaoDePasta";
 import { Chip, FiltrosDaEstante, type MudancaDeFiltro } from "@/componentes/FiltrosDaEstante";
-import { IconePasta } from "@/componentes/Icones";
+import {
+  IconeBusca,
+  IconeEtiqueta,
+  IconeGrade,
+  IconeLista,
+  IconeLombadas,
+  IconeMais,
+  IconePasta,
+  IconeSelecionar,
+} from "@/componentes/Icones";
+import { Pontilhado } from "@/componentes/Pontilhado";
 import { Lombada } from "@/componentes/Lombada";
 import { Masthead } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
 import { useTema } from "@/design/tema";
-import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
+import {
+  borda,
+  espaco,
+  familias,
+  raio,
+  status as tokensDeStatus,
+  tipografia,
+} from "@/design/tokens";
 import {
   chaveDoContexto,
   contarFiltros,
@@ -304,6 +322,15 @@ export default function Estante() {
       texto: avisoDoArquivo(await repo.arquivarEmLote(userId as string, marcadas)),
     }));
 
+  // As contagens do `.tab .count` da web: quantas obras cada aba mostraria,
+  // com a mesma regra que a aba usa para filtrar.
+  const contagens = useMemo(
+    () =>
+      Object.fromEntries(
+        ABAS.map((a) => [a.id, filtrarObras(todas, { aba: a.id }).length])
+      ) as Record<NomeDeAba, number>,
+    [todas]
+  );
   const filtrosAtivos = contarFiltros({ ...criterios, busca: "" });
   const naoLida = falhou && todas.length === 0;
   const vazio =
@@ -330,6 +357,7 @@ export default function Estante() {
 
   return (
     <View style={{ flex: 1, backgroundColor: cor.paper }}>
+      <Pontilhado cor={cor.ink} opacidade={0.05} />
       <Masthead titulo="Estante" naAba />
       <FlatList
         key={`${modo}-${colunas}`}
@@ -338,7 +366,10 @@ export default function Estante() {
         keyExtractor={(e) => (e.tipo === "pasta" ? `pasta:${e.serie}` : e.it.id)}
         keyboardShouldPersistTaps="handled"
         initialNumToRender={modo === "lombada" ? 60 : 10}
-        contentContainerStyle={{ padding: espaco.folgado, paddingBottom: espaco.bloco }}
+        contentContainerStyle={{
+          padding: espaco.folgado,
+          paddingBottom: selecionando ? espaco.bloco : 96,
+        }}
         columnWrapperStyle={
           colunas > 1 ? { gap: modo === "grade" ? espaco.padrao : espaco.apertado } : undefined
         }
@@ -349,6 +380,7 @@ export default function Estante() {
             criterios={criterios}
             modo={modo}
             total={total}
+            contagens={contagens}
             pasta={pasta}
             selecionando={selecionando}
             carregando={carregando}
@@ -360,7 +392,6 @@ export default function Estante() {
             aoLimpar={limpar}
             aoModo={setModo}
             aoAbrirFiltros={() => setFiltrosAbertos(true)}
-            aoAdicionar={() => router.push("/obra/nova")}
             aoSelecionar={() => setSelecionando(true)}
             aoFecharPasta={() => setPasta(null)}
             aoFecharAviso={() => setAviso(null)}
@@ -417,6 +448,32 @@ export default function Estante() {
           );
         }}
       />
+      {/* O "+" redondo do site (`.fab`), no canto de baixo: adicionar é o
+          gesto mais comum da estante, e ele fica à mão em qualquer altura
+          da rolagem. Some na seleção, que tem a própria barra. */}
+      {!selecionando && pasta === null ? (
+        <Pressable
+          onPress={() => router.push("/obra/nova")}
+          accessibilityRole="button"
+          accessibilityLabel="Adicionar obra à estante"
+          style={({ pressed }) => ({
+            position: "absolute",
+            right: espaco.folgado,
+            bottom: espaco.folgado,
+            width: 60,
+            height: 60,
+            borderRadius: 30,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: cor.red,
+            borderWidth: borda.enfase,
+            borderColor: cor.ink,
+            transform: pressed ? [{ translateX: 2 }, { translateY: 2 }] : undefined,
+          })}
+        >
+          <IconeMais tamanho={30} cor={cor.sobreRed} />
+        </Pressable>
+      ) : null}
       {selecionando ? (
         <BarraDeSelecao
           marcadas={marcadas.length}
@@ -446,10 +503,136 @@ const SeparadorCurto = () => <View style={{ height: espaco.apertado }} />;
 // Um componente de verdade, passado como ELEMENTO: uma função anônima no
 // `ListHeaderComponent` seria um componente novo a cada renderização, e o
 // campo de busca perderia o foco a cada letra digitada.
+// ---------- as peças da barra (Passo 16b, ADR 0057) ----------
+// O botão quadrado do site (`.icon-btn`): borda de tinta e o ícone no meio.
+function BotaoQuadrado({
+  rotulo,
+  aoTocar,
+  ativo = false,
+  children,
+}: {
+  rotulo: string;
+  aoTocar: () => void;
+  ativo?: boolean;
+  children: React.ReactNode;
+}) {
+  const { cor } = useTema();
+  return (
+    <Pressable
+      onPress={aoTocar}
+      accessibilityRole="button"
+      accessibilityLabel={rotulo}
+      style={({ pressed }) => ({
+        width: 46,
+        height: 46,
+        alignItems: "center",
+        justifyContent: "center",
+        borderWidth: borda.padrao,
+        borderColor: cor.ink,
+        borderRadius: raio.medio,
+        backgroundColor: ativo ? cor.ink : cor.surface,
+        transform: pressed ? [{ translateX: 1 }, { translateY: 1 }] : undefined,
+      })}
+    >
+      {children}
+    </Pressable>
+  );
+}
+
+// A aba com a contagem dentro (o `.tab` com `.count` da web). Ativa, ela
+// ganha a cor do status (Todos e Favoritos ficam na tinta) e a sombra.
+// O nome continua sendo só o da aba; a contagem vai no valor, que o
+// leitor de tela lê depois do nome.
+function ChipDeAba({
+  rotulo,
+  contagem,
+  ativo,
+  corAtiva,
+  aoTocar,
+}: {
+  rotulo: string;
+  contagem: number;
+  ativo: boolean;
+  corAtiva: string | null;
+  aoTocar: () => void;
+}) {
+  const { cor } = useTema();
+  const fundo = ativo ? (corAtiva ?? cor.ink) : cor.surface2;
+  const tinta = ativo ? (corAtiva ? cor.sobreStatus : cor.paper) : cor.ink;
+  return (
+    <View style={{ paddingRight: 3, paddingBottom: 3 }}>
+      {ativo ? (
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            left: 3,
+            top: 3,
+            right: 0,
+            bottom: 0,
+            borderRadius: raio.pilula,
+            backgroundColor: cor.ink,
+          }}
+        />
+      ) : null}
+      <Pressable
+        onPress={aoTocar}
+        accessibilityRole="button"
+        accessibilityLabel={rotulo}
+        accessibilityState={{ selected: ativo }}
+        accessibilityValue={{ text: `${contagem} ${contagem === 1 ? "obra" : "obras"}` }}
+        style={{
+          minHeight: 44,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 7,
+          paddingHorizontal: 15,
+          borderRadius: raio.pilula,
+          borderWidth: borda.padrao,
+          borderColor: ativo ? cor.ink : "transparent",
+          backgroundColor: fundo,
+        }}
+      >
+        <Text
+          style={{
+            fontFamily: familias.corpoExtrabold,
+            fontSize: 12.5,
+            letterSpacing: 0.4,
+            textTransform: "uppercase",
+            color: tinta,
+          }}
+        >
+          {rotulo}
+        </Text>
+        <View
+          style={{
+            minWidth: 22,
+            paddingHorizontal: 6,
+            borderRadius: raio.pilula,
+            backgroundColor: ativo ? cor.surface : cor.linha,
+          }}
+        >
+          <Text
+            style={{
+              fontFamily: familias.corpoExtrabold,
+              fontSize: 11,
+              textAlign: "center",
+              color: cor.ink,
+            }}
+          >
+            {contagem}
+          </Text>
+        </View>
+      </Pressable>
+    </View>
+  );
+}
+
 function CabecalhoDaEstante({
   criterios,
   modo,
   total,
+  contagens,
   pasta,
   selecionando,
   carregando,
@@ -461,7 +644,6 @@ function CabecalhoDaEstante({
   aoLimpar,
   aoModo,
   aoAbrirFiltros,
-  aoAdicionar,
   aoSelecionar,
   aoFecharPasta,
   aoFecharAviso,
@@ -470,6 +652,7 @@ function CabecalhoDaEstante({
   criterios: Criterios;
   modo: Modo;
   total: number;
+  contagens: Record<NomeDeAba, number>;
   pasta: string | null;
   selecionando: boolean;
   carregando: boolean;
@@ -481,7 +664,6 @@ function CabecalhoDaEstante({
   aoLimpar: () => void;
   aoModo: (modo: Modo) => void;
   aoAbrirFiltros: () => void;
-  aoAdicionar: () => void;
   aoSelecionar: () => void;
   aoFecharPasta: () => void;
   aoFecharAviso: () => void;
@@ -497,26 +679,57 @@ function CabecalhoDaEstante({
     <AvisoComDesfazer texto={aviso.texto} aoDesfazer={aoDesfazer} aoFechar={aoFecharAviso} />
   ) : null;
 
-  const modos = (
+  // ---------- os três modos, num controle só (o `.segmentado` da web) ----------
+  const segmentado = (
     <View
-      style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: espaco.respiro }}
+      accessibilityLabel="Modo de ver a estante"
+      style={{
+        flexDirection: "row",
+        gap: 2,
+        padding: 3,
+        borderWidth: borda.padrao,
+        borderColor: cor.ink,
+        borderRadius: raio.grande,
+        backgroundColor: cor.surface,
+      }}
     >
-      <View
-        accessibilityLabel="Modo de ver a estante"
-        style={{ flexDirection: "row", gap: espaco.respiro }}
-      >
-        {MODOS.map((m) => (
-          <Chip key={m.id} rotulo={m.rotulo} ativo={modo === m.id} aoTocar={() => aoModo(m.id)} />
-        ))}
-      </View>
-      {!selecionando && total > 0 ? (
-        <Chip
-          rotulo="Selecionar"
-          rotuloAcessivel="Selecionar várias obras"
-          ativo={false}
-          aoTocar={aoSelecionar}
-        />
-      ) : null}
+      {MODOS.map((m) => {
+        const ativo = modo === m.id;
+        const Icone = m.id === "lista" ? IconeLista : m.id === "grade" ? IconeGrade : IconeLombadas;
+        return (
+          <Pressable
+            key={m.id}
+            onPress={() => aoModo(m.id)}
+            accessibilityRole="button"
+            accessibilityLabel={m.rotulo}
+            accessibilityState={{ selected: ativo }}
+            style={{
+              width: 44,
+              height: 38,
+              alignItems: "center",
+              justifyContent: "center",
+              borderRadius: raio.pequeno,
+              backgroundColor: ativo ? cor.ink : "transparent",
+            }}
+          >
+            <Icone tamanho={20} cor={ativo ? cor.paper : cor.muted} />
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+
+  const botaoSelecionar =
+    !selecionando && total > 0 ? (
+      <BotaoQuadrado rotulo="Selecionar várias obras" aoTocar={aoSelecionar}>
+        <IconeSelecionar tamanho={20} />
+      </BotaoQuadrado>
+    ) : null;
+
+  const modos = (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}>
+      {segmentado}
+      {botaoSelecionar}
     </View>
   );
 
@@ -562,13 +775,17 @@ function CabecalhoDaEstante({
 
       <View
         style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: espaco.apertado,
           borderWidth: borda.padrao,
           borderColor: cor.ink,
-          borderRadius: raio.pilula,
+          borderRadius: raio.grande,
           paddingHorizontal: espaco.padrao,
           backgroundColor: cor.surface,
         }}
       >
+        <IconeBusca tamanho={18} cor={cor.muted} />
         <TextInput
           value={criterios.busca ?? ""}
           onChangeText={(busca) => aoMudar({ busca })}
@@ -577,6 +794,7 @@ function CabecalhoDaEstante({
           accessibilityLabel="Buscar na estante"
           autoCorrect={false}
           style={{
+            flex: 1,
             fontFamily: familias.corpo,
             fontSize: tipografia.corpo.tamanho,
             color: cor.ink,
@@ -586,75 +804,66 @@ function CabecalhoDaEstante({
         />
       </View>
 
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.respiro }}>
-        {ABAS.map((a) => (
-          <Chip
-            key={a.id}
-            rotulo={a.label}
-            ativo={a.id === aba}
-            aoTocar={() => {
-              void Haptics.selectionAsync();
-              aoMudar({ aba: a.id });
-            }}
-          />
-        ))}
-      </View>
-
       <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}>
-        <Text style={{ flex: 1, fontSize: tipografia.meta.tamanho, color: cor.muted }}>
+        <Text
+          numberOfLines={1}
+          style={{ flex: 1, fontFamily: familias.mono, fontSize: 14, color: cor.muted }}
+        >
           {carregando
             ? "Carregando…"
             : naoLida
               ? "Estante não lida"
               : `${total} ${total === 1 ? "obra" : "obras"}`}
         </Text>
-        <Pressable
-          onPress={aoAbrirFiltros}
-          accessibilityRole="button"
-          accessibilityLabel={
-            filtrosAtivos > 0 ? `Filtros, ${filtrosAtivos} ativos` : "Filtros e ordenação"
-          }
-          style={{
-            minHeight: 44,
-            justifyContent: "center",
-            paddingHorizontal: espaco.padrao,
-            borderWidth: borda.padrao,
-            borderColor: cor.ink,
-            borderRadius: raio.pilula,
-            backgroundColor: filtrosAtivos > 0 ? cor.ink : cor.surface,
-          }}
+        {segmentado}
+        <BotaoQuadrado
+          rotulo={filtrosAtivos > 0 ? `Filtros, ${filtrosAtivos} ativos` : "Filtros e ordenação"}
+          aoTocar={aoAbrirFiltros}
+          ativo={filtrosAtivos > 0}
         >
-          <Text
-            style={{
-              fontFamily: familias.corpoExtrabold,
-              fontSize: 12,
-              color: filtrosAtivos > 0 ? cor.paper : cor.ink,
-            }}
-          >
-            {filtrosAtivos > 0 ? `Filtros (${filtrosAtivos})` : "Filtros"}
-          </Text>
-        </Pressable>
-        <Pressable
-          onPress={aoAdicionar}
-          accessibilityRole="button"
-          accessibilityLabel="Adicionar obra à estante"
-          style={{
-            minHeight: 44,
-            justifyContent: "center",
-            paddingHorizontal: espaco.padrao,
-            borderWidth: borda.padrao,
-            borderColor: cor.ink,
-            borderRadius: raio.pilula,
-            backgroundColor: cor.red,
-          }}
-        >
-          <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 12, color: cor.sobreRed }}>
-            + Adicionar
-          </Text>
-        </Pressable>
+          <IconeEtiqueta tamanho={20} cor={filtrosAtivos > 0 ? cor.paper : cor.ink} />
+          {filtrosAtivos > 0 ? (
+            <Text
+              style={{
+                position: "absolute",
+                top: 2,
+                right: 4,
+                fontFamily: familias.corpoExtrabold,
+                fontSize: 10,
+                color: cor.paper,
+              }}
+            >
+              {filtrosAtivos}
+            </Text>
+          ) : null}
+        </BotaoQuadrado>
+        {botaoSelecionar}
       </View>
 
-      {modos}
+      {/* As abas numa fileira que corre de lado, como a `.tabs` da web: em
+          duas linhas, elas empurravam a primeira obra para o meio da tela. */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ marginHorizontal: -espaco.folgado }}
+        contentContainerStyle={{ paddingHorizontal: espaco.folgado, gap: espaco.apertado }}
+      >
+        {ABAS.map((a) => (
+          <ChipDeAba
+            key={a.id}
+            rotulo={a.label}
+            contagem={contagens[a.id] ?? 0}
+            ativo={a.id === aba}
+            corAtiva={
+              a.id === "todos" || a.id === "favoritos" ? null : cor[tokensDeStatus[a.id].cor]
+            }
+            aoTocar={() => {
+              void Haptics.selectionAsync();
+              aoMudar({ aba: a.id });
+            }}
+          />
+        ))}
+      </ScrollView>
 
       {/* Os filtros ativos ficam à vista, cada um com o próprio "tirar" —
           o mesmo papel da Tagbar da web. */}

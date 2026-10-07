@@ -17,7 +17,8 @@ export function mensagemDeVazio({
   criterios: Criterios;
 }): string | null {
   if (carregando || visiveis.length > 0) return null;
-  if (todas.length === 0) return "Estante vazia. Toque em + Adicionar para pôr a primeira obra.";
+  if (todas.length === 0)
+    return "Estante vazia. Toque no + vermelho, no canto, para pôr a primeira obra.";
   if (criterios.mostrarArquivadas) return "Nenhuma obra arquivada com esses filtros.";
   if (contarFiltros(criterios) > 0) return "Nada encontrado com esses filtros.";
   if (criterios.aba === "favoritos")

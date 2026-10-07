@@ -369,9 +369,17 @@ function Cabecalho({
 
   return (
     <View style={{ flexDirection: "row", gap: espaco.padrao }}>
-      <Capa url={obra.coverUrl} nome={obra.name} largura={72} altura={100} />
+      <Capa url={obra.coverUrl} nome={obra.name} largura={76} altura={108} comSombra />
       <View style={{ flex: 1, gap: espaco.respiro }}>
-        <Text style={{ fontFamily: familias.corpoBold, fontSize: 18, color: cor.ink }}>
+        <Text
+          style={{
+            fontFamily: familias.display,
+            fontSize: 24,
+            lineHeight: 27,
+            textTransform: "uppercase",
+            color: cor.ink,
+          }}
+        >
           {obra.name}
         </Text>
         <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>

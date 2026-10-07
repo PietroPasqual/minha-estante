@@ -18,9 +18,9 @@ jest.mock("expo-haptics", () => ({
   ImpactFeedbackStyle: { Light: "light" },
 }));
 
-function Aba({ titulo, comMarca }: { titulo: string; comMarca?: boolean }) {
+function Aba({ titulo }: { titulo: string }) {
   return (
-    <Tela titulo={titulo} comMarca={comMarca} naAba>
+    <Tela titulo={titulo} naAba>
       <Text>{`conteúdo: ${titulo}`}</Text>
     </Tela>
   );
@@ -48,7 +48,7 @@ const ROTAS = {
       <Tabs.Screen name="descobrir" />
     </Tabs>
   ),
-  "(abas)/index": () => <Aba titulo="Pilha" comMarca />,
+  "(abas)/index": () => <Aba titulo="Pilha" />,
   "(abas)/estante": () => <Aba titulo="Estante" />,
   "(abas)/ler": () => <Aba titulo="Ler" />,
   "(abas)/descobrir": () => <Aba titulo="Descobrir" />,

@@ -13,7 +13,6 @@ import {
 import { ESCALA_MAXIMA_DO_SIMBOLO } from "@/design/acessibilidade";
 import { useTema } from "@/design/tema";
 import {
-  ALVO_MINIMO,
   DESTINOS_DA_FASE_1,
   borda,
   destinos,
@@ -58,10 +57,8 @@ function Rotulo({ texto, cor }: { texto: string; cor: string }) {
       numberOfLines={1}
       maxFontSizeMultiplier={ESCALA_MAXIMA_DO_SIMBOLO}
       style={{
-        fontFamily: familias.corpoExtrabold,
-        fontSize: 11,
-        letterSpacing: 0.6,
-        textTransform: "uppercase",
+        fontFamily: familias.corpoBold,
+        fontSize: 12,
         textAlign: "center",
         color: cor,
       }}
@@ -88,12 +85,12 @@ export function BarraDeAbas({ state, navigation }: PropsDaBarra) {
       style={{
         flexDirection: "row",
         alignItems: "flex-end",
-        borderTopWidth: borda.padrao,
+        borderTopWidth: borda.enfase,
         borderTopColor: cor.ink,
-        backgroundColor: cor.surface,
-        paddingTop: espaco.apertado,
+        backgroundColor: cor.paper,
+        paddingTop: espaco.respiro,
         paddingBottom: Math.max(inserções.bottom, espaco.apertado),
-        paddingHorizontal: espaco.respiro,
+        paddingHorizontal: espaco.apertado,
       }}
     >
       {destinos.map((destino) => {
@@ -111,24 +108,38 @@ export function BarraDeAbas({ state, navigation }: PropsDaBarra) {
               accessibilityRole="button"
               accessibilityLabel="Ler"
               accessibilityState={{ selected: ativo }}
-              style={{ flex: 1, alignItems: "stretch", marginTop: -espaco.padrao }}
+              style={{ flex: 1, alignItems: "center", gap: 3, marginTop: -espaco.folgado }}
             >
-              <View
-                style={{
-                  height: 34,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  backgroundColor: cor.red,
-                  borderWidth: borda.padrao,
-                  borderColor: cor.ink,
-                  borderRadius: raio.pequeno,
-                  marginBottom: espaco.respiro,
-                  marginHorizontal: espaco.apertado,
-                }}
-              >
-                <IconeLivroAberto tamanho={20} cor={cor.sobreRed} />
+              {/* O botão central (ADR 0004): o quadrado vermelho com a
+                  sombra deslocada do site, um degrau acima da barra. */}
+              <View style={{ width: 55, height: 43 }}>
+                <View
+                  style={{
+                    position: "absolute",
+                    left: 3,
+                    top: 3,
+                    width: 52,
+                    height: 40,
+                    borderRadius: raio.grande,
+                    backgroundColor: cor.ink,
+                  }}
+                />
+                <View
+                  style={{
+                    width: 52,
+                    height: 40,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    backgroundColor: cor.red,
+                    borderWidth: borda.padrao,
+                    borderColor: cor.ink,
+                    borderRadius: raio.grande,
+                  }}
+                >
+                  <IconeLivroAberto tamanho={22} cor={cor.sobreRed} />
+                </View>
               </View>
-              <Rotulo texto={ROTULOS[destino]} cor={cor.ink} />
+              <Rotulo texto={ROTULOS[destino]} cor={ativo ? cor.ink : cor.muted} />
             </Pressable>
           );
         }
@@ -146,12 +157,27 @@ export function BarraDeAbas({ state, navigation }: PropsDaBarra) {
             style={{
               flex: 1,
               alignItems: "center",
-              gap: espaco.respiro,
-              minHeight: ALVO_MINIMO.android,
+              gap: 3,
+              minHeight: 54,
+              paddingTop: 9,
               justifyContent: "flex-end",
             }}
           >
-            <Icone tamanho={20} cor={tinta} />
+            {/* O risco vermelho em cima da aba ativa (`.bnav-marca` do site). */}
+            {ativo ? (
+              <View
+                style={{
+                  position: "absolute",
+                  top: -espaco.respiro,
+                  width: 26,
+                  height: 3,
+                  borderBottomLeftRadius: 3,
+                  borderBottomRightRadius: 3,
+                  backgroundColor: cor.red,
+                }}
+              />
+            ) : null}
+            <Icone tamanho={22} cor={tinta} />
             <Rotulo texto={ROTULOS[destino]} cor={tinta} />
           </Pressable>
         );

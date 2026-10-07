@@ -182,10 +182,26 @@ export default function Perfil() {
           não recalcula as conquistas de ninguém, e esta é a prévia do que
           chega a ele. Sem título escolhido, não sai selo. */}
       <Sombra>
+        {/* A faixa vermelha no alto do cartão, como os blocos do Perfil do
+            site (Passo 16b, ADR 0057). */}
+        <View
+          style={{
+            height: 6,
+            backgroundColor: cor.red,
+            borderTopLeftRadius: raio.medio - borda.padrao,
+            borderTopRightRadius: raio.medio - borda.padrao,
+          }}
+        />
         <View style={{ padding: espaco.padrao, gap: espaco.apertado }}>
           <Text
             accessibilityRole="header"
-            style={{ fontFamily: familias.display, fontSize: 26, color: cor.ink }}
+            style={{
+              fontFamily: familias.display,
+              fontSize: 34,
+              lineHeight: 38,
+              textTransform: "uppercase",
+              color: cor.ink,
+            }}
           >
             {nome}
           </Text>

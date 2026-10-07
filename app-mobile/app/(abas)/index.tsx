@@ -204,7 +204,7 @@ export default function Pilha() {
   };
 
   return (
-    <Tela comMarca naAba>
+    <Tela titulo="Pilha" naAba>
       {aviso ? (
         <AvisoComDesfazer
           texto={aviso.texto}
@@ -438,56 +438,82 @@ function NaMesa({
   const { cor } = useTema();
   const tipo = tipoDe(obra);
 
+  // ---------- o cartão da mesa, no desenho do site (Passo 16b, ADR 0057) ----------
+  // A faixa do status, a capa com sombra e o nome na letra de cartaz. Abrir e
+  // avançar são irmãos, e não um botão dentro do outro: o leitor de tela
+  // alcança os dois.
   return (
     <Sombra>
-      <Pressable
-        onPress={aoAbrir}
-        accessibilityRole="button"
-        accessibilityLabel={`Abrir ${obra.name}`}
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          padding: espaco.padrao,
-          gap: espaco.padrao,
-        }}
-      >
-        <Capa url={obra.coverUrl} nome={obra.name} largura={40} altura={56} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text
-            numberOfLines={2}
-            style={{ fontFamily: familias.corpoBold, fontSize: 15, color: cor.ink }}
-          >
-            {obra.name}
-          </Text>
-          <Text
-            style={{
-              fontFamily: familias.contador,
-              fontSize: tipografia.meta.tamanho,
-              color: cor.muted,
-            }}
-          >
-            {tipo.verbo} · {fmtChap(obra.chapter)} {tipo.unidade}
-          </Text>
-        </View>
-        <Pressable
-          onPress={aoAvancar}
-          accessibilityRole="button"
-          accessibilityLabel={`Avançar um ${tipo.unidadeLonga.toLowerCase()} de ${obra.name}`}
+      <View style={{ flexDirection: "row" }}>
+        <View
           style={{
-            borderWidth: borda.padrao,
-            borderColor: cor.ink,
-            borderRadius: raio.pequeno,
+            width: 9,
             backgroundColor: cor.red,
-            paddingHorizontal: espaco.padrao,
-            minWidth: 48,
-            minHeight: 48,
-            justifyContent: "center",
+            borderRightWidth: borda.padrao,
+            borderRightColor: cor.ink,
+            borderTopLeftRadius: raio.medio - borda.padrao,
+            borderBottomLeftRadius: raio.medio - borda.padrao,
+          }}
+        />
+        <View
+          style={{
+            flex: 1,
+            flexDirection: "row",
             alignItems: "center",
+            padding: espaco.padrao,
+            gap: espaco.padrao,
           }}
         >
-          <Text style={{ fontFamily: familias.corpoExtrabold, color: cor.sobreRed }}>+1</Text>
-        </Pressable>
-      </Pressable>
+          <Pressable
+            onPress={aoAbrir}
+            accessibilityRole="button"
+            accessibilityLabel={`Abrir ${obra.name}`}
+            style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: espaco.padrao }}
+          >
+            <Capa url={obra.coverUrl} nome={obra.name} largura={44} altura={62} comSombra />
+            <View style={{ flex: 1, gap: 3 }}>
+              <Text
+                numberOfLines={2}
+                style={{
+                  fontFamily: familias.display,
+                  fontSize: 18,
+                  lineHeight: 21,
+                  textTransform: "uppercase",
+                  color: cor.ink,
+                }}
+              >
+                {obra.name}
+              </Text>
+              <Text style={{ fontFamily: familias.mono, fontSize: 12.5, color: cor.muted }}>
+                {tipo.verbo} · {fmtChap(obra.chapter)} {tipo.unidade}
+              </Text>
+            </View>
+          </Pressable>
+          <Pressable
+            onPress={aoAvancar}
+            accessibilityRole="button"
+            accessibilityLabel={`Avançar um ${tipo.unidadeLonga.toLowerCase()} de ${obra.name}`}
+            style={({ pressed }) => ({
+              borderWidth: borda.padrao,
+              borderColor: cor.ink,
+              borderRadius: raio.medio,
+              backgroundColor: cor.red,
+              paddingHorizontal: espaco.padrao,
+              minWidth: 52,
+              minHeight: 48,
+              justifyContent: "center",
+              alignItems: "center",
+              transform: pressed ? [{ translateX: 1 }, { translateY: 1 }] : undefined,
+            })}
+          >
+            <Text
+              style={{ fontFamily: familias.corpoExtrabold, fontSize: 16, color: cor.sobreRed }}
+            >
+              +1
+            </Text>
+          </Pressable>
+        </View>
+      </View>
     </Sombra>
   );
 }

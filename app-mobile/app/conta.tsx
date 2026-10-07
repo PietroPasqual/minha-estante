@@ -121,18 +121,24 @@ export default function Conta() {
         accessibilityRole="button"
         accessibilityHint="Mostra o seu nível e troca o título e as insígnias ao lado do seu nome"
         style={{
-          minHeight: 48,
-          justifyContent: "center",
+          minHeight: 52,
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: espaco.apertado,
           paddingHorizontal: espaco.padrao,
           borderWidth: borda.padrao,
+          borderRightWidth: 5,
+          borderBottomWidth: 5,
           borderColor: cor.ink,
-          borderRadius: raio.pilula,
+          borderRadius: raio.medio,
           backgroundColor: cor.surface,
         }}
       >
         <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
           Nível, título e insígnias
         </Text>
+        <Seta />
       </Pressable>
 
       {/* ---------- a privacidade (Passo 12d, ADR 0040) ---------- */}
@@ -142,36 +148,48 @@ export default function Conta() {
         accessibilityRole="button"
         accessibilityHint="Escolhe quem vê o seu perfil, a sua estante e o seu nível"
         style={{
-          minHeight: 48,
-          justifyContent: "center",
+          minHeight: 52,
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: espaco.apertado,
           paddingHorizontal: espaco.padrao,
           borderWidth: borda.padrao,
+          borderRightWidth: 5,
+          borderBottomWidth: 5,
           borderColor: cor.ink,
-          borderRadius: raio.pilula,
+          borderRadius: raio.medio,
           backgroundColor: cor.surface,
         }}
       >
         <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
           Quem vê o seu perfil e a sua estante
         </Text>
+        <Seta />
       </Pressable>
       <Pressable
         onPress={() => router.push("/bloqueados")}
         accessibilityRole="button"
         accessibilityHint="Mostra quem você bloqueou, e desbloqueia"
         style={{
-          minHeight: 48,
-          justifyContent: "center",
+          minHeight: 52,
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: espaco.apertado,
           paddingHorizontal: espaco.padrao,
           borderWidth: borda.padrao,
+          borderRightWidth: 5,
+          borderBottomWidth: 5,
           borderColor: cor.ink,
-          borderRadius: raio.pilula,
+          borderRadius: raio.medio,
           backgroundColor: cor.surface,
         }}
       >
         <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
           Bloqueados
         </Text>
+        <Seta />
       </Pressable>
 
       {/* ---------- a estante pública (Passo 9j, ADR 0036) ----------
@@ -182,18 +200,24 @@ export default function Conta() {
         accessibilityRole="button"
         accessibilityHint="Liga, desliga e manda o link só de leitura da sua estante"
         style={{
-          minHeight: 48,
-          justifyContent: "center",
+          minHeight: 52,
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: espaco.apertado,
           paddingHorizontal: espaco.padrao,
           borderWidth: borda.padrao,
+          borderRightWidth: 5,
+          borderBottomWidth: 5,
           borderColor: cor.ink,
-          borderRadius: raio.pilula,
+          borderRadius: raio.medio,
           backgroundColor: cor.surface,
         }}
       >
         <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
           Estante pública (link só de leitura)
         </Text>
+        <Seta />
       </Pressable>
 
       {/* ---------- importar (Passo 9i, ADR 0035) ----------
@@ -204,36 +228,48 @@ export default function Conta() {
         accessibilityRole="button"
         accessibilityHint="Traz a sua lista do AniList, com prévia antes de salvar"
         style={{
-          minHeight: 48,
-          justifyContent: "center",
+          minHeight: 52,
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: espaco.apertado,
           paddingHorizontal: espaco.padrao,
           borderWidth: borda.padrao,
+          borderRightWidth: 5,
+          borderBottomWidth: 5,
           borderColor: cor.ink,
-          borderRadius: raio.pilula,
+          borderRadius: raio.medio,
           backgroundColor: cor.surface,
         }}
       >
         <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
           Importar lista do AniList
         </Text>
+        <Seta />
       </Pressable>
       <Pressable
         onPress={() => router.push("/dados")}
         accessibilityRole="button"
         accessibilityHint="Exporta a estante, importa um backup e exporta todos os seus dados"
         style={{
-          minHeight: 48,
-          justifyContent: "center",
+          minHeight: 52,
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: espaco.apertado,
           paddingHorizontal: espaco.padrao,
           borderWidth: borda.padrao,
+          borderRightWidth: 5,
+          borderBottomWidth: 5,
           borderColor: cor.ink,
-          borderRadius: raio.pilula,
+          borderRadius: raio.medio,
           backgroundColor: cor.surface,
         }}
       >
         <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
           Dados e backup
         </Text>
+        <Seta />
       </Pressable>
 
       {/* ---------- a Aparência (Passo 12i, ADR 0045) ----------
@@ -245,18 +281,24 @@ export default function Conta() {
         accessibilityRole="button"
         accessibilityHint="Escolhe o tema: do sistema, claro ou escuro"
         style={{
-          minHeight: 48,
-          justifyContent: "center",
+          minHeight: 52,
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: espaco.apertado,
           paddingHorizontal: espaco.padrao,
           borderWidth: borda.padrao,
+          borderRightWidth: 5,
+          borderBottomWidth: 5,
           borderColor: cor.ink,
-          borderRadius: raio.pilula,
+          borderRadius: raio.medio,
           backgroundColor: cor.surface,
         }}
       >
         <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
           Aparência
         </Text>
+        <Seta />
       </Pressable>
 
       {/* ---------- o "Sobre" (Passo 12k, ADR 0047) ---------- */}
@@ -266,18 +308,24 @@ export default function Conta() {
         accessibilityRole="button"
         accessibilityHint="Mostra a versão, os Termos, a Política de privacidade e o suporte"
         style={{
-          minHeight: 48,
-          justifyContent: "center",
+          minHeight: 52,
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: espaco.apertado,
           paddingHorizontal: espaco.padrao,
           borderWidth: borda.padrao,
+          borderRightWidth: 5,
+          borderBottomWidth: 5,
           borderColor: cor.ink,
-          borderRadius: raio.pilula,
+          borderRadius: raio.medio,
           backgroundColor: cor.surface,
         }}
       >
         <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
           Versão, termos, privacidade e suporte
         </Text>
+        <Seta />
       </Pressable>
 
       <TituloDeSecao>Sair</TituloDeSecao>
@@ -333,5 +381,19 @@ export default function Conta() {
         </Text>
       </Pressable>
     </Tela>
+  );
+}
+
+// A seta das linhas do menu: diz que a linha abre outra tela.
+function Seta() {
+  const { cor } = useTema();
+  return (
+    <Text
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ fontFamily: familias.corpoExtrabold, fontSize: 22, color: cor.muted }}
+    >
+      ›
+    </Text>
   );
 }

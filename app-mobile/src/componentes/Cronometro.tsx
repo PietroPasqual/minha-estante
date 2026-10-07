@@ -26,8 +26,11 @@ export function Botao({
   dica?: string;
 }) {
   const { cor } = useTema();
-  const fundo = principal ? (perigo ? cor.red : cor.ink) : cor.surface;
-  const tinta = principal ? (perigo ? cor.sobreRed : cor.paper) : perigo ? cor.red : cor.ink;
+  // O botão principal é o `.add-btn` do site: vermelho cheio, em caixa
+  // alta. O de perigo fica no contorno vermelho, para não se confundir com
+  // ele (Passo 16b, ADR 0057).
+  const fundo = principal && !perigo ? cor.red : cor.surface;
+  const tinta = principal && !perigo ? cor.sobreRed : perigo ? cor.red : cor.ink;
   return (
     <Pressable
       onPress={aoTocar}
@@ -40,12 +43,20 @@ export function Botao({
         alignItems: "center",
         borderWidth: borda.padrao,
         borderColor: perigo ? cor.red : cor.ink,
-        borderRadius: raio.pilula,
+        borderRadius: raio.medio,
         paddingHorizontal: espaco.folgado,
         backgroundColor: fundo,
       }}
     >
-      <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 14, color: tinta }}>
+      <Text
+        style={{
+          fontFamily: familias.corpoExtrabold,
+          fontSize: 14,
+          letterSpacing: 0.5,
+          textTransform: "uppercase",
+          color: tinta,
+        }}
+      >
         {rotulo}
       </Text>
     </Pressable>
@@ -215,6 +226,7 @@ export function Preferencia({
         onValueChange={aoMudar}
         accessibilityLabel={rotulo}
         trackColor={{ true: cor.green, false: cor.surface2 }}
+        thumbColor={cor.paper}
       />
     </View>
   );

@@ -131,7 +131,7 @@ describe("o card de uma obra finalizada", () => {
 
   it("relida, ganha o selo da vez", () => {
     montar(obra({ releituras: ["2026-05-01T00:00:00.000Z"] }));
-    expect(screen.getByText("2ª vez")).toBeTruthy();
+    expect(screen.getByText("↺ 2ª vez")).toBeTruthy();
   });
 });
 

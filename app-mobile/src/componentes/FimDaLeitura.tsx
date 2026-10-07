@@ -27,11 +27,19 @@ export function BotaoReler({ obra, aoReler }: { obra: Obra; aoReler: () => void 
         paddingHorizontal: espaco.padrao,
         borderWidth: borda.padrao,
         borderColor: cor.ink,
-        borderRadius: raio.pequeno,
+        borderRadius: raio.medio,
         backgroundColor: cor.surface,
       }}
     >
-      <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 14, color: cor.ink }}>
+      <Text
+        style={{
+          fontFamily: familias.corpoExtrabold,
+          fontSize: 13,
+          letterSpacing: 0.5,
+          textTransform: "uppercase",
+          color: cor.ink,
+        }}
+      >
         ↺ {t.reVerbo}
       </Text>
     </Pressable>

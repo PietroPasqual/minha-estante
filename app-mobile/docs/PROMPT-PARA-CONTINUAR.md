@@ -265,6 +265,12 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   telas abertas por cima têm "Voltar" e "Início"; a Conta só abre das
   abas; e a barra de abas tem quatro abas de verdade. +2,2 KiB, sobram
   13 KiB. **Ainda não visto no aparelho.**
+- **Passo 16b — feito em 07/10** (ADR 0057): o desenho do site no app (o
+  cartão, a capa, a Estante, o topo, a barra, o pontilhado, as lombadas).
+  **Antes de cada APK, a prévia** (`docs/previa/LEIA.md`): o app no
+  navegador, com o código de verdade, para mandar prints ao dono.
+  +12,8 KiB: **o teto cabe por menos de 1 KiB** — revê-lo é do dono, e é
+  a primeira coisa a levar a ele.
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.
@@ -319,7 +325,7 @@ sonda de RLS.
 ## O que recomendo fazer primeiro
 
 O Passo 14 sem aparelho acabou (ADR 0054); o que resta pede aparelho ou
-o dono. Com 13 KiB de folga (ADR 0056), quase nenhuma tela nova cabe sem rever o
+o dono. Com menos de 1 KiB de folga (ADR 0057), quase nenhuma tela nova cabe sem rever o
 teto. Leve ao dono, antes de tudo, o
 teto e a exceção do `braces`.
 

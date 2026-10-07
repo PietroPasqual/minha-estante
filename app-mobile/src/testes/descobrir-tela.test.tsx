@@ -79,7 +79,7 @@ describe("o botão de toda a Descobrir", () => {
     );
     fireEvent.press(screen.getByLabelText("Abrir Berserk na minha estante"));
     expect(aoAbrir).toHaveBeenCalledTimes(1);
-    expect(screen.getByText("Ver na estante")).toBeTruthy();
+    expect(screen.getByText("✓ Na estante")).toBeTruthy();
   });
 
   it("fora dela, adiciona na Fila — e dois toques seguidos são um", async () => {
@@ -261,7 +261,7 @@ describe("a tela Descobrir", () => {
   });
 
   // O vínculo ganha do nome: a obra da estante tem outro título.
-  it("a mídia vinculada aparece como 'Ver na estante', e leva à obra", async () => {
+  it("a mídia vinculada aparece como '✓ Na estante', e leva à obra", async () => {
     mockFonte = fonteCom({
       populares_de_sempre: [{ midia_id: M1, titulo: "Berserk", n_pessoas: 7 }],
     });

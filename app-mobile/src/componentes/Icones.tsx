@@ -130,6 +130,74 @@ export function IconePessoa(props: PropsDeIcone) {
   );
 }
 
+// ---------- a barra da Estante (Passo 16b, ADR 0057) ----------
+export function IconeLista(props: PropsDeIcone) {
+  const base = useBase(props);
+  return (
+    <Moldura {...base}>
+      <Line x1={8} y1={6} x2={21} y2={6} />
+      <Line x1={8} y1={12} x2={21} y2={12} />
+      <Line x1={8} y1={18} x2={21} y2={18} />
+      <Line x1={3} y1={6} x2={3.01} y2={6} />
+      <Line x1={3} y1={12} x2={3.01} y2={12} />
+      <Line x1={3} y1={18} x2={3.01} y2={18} />
+    </Moldura>
+  );
+}
+
+export function IconeGrade(props: PropsDeIcone) {
+  const base = useBase(props);
+  return (
+    <Moldura {...base}>
+      <Rect x={3} y={3} width={7} height={7} rx={1.5} />
+      <Rect x={14} y={3} width={7} height={7} rx={1.5} />
+      <Rect x={3} y={14} width={7} height={7} rx={1.5} />
+      <Rect x={14} y={14} width={7} height={7} rx={1.5} />
+    </Moldura>
+  );
+}
+
+export function IconeLombadas(props: PropsDeIcone) {
+  const base = useBase(props);
+  return (
+    <Moldura {...base}>
+      <Rect x={3} y={4} width={4} height={16} rx={1} />
+      <Rect x={9} y={4} width={4} height={16} rx={1} />
+      <Path d="M15.5 5.2l3.8-1 3.2 14.6-3.8 1z" />
+    </Moldura>
+  );
+}
+
+export function IconeEtiqueta(props: PropsDeIcone) {
+  const base = useBase(props);
+  return (
+    <Moldura {...base}>
+      <Path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z" />
+      <Line x1={7.5} y1={7.5} x2={7.51} y2={7.5} />
+    </Moldura>
+  );
+}
+
+export function IconeSelecionar(props: PropsDeIcone) {
+  const base = useBase(props);
+  return (
+    <Moldura {...base}>
+      <Rect x={3} y={3} width={18} height={18} rx={3} />
+      <Path d="M8 12.5l2.8 2.8L16.5 9" />
+    </Moldura>
+  );
+}
+
+export function IconeMais(props: PropsDeIcone) {
+  const base = useBase(props);
+  return (
+    <Moldura {...base}>
+      <Line x1={12} y1={5} x2={12} y2={19} />
+      <Line x1={5} y1={12} x2={19} y2={12} />
+    </Moldura>
+  );
+}
+
 // ---------- a estrela do favorito ----------
 // O dourado é PREENCHIMENTO (ADR 0002): sobre o papel ele tem 1,94:1, e
 // sozinho não diria nada a quem enxerga pouco. Por isso o contorno é a

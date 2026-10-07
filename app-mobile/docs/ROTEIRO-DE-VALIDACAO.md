@@ -29,11 +29,26 @@ se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
 - [ ] Da Descobrir: Conta → Perfil → voltar → Privacidade → voltar →
       voltar. **Deve:** passar pela Conta e chegar à Descobrir, sem
       repetir telas.
-- [ ] A porta da Conta (a pessoa no círculo vermelho) **só** aparece nas
-      quatro abas.
+- [ ] A porta da Conta (a pessoa no botão quadrado do topo) **só**
+      aparece nas quatro abas.
 - [ ] A barra de abas: quatro abas na largura inteira, "DESCOBRIR" numa
       linha, o "LER" com o ícone de um livro.
 - [ ] Descobrir: a dica da busca numa linha.
+
+## 0b. O desenho novo (ADR 0057)
+
+- [ ] **Capas de filme e série** (as do TMDB): **devem** mostrar a imagem,
+      ou, se ela não chegar, a inicial no fundo pontilhado — nunca um
+      quadrado vazio.
+- [ ] Estante: o cartão tem a faixa da cor do status à esquerda, o nome
+      grande em caixa alta, "Faltam N" ou "Em dia ✓", e a barra embaixo.
+- [ ] As abas (Todos, Lendo…) correm de lado numa linha só, com a
+      contagem dentro.
+- [ ] O "+" redondo do canto abre a Nova obra.
+- [ ] Pilha: as lombadas mostram o nome de baixo para cima, sem cortar o
+      começo.
+- [ ] **No Android fraco:** a Estante rola sem travar com o fundo
+      pontilhado.
 
 ## 1. Entrar
 

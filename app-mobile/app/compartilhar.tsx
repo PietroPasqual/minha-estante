@@ -251,6 +251,7 @@ export default function Compartilhar() {
                   disabled={ocupado}
                   accessibilityLabel="Estante pública"
                   trackColor={{ true: cor.green, false: cor.surface2 }}
+                  thumbColor={cor.paper}
                 />
               </View>
             </Sombra>

@@ -1,15 +1,16 @@
 import { Pressable, ScrollView, Text, View, type ViewStyle } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Line } from "react-native-svg";
 
 import { IconeCasa, IconePessoa, IconeVoltar } from "@/componentes/Icones";
-import { Marca, Pilha } from "@/componentes/Marca";
+import { Pilha } from "@/componentes/Marca";
+import { Pontilhado } from "@/componentes/Pontilhado";
 import { useTema } from "@/design/tema";
-import { ALVO_MINIMO, borda, espaco, familias, tipografia } from "@/design/tokens";
+import { ALVO_MINIMO, borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 
 type Props = {
   titulo?: string;
-  comMarca?: boolean;
   naAba?: boolean;
   children?: React.ReactNode;
   contentContainerStyle?: ViewStyle;
@@ -23,15 +24,7 @@ type Props = {
 //
 // O "início" desempilha tudo e para na Pilha — de qualquer profundidade,
 // com um toque.
-export function Masthead({
-  titulo,
-  comMarca = false,
-  naAba = false,
-}: {
-  titulo?: string;
-  comMarca?: boolean;
-  naAba?: boolean;
-}) {
+export function Masthead({ titulo, naAba = false }: { titulo?: string; naAba?: boolean }) {
   const { cor } = useTema();
   const router = useRouter();
   const inserções = useSafeAreaInsets();
@@ -62,30 +55,24 @@ export function Masthead({
     <View
       style={{
         backgroundColor: cor.mastBg,
-        borderBottomWidth: 3,
+        borderBottomWidth: 5,
         borderBottomColor: cor.red,
-        paddingTop: inserções.top + espaco.respiro,
-        paddingBottom: espaco.respiro,
-        paddingLeft: naAba ? espaco.folgado : espaco.respiro,
-        paddingRight: espaco.respiro,
+        paddingTop: inserções.top + espaco.apertado,
+        paddingBottom: espaco.apertado,
+        paddingHorizontal: espaco.padrao,
         flexDirection: "row",
         alignItems: "center",
         gap: espaco.apertado,
+        overflow: "hidden",
       }}
     >
+      <TexturaDoTopo />
       {naAba ? (
-        comMarca ? (
-          <Marca tamanho={18} />
-        ) : (
-          <>
-            <Pilha tamanho={22} />
-            {tituloDaTela}
-          </>
-        )
+        <MarcaDoTopo />
       ) : (
         <>
           <BotaoDoTopo rotulo="Voltar" aoTocar={voltar}>
-            <IconeVoltar tamanho={26} cor={cor.mastInk} />
+            <IconeVoltar tamanho={24} cor={cor.mastInk} />
           </BotaoDoTopo>
           {tituloDaTela}
         </>
@@ -93,30 +80,90 @@ export function Masthead({
       <View style={{ flex: 1 }} />
       {naAba ? (
         <BotaoDoTopo rotulo="Conta" aoTocar={() => router.push("/conta")}>
-          <View
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: 999,
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: cor.red,
-              borderWidth: borda.padrao,
-              borderColor: cor.mastInk,
-            }}
-          >
-            <IconePessoa tamanho={18} cor={cor.sobreRed} />
-          </View>
+          <IconePessoa tamanho={22} cor={cor.mastInk} />
         </BotaoDoTopo>
       ) : (
         <BotaoDoTopo rotulo="Início" aoTocar={irAoInicio}>
-          <IconeCasa tamanho={24} cor={cor.mastInk} />
+          <IconeCasa tamanho={22} cor={cor.mastInk} />
         </BotaoDoTopo>
       )}
     </View>
   );
 }
 
+// ---------- o topo do site (Passo 16b, ADR 0057) ----------
+// O `.masthead` da web: a grade de pontos clara e as listras em diagonal
+// à direita, quase invisíveis, sobre o fundo escuro. Um desenho, sem toque.
+function TexturaDoTopo() {
+  const { cor } = useTema();
+  return (
+    <>
+      <Pontilhado cor={cor.mastInk} opacidade={0.07} passo={12} />
+      <View
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={{ position: "absolute", top: 0, bottom: 0, right: 0, width: "62%" }}
+      >
+        <Svg width="100%" height="100%">
+          {Array.from({ length: 22 }, (_, i) => (
+            <Line
+              key={i}
+              x1={i * 16 - 60}
+              y1={140}
+              x2={i * 16}
+              y2={0}
+              stroke={cor.mastInk}
+              strokeOpacity={0.07}
+              strokeWidth={2}
+            />
+          ))}
+        </Svg>
+      </View>
+    </>
+  );
+}
+
+// A marca numa caixa de borda clara, com o cursor vermelho piscando no fim
+// (aqui, parado): o logotipo do topo do site.
+function MarcaDoTopo() {
+  const { cor } = useTema();
+  return (
+    <View
+      accessibilityRole="header"
+      accessibilityLabel="Estanty"
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        borderWidth: borda.padrao,
+        borderColor: cor.mastInk,
+        borderRadius: 4,
+        paddingLeft: 6,
+        paddingRight: 8,
+        paddingVertical: 2,
+      }}
+    >
+      <Pilha tamanho={30} />
+      <Text
+        style={{
+          fontFamily: familias.display,
+          fontSize: 24,
+          lineHeight: 32,
+          letterSpacing: 0.5,
+          textTransform: "uppercase",
+          color: cor.mastInk,
+        }}
+      >
+        Estanty
+      </Text>
+      <View style={{ width: 3, height: 18, backgroundColor: cor.red, borderRadius: 1 }} />
+    </View>
+  );
+}
+
+// O botão quadrado do topo do site: borda clara e a sombra deslocada. O
+// alvo do toque é de 48; o quadrado desenhado, de 40.
 function BotaoDoTopo({
   rotulo,
   aoTocar,
@@ -126,20 +173,49 @@ function BotaoDoTopo({
   aoTocar: () => void;
   children: React.ReactNode;
 }) {
+  const { cor } = useTema();
   return (
     <Pressable
       onPress={aoTocar}
       accessibilityRole="button"
       accessibilityLabel={rotulo}
-      style={({ pressed }) => ({
+      style={{
         width: ALVO_MINIMO.android,
         height: ALVO_MINIMO.android,
         alignItems: "center",
         justifyContent: "center",
-        opacity: pressed ? 0.6 : 1,
-      })}
+      }}
     >
-      {children}
+      {({ pressed }) => (
+        <View style={{ width: 43, height: 43 }}>
+          <View
+            style={{
+              position: "absolute",
+              left: 3,
+              top: 3,
+              width: 40,
+              height: 40,
+              borderRadius: raio.medio,
+              backgroundColor: cor.mastInk,
+            }}
+          />
+          <View
+            style={{
+              width: 40,
+              height: 40,
+              alignItems: "center",
+              justifyContent: "center",
+              borderWidth: borda.padrao,
+              borderColor: cor.mastInk,
+              borderRadius: raio.medio,
+              backgroundColor: cor.mastBg,
+              transform: pressed ? [{ translateX: 2 }, { translateY: 2 }] : undefined,
+            }}
+          >
+            {children}
+          </View>
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -150,7 +226,7 @@ function BotaoDoTopo({
 // aberta por cima, nada reservava — e o último botão ficava embaixo do
 // "voltar" do sistema, que levava o toque (o defeito do Perfil, no
 // primeiro APK). A folga pedida pela tela soma com a do sistema.
-export function Tela({ titulo, comMarca, naAba = false, children, contentContainerStyle }: Props) {
+export function Tela({ titulo, naAba = false, children, contentContainerStyle }: Props) {
   const { cor } = useTema();
   const inserções = useSafeAreaInsets();
   const { paddingBottom: pedida, ...resto } = contentContainerStyle ?? {};
@@ -158,7 +234,8 @@ export function Tela({ titulo, comMarca, naAba = false, children, contentContain
 
   return (
     <View style={{ flex: 1, backgroundColor: cor.paper }}>
-      <Masthead titulo={titulo} comMarca={comMarca} naAba={naAba} />
+      <Pontilhado cor={cor.ink} opacidade={0.05} />
+      <Masthead titulo={titulo} naAba={naAba} />
       <ScrollView
         contentContainerStyle={{
           padding: espaco.folgado,

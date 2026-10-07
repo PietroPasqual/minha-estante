@@ -267,7 +267,7 @@ export default function Descobrir() {
           paddingHorizontal: espaco.padrao,
           borderWidth: borda.padrao,
           borderColor: cor.ink,
-          borderRadius: raio.pilula,
+          borderRadius: raio.grande,
           backgroundColor: cor.surface,
         }}
       >
@@ -367,31 +367,34 @@ export default function Descobrir() {
               contentContainerStyle={{ gap: espaco.padrao, paddingVertical: espaco.respiro }}
             >
               {sempre.secao.itens.map((m) => (
-                <View key={m.midia_id} style={{ width: 112, gap: espaco.respiro }}>
+                <View key={m.midia_id} style={{ width: 128, gap: espaco.respiro }}>
                   <Pressable
                     onPress={() => abrirFicha(m)}
                     accessibilityRole="button"
                     accessibilityLabel={`Ver a ficha de ${m.titulo}`}
                     style={{ gap: 2 }}
                   >
-                    <Capa url={m.capa_url} nome={m.titulo} largura={112} altura={168} />
+                    <Capa url={m.capa_url} nome={m.titulo} largura={125} altura={184} comSombra />
                     <Text
                       numberOfLines={2}
                       style={{
-                        fontFamily: familias.corpoBold,
-                        fontSize: 13,
+                        fontFamily: familias.display,
+                        fontSize: 15,
+                        lineHeight: 18,
+                        textTransform: "uppercase",
                         color: cor.ink,
-                        minHeight: 34,
+                        minHeight: 36,
+                        marginTop: espaco.respiro,
                       }}
                     >
                       {m.titulo}
                     </Text>
                     {/* Duas linhas curtas, que nunca quebram feio. */}
-                    <Text style={{ ...textoMenor, fontSize: 12 }}>
+                    <Text style={{ ...textoMenor, fontSize: 12, fontFamily: familias.mono }}>
                       {m.n_pessoas} {m.n_pessoas === 1 ? "pessoa tem" : "pessoas têm"}
                     </Text>
                     {m.total !== null ? (
-                      <Text style={{ ...textoMenor, fontSize: 12, fontFamily: familias.contador }}>
+                      <Text style={{ ...textoMenor, fontSize: 12, fontFamily: familias.mono }}>
                         {fmtChap(m.total)} {tipoDe(m).unidade}
                       </Text>
                     ) : null}

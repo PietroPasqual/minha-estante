@@ -128,8 +128,8 @@ describe("a Tela de uma aba", () => {
     expect(mockPush).toHaveBeenCalledWith("/conta");
   });
 
-  it("com a marca, o topo anuncia o nome do app", () => {
-    comTema(<Tela comMarca naAba />);
+  it("nas abas, o topo é a marca do app, como no site", () => {
+    comTema(<Tela titulo="Pilha" naAba />);
     expect(screen.getByLabelText("Estanty")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Conta" })).toBeTruthy();
   });

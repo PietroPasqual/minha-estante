@@ -219,7 +219,7 @@ describe("o que a Estante diz quando não há o que mostrar", () => {
     mensagemDeVazio({ carregando: false, visiveis: [], todas, criterios });
 
   it("estante vazia de verdade ensina a adicionar", () => {
-    expect(caso({}, [])).toMatch(/Adicionar/);
+    expect(caso({}, [])).toMatch(/Toque no \+ vermelho/);
   });
   it("filtro que não acha nada diz que é o filtro", () => {
     expect(caso({ tipo: "anime" })).toBe("Nada encontrado com esses filtros.");

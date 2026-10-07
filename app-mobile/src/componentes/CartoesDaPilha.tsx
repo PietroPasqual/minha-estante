@@ -193,11 +193,21 @@ export function UltimosProgressos({ itens }: { itens: readonly ItemDeProgresso[]
           >
             {item.nome}
           </Text>
-          <Text style={{ fontFamily: familias.contador, fontSize: 15, color: cor.green }}>
+          {/* Os números na letra de máquina, como no site, e a data numa
+              coluna de largura fixa: "ontem" e "30/09" terminam no mesmo
+              lugar (no primeiro APK, cada linha acabava num ponto). */}
+          <Text style={{ fontFamily: familias.mono, fontSize: 14, color: cor.green }}>
             {item.quanto}
           </Text>
           <Text
-            style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.muted, minWidth: 44 }}
+            numberOfLines={1}
+            style={{
+              fontFamily: familias.mono,
+              fontSize: 12.5,
+              color: cor.muted,
+              width: 50,
+              textAlign: "right",
+            }}
           >
             {item.quando}
           </Text>

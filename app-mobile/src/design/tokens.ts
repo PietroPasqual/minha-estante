@@ -1,3 +1,5 @@
+import { Platform } from "react-native";
+
 export const NOMES_DE_TEMA = ["claro", "escuro"] as const;
 
 export type NomeDeTema = (typeof NOMES_DE_TEMA)[number];
@@ -107,6 +109,7 @@ export const familias = {
   corpoBold: "Archivo_700Bold",
   corpoExtrabold: "Archivo_800ExtraBold",
   contador: "Archivo_400Regular",
+  mono: Platform.select({ ios: "Menlo", default: "monospace" }),
 } as const;
 
 export const tipografia = {

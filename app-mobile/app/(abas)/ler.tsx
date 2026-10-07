@@ -405,11 +405,9 @@ function ListaDaMesa({ obras, aoEscolher }: { obras: Obra[]; aoEscolher: (o: Obr
   );
 }
 
-const cartao = (cor: { ink: string; surface: string }) => ({
-  borderWidth: borda.padrao,
-  borderColor: cor.ink,
-  borderRadius: raio.medio,
-  backgroundColor: cor.surface,
+// O miolo dos cartões. A borda e o fundo são da `Sombra` em volta: repetir
+// os dois aqui desenhava uma moldura dupla (primeiro APK, Passo 16b).
+const cartao = (_cor: { ink: string; surface: string }) => ({
   padding: espaco.padrao,
   gap: espaco.padrao,
 });

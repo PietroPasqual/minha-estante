@@ -28,11 +28,21 @@ export function BotaoQueroComecar({
     minHeight: 44,
     justifyContent: "center" as const,
     alignItems: "center" as const,
-    paddingHorizontal: espaco.padrao,
+    paddingHorizontal: espaco.apertado,
     borderWidth: borda.padrao,
     borderColor: cor.ink,
-    borderRadius: raio.pilula,
+    borderRadius: raio.medio,
     backgroundColor: cheio ? cor.red : cor.surface,
+  });
+  // O texto do botão: caixa alta e numa linha só, como o `.add-btn` do
+  // site. "Ver na estante" quebrava em duas no cartão estreito das
+  // Populares (Passo 16b, ADR 0057).
+  const texto = (tinta: string) => ({
+    fontFamily: familias.corpoExtrabold,
+    fontSize: 12,
+    letterSpacing: 0.3,
+    textTransform: "uppercase" as const,
+    color: tinta,
   });
 
   if (naEstante) {
@@ -43,8 +53,8 @@ export function BotaoQueroComecar({
         accessibilityLabel={`Abrir ${titulo} na minha estante`}
         style={estilo(false)}
       >
-        <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 13, color: cor.ink }}>
-          Ver na estante
+        <Text numberOfLines={1} adjustsFontSizeToFit style={texto(cor.ink)}>
+          ✓ Na estante
         </Text>
       </Pressable>
     );
@@ -71,7 +81,7 @@ export function BotaoQueroComecar({
       accessibilityState={{ disabled: enviando, busy: enviando }}
       style={estilo(true)}
     >
-      <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 13, color: cor.sobreRed }}>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={texto(cor.sobreRed)}>
         {enviando ? "Adicionando…" : "＋ Fila"}
       </Text>
     </Pressable>
