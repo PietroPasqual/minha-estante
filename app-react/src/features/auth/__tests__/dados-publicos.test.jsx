@@ -46,10 +46,11 @@ describe("informações públicas antes do cadastro", () => {
       within(dialogo).getByRole("button", { name: "Seus dados" }).getAttribute("aria-pressed")
     ).toBe("true");
     expect(
-      within(dialogo).getByText(/O email é usado para entrar, confirmar a conta/)
+      within(dialogo).getByText("Para entrar, confirmar sua conta e recuperar a senha.")
     ).toBeTruthy();
     expect(within(dialogo).getByText(/Exportar todos os meus dados/)).toBeTruthy();
-    expect(within(dialogo).getByText(/Sua conta e procure Apagar minha conta/)).toBeTruthy();
+    expect(within(dialogo).getByText("Apagar minha conta")).toBeTruthy();
+    expect(within(dialogo).getByText("A exclusão não pode ser desfeita.")).toBeTruthy();
     expect(document.getElementById("auth-email").closest("[inert]")).toBeTruthy();
     fireEvent.click(within(dialogo).getByRole("button", { name: "Primeiros passos" }));
     expect(within(dialogo).getByRole("heading", { name: "Ajuda", exact: true })).toBe(
@@ -85,5 +86,24 @@ describe("informações públicas antes do cadastro", () => {
     expect(screen.getByRole("status", { name: "Progresso de Berserk" }).textContent).toBe(
       "213 de 364"
     );
+  });
+
+  it("leva ao assunto escolhido e volta ao começo ao trocar a seção da ajuda", async () => {
+    render(<PortaDeEntrada />);
+    fireEvent.click(screen.getByRole("button", { name: "Sobre seus dados" }));
+    const dialogo = await screen.findByRole("dialog");
+    const conteudo = dialogo.querySelector(".ajuda-publica-conteudo");
+    conteudo.scrollTop = 500;
+    fireEvent.click(within(dialogo).getByRole("button", { name: "Cópias" }));
+    expect(document.activeElement).toBe(
+      within(dialogo).getByRole("heading", { name: "Uma cópia com você" })
+    );
+    fireEvent.click(within(dialogo).getByRole("button", { name: "Primeiros passos" }));
+    expect(conteudo.scrollTop).toBe(0);
+    fireEvent.click(within(dialogo).getByRole("button", { name: "Seus dados" }));
+    expect(document.activeElement).toBe(
+      within(dialogo).getByRole("heading", { name: "Seus dados no Estanty" })
+    );
+    expect(conteudo.scrollTop).toBe(0);
   });
 });

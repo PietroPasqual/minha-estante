@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import Modal from "../../components/Modal";
 import { GUIA } from "../../lib/guia";
 import { EMAIL_SUPORTE, USO_ATUAL } from "../../lib/informacoesPublicas";
+import DadosPublicos from "./DadosPublicos";
 import "./publico.css";
 
 const quemPodeVer = {
@@ -52,30 +53,6 @@ const perguntas = [
   contato,
 ];
 
-const perguntasDosDados = [
-  {
-    titulo: "Para que servem os dados do cadastro?",
-    resposta:
-      "O email é usado para entrar, confirmar a conta e recuperar a senha. Nome de usuário e @nick identificam seu perfil; amigos podem procurar você pelo @nick. Nome e @nick são obrigatórios e podem ser alterados em Perfil › Configurações › Sua conta.",
-  },
-  quemPodeVer,
-  {
-    titulo: "Posso baixar uma cópia dos meus dados?",
-    resposta:
-      "Em Perfil › Configurações › Seus dados, use Exportar todos os meus dados. O arquivo reúne informações da conta, como perfil, obras, anotações e mensagens. Se alguma parte não puder ser exportada, o próprio arquivo informa o que faltou.",
-    extra:
-      "Para guardar uma cópia que você possa importar de volta, escolha Exportar estante. A exportação de todos os dados é uma cópia para leitura e não serve para restaurar a estante.",
-  },
-  {
-    titulo: "Como apago minha conta?",
-    resposta:
-      "Entre em Perfil › Configurações › Sua conta e procure Apagar minha conta. O app mostra um resumo do que será apagado e pede sua senha e seu @nick para confirmar. Você pode baixar seus dados antes de continuar. A exclusão não pode ser desfeita.",
-    extra:
-      "Se o app informar que a exclusão está indisponível ou incompleta, entre em contato com o suporte.",
-  },
-  contato,
-];
-
 export default function AjudaPublica({ aoFechar, secaoInicial = "ajuda" }) {
   const [secao, setSecao] = useState(secaoInicial);
   const titulo = useRef(null);
@@ -86,52 +63,79 @@ export default function AjudaPublica({ aoFechar, secaoInicial = "ajuda" }) {
     titulo.current?.focus();
     titulo.current?.scrollIntoView?.({ block: "nearest" });
   }, [secao]);
+  const conteudo = useRef(null);
+  useEffect(() => {
+    if (conteudo.current) conteudo.current.scrollTop = 0;
+  }, [secao]);
   const dados = secao === "dados";
   return (
     <Modal rotulo="Ajuda do Estanty" className="ajuda-publica" onClose={aoFechar}>
-      <div className="ajuda-publica-topo">
-        <h2 className="display" tabIndex={-1} ref={titulo}>
-          {dados ? "Seus dados no Estanty" : "Ajuda"}
-        </h2>
-        <button type="button" className="btn-ghost" onClick={aoFechar}>
-          Fechar ajuda
-        </button>
-      </div>
-      <div className="ajuda-publica-abas" role="group" aria-label="Assuntos da ajuda">
-        {[
-          ["ajuda", "Primeiros passos"],
-          ["dados", "Seus dados"],
-        ].map(([id, rotulo]) => (
+      <header className="ajuda-publica-cabecalho">
+        <div className="ajuda-publica-topo">
+          <h2 className="display" tabIndex={-1} ref={titulo}>
+            {dados ? "Seus dados no Estanty" : "Ajuda"}
+          </h2>
           <button
-            key={id}
             type="button"
-            className="btn-ghost"
-            aria-pressed={secao === id}
-            onClick={() => setSecao(id)}
+            className="btn-ghost ajuda-publica-fechar"
+            onClick={aoFechar}
+            aria-label="Fechar ajuda"
+            title="Fechar ajuda"
           >
-            {rotulo}
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <path d="m6 6 12 12M18 6 6 18" />
+            </svg>
           </button>
-        ))}
-      </div>
-      <p className="ajuda-publica-sub">
-        {dados
-          ? "Veja como os dados do cadastro identificam você e onde controlar sua estante."
-          : "Conheça os primeiros passos antes de criar sua estante."}
-      </p>
-      {(dados ? perguntasDosDados : perguntas).map(({ titulo, resposta, extra, email }) => (
-        <section className="ajuda-publica-pergunta" key={titulo}>
-          <h3>{titulo}</h3>
-          <p>{resposta}</p>
-          {extra && <p>{extra}</p>}
-          {email && (
-            <p>
-              <a className="link-btn" href={`mailto:${email}`}>
-                {email}
-              </a>
+        </div>
+        <div className="ajuda-publica-abas" role="group" aria-label="Assuntos da ajuda">
+          {[
+            ["ajuda", "Primeiros passos"],
+            ["dados", "Seus dados"],
+          ].map(([id, rotulo]) => (
+            <button
+              key={id}
+              type="button"
+              className="btn-ghost"
+              aria-pressed={secao === id}
+              onClick={() => setSecao(id)}
+            >
+              {rotulo}
+            </button>
+          ))}
+        </div>
+      </header>
+      <div className="ajuda-publica-conteudo" ref={conteudo}>
+        {dados ? (
+          <DadosPublicos visibilidade={quemPodeVer} />
+        ) : (
+          <>
+            <p className="ajuda-publica-sub">
+              Conheça os primeiros passos antes de criar sua estante.
             </p>
-          )}
-        </section>
-      ))}
+            {perguntas.map(({ titulo, resposta, extra, email }) => (
+              <section className="ajuda-publica-pergunta" key={titulo}>
+                <h3>{titulo}</h3>
+                <p>{resposta}</p>
+                {extra && <p>{extra}</p>}
+                {email && (
+                  <p>
+                    <a className="link-btn" href={`mailto:${email}`}>
+                      {email}
+                    </a>
+                  </p>
+                )}
+              </section>
+            ))}
+          </>
+        )}
+      </div>
     </Modal>
   );
 }
