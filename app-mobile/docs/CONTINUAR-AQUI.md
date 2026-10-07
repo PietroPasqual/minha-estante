@@ -714,8 +714,9 @@ histórico embaralhava. Não havia botão rápido para a Pilha.
   (`topo-no-roteador.test.tsx`, com `renderRouter`). Para ele rodar, o
   `standard-navigation` entrou na lista do Jest.
 - **O roteiro ganhou a seção 0**, com o que conferir no APK novo.
-- **O segundo APK foi pedido em 07/10**, mudando a linha "pedido" do
-  `apk-de-teste.yml`.
+- **O segundo APK saiu em 07/10:** run 37549999477, 36,6 MB, 28 minutos
+  de runner, artefato válido até 21/10. Foi pedido mudando a linha
+  "pedido" do `apk-de-teste.yml`.
 
 Mutações: 27 de 27. Testes: 3.432. Custou **+2,2 KiB**; a folga caiu para
 **13 KiB**. Nada disto foi visto num aparelho ainda.
