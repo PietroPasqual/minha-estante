@@ -284,8 +284,9 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   cartões com a alça vermelha pendurada, as quatro caixinhas do topo, a
   sequência, o "Lendo agora", os números dos dois grupos, o diário e as
   favoritas. A pessoa do topo abre o Perfil, com "Perfil |
-  Configurações" em cima. Prévias mandadas ao dono; **o APK espera o
-  "pode gerar" dele.**
+  Configurações" em cima. **O terceiro APK saiu em 07/10** (run
+  37694458139, artefato até 21/10). As molduras do avatar ficaram para
+  depois, a pedido do dono.
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.

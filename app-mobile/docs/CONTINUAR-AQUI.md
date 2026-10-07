@@ -818,7 +818,16 @@ aprovou os dois ajustes propostos.
   mão, em exibição, maratona, amigos, depoimentos, bio e foto (ver o ADR).
 
 Mutações: 42 de 42. Testes: 3.575. Custou **+32,8 KiB**; a folga é de
-**210 KiB**. Prévias mandadas ao dono; **o APK espera o "pode gerar" dele.**
+**210 KiB**.
+
+**O terceiro APK de teste saiu em 07/10** (Passos 16b a 16e), com o "pode
+gerar" do dono: run 37694458139 do `apk-de-teste.yml`, ~31 minutos de
+runner, artefato `estanty-teste` (34,9 MiB) válido até 21/10. O dono pediu
+para deixar as **molduras do avatar** (as 13 do site, `lib/molduras.js` e
+`MolduraArte.jsx`) para depois: o app ainda não tem nenhuma. A proposta
+feita: as 7 simples e as 3 desenhadas sem dependência nova; o fogo da
+Chama e da Sombra animado pede biblioteca de desenho (regra 10, decisão
+dele) ou uma versão parada.
 
 ## 1. O modo de trabalho (não é opcional)
 
