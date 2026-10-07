@@ -77,12 +77,6 @@
 .ajuda-publica-abas button { min-height: 44px; font-size: 12px; border: 0; border-radius: 5px; padding: 10px 14px; box-shadow: none; background: transparent; }
 .ajuda-publica-abas button[aria-pressed="true"] { background: var(--ink); color: var(--paper); box-shadow: inset 0 -3px 0 var(--acento); }
 .ajuda-publica-conteudo { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 22px 26px calc(26px + env(safe-area-inset-bottom, 0px)); scroll-padding-top: 20px; }
-.ajuda-publica-sub { color: var(--muted); margin: 0 0 20px; line-height: 1.6; }
-.ajuda-publica-pergunta { border-top: 1px solid rgba(var(--ink-rgb), 0.2); padding: 20px 0; }
-.ajuda-publica-pergunta h3 { font-size: 16px; line-height: 1.4; margin-bottom: 10px; }
-.ajuda-publica-pergunta p { font-size: 14px; line-height: 1.7; }
-.ajuda-publica-pergunta p + p { margin-top: 12px; }
-.ajuda-publica-pergunta a { overflow-wrap: anywhere; }
 .dados-publicos { min-width: 0; }
 .dados-publicos-resumo { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 190px; align-items: center; gap: 12px 24px; padding: 24px 26px; background: var(--surface-2); color: var(--ink); border: 2px solid var(--ink); border-radius: 8px; box-shadow: 4px 4px 0 var(--ink); overflow: hidden; }
 .dados-publicos-resumo::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 7px; border-right: 2px solid var(--ink); background: var(--acento); }
@@ -161,6 +155,39 @@
 .dados-publicos-suporte h3 { font-family: 'Anton', 'Arial Narrow', Impact, sans-serif; font-size: 24px; font-weight: 400; line-height: 1.2; margin: 0; }
 .dados-publicos-suporte p { font-size: 13px; line-height: 1.6; margin: 6px 0 0; }
 .dados-publicos-email.btn-primary { display: inline-flex; align-items: center; justify-content: center; max-width: 100%; min-height: 44px; margin-top: 12px; padding: 10px 12px; font-size: 12px; line-height: 1.5; font-weight: 800; text-transform: none; overflow-wrap: anywhere; text-decoration: none; }
+.primeiros-passos-resumo .primeiros-passos-gratuito { grid-column: 1 / -1; width: fit-content; padding: 7px 10px; border: 1px solid var(--ink); border-radius: 4px; background: var(--surface); font-size: 12px; line-height: 1.5; font-weight: 700; }
+.primeiros-passos-ilustracao { padding: 8px 10px 0; }
+.primeiros-passos-ilustracao > svg { display: block; width: 68px; height: 68px; margin: auto; color: var(--acento); transform: rotate(-8deg); }
+.primeiros-passos-titulo { font-family: 'Anton', 'Arial Narrow', Impact, sans-serif; font-size: 25px; line-height: 1.25; font-weight: 400; margin: 0 0 16px; }
+.primeiros-passos-etapas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; list-style: none; padding: 0; margin: 0; }
+.primeiros-passos-etapas > li { min-width: 0; padding: 16px; border: 2px solid var(--ink); border-radius: 8px; background: var(--surface); box-shadow: 3px 3px 0 var(--ink); }
+.primeiros-passos-etapa-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.primeiros-passos-etapas h4 { margin: 14px 0 8px; font-size: 15px; line-height: 1.4; }
+.primeiros-passos-etapas p, .primeiros-passos-duvidas p { margin: 0; font-size: 13px; line-height: 1.65; }
+.primeiros-passos-dados { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 12px 0; margin-top: 14px; background: transparent; color: var(--ink); border: 0; border-bottom: 1px dashed var(--linha); text-align: left; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.primeiros-passos-dados span { font-size: 20px; }
+.primeiros-passos-duvidas { margin-top: 26px; }
+.primeiros-passos-duvidas > h3 { margin-bottom: 8px; }
+.primeiros-passos-perguntas { margin-top: 14px; border: 2px solid var(--ink); border-radius: 8px; background: var(--surface); box-shadow: 3px 3px 0 var(--ink); }
+.primeiros-passos-pergunta + .primeiros-passos-pergunta { border-top: 1px solid var(--linha); }
+.primeiros-passos-pergunta h4 { margin: 0; }
+.primeiros-passos-pergunta button { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 52px; padding: 14px 16px; border: 0; border-radius: 6px; background: transparent; color: var(--ink); text-align: left; font: inherit; font-size: 13px; line-height: 1.5; font-weight: 700; cursor: pointer; }
+.primeiros-passos-pergunta button[aria-expanded="true"] { background: var(--surface-2); color: var(--acento); }
+.primeiros-passos-pergunta button > span { flex: 0 0 18px; font-size: 22px; line-height: 1; text-align: center; }
+.primeiros-passos-pergunta > div { padding: 14px 16px 18px; }
+.primeiros-passos-pergunta p + p { margin-top: 12px; }
+@media (max-width: 719px) {
+  .primeiros-passos-etapas { grid-template-columns: minmax(0, 1fr); }
+  .primeiros-passos-etapas > li { display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: 12px; }
+  .primeiros-passos-etapa-topo { grid-row: 1 / 3; flex-direction: column; align-self: start; }
+  .primeiros-passos-etapas h4 { margin: 0 0 6px; }
+  .primeiros-passos-etapas p { grid-column: 2; }
+}
+@media (max-width: 559px) {
+  .primeiros-passos-ilustracao { padding: 4px 0 0; }
+  .primeiros-passos-ilustracao > svg { width: 48px; height: 48px; }
+  .primeiros-passos-titulo { font-size: 23px; }
+}
 @media (hover: hover) {
   .dados-publicos-atalhos button:hover { background: var(--ink); color: var(--paper); }
 }
