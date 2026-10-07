@@ -18,6 +18,7 @@ import Marca from "../../components/Marca";
 import MensagemDaEntrada, { ID_DO_ERRO } from "./MensagemDaEntrada.jsx";
 import { erroDeEntrada, okDeEntrada, trabalhandoNaEntrada } from "./mensagemDaEntrada";
 import { camposDoErro, marcado } from "./campoDoErro";
+import { avisoDoCampo, campoDaEntrada, idDoAviso } from "./validacaoDoCampo";
 import RodapePublico from "./RodapePublico";
 
 // ---------- Tela de entrada (login / criar conta / recuperar) ----------
@@ -74,6 +75,7 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar, aoAjuda })
     window.history.replaceState(null, "", url.pathname + url.search + url.hash);
   }, []);
   const [ocupado, setOcupado] = useState(false);
+  const [errosNativos, setErrosNativos] = useState({});
   // ---------- a conta existe e ainda não foi confirmada ----------
   // Com "Confirm email" ligado no painel, é o estado entre o cadastro e o
   // clique no link. Ligado quando o cadastro termina sem sessão, ou quando
@@ -161,17 +163,56 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar, aoAjuda })
   // servidor não tem.
   const problemaDaSenha = modo === "cadastro" && senha ? problemaNaSenha(senha) : null;
 
-  // ---------- o campo marcado aponta para o motivo ----------
-  // `aria-invalid` diz que ESTE campo está errado; o `aria-describedby`
-  // diz por quê, apontando para a mesma frase que já está na tela. Quem
-  // chega ao campo pelo teclado ouve as duas coisas ali, sem ter de
-  // procurar a mensagem embaixo do botão.
-  //
-  // `undefined` em vez de `false`: `aria-invalid="false"` é ruído em toda
-  // renderização em que não há erro nenhum, e o padrão já é esse.
-  const invalido = (alvo) => marcado(msg, alvo) || undefined;
+  // Erro de um campo fica junto dele. Credenciais incorretas continuam
+  // juntas: o servidor não informa se foi o email ou a senha.
+  const erroNoCampo = msg?.tipo === "err" && msg.campos?.length === 1;
+  const textoDoCampo = (alvo) =>
+    errosNativos[alvo] || (erroNoCampo && marcado(msg, alvo) ? msg.texto : null);
+  const invalido = (alvo) => !!errosNativos[alvo] || marcado(msg, alvo) || undefined;
   const descritoPor = (alvo, base) =>
-    [base, marcado(msg, alvo) ? ID_DO_ERRO : null].filter(Boolean).join(" ") || undefined;
+    [
+      ...new Set([
+        base,
+        textoDoCampo(alvo) ? idDoAviso(alvo) : marcado(msg, alvo) ? ID_DO_ERRO : null,
+      ]),
+    ]
+      .filter(Boolean)
+      .join(" ") || undefined;
+
+  // Só o aviso ligado ao valor editado perde a validade. Uma falha de
+  // conexão, limite de tentativas ou confirmação não é corrigida digitando.
+  const aoEditarCampo = (e) => {
+    const alvo = campoDaEntrada(e.target.id);
+    if (!alvo) return;
+    if (errosNativos[alvo]) {
+      const texto = avisoDoCampo(e.target);
+      const proximos = { ...errosNativos, [alvo]: texto };
+      setErrosNativos(proximos);
+      if (!Object.values(proximos).some(Boolean) && msg?.validacaoNativa) setMsg(null);
+    }
+    if (marcado(msg, alvo)) setMsg(null);
+  };
+  const aoCampoInvalido = (e) => {
+    const alvo = campoDaEntrada(e.target.id);
+    if (!alvo) return;
+    const texto = avisoDoCampo(e.target);
+    setErrosNativos((atuais) => ({ ...atuais, [alvo]: texto }));
+    setMsg({
+      ...erroDeEntrada("Revise os campos indicados para continuar."),
+      validacaoNativa: true,
+    });
+  };
+
+  useEffect(() => {
+    if (msg?.tipo !== "err" || !msg.campos?.length) return;
+    const primeiro = {
+      email: "auth-email",
+      senha: "auth-pass",
+      nome: "auth-name",
+      nick: "auth-nick",
+    }[msg.campos[0]];
+    document.getElementById(primeiro)?.focus();
+  }, [msg]);
 
   // ---------- a conferência acontece enquanto se digita ----------
   // Com espera: cada tecla dispararia uma ida ao banco, e digitar
@@ -204,6 +245,8 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar, aoAjuda })
 
   const enviar = async (e) => {
     e.preventDefault();
+    if (ocupado) return;
+    setErrosNativos({});
 
     // A conferida acontece ANTES da rede, e só no cadastro: no login a
     // senha já existe, e recusar aqui trancaria quem criou a conta
@@ -211,16 +254,7 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar, aoAjuda })
     if (modo === "cadastro") {
       const problema = problemaNaSenha(senha);
       if (problema) {
-        // A frase é diferente da que está embaixo do campo, de
-        // propósito, e pelo mesmo motivo já escrito no @nick logo
-        // abaixo: repetir "precisa ter pelo menos um número" duas vezes
-        // na mesma tela faz a pessoa procurar dois problemas. Aqui só se
-        // diz por que o botão não fez nada, e para onde olhar.
-        //
-        // Antes do E4 não havia repetição porque não havia aviso nenhum
-        // embaixo do campo — o `problemaNaSenha` só falava no envio. O
-        // teste pegou a duplicação no minuto em que ela passou a existir.
-        setMsg(erroDeEntrada("Revise a senha para continuar.", ["senha"]));
+        setMsg(erroDeEntrada(problema, ["senha"]));
         return;
       }
       const problemaPerfil = problemaNoPerfil(nome, nick);
@@ -233,10 +267,7 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar, aoAjuda })
       }
       if (estadoNick === "ocupado") {
         document.getElementById("auth-nick")?.focus();
-        // A frase é diferente da que está embaixo do campo de propósito:
-        // repetir "já está em uso" duas vezes na mesma tela faz a pessoa
-        // procurar dois problemas. Aqui só se diz por que o botão não
-        // fez nada, e para onde olhar.
+        // O aviso fica junto do @nick; a mensagem geral só pede revisão.
         setMsg(erroDeEntrada("Escolha outro @nick para continuar.", ["nick"]));
         return;
       }
@@ -320,6 +351,7 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar, aoAjuda })
     // travou".
     setModo(novo);
     setMsg(null);
+    setErrosNativos({});
     setNaoConfirmado(false);
     setAnuncio(novo === "login" ? "Formulário de entrar." : "Formulário de criar conta.");
   };
@@ -352,6 +384,7 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar, aoAjuda })
     // tentativas do servidor, então a pessoa que clicou com pressa
     // recebia "Muitas tentativas seguidas" por ter clicado com pressa.
     if (ocupado) return;
+    setErrosNativos({});
     if (!email.trim()) {
       setMsg(erroDeEntrada("Preencha o email acima para receber o link.", ["email"]));
       document.getElementById("auth-email")?.focus();
@@ -381,6 +414,7 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar, aoAjuda })
   // pede o e-mail se o campo estiver vazio, e diz para onde foi.
   const reenviar = async () => {
     if (ocupado) return;
+    setErrosNativos({});
     if (!email.trim()) {
       setMsg(erroDeEntrada("Preencha o email acima para receber o link.", ["email"]));
       document.getElementById("auth-email")?.focus();
@@ -504,7 +538,12 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar, aoAjuda })
               para quem OUVE; isto diz para a tecnologia assistiva que o
               formulário inteiro está no meio de uma operação, e que o
               que ela lê agora pode mudar. */}
-              <form onSubmit={enviar} aria-busy={ocupado}>
+              <form
+                onSubmit={enviar}
+                onInvalid={aoCampoInvalido}
+                onChange={aoEditarCampo}
+                aria-busy={ocupado}
+              >
                 <div className="field">
                   <label htmlFor="auth-email">Email</label>
                   <input
@@ -519,6 +558,11 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar, aoAjuda })
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                   />
+                  {textoDoCampo("email") && (
+                    <p className="auth-aviso err" id="auth-email-aviso">
+                      {textoDoCampo("email")}
+                    </p>
+                  )}
                 </div>
 
                 <div className="field">
@@ -563,14 +607,15 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar, aoAjuda })
                   Só o PROBLEMA aparece aqui. Não há "senha ok": a regra
                   continua na etiqueta, e repetir a mesma frase com um
                   visto seria dizer duas vezes a mesma coisa na mesma
-                  tela. */}
-                  {modo === "cadastro" && (
+                  tela. No login só aparece se a senha tiver sido recusada
+                  ou se faltar preencher o campo. */}
+                  {(modo === "cadastro" || textoDoCampo("senha")) && (
                     <p
-                      className={`auth-aviso ${problemaDaSenha ? "err" : ""}`}
+                      className={`auth-aviso ${textoDoCampo("senha") || problemaDaSenha ? "err" : ""}`}
                       id="auth-pass-aviso"
                       aria-live="polite"
                     >
-                      {problemaDaSenha}
+                      {textoDoCampo("senha") || problemaDaSenha}
                     </p>
                   )}
                   {/* ---------- "esqueci" mora embaixo da senha ----------
@@ -612,6 +657,11 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar, aoAjuda })
                         value={nome}
                         onChange={(e) => setNome(e.target.value)}
                       />
+                      {textoDoCampo("nome") && (
+                        <p className="auth-aviso err" id="auth-name-aviso">
+                          {textoDoCampo("nome")}
+                        </p>
+                      )}
                     </div>
 
                     <div className="field campo-novo">
@@ -645,7 +695,7 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar, aoAjuda })
                     já existia quando o texto mudou. */}
                       <p
                         className={`auth-aviso ${
-                          estadoNick === "ocupado"
+                          textoDoCampo("nick") || estadoNick === "ocupado"
                             ? "err"
                             : estadoNick === "livre"
                               ? "ok"
@@ -656,16 +706,22 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar, aoAjuda })
                         id="auth-nick-aviso"
                         aria-live="polite"
                       >
-                        {estadoNick === "curto" && "Precisa de ao menos 3 caracteres."}
-                        {estadoNick === "olhando" && "Conferindo…"}
-                        {estadoNick === "livre" && `@${nick} está livre.`}
-                        {estadoNick === "ocupado" && `@${nick} já está em uso — escolha outro.`}
+                        {textoDoCampo("nick") ||
+                          (estadoNick === "curto"
+                            ? "Precisa de ao menos 3 caracteres."
+                            : estadoNick === "olhando"
+                              ? "Conferindo…"
+                              : estadoNick === "livre"
+                                ? `@${nick} está livre.`
+                                : estadoNick === "ocupado"
+                                  ? `@${nick} já está em uso — escolha outro.`
+                                  : null)}
                       </p>
                     </div>
                   </>
                 )}
 
-                <MensagemDaEntrada mensagem={msg} />
+                <MensagemDaEntrada mensagem={msg} erroNoCampo={erroNoCampo} />
 
                 <div className="auth-actions">
                   <button type="submit" className="btn-primary" disabled={ocupado}>
