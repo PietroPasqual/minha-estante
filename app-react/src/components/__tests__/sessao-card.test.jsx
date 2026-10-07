@@ -40,7 +40,7 @@ describe("entrada da sessão pelo card", () => {
     render(<Card obra={obra} confirmando={false} />);
     const menu = screen.getByLabelText("Mais ações para Frieren");
     fireEvent.click(menu);
-    fireEvent.click(screen.getByRole("button", { name: /modo foco/i }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /modo foco/i }));
     expect(useStore.getState().sessaoLeitura.obraId).toBe("obra-1");
     expect(useStore.getState().modoFocoAberto).toBe(true);
     expect(document.activeElement).toBe(menu);

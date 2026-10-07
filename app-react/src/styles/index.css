@@ -829,6 +829,9 @@
     display: inline-flex; align-items: center; white-space: nowrap;
   }
   .card-menu svg { width: 12px; height: 12px; flex: 0 0 auto; }
+  @media (pointer: coarse) {
+    .card-menu .con-btn { min-height: 44px; }
+  }
   .icon-btn.on { background: var(--ink); color: var(--paper); }
 
   /* ---------- seleção múltipla ---------- */
@@ -5002,7 +5005,7 @@
   @media (hover: hover) and (min-width: 1200px) {
     .card-tools { opacity: 0; transition: opacity var(--dur-curta) var(--ease); pointer-events: none; }
     .card:hover .card-tools { opacity: 1; pointer-events: auto; }
-    .card-tools:focus-within { opacity: 1; pointer-events: auto; }
+    .card:focus-within .card-tools { opacity: 1; pointer-events: auto; }
   }
 
   /* ---------- micro-interações ---------- */

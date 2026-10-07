@@ -1,4 +1,4 @@
-import { memo, useRef, useState } from "react";
+import { memo, useEffect, useId, useRef, useState } from "react";
 import { useStore } from "../store/useStore";
 import {
   STATUS,
@@ -189,7 +189,13 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
         reler,
         recomendar,
         abrirHistorico,
-        alternarArquivo,
+        alternarArquivo: (id) => {
+          const resultado = alternarArquivo(id);
+          // O cartão sai da lista ao arquivar: a aba é uma âncora que
+          // permanece disponível depois da ação.
+          document.getElementById(`aba-${useStore.getState().aba}`)?.focus();
+          return resultado;
+        },
         iniciarSessaoLeitura,
         alternarSelecao,
         registrarCapaQuebrada,
@@ -217,6 +223,9 @@ export function CardConteudo({
   capaAlt,
 }) {
   const botaoMenu = useRef(null);
+  const listaMenu = useRef(null);
+  const entradaMenu = useRef(0);
+  const idMenu = useId();
   const {
     mudarCap,
     toggleFavorito,
@@ -285,6 +294,84 @@ export function CardConteudo({
   const [editandoCap, setEditandoCap] = useState(false);
   const [notasAbertas, setNotasAbertas] = useState(false);
   const [menuAberto, setMenuAberto] = useState(false);
+
+  // O foco entra no menu ao abrir. Clique fora ou foco em outro controle
+  // fecha sem desviar a ação da pessoa; Escape volta ao botão abridor.
+  useEffect(() => {
+    if (!menuAberto) return;
+    let ponteiroAtivo = false;
+    const itens = listaMenu.current?.querySelectorAll('[role="menuitem"]');
+    const indice = entradaMenu.current === -1 ? itens.length - 1 : 0;
+    itens[indice]?.focus();
+    const fora = (e) => {
+      if (!listaMenu.current?.contains(e.target) && !botaoMenu.current?.contains(e.target))
+        setMenuAberto(false);
+    };
+    // A lista ocupa espaço no cartão. Fechar no pointerdown moveria o
+    // botão de outro cartão antes de a pessoa completar o clique.
+    const iniciarPonteiro = () => {
+      ponteiroAtivo = true;
+    };
+    const terminarPonteiro = () => {
+      ponteiroAtivo = false;
+    };
+    const clicar = (e) => {
+      terminarPonteiro();
+      fora(e);
+    };
+    const mudarFoco = (e) => {
+      if (!ponteiroAtivo) fora(e);
+    };
+    document.addEventListener("pointerdown", iniciarPonteiro, true);
+    document.addEventListener("pointercancel", terminarPonteiro, true);
+    document.addEventListener("keydown", terminarPonteiro, true);
+    document.addEventListener("click", clicar);
+    document.addEventListener("focusin", mudarFoco);
+    return () => {
+      document.removeEventListener("pointerdown", iniciarPonteiro, true);
+      document.removeEventListener("pointercancel", terminarPonteiro, true);
+      document.removeEventListener("keydown", terminarPonteiro, true);
+      document.removeEventListener("click", clicar);
+      document.removeEventListener("focusin", mudarFoco);
+    };
+  }, [menuAberto]);
+
+  const fecharMenu = () => {
+    setMenuAberto(false);
+    botaoMenu.current?.focus();
+  };
+  const abrirMenu = (ultimo = false) => {
+    entradaMenu.current = ultimo ? -1 : 0;
+    if (menuAberto) {
+      const itens = listaMenu.current.querySelectorAll('[role="menuitem"]');
+      itens[ultimo ? itens.length - 1 : 0]?.focus();
+    } else setMenuAberto(true);
+  };
+  const noTecladoDoMenu = (e) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      fecharMenu();
+      return;
+    }
+    if (e.key === "Tab") {
+      // Deixa o Tab seguir a ordem dos controles a partir do abridor.
+      fecharMenu();
+      return;
+    }
+    const itens = [...listaMenu.current.querySelectorAll('[role="menuitem"]')];
+    const atual = itens.indexOf(document.activeElement);
+    let proximo;
+    if (e.key === "ArrowDown" || e.key === "ArrowRight") proximo = (atual + 1) % itens.length;
+    else if (e.key === "ArrowUp" || e.key === "ArrowLeft")
+      proximo = (atual - 1 + itens.length) % itens.length;
+    else if (e.key === "Home") proximo = 0;
+    else if (e.key === "End") proximo = itens.length - 1;
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+    itens[proximo]?.focus();
+  };
   const t = tipoDe(obra);
   // `null` quando não há etiqueta de afiliado configurada, ou quando o
   // tipo da obra não é dos que se compram — ver lib/afiliado.js.
@@ -540,12 +627,25 @@ export function CardConteudo({
         )}
         <span className="card-tools">
           <button
+            type="button"
             ref={botaoMenu}
             className={`icon-btn ${menuAberto ? "on" : ""}`}
-            onClick={() => setMenuAberto(!menuAberto)}
+            onClick={() => (menuAberto ? fecharMenu() : abrirMenu())}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                e.preventDefault();
+                abrirMenu(e.key === "ArrowUp");
+              } else if (e.key === "Escape" && menuAberto) {
+                e.preventDefault();
+                e.stopPropagation();
+                fecharMenu();
+              }
+            }}
             title="Mais ações"
             aria-label={`Mais ações para ${obra.name}`}
             aria-expanded={menuAberto}
+            aria-haspopup="menu"
+            aria-controls={menuAberto ? idMenu : undefined}
           >
             ⋯
           </button>
@@ -569,43 +669,62 @@ export function CardConteudo({
       </div>
 
       {menuAberto && (
-        <div className="card-menu">
+        <div
+          className="card-menu"
+          id={idMenu}
+          ref={listaMenu}
+          role="menu"
+          tabIndex={-1}
+          aria-label={`Ações para ${obra.name}`}
+          onKeyDown={noTecladoDoMenu}
+        >
           <button
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
             className="con-btn"
             onClick={() => {
-              botaoMenu.current?.focus();
-              setMenuAberto(false);
+              fecharMenu();
               iniciarSessaoLeitura(obra);
             }}
           >
-            <IconLivroAberto /> Modo Foco
+            <IconLivroAberto aria-hidden="true" /> Modo Foco
           </button>
           <button
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
             className="con-btn"
             onClick={() => {
-              setMenuAberto(false);
+              fecharMenu();
               abrirHistorico(obra);
             }}
           >
-            <IconRelogio /> Histórico
+            <IconRelogio aria-hidden="true" /> Histórico
           </button>
           <button
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
             className="con-btn"
             onClick={() => {
-              setMenuAberto(false);
+              fecharMenu();
               recomendar(obra);
             }}
           >
-            <IconCompartilhar /> Recomendar
+            <IconCompartilhar aria-hidden="true" /> Recomendar
           </button>
           <button
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
             className="con-btn"
             onClick={() => {
-              setMenuAberto(false);
+              fecharMenu();
               alternarArquivo(obra.id);
             }}
           >
-            <IconCaixa /> {estaArquivada(obra) ? "Desarquivar" : "Arquivar"}
+            <IconCaixa aria-hidden="true" /> {estaArquivada(obra) ? "Desarquivar" : "Arquivar"}
           </button>
         </div>
       )}

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import Demonstracao from "../Demonstracao";
 import { useStore } from "../../../store/useStore";
 
@@ -264,13 +264,35 @@ describe("experimentar uma estante sem conta", () => {
 });
 
 describe("ações compartilhadas com a estante", () => {
+  it.each([
+    ["Histórico", "Histórico do exemplo"],
+    ["Recomendar", "Recomendar uma obra"],
+    ["Modo Foco", "Modo Foco"],
+  ])("%s fecha o menu e devolve o foco ao abrir e fechar a janela", async (acao, titulo) => {
+    const loja = useStore.getState();
+    const armazenamento = { ...localStorage };
+    montar();
+    const abridor = card("Berserk").getByRole("button", { name: "Mais ações para Berserk" });
+    fireEvent.click(abridor);
+    fireEvent.click(screen.getByRole("menuitem", { name: acao }));
+    const dialogo = screen.getByRole("dialog", { name: titulo });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(dialogo.contains(document.activeElement)).toBe(true);
+    fireEvent.keyDown(document.activeElement, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(abridor));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(abridor.getAttribute("aria-expanded")).toBe("false");
+    expect(useStore.getState()).toBe(loja);
+    expect({ ...localStorage }).toEqual(armazenamento);
+  });
+
   it("limpa a busca no arquivo e mantém a obra, seu progresso e a aba", () => {
     const loja = useStore.getState();
     const armazenamento = { ...localStorage };
     montar();
     fireEvent.click(card("Berserk").getByRole("button", { name: "Aumentar capítulo" }));
     fireEvent.click(card("Berserk").getByRole("button", { name: "Mais ações para Berserk" }));
-    fireEvent.click(card("Berserk").getByRole("button", { name: "Arquivar" }));
+    fireEvent.click(card("Berserk").getByRole("menuitem", { name: "Arquivar" }));
     fireEvent.click(screen.getByRole("button", { name: "Arquivadas" }));
     fireEvent.click(screen.getByRole("tab", { name: /Favoritos/ }));
     fireEvent.change(screen.getByLabelText("Buscar obra pelo nome"), {
@@ -298,7 +320,7 @@ describe("ações compartilhadas com a estante", () => {
   it("uma aba vazia no arquivo leva a todas as arquivadas, e o arquivo vazio volta à estante", () => {
     montar();
     fireEvent.click(card("Berserk").getByRole("button", { name: "Mais ações para Berserk" }));
-    fireEvent.click(card("Berserk").getByRole("button", { name: "Arquivar" }));
+    fireEvent.click(card("Berserk").getByRole("menuitem", { name: "Arquivar" }));
     fireEvent.click(screen.getByRole("button", { name: "Arquivadas" }));
     fireEvent.click(screen.getByRole("tab", { name: /Finalizados/ }));
     expect(screen.getByRole("heading", { name: "Nenhuma obra finalizada ainda." })).toBeTruthy();
@@ -308,7 +330,7 @@ describe("ações compartilhadas com a estante", () => {
     );
     expect(screen.getByRole("article", { name: "Berserk" })).toBeTruthy();
     fireEvent.click(card("Berserk").getByRole("button", { name: "Mais ações para Berserk" }));
-    fireEvent.click(card("Berserk").getByRole("button", { name: "Desarquivar" }));
+    fireEvent.click(card("Berserk").getByRole("menuitem", { name: "Desarquivar" }));
     expect(screen.getByRole("heading", { name: "Arquivo vazio." })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Voltar à estante" }));
     expect(screen.getByRole("button", { name: "Arquivadas" }).getAttribute("aria-pressed")).toBe(
@@ -322,7 +344,7 @@ describe("ações compartilhadas com a estante", () => {
     for (const artigo of screen.getAllByRole("article")) {
       const controles = within(artigo);
       fireEvent.click(controles.getByRole("button", { name: /Mais ações para/ }));
-      fireEvent.click(controles.getByRole("button", { name: "Arquivar" }));
+      fireEvent.click(controles.getByRole("menuitem", { name: "Arquivar" }));
     }
     fireEvent.click(screen.getByRole("button", { name: "Ver obras arquivadas" }));
     expect(screen.getAllByRole("article")).toHaveLength(6);
@@ -379,7 +401,7 @@ describe("ações compartilhadas com a estante", () => {
     fireEvent.click(screen.getByRole("button", { name: "Salvar exemplo" }));
     expect(card("Minha obra").getByRole("button", { name: "212" })).toBeTruthy();
     fireEvent.click(card("Minha obra").getByRole("button", { name: "Mais ações para Minha obra" }));
-    fireEvent.click(card("Minha obra").getByRole("button", { name: "Arquivar" }));
+    fireEvent.click(card("Minha obra").getByRole("menuitem", { name: "Arquivar" }));
     expect(screen.queryByRole("article", { name: "Minha obra" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Arquivadas" }));
     expect(screen.getAllByRole("article")).toHaveLength(1);
