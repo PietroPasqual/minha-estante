@@ -22,8 +22,9 @@ name: APK de teste
 # cada commit gastaria a cota por nada. Para pedir um APK novo, mude a
 # linha do pedido abaixo.
 #
-# pedido: 2026-10-07, a segunda versão de teste (Passo 16a, ADR 0056: o
-# topo com Voltar e Início, a margem de baixo e a barra de abas)
+# pedido: 2026-10-07, a terceira versão de teste (Passos 16b a 16e, ADRs
+# 0057 a 0060: o desenho do site, o vermelho com sentido, os ícones do
+# site e o Perfil do site com "Perfil | Configurações")
 on:
   push:
     branches:
