@@ -165,7 +165,12 @@ export default function Entrar() {
 
             {modo === "recuperar" ? null : (
               <View style={{ gap: espaco.respiro }}>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}>
+                {/* O "Ver" se alinha pela BASE: centrado no bloco do rótulo
+                    mais o campo, ele subia e sobrava do campo (primeiro APK,
+                    Passo 16a). */}
+                <View
+                  style={{ flexDirection: "row", alignItems: "flex-end", gap: espaco.apertado }}
+                >
                   <View style={{ flex: 1 }}>
                     <Campo
                       valor={senha}

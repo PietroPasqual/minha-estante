@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { Linking } from "react-native";
+import { Linking, StyleSheet, type ViewStyle } from "react-native";
 
 import { ProvedorDeTema } from "@/design/tema";
 import { DICA_SENHA } from "@/nucleo/auth/senha";
@@ -181,6 +181,27 @@ describe("entrar", () => {
     expect(screen.getByLabelText("Senha").props.secureTextEntry).toBe(false);
     fireEvent.press(screen.getByLabelText("Esconder a senha"));
     expect(screen.getByLabelText("Senha").props.secureTextEntry).toBe(true);
+  });
+
+  // Passo 16a (ADR 0056): centrado no rótulo mais o campo, o "Ver" subia e
+  // sobrava do campo. Pela base, e da mesma altura, ele fica rente.
+  it("o Ver fica rente ao campo da senha: alinhado pela base, da mesma altura", () => {
+    abrir();
+    const ver = screen.getByLabelText("Mostrar a senha");
+    let linha = ver.parent;
+    while (
+      linha &&
+      !(
+        typeof linha.type === "string" &&
+        StyleSheet.flatten(linha.props.style as ViewStyle)?.flexDirection === "row"
+      )
+    ) {
+      linha = linha.parent;
+    }
+    expect(StyleSheet.flatten(linha?.props.style as ViewStyle)?.alignItems).toBe("flex-end");
+    const altura = (no: { props: { style?: unknown } }) =>
+      StyleSheet.flatten(no.props.style as ViewStyle)?.minHeight;
+    expect(altura(ver)).toBe(altura(screen.getByLabelText("Senha")));
   });
 
   it("o gerenciador de senhas recebe a senha atual", () => {

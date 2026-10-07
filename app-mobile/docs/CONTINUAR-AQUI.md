@@ -708,13 +708,14 @@ histórico embaralhava. Não havia botão rápido para a Pilha.
 - **A barra de abas** perdeu a vaga vazia da Social. "DESCOBRIR" cabe numa
   linha, e o "Ler" tem ícone.
 - **A dica da busca da Descobrir** cabe numa linha, e o "Trocar" das
-  Recomendadas ficou alinhado ao título.
+  Recomendadas ficou alinhado ao título. No Entrar, o "Ver" da senha
+  ficou rente ao campo.
 - **O primeiro teste com o Expo Router de verdade**
   (`topo-no-roteador.test.tsx`, com `renderRouter`). Para ele rodar, o
   `standard-navigation` entrou na lista do Jest.
 - **O roteiro ganhou a seção 0**, com o que conferir no APK novo.
 
-Mutações: 25 de 25. Testes: 3.431. Custou **+2,2 KiB**; a folga caiu para
+Mutações: 27 de 27. Testes: 3.432. Custou **+2,2 KiB**; a folga caiu para
 **13 KiB**. Nada disto foi visto num aparelho ainda.
 
 ## 1. O modo de trabalho (não é opcional)
@@ -775,7 +776,7 @@ com evidência) · Proposta do próximo passo. E então **parar**.
 
 Medido em 06/10, ao fechar o Passo 16a: 20 rotas de tela em `app/` (sem
 contar os `_layout`), 153 arquivos de fonte em `src/` (sem teste), 126
-suítes, **3.431 testes**, 56 ADRs, 26 vetores gerados com 26 geradores
+suítes, **3.432 testes**, 56 ADRs, 26 vetores gerados com 26 geradores
 versionados. **O lint tem zero avisos**, e a catraca está em zero.
 `npm run conferir` (lint + prettier + tsc + jest com cobertura) verde **numa
 cópia limpa**, e os passos dos dois jobs do `mobile.yml` também. `expo

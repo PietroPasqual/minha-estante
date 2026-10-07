@@ -31,6 +31,8 @@ Contexto do passo: Passo 16a, o que o dono viu no primeiro APK de teste
    vermelho vazio.
 5. **A dica da busca da Descobrir quebrava em duas linhas**, e o "Trocar"
    das Recomendadas ficava abaixo da linha do título.
+6. **No Entrar, o "Ver" da senha subia e sobrava do campo:** ele era
+   centrado no bloco do rótulo mais o campo.
 
 ## O diagnóstico do "voltava"
 
@@ -93,6 +95,7 @@ código delas para garantir que nenhuma esqueça.
 - **A dica da busca da Descobrir** virou "Buscar mangá, anime, filme…",
   numa linha.
 - **O "Trocar" das Recomendadas** fica centrado na altura do título.
+- **O "Ver" da senha** se alinha pela base do campo, e tem a mesma altura.
 - **A Sincronização perdeu o "Voltar" do fim da tela.** O do topo faz o
   mesmo, e dois botões com o mesmo nome confundem quem usa leitor de tela.
 - **No backup sem nada novo**, o botão que fecha a prévia passou de
@@ -128,16 +131,17 @@ serviço de entrada já passa o e-mail para minúsculas antes de mandar
   - a barra: quatro abas, sem a vaga; rótulos de uma linha com teto; o
     ícone do Ler; a aba ativa.
 - **`descobrir-tela.test.tsx`:** a dica numa linha.
+- **`entrar-tela.test.tsx`:** o "Ver" pela base, da altura do campo.
 
 ## Medido
 
-- **Mutações: 25 de 25 pegas.** 22 no topo, na margem, na barra e na
-  dica; mais 3 no `naAba` do código das telas (tirar de uma aba, tirar da
-  Estante, pôr na Conta).
-- **Testes:** 3.431 (126 arquivos), 22 a mais. O portão (`npm run
+- **Mutações: 27 de 27 pegas.** 22 no topo, na margem, na barra e na
+  dica; 3 no `naAba` do código das telas (tirar de uma aba, tirar da
+  Estante, pôr na Conta); 2 no "Ver" do Entrar (centrado, e mais baixo).
+- **Testes:** 3.432 (126 arquivos), 23 a mais. O portão (`npm run
   conferir`) passa.
-- **Tamanho: +2,2 KiB** nos dois sistemas (iOS 5.097.727 bytes, Android
-  6.364.521). **A folga caiu de 15 para 13 KiB.**
+- **Tamanho: +2,2 KiB** nos dois sistemas (iOS 5.097.728 bytes, Android
+  6.364.520). **A folga caiu de 15 para 13 KiB.**
 
 ## Riscos
 
