@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import Marca from "../../components/Marca";
-import { TIPOS, normalizar } from "../../lib/helpers";
+import { ABAS, TIPOS, normalizar } from "../../lib/helpers";
 import { prepararImportacao } from "../../lib/importar";
 import DemonstracaoImportacao from "./DemonstracaoImportacao";
 import CardDemonstracao from "./CardDemonstracao";
-import { IconBusca } from "../../components/Icons";
+import { IconBusca, IconEstrela } from "../../components/Icons";
 import AbasDemonstracao from "./AbasDemonstracao";
 import { exemplosDaDemonstracao } from "./dadosDemonstracao";
 import RodapePublico from "./RodapePublico";
@@ -25,6 +25,8 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
   const [reinicios, setReinicios] = useState(0);
   const proximoId = useRef(0);
   const titulo = useRef(null);
+  const campoBusca = useRef(null);
+  const campoTipo = useRef(null);
   useEffect(() => {
     document.documentElement.scrollTop = 0;
     titulo.current?.focus({ preventScroll: true });
@@ -83,6 +85,16 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
       (aba === "todos" || (aba === "favoritos" ? obra.favorite : obra.status === aba)) &&
       normalizar(obra.name).includes(normalizar(busca))
   );
+  const temFiltros = Boolean(busca || tipo !== "todos" || aba !== "todos");
+  const abaAtual = ABAS.find((item) => item.id === aba).label.replace("★ ", "");
+  const semFavoritos = aba === "favoritos" && !obras.some((obra) => obra.favorite);
+  const limparFiltros = () => {
+    setBusca("");
+    setTipo("todos");
+    setAba("todos");
+    // Volta à lista sem abrir o teclado virtual ao recuperar os resultados.
+    document.getElementById("demo-aba-todos")?.focus();
+  };
   const importarExemplos = (entradas) => {
     // Reconfere as duplicatas: alguém pode adicionar uma obra à mão
     // depois de abrir a prévia. O progresso existente nunca é substituído.
@@ -130,6 +142,7 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
               <IconBusca aria-hidden="true" />
               <input
                 id="demo-busca"
+                ref={campoBusca}
                 type="search"
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
@@ -139,7 +152,12 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
           </div>
           <div className="field">
             <label htmlFor="demo-filtro">Tipo de mídia</label>
-            <select id="demo-filtro" value={tipo} onChange={(e) => setTipo(e.target.value)}>
+            <select
+              id="demo-filtro"
+              ref={campoTipo}
+              value={tipo}
+              onChange={(e) => setTipo(e.target.value)}
+            >
               <option value="todos">Todos os tipos</option>
               {Object.entries(TIPOS).map(([id, midia]) => (
                 <option key={id} value={id}>
@@ -219,16 +237,72 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
         <p className="sr-only" role="status" aria-live="polite">
           {anuncio}
         </p>
-        <p className="demo-contagem">
-          <span className="demo-contagem-desktop">
-            {visiveis.length} {visiveis.length === 1 ? "obra" : "obras"}
-          </span>
-          <span className="demo-contagem-celular">
-            {Math.min(2, visiveis.length)}
-            {visiveis.length > 2 ? ` de ${visiveis.length}` : ""}{" "}
-            {visiveis.length === 1 ? "obra" : "obras"}
-          </span>
-        </p>
+        <div className="demo-resultados">
+          <p
+            className="demo-contagem"
+            role="status"
+            aria-label="Resultados da demonstração"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            <span className="demo-contagem-desktop">
+              {visiveis.length} {visiveis.length === 1 ? "obra" : "obras"}
+            </span>
+            <span className="demo-contagem-celular">
+              {Math.min(2, visiveis.length)}
+              {visiveis.length > 2 ? ` de ${visiveis.length}` : ""}{" "}
+              {visiveis.length === 1 ? "obra" : "obras"}
+            </span>
+          </p>
+          {temFiltros && (
+            <button type="button" className="link-btn" onClick={limparFiltros}>
+              Limpar filtros
+            </button>
+          )}
+        </div>
+        {temFiltros && (
+          <div className="demo-filtros" role="group" aria-label="Filtros aplicados">
+            {busca && (
+              <button
+                type="button"
+                aria-label={`Remover busca por ${busca}`}
+                onClick={() => {
+                  setBusca("");
+                  campoBusca.current?.focus();
+                }}
+              >
+                <span>Busca: “{busca}”</span>
+                <span aria-hidden="true">×</span>
+              </button>
+            )}
+            {tipo !== "todos" && (
+              <button
+                type="button"
+                aria-label={`Remover filtro de mídia: ${TIPOS[tipo].label}`}
+                onClick={() => {
+                  setTipo("todos");
+                  campoTipo.current?.focus();
+                }}
+              >
+                <span>{TIPOS[tipo].label}</span>
+                <span aria-hidden="true">×</span>
+              </button>
+            )}
+            {aba !== "todos" && (
+              <button
+                type="button"
+                aria-label={`Remover filtro: ${abaAtual}`}
+                onClick={() => {
+                  setAba("todos");
+                  document.getElementById("demo-aba-todos")?.focus();
+                }}
+              >
+                <span>{abaAtual}</span>
+                <span aria-hidden="true">×</span>
+              </button>
+            )}
+          </div>
+        )}
         <div
           className="cards demo-cards"
           id="demo-lista"
@@ -254,12 +328,34 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
               }
             />
           ))}
+          {visiveis.length === 0 && (
+            <section className="demo-vazio" aria-labelledby="demo-vazio-titulo">
+              <div className="demo-vazio-ilustracao" aria-hidden="true">
+                <span>{semFavoritos ? <IconEstrela /> : <IconBusca />}</span>
+                <i />
+                <i />
+                <i />
+              </div>
+              <div>
+                <p className="demo-vazio-etiqueta">Sua estante de exemplo</p>
+                <h3 id="demo-vazio-titulo" className="display">
+                  {semFavoritos ? "Um lugar para suas favoritas." : "Nenhuma história por aqui."}
+                </h3>
+                <p>
+                  {semFavoritos
+                    ? "Toque na estrela de uma obra para reunir suas favoritas nesta aba."
+                    : "Nenhuma obra combina com esta seleção. Tente outro nome ou remova um dos filtros."}
+                </p>
+                <button type="button" className="btn-primary" onClick={limparFiltros}>
+                  Ver todas as obras
+                </button>
+                <p className="demo-vazio-nota">
+                  Ao limpar os filtros, o progresso e os favoritos desta demo são mantidos.
+                </p>
+              </div>
+            </section>
+          )}
         </div>
-        {visiveis.length === 0 && (
-          <p className="demo-vazio">
-            Nenhuma obra neste filtro. Escolha outra aba, outro tipo ou limpe a busca.
-          </p>
-        )}
         <section className="demo-convite">
           <h3 className="display">Agora, a sua estante.</h3>
           <p>Crie sua conta para guardar suas obras e continuar em outros aparelhos.</p>

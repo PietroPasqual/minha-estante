@@ -46,7 +46,7 @@ describe("experimentar uma estante sem conta", () => {
     expect(screen.getAllByRole("article")).toHaveLength(1);
     fireEvent.click(screen.getByRole("tab", { name: /Favoritos/ }));
     expect(screen.queryAllByRole("article")).toHaveLength(0);
-    expect(screen.getByText(/Nenhuma obra neste filtro/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Nenhuma história por aqui." })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Reiniciar exemplos" }));
     expect(screen.getAllByRole("article")).toHaveLength(6);
     expect(screen.getByLabelText("Tipo de mídia").value).toBe("todos");
@@ -89,6 +89,85 @@ describe("experimentar uma estante sem conta", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reiniciar exemplos" }));
     expect(screen.getByLabelText("Buscar na estante").value).toBe("");
     expect(screen.getAllByRole("article")).toHaveLength(6);
+  });
+
+  it("limpa uma seleção vazia sem reiniciar progresso, favoritos ou a obra adicionada", () => {
+    const loja = useStore.getState();
+    const armazenamento = { ...localStorage };
+    montar();
+    fireEvent.click(screen.getByRole("button", { name: "Aumentar progresso de Berserk" }));
+    fireEvent.click(screen.getByRole("button", { name: "Favoritar Arcane" }));
+    fireEvent.click(screen.getByText("Adicionar obra de exemplo"));
+    fireEvent.change(screen.getByLabelText("Nome da obra"), { target: { value: "Minha leitura" } });
+    fireEvent.submit(
+      screen.getByRole("button", { name: "Adicionar à demonstração" }).closest("form")
+    );
+    fireEvent.change(screen.getByLabelText("Buscar na estante"), {
+      target: { value: "inexistente" },
+    });
+    fireEvent.change(screen.getByLabelText("Tipo de mídia"), { target: { value: "livro" } });
+    fireEvent.click(screen.getByRole("tab", { name: /Favoritos/ }));
+    expect(screen.queryAllByRole("article")).toHaveLength(0);
+    expect(screen.getByRole("status", { name: "Resultados da demonstração" }).textContent).toMatch(
+      /0 obras/
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Ver todas as obras" }));
+    expect(screen.getAllByRole("article")).toHaveLength(7);
+    expect(screen.getByRole("article", { name: "Minha leitura" })).toBeTruthy();
+    expect(card("Berserk").getByRole("status", { name: "Progresso de Berserk" }).textContent).toBe(
+      "213 de 364"
+    );
+    expect(
+      screen.getByRole("button", { name: "Favoritar Arcane" }).getAttribute("aria-pressed")
+    ).toBe("true");
+    expect(screen.queryByRole("group", { name: "Filtros aplicados" })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("tab", { name: /Todos/ }));
+    expect(useStore.getState()).toBe(loja);
+    expect({ ...localStorage }).toEqual(armazenamento);
+  });
+
+  it("remove cada filtro separadamente e devolve foco ao controle correspondente", () => {
+    montar();
+    fireEvent.change(screen.getByLabelText("Tipo de mídia"), { target: { value: "filme" } });
+    fireEvent.click(screen.getByRole("tab", { name: /Em pausa/ }));
+    fireEvent.change(screen.getByLabelText("Buscar na estante"), { target: { value: "Berserk" } });
+    fireEvent.click(screen.getByRole("button", { name: "Remover busca por Berserk" }));
+    expect(document.activeElement).toBe(screen.getByLabelText("Buscar na estante"));
+    expect(screen.getByLabelText("Tipo de mídia").value).toBe("filme");
+    expect(screen.getByRole("tab", { name: /Em pausa/ }).getAttribute("aria-selected")).toBe(
+      "true"
+    );
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    expect(screen.getByRole("article", { name: "Além das nuvens" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Buscar na estante"), { target: { value: "alem" } });
+    fireEvent.click(screen.getByRole("button", { name: "Remover filtro de mídia: Filme" }));
+    expect(document.activeElement).toBe(screen.getByLabelText("Tipo de mídia"));
+    expect(screen.getByLabelText("Buscar na estante").value).toBe("alem");
+    expect(screen.getByRole("tab", { name: /Em pausa/ }).getAttribute("aria-selected")).toBe(
+      "true"
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Remover filtro: Em pausa" }));
+    expect(document.activeElement).toBe(screen.getByRole("tab", { name: /Todos/ }));
+    expect(screen.getByLabelText("Buscar na estante").value).toBe("alem");
+    fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
+    expect(screen.getByLabelText("Buscar na estante").value).toBe("");
+    expect(screen.getAllByRole("article")).toHaveLength(6);
+  });
+
+  it("orienta como favoritar quando a última favorita sai da aba", () => {
+    montar();
+    fireEvent.click(screen.getByRole("tab", { name: /Favoritos/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Favoritar Berserk" }));
+    expect(screen.getByRole("heading", { name: "Um lugar para suas favoritas." })).toBeTruthy();
+    expect(screen.getByText(/Toque na estrela de uma obra/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Ver todas as obras" }));
+    expect(
+      screen.getByRole("button", { name: "Favoritar Berserk" }).getAttribute("aria-pressed")
+    ).toBe("false");
+    fireEvent.click(screen.getByRole("button", { name: "Favoritar Arcane" }));
+    fireEvent.click(screen.getByRole("tab", { name: /Favoritos/ }));
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    expect(screen.getByRole("article", { name: "Arcane" })).toBeTruthy();
   });
 
   it("navega pelas abas pelo teclado e atualiza contagens depois das ações", () => {
