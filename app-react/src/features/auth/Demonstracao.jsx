@@ -22,6 +22,7 @@ import {
   reler,
 } from "../../lib/releitura";
 import { estaArquivada, alternarArquivo } from "../../lib/arquivo";
+import { descreverEstanteVazia } from "../../lib/estado-estante-vazia";
 import AbasDemonstracao from "./AbasDemonstracao";
 import { exemplosDaDemonstracao } from "./dadosDemonstracao";
 import RodapePublico from "./RodapePublico";
@@ -139,12 +140,37 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
     mostrarArquivadas,
   });
   const temFiltros = Boolean(busca.trim() || tipo || tagsAtivas.length || notaMin > 0);
-  const semFavoritos =
-    aba === "favoritos" && !obras.some((obra) => obra.favorite && !estaArquivada(obra));
   const limparFiltros = () => {
     limparSelecao();
+    document.getElementById(`demo-aba-${aba}`)?.focus();
+  };
+  const verTodas = () => {
     setAba("todos");
     document.getElementById("demo-aba-todos")?.focus();
+  };
+  const abrirFormulario = () => {
+    formulario.current.open = true;
+    document.getElementById("demo-nome")?.focus();
+  };
+  const vazio = descreverEstanteVazia({ obras, aba, filtrando: temFiltros, mostrarArquivadas });
+  const acoesVazio = {
+    limpar: { rotulo: "Limpar os filtros", onClick: limparFiltros },
+    todos: { rotulo: "Ver todas as obras", onClick: verTodas },
+    adicionar: { rotulo: "Adicionar obra de exemplo", onClick: abrirFormulario },
+    estante: {
+      rotulo: "Voltar à estante",
+      onClick: () => {
+        setMostrarArquivadas(false);
+        verTodas();
+      },
+    },
+    arquivo: {
+      rotulo: "Ver obras arquivadas",
+      onClick: () => {
+        setMostrarArquivadas(true);
+        verTodas();
+      },
+    },
   };
   const modeloFiltros = {
     obras,
@@ -250,11 +276,25 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
           busca={busca}
           aoBuscar={setBusca}
           campo={campoBusca}
-          resumo={`${visiveis.length} ${visiveis.length === 1 ? "obra" : "obras"}`}
-          aoAdicionar={() => {
-            formulario.current.open = true;
-            document.getElementById("demo-nome")?.focus();
-          }}
+          resumo={
+            <span
+              className="demo-contagem"
+              role="status"
+              aria-label="Resultados da demonstração"
+              aria-live="polite"
+              aria-atomic="true"
+            >
+              <span className="demo-contagem-desktop">
+                {visiveis.length} {visiveis.length === 1 ? "obra" : "obras"}
+              </span>
+              <span className="demo-contagem-celular">
+                {Math.min(2, visiveis.length)}
+                {visiveis.length > 2 ? ` de ${visiveis.length}` : ""}{" "}
+                {visiveis.length === 1 ? "obra" : "obras"}
+              </span>
+            </span>
+          }
+          aoAdicionar={abrirFormulario}
         >
           <span className="spacer" />
           <BotaoFiltrosEstante
@@ -330,48 +370,32 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
           </details>
           <DemonstracaoImportacao key={reinicios} obras={obras} aoImportar={importarExemplos} />
         </div>
-        <button
-          type="button"
-          className="link-btn demo-reiniciar"
-          onClick={() => {
-            setObras(exemplosDaDemonstracao());
-            limparSelecao();
-            setOrdem("recent");
-            setAba("todos");
-            setMostrarArquivadas(false);
-            setConfirmandoId(null);
-            setReinicios((atual) => atual + 1);
-            setAnuncio("Exemplos reiniciados.");
-          }}
-        >
-          Reiniciar exemplos
-        </button>
-        <p className="sr-only" role="status" aria-live="polite">
-          {anuncio}
-        </p>
-        <div className="demo-resultados">
-          <p
-            className="demo-contagem"
-            role="status"
-            aria-label="Resultados da demonstração"
-            aria-live="polite"
-            aria-atomic="true"
+        <div className="demo-utilitarios">
+          <button
+            type="button"
+            className="link-btn demo-reiniciar"
+            onClick={() => {
+              setObras(exemplosDaDemonstracao());
+              limparSelecao();
+              setOrdem("recent");
+              setAba("todos");
+              setMostrarArquivadas(false);
+              setConfirmandoId(null);
+              setReinicios((atual) => atual + 1);
+              setAnuncio("Exemplos reiniciados.");
+            }}
           >
-            <span className="demo-contagem-desktop">
-              {visiveis.length} {visiveis.length === 1 ? "obra" : "obras"}
-            </span>
-            <span className="demo-contagem-celular">
-              {Math.min(2, visiveis.length)}
-              {visiveis.length > 2 ? ` de ${visiveis.length}` : ""}{" "}
-              {visiveis.length === 1 ? "obra" : "obras"}
-            </span>
-          </p>
+            Reiniciar exemplos
+          </button>
           {temFiltros && (
             <button type="button" className="link-btn" onClick={limparFiltros}>
               Limpar filtros
             </button>
           )}
         </div>
+        <p className="sr-only" role="status" aria-live="polite">
+          {anuncio}
+        </p>
         <FiltrosAtivos
           modelo={{
             ...modeloFiltros,
@@ -412,29 +436,15 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
           {visiveis.length === 0 && (
             <EstadoEstanteVazia
               etiqueta="Sua estante de exemplo"
-              variante={mostrarArquivadas ? "arquivo" : semFavoritos ? "favoritos" : "busca"}
-              titulo={
-                mostrarArquivadas
-                  ? "Nenhuma obra arquivada."
-                  : semFavoritos
-                    ? "Um lugar para suas favoritas."
-                    : undefined
+              variante={vazio.variante}
+              titulo={vazio.titulo}
+              linha={vazio.linha}
+              acao={acoesVazio[vazio.acao]}
+              nota={
+                temFiltros
+                  ? "Ao limpar os filtros, o progresso e os favoritos desta demo são mantidos."
+                  : undefined
               }
-              linha={
-                mostrarArquivadas
-                  ? "As obras que você arquivar aparecem aqui."
-                  : semFavoritos
-                    ? "Toque na estrela de uma obra para reunir suas favoritas nesta aba."
-                    : undefined
-              }
-              acao={{
-                rotulo: "Ver todas as obras",
-                onClick: () => {
-                  setMostrarArquivadas(false);
-                  limparFiltros();
-                },
-              }}
-              nota="Ao limpar os filtros, o progresso e os favoritos desta demo são mantidos."
             />
           )}
         </div>

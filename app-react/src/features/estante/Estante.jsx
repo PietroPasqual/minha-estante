@@ -3,11 +3,12 @@ import { useStore } from "../../store/useStore";
 import Card from "../../components/Card";
 import Capa from "../../components/Capa";
 import { IconeTipo, IconPasta, IconEstrela } from "../../components/Icons";
-import { VAZIO, fmtChap, tipoDe, progressoDe, totalLido, tempoRel } from "../../lib/helpers";
+import { fmtChap, tipoDe, progressoDe, totalLido, tempoRel } from "../../lib/helpers";
 import { useObrasFiltradas } from "../../hooks/useObrasFiltradas";
 import { agruparEmPastas } from "../../lib/pastas";
 import { contarFiltros } from "../../lib/filtros";
 import { estaArquivada } from "../../lib/arquivo";
+import { descreverEstanteVazia } from "../../lib/estado-estante-vazia";
 import { capTravado } from "../../lib/releitura";
 import { esquecerOrdem } from "../../lib/ordem-estavel";
 import Skeleton from "../../components/Skeleton";
@@ -326,6 +327,7 @@ export default function Estante() {
   const abrirForm = useStore((s) => s.abrirForm);
   const limparFiltros = useStore((s) => s.limparFiltros);
   const alternarArquivadas = useStore((s) => s.alternarArquivadas);
+  const setAba = useStore((s) => s.setAba);
   const filtroTipo = useStore((s) => s.filtroTipo);
   const tagsAtivas = useStore((s) => s.tagsAtivas);
   const notaMin = useStore((s) => s.notaMin);
@@ -394,35 +396,45 @@ export default function Estante() {
   }
 
   if (!lista.length) {
-    // ---------- o vazio diz o PRÓXIMO PASSO, e ele é um botão ----------
-    // Os textos já eram bons: "Adicione a obra que você está acompanhando
-    // agora", "Toque na ★ de qualquer obra". O que faltava era o
-    // controle — a frase mandava tocar em algo que não estava ali, e no
-    // PC o `+` nem existe (ele é o FAB do celular; no PC o botão mora na
-    // barra, que fica acima e fora do campo de visão de quem acabou de
-    // ler a frase).
-    //
-    // Cada estado tem a ação que DESFAZ o que levou até ele: filtro
-    // ligado limpa o filtro, arquivo aberto volta à estante, e o resto
-    // adiciona obra.
-    const filtrando = temFiltro || busca.trim();
-    const [titulo, sub] = mostrarArquivadas
-      ? VAZIO.arquivo
-      : filtrando
-        ? VAZIO.busca
-        : VAZIO[aba] || VAZIO.todos;
-
-    const acao = mostrarArquivadas
-      ? { rotulo: "Voltar à estante", onClick: alternarArquivadas }
-      : filtrando
-        ? { rotulo: "Limpar os filtros", onClick: limparFiltros }
-        : { rotulo: "Adicionar a primeira obra", onClick: () => abrirForm(null) };
+    const filtrando = Boolean(temFiltro || busca.trim());
+    const vazio = descreverEstanteVazia({ obras, aba, filtrando, mostrarArquivadas });
+    const focarAba = (alvo) => document.getElementById(`aba-${alvo}`)?.focus();
+    const verTodas = () => {
+      setAba("todos");
+      focarAba("todos");
+    };
+    const acoes = {
+      limpar: {
+        rotulo: "Limpar os filtros",
+        onClick: () => {
+          limparFiltros();
+          focarAba(aba);
+        },
+      },
+      adicionar: { rotulo: "Adicionar a primeira obra", onClick: () => abrirForm(null) },
+      todos: { rotulo: "Ver todas as obras", onClick: verTodas },
+      estante: {
+        rotulo: "Voltar à estante",
+        onClick: () => {
+          alternarArquivadas();
+          verTodas();
+        },
+      },
+      arquivo: {
+        rotulo: "Ver obras arquivadas",
+        onClick: () => {
+          alternarArquivadas();
+          verTodas();
+        },
+      },
+    };
+    const acao = acoes[vazio.acao];
 
     // ---------- a estante nunca usada ganha o cartão editorial ----------
     // É o único momento em que o vazio não é um estado passageiro de uma
     // aba: é a primeira tela que a pessoa vê do produto, e ela decide se
     // a pessoa volta. Aqui o convite vale a altura que ele custa — nos
-    // outros casos não, e por isso os outros usam o `Vazio`, que é curto.
+    // outros casos não, e por isso os outros usam o estado vazio compacto.
     const nuncaUsada = !obras.length && !mostrarArquivadas && !filtrando;
     if (nuncaUsada)
       return (
@@ -437,17 +449,9 @@ export default function Estante() {
     return (
       <EstadoEstanteVazia
         className="estante-vazia"
-        titulo={filtrando && !mostrarArquivadas ? "Nenhuma história por aqui." : titulo}
-        linha={filtrando && !mostrarArquivadas ? undefined : sub}
-        variante={
-          mostrarArquivadas
-            ? "arquivo"
-            : filtrando
-              ? "busca"
-              : aba === "favoritos"
-                ? "favoritos"
-                : "status"
-        }
+        titulo={vazio.titulo}
+        linha={vazio.linha}
+        variante={vazio.variante}
         acao={acao}
       />
     );

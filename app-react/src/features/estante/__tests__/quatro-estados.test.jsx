@@ -91,6 +91,11 @@ describe("vazio", () => {
       container.querySelector(".estante-vazio-ilustracao").getAttribute("aria-hidden"),
       "o leitor de tela soletrando `(☆ω☆)` é ruído"
     ).toBe("true");
+    expect(screen.queryByRole("button", { name: "Adicionar a primeira obra" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Ver todas as obras" }));
+    expect(useStore.getState().aba).toBe("todos");
+    expect(screen.getByRole("article", { name: "Berserk" })).toBeTruthy();
+    expect(useStore.getState().obras[0].chapter).toBe(1);
   });
 
   it("com filtro ligado, a saída é limpar o filtro", () => {
@@ -107,10 +112,45 @@ describe("vazio", () => {
   });
 
   it("no arquivo vazio, a saída é voltar à estante", () => {
-    montar({ obras: [obra()], mostrarArquivadas: true });
+    montar({ obras: [obra()], mostrarArquivadas: true, aba: "finalizado" });
     render(<Estante />);
     fireEvent.click(screen.getByRole("button", { name: "Voltar à estante" }));
     expect(useStore.getState().mostrarArquivadas).toBe(false);
+    expect(useStore.getState().aba).toBe("todos");
+    expect(screen.getByRole("article", { name: "Berserk" })).toBeTruthy();
+  });
+
+  it("limpa uma busca no arquivo sem sair dele nem trocar a aba", () => {
+    const arquivada = obra({ tags: ["_arquivada"], favorite: true });
+    montar({ obras: [arquivada], mostrarArquivadas: true, aba: "favoritos", busca: "não existe" });
+    render(<Estante />);
+    expect(screen.getByRole("heading", { name: "Nenhuma história por aqui." })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Arquivo vazio." })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Limpar os filtros" }));
+    expect(useStore.getState().mostrarArquivadas).toBe(true);
+    expect(useStore.getState().aba).toBe("favoritos");
+    expect(useStore.getState().busca).toBe("");
+    expect(useStore.getState().obras).toEqual([arquivada]);
+    expect(screen.getByRole("article", { name: "Berserk" })).toBeTruthy();
+  });
+
+  it("favoritos vazios no arquivo mostram as outras obras arquivadas", () => {
+    montar({ obras: [obra({ tags: ["_arquivada"] })], mostrarArquivadas: true, aba: "favoritos" });
+    render(<Estante />);
+    expect(screen.getByRole("heading", { name: "Nenhum favorito marcado." })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Ver todas as obras" }));
+    expect(useStore.getState().mostrarArquivadas).toBe(true);
+    expect(screen.getByRole("article", { name: "Berserk" })).toBeTruthy();
+  });
+
+  it("oferece abrir o arquivo quando todas as obras estão arquivadas", () => {
+    montar({ obras: [obra({ tags: ["_arquivada"] })], aba: "finalizado" });
+    render(<Estante />);
+    expect(screen.getByRole("heading", { name: "Suas histórias estão no arquivo." })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Ver obras arquivadas" }));
+    expect(useStore.getState().mostrarArquivadas).toBe(true);
+    expect(useStore.getState().aba).toBe("todos");
+    expect(screen.getByRole("article", { name: "Berserk" })).toBeTruthy();
   });
 
   // O texto de cada aba continua sendo o de sempre — eles já diziam o
@@ -120,6 +160,8 @@ describe("vazio", () => {
     montar({ obras: [obra({ status: "lendo" })], aba: "comecar" });
     const { container } = render(<Estante />);
     expect(container.textContent).toContain("Sua fila está vazia");
+    fireEvent.click(screen.getByRole("button", { name: "Ver todas as obras" }));
+    expect(screen.getByRole("article", { name: "Berserk" })).toBeTruthy();
   });
 });
 
