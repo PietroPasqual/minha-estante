@@ -172,7 +172,7 @@ describe("nada fica por baixo da barra de navegação", () => {
 
   for (const [sel, prop] of [
     ["body", "padding-bottom"],
-    [".toast", "bottom"],
+    ["body:has(.bottom-nav) .toast", "bottom"],
     [".fab", "bottom"],
     [".to-top", "bottom"],
   ]) {

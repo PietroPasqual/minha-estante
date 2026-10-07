@@ -1,6 +1,7 @@
 // @ts-check
 import { sb } from "../lib/supabase";
 import { limparCache, limparDadosDaConta } from "../lib/cache";
+import { problemaNoPerfil } from "../lib/perfilCadastro";
 
 // ---------- Camada de serviço: Autenticação ----------
 // Isola login, cadastro, logout e recuperação de senha.
@@ -29,14 +30,16 @@ export async function login(email, senha) {
  * @param {string} email
  * @param {string} senha
  * @param {string} displayName
- * @param {string} [username]
+ * @param {string} username
  */
 export async function cadastrar(email, senha, displayName, username) {
+  const problema = problemaNoPerfil(displayName, username);
+  if (problema) throw new Error(problema.texto);
   const { data, error } = await sb.auth.signUp({
     email,
     password: senha,
     options: {
-      data: { display_name: displayName, ...(username ? { username } : {}) },
+      data: { display_name: displayName.trim(), username },
       emailRedirectTo: voltaParaOApp(),
     },
   });

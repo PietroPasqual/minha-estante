@@ -26,9 +26,8 @@ describe("a troca entre entrar e criar conta", () => {
   it("leva o foco para o primeiro campo que apareceu", () => {
     render(<AuthScreen />);
     trocar(/^Criar conta$/);
-    // O primeiro do CADASTRO é o "Nome de usuário": mandar o foco para o
-    // email pularia os dois campos que acabaram de nascer.
-    expect(document.activeElement.id).toBe("auth-name");
+    // Email é o primeiro campo nos dois modos.
+    expect(document.activeElement.id).toBe("auth-email");
   });
 
   it("e de volta ao login vai para o email, que ali é o primeiro", () => {
@@ -42,7 +41,7 @@ describe("a troca entre entrar e criar conta", () => {
   // senhas.
   it("mas NÃO rouba o foco na primeira montagem", () => {
     render(<AuthScreen modoInicial="cadastro" />);
-    expect(document.activeElement.id).not.toBe("auth-name");
+    expect(document.activeElement.id).not.toBe("auth-email");
     expect(document.activeElement).toBe(document.body);
   });
 

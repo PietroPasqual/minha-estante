@@ -2679,6 +2679,10 @@
     border-color: var(--red);
     box-shadow: 0 0 0 2px rgba(var(--ink-rgb), 0.06);
   }
+  /* Limites dos campos e exemplos legíveis também antes do foco. */
+  .auth-card .field input:not(:focus):not([aria-invalid="true"]) { border-color: rgba(var(--ink-rgb), 0.5); }
+  .auth-card .field input::placeholder { color: rgba(var(--ink-rgb), 0.65); }
+  .publico-rodape { margin-top: 28px; padding-top: 16px; border-top: 1px solid rgba(var(--ink-rgb), 0.2); text-align: center; }
   .auth-actions { display: flex; gap: 10px; margin-top: 18px; }
   .link-btn {
     background: none;
@@ -4221,7 +4225,7 @@
   }
   .toast {
     position: fixed;
-    bottom: 18px;
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
     left: 50%;
     transform: translateX(-50%) rotate(-1deg);
     background: var(--ink);
@@ -5452,7 +5456,7 @@
        centraliza na janela, o que passa a ser 100px à esquerda do centro
        do conteúdo. Os dois andam o mesmo tanto. */
     .to-top { left: calc(var(--rail-reserva) + 16px); }
-    .toast { left: calc(50% + var(--rail-reserva) / 2); }
+    body:has(#app-view.com-rail) .toast { left: calc(50% + var(--rail-reserva) / 2); }
     /* Os dois leem a RESERVA, que é fixa, e não a largura da tira: é o
        que os mantém parados com o resto da página. (A tira já teve um
        estado recolhido, e havia aqui duas regras que os puxavam junto
@@ -6773,7 +6777,7 @@
          toast          88 → 96
          FAB e ↑ topo   84 → 92    (o `+` termina a 154px da base)
          respiro da lista  76 → 84 (o vão que o `+` sobrevoa) */
-    .toast { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+    body:has(.bottom-nav) .toast { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
     body { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
     /* O respiro extra é só das listas da estante — é sobre elas que o
        `+` flutua. No Perfil e no Social não existe FAB, e somá-lo lá
@@ -7104,6 +7108,20 @@
     flex-direction: column;
     align-items: center;
     gap: 10px;
+  }
+  .apresenta-importacao {
+    margin: 20px auto 0;
+    max-width: 36ch;
+    padding-left: 12px;
+    border-left: 3px solid var(--acento);
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+    text-align: left;
+  }
+  .apresenta-importacao strong { display: block; color: var(--ink); }
+  @media (min-width: 1000px) {
+    .apresenta-importacao { margin-left: 0; }
   }
   /* ---------- o produto, mostrado e não descrito ----------
      São os componentes `Card` de verdade (ver VitrineEntrada.jsx). Aqui

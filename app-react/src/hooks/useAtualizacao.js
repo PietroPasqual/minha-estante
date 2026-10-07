@@ -39,8 +39,16 @@ export function useAtualizacao(sw = globalThis.navigator?.serviceWorker) {
     if (!sw) return undefined;
 
     const limpezas = [];
+    let tinhaControlador = ehAtualizacao(sw);
 
-    const aoTrocarControlador = () => avisar();
+    // clients.claim() também assume a página na primeira instalação.
+    // Compare com o estado anterior ao evento para não anunciar uma
+    // atualização a quem acabou de abrir o app pela primeira vez.
+    const aoTrocarControlador = () => {
+      const eraControlada = tinhaControlador;
+      tinhaControlador = ehAtualizacao(sw);
+      if (eraControlada && tinhaControlador) avisar();
+    };
     sw.addEventListener("controllerchange", aoTrocarControlador);
     limpezas.push(() => sw.removeEventListener("controllerchange", aoTrocarControlador));
 
@@ -54,8 +62,9 @@ export function useAtualizacao(sw = globalThis.navigator?.serviceWorker) {
       const aoInstalar = () => {
         const novo = registro.installing;
         if (!novo) return;
+        const atualizacao = ehAtualizacao(sw);
         const aoMudarEstado = () => {
-          if (novo.state === "installed" && ehAtualizacao(sw)) avisar();
+          if (novo.state === "installed" && atualizacao) avisar();
         };
         novo.addEventListener("statechange", aoMudarEstado);
         limpezas.push(() => novo.removeEventListener("statechange", aoMudarEstado));

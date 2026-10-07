@@ -2,6 +2,7 @@ import {
   BORDAO,
   TAGLINE,
   SUBTITULO,
+  IMPORTACAO,
   LEGENDA_EXEMPLO,
   TITULO_DESTAQUES,
   EXEMPLOS,
@@ -10,6 +11,7 @@ import {
 import Card from "../../components/Card";
 import { ICONE_GUIA } from "../../components/IconesGuia";
 import Marca from "../../components/Marca";
+import RodapePublico from "./RodapePublico";
 
 // ---------- Página de apresentação ----------
 // A tela que quem NUNCA usou o app vê primeiro. Existe porque a única
@@ -38,7 +40,7 @@ const partesDoBordao = () => {
   return [BORDAO.slice(0, corte + 1), BORDAO.slice(corte + 1)];
 };
 
-export default function Apresentacao({ aoEntrar }) {
+export default function Apresentacao({ aoEntrar, aoExperimentar, aoAjuda }) {
   const destaques = destaquesDaApresentacao();
   const [inicio, acento] = partesDoBordao();
 
@@ -79,10 +81,19 @@ export default function Apresentacao({ aoEntrar }) {
             <button type="button" className="btn-primary" onClick={() => aoEntrar("cadastro")}>
               Criar conta
             </button>
+            {aoExperimentar && (
+              <button type="button" className="btn-ghost" onClick={aoExperimentar}>
+                Experimentar uma estante
+              </button>
+            )}
             <button type="button" className="link-btn" onClick={() => aoEntrar("login")}>
               Já tenho conta
             </button>
           </div>
+          <p className="apresenta-importacao">
+            <strong>{IMPORTACAO.titulo}</strong>
+            {IMPORTACAO.desc}
+          </p>
         </section>
 
         {/* ---------- o produto, e não um desenho dele ----------
@@ -163,6 +174,7 @@ export default function Apresentacao({ aoEntrar }) {
             Criar conta
           </button>
         </section>
+        <RodapePublico aoAjuda={aoAjuda} />
       </div>
     </div>
   );

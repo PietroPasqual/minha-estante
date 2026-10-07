@@ -1,0 +1,60 @@
+import { EXEMPLOS } from "../../lib/apresentacao";
+
+export const exemplosDaDemonstracao = () => [
+  ...EXEMPLOS.map(
+    ({ id, name, tipo, chapter, last_chapter, status, favorite, rating, tags, temporada }) => ({
+      id,
+      name,
+      tipo,
+      chapter,
+      last_chapter,
+      status,
+      favorite: Boolean(favorite),
+      rating,
+      tags,
+      temporada,
+    })
+  ),
+  {
+    id: "demo-livro",
+    name: "O jardim das histórias",
+    tipo: "livro",
+    chapter: 0,
+    last_chapter: 240,
+    status: "comecar",
+    favorite: false,
+    tags: ["fantasia"],
+  },
+  {
+    id: "demo-anime",
+    name: "Haikyu!!",
+    tipo: "anime",
+    chapter: 6,
+    last_chapter: 25,
+    status: "lendo",
+    favorite: false,
+    rating: 8,
+    tags: ["esporte"],
+  },
+  {
+    id: "demo-filme",
+    name: "Além das nuvens",
+    tipo: "filme",
+    chapter: 38,
+    last_chapter: 96,
+    status: "em_pausa",
+    favorite: false,
+    rating: 8,
+    tags: ["aventura"],
+  },
+  {
+    id: "demo-dorama",
+    name: "Nossa primavera",
+    tipo: "dorama",
+    chapter: 0,
+    last_chapter: 16,
+    status: "comecar",
+    favorite: false,
+    tags: ["romance"],
+  },
+];

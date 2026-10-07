@@ -21,7 +21,8 @@ import {
 
 afterEach(cleanup);
 
-const montar = () => render(<Apresentacao aoEntrar={() => {}} />);
+const montar = () =>
+  render(<Apresentacao aoEntrar={() => {}} aoExperimentar={() => {}} aoAjuda={() => {}} />);
 
 // Os títulos que a tecnologia assistiva vê: a subárvore inerte (os cards
 // de exemplo) não conta — mesmo filtro do teclado-na-entrada.test.jsx.
@@ -76,15 +77,19 @@ describe("a ordem da recepção", () => {
     expect(container.querySelector(".apresenta-cards").hasAttribute("inert")).toBe(true);
   });
 
-  // ---------- o Tab passa pelas três portas, e por nada mais ----------
-  // Bordão (não focável), "Criar conta", "Já tenho conta" e o "Criar
-  // conta" do fim. Os cards inertes não entram — o teclado-na-entrada
-  // guarda o mecanismo; aqui é a ordem.
-  it("as paradas do Tab são as três portas, nesta ordem", () => {
+  // Os cards decorativos continuam fora do teclado; a demonstração e a
+  // ajuda são portas funcionais para quem ainda não tem conta.
+  it("as paradas do Tab seguem a ordem dos caminhos públicos", () => {
     const { container } = montar();
     const paradas = [...container.querySelectorAll("button, a[href], input")]
       .filter((e) => !e.closest("[inert]"))
       .map((e) => e.textContent.trim());
-    expect(paradas).toEqual(["Criar conta", "Já tenho conta", "Criar conta"]);
+    expect(paradas).toEqual([
+      "Criar conta",
+      "Experimentar uma estante",
+      "Já tenho conta",
+      "Criar conta",
+      "Ajuda",
+    ]);
   });
 });

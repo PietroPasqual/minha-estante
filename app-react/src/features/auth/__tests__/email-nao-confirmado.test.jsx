@@ -44,6 +44,11 @@ const urgente = () => document.querySelector('.auth-msg-slot [role="alert"]');
 const enviarBtn = () => document.querySelector(".auth-actions .btn-primary");
 const reenvio = () => screen.queryByRole("button", { name: /reenviar link de confirmação/i });
 const preencher = (email, senha = "senha123") => {
+  const nome = document.getElementById("auth-name");
+  const nick = document.getElementById("auth-nick");
+  if (nome && !nome.value) fireEvent.change(nome, { target: { value: "Ana" } });
+  if (nick && !nick.value) fireEvent.change(nick, { target: { value: "ana_leitora" } });
+
   fireEvent.change(screen.getByPlaceholderText(/voce@email.com/i), { target: { value: email } });
   fireEvent.change(document.getElementById("auth-pass"), { target: { value: senha } });
 };

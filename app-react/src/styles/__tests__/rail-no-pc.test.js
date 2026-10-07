@@ -252,7 +252,7 @@ describe("entre o BottomNav e o rail, o cabeçalho continua sendo o caminho", ()
 // Desviam da RESERVA, não da largura da tira: seguindo a tira, eles
 // seriam a única coisa a se mexer quando ela recolhe.
 describe("os flutuantes saem de cima do rail", () => {
-  for (const classe of [".to-top", ".toast"]) {
+  for (const classe of [".to-top", "body:has(#app-view.com-rail) .toast"]) {
     it(`${classe} desvia do espaço do rail, e só acima do piso`, () => {
       const desvio = regras.filter((r) => r.sel === classe && /--rail-reserva/.test(r.corpo));
       expect(desvio.length, `${classe} não desvia do rail`).toBeGreaterThan(0);

@@ -1,0 +1,91 @@
+/* A demo herda container, cards, abas, selos e controles do aplicativo.
+   Aqui ficam só os ajustes da tela pública e seus painéis de exemplo. */
+.demo-wrap { padding-bottom: 40px; }
+.demo-wrap .field :is(input, select):not(:focus) { border-color: rgba(var(--ink-rgb), 0.5); }
+.demo-wrap .field input::placeholder { color: rgba(var(--ink-rgb), 0.65); }
+.demo-navegacao { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.demo-etiqueta { border: 2px solid var(--ink); border-radius: 6px; background: var(--surface); box-shadow: 2px 2px 0 var(--acento); padding: 7px 10px; font-size: 10px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; }
+.demo-intro { margin: 20px 0 16px; }
+.demo-intro h2 { font-size: clamp(34px, 4vw, 44px); line-height: 1.1; margin: 0; }
+.demo-intro > p { line-height: 1.5; font-size: 14px; margin: 8px 0 0; }
+.demo-intro > .demo-aviso { font-size: 12px; margin-top: 6px; }
+.demo-aviso { color: var(--muted); font-size: 13px; line-height: 1.6; margin-top: 8px; }
+.demo-barra { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; background: var(--surface-1); border: 2px solid var(--linha); border-radius: 12px; padding: 14px; margin: 16px 0 8px; }
+.demo-barra .field { margin: 0; flex: 1 1 150px; min-width: 0; }
+.demo-barra .demo-busca { flex: 2 1 280px; }
+.demo-barra :is(input, select) { min-height: 44px; font-size: 14px; }
+.demo-barra button { min-height: 44px; font-size: 12px; }
+.demo-busca-campo { position: relative; }
+.demo-busca-campo > svg { position: absolute; top: 50%; left: 12px; transform: translateY(-50%); width: 17px; height: 17px; pointer-events: none; color: var(--muted); }
+.demo-busca-campo input { padding-left: 38px; }
+.demo-tabs { position: static; margin-bottom: 12px; }
+.demo-acoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+.demo-acoes > details { min-width: 0; border: 2px solid var(--ink); border-radius: 8px; background: var(--surface); box-shadow: 2px 2px 0 var(--ink); }
+.demo-adicionar > summary { background: var(--acento); color: var(--sobre-acento); border-radius: 6px; }
+.demo-adicionar[open] > summary { border-radius: 6px 6px 0 0; }
+.demo-acoes > details[open] { grid-column: 1 / -1; border-color: var(--ink); box-shadow: 3px 3px 0 var(--ink); }
+.demo-acoes summary { cursor: pointer; padding: 12px 14px; font-size: 12px; font-weight: 800; line-height: 1.4; min-height: 44px; }
+.demo-acoes details[open] > summary { border-bottom: 2px dashed var(--linha); }
+.demo-adicionar form { display: grid; gap: 16px; grid-template-columns: 2fr 1fr 1fr; padding: 18px; }
+.demo-adicionar .field { margin: 0; min-width: 0; }
+.demo-adicionar .btn-primary { grid-column: 1 / -1; justify-self: start; }
+.demo-erro { grid-column: 1 / -1; color: var(--red); font-size: 13px; }
+.demo-erro:empty { display: none; }
+.demo-importar-conteudo { padding: 18px; }
+.demo-importar-conteudo h3 { font-family: 'Anton', sans-serif; font-weight: 400; font-size: 24px; line-height: 1.3; }
+.demo-importar-conteudo p { line-height: 1.6; font-size: 14px; margin-top: 12px; }
+.demo-importar-conteudo > button { margin-top: 20px; }
+.demo-importar-selecao { border: 0; min-width: 0; padding: 0; margin-top: 24px; }
+.demo-importar-selecao legend { font-weight: 700; margin-bottom: 12px; }
+.demo-importar-selecao > button { min-height: 44px; margin-bottom: 8px; }
+.demo-importar-item { display: flex; gap: 12px; align-items: center; min-height: 64px; padding: 12px; border: 2px solid var(--ink); border-radius: 8px; margin-top: 12px; cursor: pointer; }
+.demo-importar-item input { flex: 0 0 20px; width: 20px; height: 20px; accent-color: var(--acento); }
+.demo-importar-item > span { min-width: 0; overflow-wrap: anywhere; font-weight: 700; }
+.demo-importar-meta { display: block; font-size: 13px; font-weight: 400; color: var(--muted); line-height: 1.6; margin-top: 4px; }
+.demo-importar-duplicadas { margin-top: 24px; padding: 16px; background: var(--surface-1); border-left: 4px solid var(--acento); }
+.demo-importar-duplicadas ul { padding-left: 20px; margin-top: 12px; line-height: 1.6; }
+.demo-importar-acoes { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.demo-importar-acoes button { min-height: 44px; max-width: 100%; }
+.demo-importar-acoes button:disabled { opacity: 0.4; cursor: default; }
+.demo-importar-resumo { font-weight: 800; }
+.demo-contagem { margin: 12px 0 0; color: var(--muted); font-size: 13px; }
+.demo-contagem-celular { display: none; }
+/* Esta tela não tem a navegação inferior que reserva espaço na estante. */
+.demo-cards { margin-top: 12px; padding-bottom: 0; }
+.demo-card { min-width: 0; content-visibility: visible; contain-intrinsic-size: none; }
+.demo-card .tagchip { cursor: default; pointer-events: none; }
+.demo-card .stepper:disabled { opacity: 0.4; cursor: default; transform: none; box-shadow: none; }
+.demo-card .progress { display: block; width: 100%; appearance: none; }
+.demo-card .progress::-webkit-progress-bar { background: var(--surface); }
+.demo-card .progress::-webkit-progress-value { background: var(--acento); border-right: 2px solid var(--ink); }
+.demo-card .progress::-moz-progress-bar { background: var(--acento); }
+.demo-card .progress.done::-webkit-progress-value { background: var(--green); border-right: 0; }
+.demo-card .progress.done::-moz-progress-bar { background: var(--green); }
+.demo-vazio { padding: 32px 16px; text-align: center; border: 2px dashed var(--linha); border-radius: 8px; line-height: 1.6; }
+.demo-convite { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 24px; margin-top: 32px; padding: 22px; background: var(--surface); border: 2.5px solid var(--ink); border-radius: 8px; box-shadow: 4px 4px 0 var(--ink); }
+.demo-convite h3 { font-size: 28px; line-height: 1.2; margin: 0; grid-column: 1; }
+.demo-convite > p { line-height: 1.6; font-size: 14px; margin: 0; grid-column: 1; }
+.demo-convite .btn-primary { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+.demo-convite > .demo-aviso { grid-column: 1 / -1; font-size: 12px; margin-top: 4px; }
+.ajuda-publica { width: 100%; max-width: 680px; }
+.ajuda-publica-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.ajuda-publica-topo h2 { font-size: 32px; }
+.ajuda-publica-sub { color: var(--muted); margin: 20px 0; line-height: 1.6; }
+.ajuda-publica-pergunta { border-top: 1px solid rgba(var(--ink-rgb), 0.2); padding: 20px 0; }
+.ajuda-publica-pergunta h3 { font-size: 16px; line-height: 1.4; margin-bottom: 10px; }
+.ajuda-publica-pergunta p { font-size: 14px; line-height: 1.7; }
+.ajuda-publica-pergunta p + p { margin-top: 12px; }
+@media (max-width: 600px) {
+  .demo-cards > .demo-card:nth-child(n + 3) { display: none; }
+  .demo-contagem-desktop { display: none; }
+  .demo-contagem-celular { display: inline; }
+  .demo-intro { margin: 16px 0; }
+  .demo-intro h2 { font-size: 30px; }
+  .demo-intro > p { font-size: 13px; margin-top: 6px; }
+  .demo-barra { padding: 0; border: 0; background: none; gap: 10px; }
+  .demo-barra .demo-busca { flex-basis: 100%; }
+  .demo-adicionar form { grid-template-columns: minmax(0, 1fr); }
+  .demo-acoes summary { padding: 12px; }
+  .demo-convite { grid-template-columns: minmax(0, 1fr); padding: 18px; }
+  .demo-convite .btn-primary { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 6px; }
+}

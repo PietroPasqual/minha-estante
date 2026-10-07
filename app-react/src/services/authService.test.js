@@ -40,13 +40,37 @@ describe("cadastro", () => {
   // Com "Confirm email" ligado, o cadastro volta SEM sessão. Quem decide
   // o que dizer é a tela; o serviço só não pode esconder isso dela.
   it("devolve a resposta inteira, com a sessão nula", async () => {
-    const r = await cadastrar("ana@x.com", "senha123", "Ana");
+    const r = await cadastrar("ana@x.com", "senha123", "Ana", "ana");
     expect(r.session).toBeNull();
   });
 
   it("erro do Auth sobe como erro", async () => {
     auth.signUp.mockResolvedValue({ data: {}, error: new Error("User already registered") });
-    await expect(cadastrar("ana@x.com", "senha123", "Ana")).rejects.toThrow(/already registered/);
+    await expect(cadastrar("ana@x.com", "senha123", "Ana", "ana")).rejects.toThrow(
+      /already registered/
+    );
+  });
+
+  it.each([
+    ["", "ana"],
+    ["   ", "ana"],
+    ["a".repeat(31), "ana"],
+    ["Ana", ""],
+    ["Ana", undefined],
+    ["Ana", "an"],
+    ["Ana", "ana-leitora"],
+    ["Ana", "a".repeat(21)],
+  ])("recusa perfil inválido antes de chamar o Auth: %s / %s", async (nome, nick) => {
+    await expect(cadastrar("ana@x.com", "senha123", nome, nick)).rejects.toThrow();
+    expect(auth.signUp).not.toHaveBeenCalled();
+  });
+
+  it("envia o nome sem espaços nas pontas e o nick obrigatório", async () => {
+    await cadastrar("ana@x.com", "senha123", "  Ana  ", "ana_leitora");
+    expect(auth.signUp.mock.calls[0][0].options.data).toEqual({
+      display_name: "Ana",
+      username: "ana_leitora",
+    });
   });
 });
 

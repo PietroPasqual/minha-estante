@@ -133,7 +133,7 @@ export default function OnboardingInicial({ forcar = false }) {
                       className="onboarding-acao-principal"
                       onClick={() => setImportando(true)}
                     >
-                      Importar MyAnimeList
+                      Importar minha lista
                     </button>
                     <button
                       type="button"

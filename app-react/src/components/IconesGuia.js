@@ -59,7 +59,7 @@ export const ICONE_GUIA = {
   "Faltam X": IconBandeira,
   Sortear: IconDado,
   Conquistas: IconTrofeu,
-  Stats: IconGrafico,
+  Estatísticas: IconGrafico,
   Tags: IconEtiqueta,
   Favoritos: IconEstrela,
   "Estante pública": IconCompartilhar,

@@ -74,7 +74,8 @@ export default function apresentacaoNoHtml() {
     // `enforce: post` para escrever depois de o Vite ter mexido no HTML.
     enforce: "post",
     async transformIndexHtml(html) {
-      const { BORDAO, TAGLINE, SUBTITULO, destaquesDaApresentacao } = await lerApresentacao();
+      const { BORDAO, TAGLINE, SUBTITULO, IMPORTACAO, destaquesDaApresentacao } =
+        await lerApresentacao();
       const url = dominioDe(html);
 
       // ---------- por que um canonical, com uma ressalva ----------
@@ -128,6 +129,7 @@ ${JSON.stringify(
     <h2>${escapar(BORDAO)}</h2>
     <p>${escapar(TAGLINE)}</p>
     <p>${escapar(SUBTITULO)}</p>
+    <p><strong>${escapar(IMPORTACAO.titulo)}</strong> ${escapar(IMPORTACAO.desc)}</p>
     <ul>
 ${itens}
     </ul>

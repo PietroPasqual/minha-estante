@@ -32,6 +32,11 @@ const urgente = () => document.querySelector('.auth-msg-slot [role="alert"]');
 const enviarBtn = () => document.querySelector(".auth-actions .btn-primary");
 const campo = (id) => document.getElementById(id);
 const preencher = (email, senha) => {
+  const nome = document.getElementById("auth-name");
+  const nick = document.getElementById("auth-nick");
+  if (nome && !nome.value) fireEvent.change(nome, { target: { value: "Ana" } });
+  if (nick && !nick.value) fireEvent.change(nick, { target: { value: "ana_leitora" } });
+
   fireEvent.change(screen.getByPlaceholderText(/voce@email.com/i), { target: { value: email } });
   fireEvent.change(campo("auth-pass"), { target: { value: senha } });
 };
@@ -215,7 +220,7 @@ describe("deu errado", () => {
     render(<AuthScreen modoInicial="cadastro" />);
     fireEvent.change(campo("auth-nick"), { target: { value: "pi" } });
     preencher("p@x.com", "senha123");
-    await act(async () => fireEvent.click(enviarBtn()));
+    await act(async () => fireEvent.submit(enviarBtn().closest("form")));
 
     expect(marcado("auth-nick")).toBe(true);
     expect(marcado("auth-email")).toBe(false);

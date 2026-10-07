@@ -60,11 +60,11 @@ export const GUIA = [
   {
     emo: "🏆",
     nome: "Conquistas",
-    desc: "43 medalhas desbloqueáveis dentro do 📊 Stats",
+    desc: "43 medalhas desbloqueáveis em Estatísticas",
   },
   {
     emo: "📊",
-    nome: "Stats",
+    nome: "Estatísticas",
     desc: "Totais + gráfico de capítulos lidos por semana",
   },
   {
@@ -90,7 +90,7 @@ export const GUIA = [
   {
     emo: "🎯",
     nome: "Meta semanal",
-    desc: "Defina quantos caps ler por semana; a barra enche a cada +",
+    desc: "Defina quantos capítulos ler por semana; acompanhe o progresso na barra",
   },
   {
     emo: "📦",
@@ -105,7 +105,7 @@ export const GUIA = [
   {
     emo: "📶",
     nome: "Funciona offline",
-    desc: "Sem internet? Continue lendo e marcando; tudo sobe sozinho ao reconectar",
+    desc: "Atualize seu progresso sem internet; sincronizamos quando você voltar",
   },
   {
     emo: "☰",
