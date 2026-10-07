@@ -4,6 +4,7 @@ import { BotaoFavorito } from "@/componentes/BotaoFavorito";
 import { BotaoMaisUm } from "@/componentes/BotaoMaisUm";
 import { BotaoReler } from "@/componentes/FimDaLeitura";
 import { Capa } from "@/componentes/Capa";
+import { IconeTipo } from "@/componentes/Icones";
 import { Tracejado } from "@/componentes/Pontilhado";
 import { Sombra } from "@/componentes/Sombra";
 import { useTema } from "@/design/tema";
@@ -26,18 +27,33 @@ const progresso = (obra: Obra) => {
 // Os `.badge` do card da web: pílulas de 22 de altura, em caixa alta. A
 // cor diz a família: o tipo em tinta cheia, o que falta em vermelho, o em
 // dia em verde, e o resto (releitura, volume) no fundo neutro.
-function Selo({ texto, fundo, tinta }: { texto: string; fundo?: string; tinta?: string }) {
+function Selo({
+  texto,
+  fundo,
+  tinta,
+  tipo,
+}: {
+  texto: string;
+  fundo?: string;
+  tinta?: string;
+  tipo?: string;
+}) {
   const { cor } = useTema();
   return (
     <View
       style={{
         height: 22,
-        justifyContent: "center",
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 4,
         paddingHorizontal: 8,
         borderRadius: raio.pilula,
         backgroundColor: fundo ?? cor.surface2,
       }}
     >
+      {/* O selo do tipo leva o ícone dele, como o `.badge` do cartão do
+          site (Passo 16d, ADR 0059). */}
+      {tipo ? <IconeTipo tipo={tipo} tamanho={13} cor={tinta ?? cor.ink} /> : null}
       <Text
         numberOfLines={1}
         style={{
@@ -213,6 +229,7 @@ export function CartaoDaObra({
                     texto={`${tipo.label}${obra.temporada && tipo.temporadas ? ` · T${obra.temporada}` : ""}`}
                     fundo={cor.ink}
                     tinta={cor.paper}
+                    tipo={obra.tipo}
                   />
                 ) : null}
                 {faltam !== null && faltam > 0 ? (

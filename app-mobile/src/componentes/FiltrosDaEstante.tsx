@@ -1,6 +1,8 @@
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { IconeTipo } from "@/componentes/Icones";
+
 import { entradaDaFolha, useMovimentoReduzido } from "@/design/acessibilidade";
 import { useTema } from "@/design/tema";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
@@ -104,7 +106,8 @@ export function FiltrosDaEstante({
               {Object.entries(TIPOS).map(([id, t]) => (
                 <Chip
                   key={id}
-                  rotulo={`${t.emoji} ${t.label}`}
+                  rotulo={t.label}
+                  icone={(tinta) => <IconeTipo tipo={id} tamanho={16} cor={tinta} />}
                   ativo={tipo === id}
                   aoTocar={() => aoMudar({ tipo: tipo === id ? "" : id })}
                 />
@@ -215,18 +218,23 @@ function Secao({ titulo, children }: { titulo: string; children: React.ReactNode
 
 // O chip é um botão com estado: `selected` é o que o leitor de tela
 // anuncia, e a cor invertida é o que os olhos veem. 44 pt de altura mínima.
+// O ícone (o do tipo, como no site) vem antes do texto, na mesma tinta
+// dele (Passo 16d, ADR 0059). Para o leitor de tela, só o nome.
 export function Chip({
   rotulo,
   rotuloAcessivel,
   ativo,
   aoTocar,
+  icone,
 }: {
   rotulo: string;
   rotuloAcessivel?: string;
   ativo: boolean;
   aoTocar: () => void;
+  icone?: (tinta: string) => React.ReactNode;
 }) {
   const { cor } = useTema();
+  const tinta = ativo ? cor.paper : cor.ink;
   return (
     <Pressable
       onPress={aoTocar}
@@ -235,7 +243,9 @@ export function Chip({
       accessibilityState={{ selected: ativo }}
       style={{
         minHeight: 44,
-        justifyContent: "center",
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
         borderWidth: borda.padrao,
         borderColor: cor.ink,
         borderRadius: raio.pilula,
@@ -243,13 +253,8 @@ export function Chip({
         backgroundColor: ativo ? cor.ink : cor.surface,
       }}
     >
-      <Text
-        style={{
-          fontFamily: familias.corpoExtrabold,
-          fontSize: 13,
-          color: ativo ? cor.paper : cor.ink,
-        }}
-      >
+      {icone ? icone(tinta) : null}
+      <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 13, color: tinta }}>
         {rotulo}
       </Text>
     </Pressable>

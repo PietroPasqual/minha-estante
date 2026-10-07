@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { Linking } from "react-native";
 
+import { IconeLapis } from "@/componentes/Icones";
 import { ProvedorDeTema } from "@/design/tema";
 import type { Obra } from "@/recursos/estante/repositorio";
 
@@ -75,7 +76,7 @@ async function abrir(campos: Partial<Obra> = {}) {
       <Detalhe />
     </ProvedorDeTema>
   );
-  await screen.findByText("✎ Editar a obra");
+  await screen.findByText("Editar a obra");
 }
 
 beforeEach(() => jest.clearAllMocks());
@@ -83,7 +84,10 @@ beforeEach(() => jest.clearAllMocks());
 describe("o detalhe", () => {
   it("o botão leva à tela de editar a obra", async () => {
     await abrir();
-    fireEvent.press(screen.getByText("✎ Editar a obra"));
+    // o lápis do "Editar" do site, e não o ✎ (Passo 16d, ADR 0059)
+    const botao = screen.getByRole("button", { name: /Editar a obra/ });
+    expect(within(botao).UNSAFE_getAllByType(IconeLapis)).toHaveLength(1);
+    fireEvent.press(screen.getByText("Editar a obra"));
     expect(mockEmpurrar).toHaveBeenCalledWith({ pathname: "/obra/editar", params: { id: "o1" } });
   });
 

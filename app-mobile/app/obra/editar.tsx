@@ -5,6 +5,7 @@ import { Pressable, Text, TextInput, View } from "react-native";
 
 import { Capa } from "@/componentes/Capa";
 import { Chip } from "@/componentes/FiltrosDaEstante";
+import { IconeBusca, IconeTipo } from "@/componentes/Icones";
 import { Sombra } from "@/componentes/Sombra";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
@@ -294,8 +295,8 @@ export default function EditarObra() {
           {NOMES_DE_TIPO.map((t) => (
             <Chip
               key={t}
-              rotulo={`${TIPOS[t].emoji} ${TIPOS[t].label}`}
-              rotuloAcessivel={TIPOS[t].label}
+              rotulo={TIPOS[t].label}
+              icone={(tinta) => <IconeTipo tipo={t} tamanho={16} cor={tinta} />}
               ativo={f.tipo === t}
               aoTocar={() => escolherTipo(t)}
             />
@@ -328,10 +329,9 @@ export default function EditarObra() {
         )}
         <BotaoDeTexto
           rotulo={
-            buscando === "total"
-              ? "Buscando…"
-              : `🔎 Buscar ${tipo.rotuloTotal.toLowerCase()} e capa`
+            buscando === "total" ? "Buscando…" : `Buscar ${tipo.rotuloTotal.toLowerCase()} e capa`
           }
+          comLupa
           desligado={buscando !== null}
           aoTocar={() => void buscarTotalECapa()}
         />
@@ -450,7 +450,8 @@ export default function EditarObra() {
             ) : null}
             {familia === "volume" ? (
               <BotaoDeTexto
-                rotulo={buscando === "volumes" ? "Procurando…" : "🔎 Buscar volumes no MangaDex"}
+                rotulo={buscando === "volumes" ? "Procurando…" : "Buscar volumes no MangaDex"}
+                comLupa
                 desligado={buscando !== null}
                 aoTocar={() => void buscarMapa()}
               />
@@ -650,16 +651,20 @@ function Numero({
   );
 }
 
+// A lupa da busca é a do site (`IconBusca` ao lado de "Buscar…" no
+// formulário da web), e não o 🔎 do sistema (Passo 16d, ADR 0059).
 function BotaoDeTexto({
   rotulo,
   dica,
   desligado,
   aoTocar,
+  comLupa = false,
 }: {
   rotulo: string;
   dica?: string;
   desligado?: boolean;
   aoTocar: () => void;
+  comLupa?: boolean;
 }) {
   const { cor } = useTema();
   return (
@@ -669,8 +674,15 @@ function BotaoDeTexto({
       accessibilityRole="button"
       accessibilityHint={dica}
       accessibilityState={{ disabled: Boolean(desligado) }}
-      style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
+      style={{
+        minHeight: 44,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        alignSelf: "flex-start",
+      }}
     >
+      {comLupa ? <IconeBusca tamanho={16} cor={desligado ? cor.muted : cor.ink} /> : null}
       <Text
         style={{
           fontFamily: familias.corpoExtrabold,

@@ -125,7 +125,7 @@ describe("o vínculo na Nova obra", () => {
     mockVincular.mockResolvedValue(M1);
     await escolherBerserk();
     await act(async () => {});
-    fireEvent.press(screen.getByText("🌸 Anime"));
+    fireEvent.press(screen.getByText("Anime"));
     fireEvent.press(screen.getByText("Adicionar à estante"));
     await waitFor(() => expect(mockRepo.adicionar).toHaveBeenCalled());
     expect(mockRepo.adicionar.mock.calls[0]?.[1]).toMatchObject({ tipo: "anime", midiaId: null });
@@ -135,7 +135,7 @@ describe("o vínculo na Nova obra", () => {
     mockVincular.mockResolvedValue(M1);
     await escolherBerserk();
     await act(async () => {});
-    fireEvent.press(screen.getByText("📚 Mangá/Manhwa"));
+    fireEvent.press(screen.getByText("Mangá/Manhwa"));
     fireEvent.press(screen.getByText("Adicionar à estante"));
     await waitFor(() => expect(mockRepo.adicionar).toHaveBeenCalled());
     expect(mockRepo.adicionar.mock.calls[0]?.[1]).toMatchObject({ midiaId: M1 });

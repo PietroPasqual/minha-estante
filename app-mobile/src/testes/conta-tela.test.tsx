@@ -1,6 +1,17 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { Alert, type AlertButton } from "react-native";
 
+import {
+  IconeBaixar,
+  IconeBrilho,
+  IconeCadeado,
+  IconeCaixa,
+  IconeChevronDir,
+  IconeCompartilhar,
+  IconeGuia,
+  IconeOlho,
+  IconePessoa,
+} from "@/componentes/Icones";
 import { ProvedorDeTema } from "@/design/tema";
 
 // ---------- a Conta leva às telas da conta ----------
@@ -45,22 +56,28 @@ const Conta = (jest.requireActual("../../app/conta") as { default: () => React.R
 
 beforeEach(() => jest.clearAllMocks());
 
+// O ícone de cada linha é o da linha das Configurações do site (Passo
+// 16d, ADR 0059); o nome acessível é só o rótulo.
 it.each([
-  ["Nível, título e insígnias", "/perfil"],
-  ["Quem vê o seu perfil e a sua estante", "/privacidade"],
-  ["Bloqueados", "/bloqueados"],
-  ["Estante pública (link só de leitura)", "/compartilhar"],
-  ["Importar lista do AniList", "/importar"],
-  ["Dados e backup", "/dados"],
-  ["Aparência", "/aparencia"],
-  ["Versão, termos, privacidade e suporte", "/sobre"],
-])("%s abre %s", async (rotulo, rota) => {
+  ["Nível, título e insígnias", "/perfil", IconePessoa],
+  ["Quem vê o seu perfil e a sua estante", "/privacidade", IconeOlho],
+  ["Bloqueados", "/bloqueados", IconeCadeado],
+  ["Estante pública (link só de leitura)", "/compartilhar", IconeCompartilhar],
+  ["Importar lista do AniList", "/importar", IconeBaixar],
+  ["Dados e backup", "/dados", IconeCaixa],
+  ["Aparência", "/aparencia", IconeBrilho],
+  ["Versão, termos, privacidade e suporte", "/sobre", IconeGuia],
+] as const)("%s abre %s", async (rotulo, rota, Icone) => {
   render(
     <ProvedorDeTema>
       <Conta />
     </ProvedorDeTema>
   );
   await waitFor(() => expect(screen.getByText(rotulo)).toBeTruthy());
+  const linha = screen.getByRole("button", { name: rotulo });
+  expect(linha.props.accessibilityLabel).toBe(rotulo);
+  expect(within(linha).UNSAFE_getAllByType(Icone)).toHaveLength(1);
+  expect(within(linha).UNSAFE_getAllByType(IconeChevronDir)).toHaveLength(1);
   fireEvent.press(screen.getByText(rotulo));
   expect(mockPush).toHaveBeenCalledWith(rota);
 });

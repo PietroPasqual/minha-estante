@@ -6,6 +6,7 @@ import { Pressable, Text, View } from "react-native";
 import { AvisoComDesfazer } from "@/componentes/AvisoComDesfazer";
 import { BotaoMaisUm } from "@/componentes/BotaoMaisUm";
 import { Capa } from "@/componentes/Capa";
+import { IconeAlvo, IconeChama, IconeGrafico, IconeTipo, IconeTrofeu } from "@/componentes/Icones";
 import {
   CarrosselDeLombadas,
   CartaoDaSessao,
@@ -265,8 +266,16 @@ export default function Pilha() {
           onPress={() => router.push("/estatisticas")}
           accessibilityRole="button"
           accessibilityHint="Abre as estatísticas da sua estante: semanas, meses, notas, gêneros, ritmo e anos"
-          style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
+          style={{
+            minHeight: 44,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 8,
+            alignSelf: "flex-start",
+          }}
         >
+          {/* O gráfico das "Estatísticas" do menu da web (Passo 16d). */}
+          <IconeGrafico tamanho={18} />
           <Text
             style={{
               fontFamily: familias.corpoExtrabold,
@@ -324,7 +333,14 @@ function MetaDaSemana({ resumo, alvo }: { resumo: Resumo; alvo: number }) {
   return (
     <Sombra>
       <View style={{ padding: espaco.padrao, gap: espaco.apertado }}>
-        <View style={{ flexDirection: "row", alignItems: "baseline", gap: espaco.respiro }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.respiro }}>
+          {/* O alvo da "Meta semanal" da web; batida, o troféu de "Meta
+              batida!" (Passo 16d, ADR 0059). */}
+          {bateu ? (
+            <IconeTrofeu tamanho={16} cor={cor.green} />
+          ) : (
+            <IconeAlvo tamanho={16} cor={cor.muted} />
+          )}
           <Text
             style={{
               flex: 1,
@@ -387,6 +403,10 @@ function MetaDaSemana({ resumo, alvo }: { resumo: Resumo; alvo: number }) {
 
 // A sequência viva mas ainda não regada hoje é o estado que importa: ela
 // não some, e o rótulo diz o que falta para não sumir.
+//
+// A chama é a do site (Passo 16d, ADR 0059), e não o 🔥: acesa quando
+// hoje já foi lido, só o contorno quando ainda não. O estado é dito pela
+// forma, e não por um fundo dourado.
 function Sequencia({ atual, hojeLido }: { atual: number; hojeLido: boolean }) {
   const { cor } = useTema();
   if (atual === 0) return null;
@@ -410,15 +430,15 @@ function Sequencia({ atual, hojeLido }: { atual: number; hojeLido: boolean }) {
         borderRadius: raio.pilula,
         paddingHorizontal: espaco.apertado,
         paddingVertical: 2,
-        backgroundColor: hojeLido ? cor.gold : cor.surface2,
+        backgroundColor: hojeLido ? cor.surface : cor.surface2,
       }}
     >
-      <Text style={{ fontSize: 12 }}>🔥</Text>
+      <IconeChama tamanho={16} acesa={hojeLido} />
       <Text
         style={{
           fontFamily: familias.corpoExtrabold,
           fontSize: 12,
-          color: hojeLido ? cor.sobreGold : cor.ink,
+          color: cor.ink,
         }}
       >
         {rotulo}
@@ -485,9 +505,12 @@ function NaMesa({
               >
                 {obra.name}
               </Text>
-              <Text style={{ fontFamily: familias.mono, fontSize: 12.5, color: cor.muted }}>
-                {tipo.verbo} · {fmtChap(obra.chapter)} {tipo.unidade}
-              </Text>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                <IconeTipo tipo={obra.tipo} tamanho={14} cor={cor.muted} />
+                <Text style={{ fontFamily: familias.mono, fontSize: 12.5, color: cor.muted }}>
+                  {tipo.verbo} · {fmtChap(obra.chapter)} {tipo.unidade}
+                </Text>
+              </View>
             </View>
           </Pressable>
           <BotaoMaisUm

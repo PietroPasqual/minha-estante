@@ -1,5 +1,6 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 
+import { IconeClaquete } from "@/componentes/Icones";
 import { ProvedorDeTema } from "@/design/tema";
 import { avisarEstante } from "@/recursos/estante/avisos";
 import type { Obra } from "@/recursos/estante/repositorio";
@@ -255,7 +256,13 @@ describe("o painel de filtros", () => {
   it("um filtro de tipo aparece à vista, com o próprio 'tirar'", async () => {
     await abrir([BERSERK, obra("f1", "Akira", { tipo: "filme", chapter: 30 })]);
     fireEvent.press(screen.getByLabelText("Filtros e ordenação"));
-    fireEvent.press(screen.getByRole("button", { name: "🎬 Filme" }));
+    // Pelo rótulo, e não pelo papel: o cartão do Akira também diz "Filme"
+    // no selo do tipo, e o nome de um botão inclui o texto de dentro.
+    // o chip leva o ícone do tipo, como no site (Passo 16d, ADR 0059)
+    expect(within(screen.getByLabelText("Filme")).UNSAFE_getAllByType(IconeClaquete)).toHaveLength(
+      1
+    );
+    fireEvent.press(screen.getByLabelText("Filme"));
     // o fundo fica fora da área modal (accessibilityViewIsModal): o leitor
     // de tela fecha pelo botão que diz quantas obras sobraram
     fireEvent.press(screen.getByRole("button", { name: "Ver 1 obra" }));

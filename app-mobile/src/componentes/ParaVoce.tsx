@@ -3,6 +3,7 @@ import { Pressable, Text, View } from "react-native";
 
 import { BotaoQueroComecar } from "@/componentes/BotaoQueroComecar";
 import { Capa } from "@/componentes/Capa";
+import { IconeTipo } from "@/componentes/Icones";
 import { LinhaEmoldurada } from "@/componentes/Moldura";
 import { TituloDeSecao } from "@/componentes/Tela";
 import { useTema } from "@/design/tema";
@@ -285,8 +286,8 @@ export function ParaVoce({
           {r.tipos.map((t) => (
             <ChipLeve
               key={t}
-              rotulo={`${TIPOS[t].emoji} ${TIPOS[t].label}`}
-              rotuloAcessivel={TIPOS[t].label}
+              rotulo={TIPOS[t].label}
+              icone={(tinta) => <IconeTipo tipo={t} tamanho={15} cor={tinta} />}
               ativo={filtroAtivo === t}
               aoTocar={() => setFiltroTipo(t)}
             />
@@ -399,13 +400,16 @@ function ChipLeve({
   rotuloAcessivel,
   ativo,
   aoTocar,
+  icone,
 }: {
   rotulo: string;
   rotuloAcessivel?: string;
   ativo: boolean;
   aoTocar: () => void;
+  icone?: (tinta: string) => React.ReactNode;
 }) {
   const { cor } = useTema();
+  const tinta = ativo ? cor.paper : cor.muted;
   return (
     <Pressable
       onPress={aoTocar}
@@ -415,7 +419,9 @@ function ChipLeve({
       hitSlop={{ top: 5, bottom: 5 }}
       style={{
         minHeight: 34,
-        justifyContent: "center",
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
         paddingHorizontal: espaco.padrao,
         borderWidth: 1.5,
         borderStyle: ativo ? "solid" : "dashed",
@@ -424,15 +430,8 @@ function ChipLeve({
         backgroundColor: ativo ? cor.ink : "transparent",
       }}
     >
-      <Text
-        style={{
-          fontFamily: familias.corpoBold,
-          fontSize: 13,
-          color: ativo ? cor.paper : cor.muted,
-        }}
-      >
-        {rotulo}
-      </Text>
+      {icone ? icone(tinta) : null}
+      <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: tinta }}>{rotulo}</Text>
     </Pressable>
   );
 }

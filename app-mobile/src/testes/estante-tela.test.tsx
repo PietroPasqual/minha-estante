@@ -162,7 +162,7 @@ describe("a folha de filtros", () => {
 
   it("tocar no tipo escolhido desfaz o filtro", () => {
     const { aoMudar } = montar({ tipo: "anime" });
-    fireEvent.press(screen.getByLabelText("🌸 Anime"));
+    fireEvent.press(screen.getByLabelText("Anime"));
     expect(aoMudar).toHaveBeenCalledWith({ tipo: "" });
   });
 

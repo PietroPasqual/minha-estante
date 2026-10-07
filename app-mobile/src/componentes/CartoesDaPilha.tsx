@@ -1,5 +1,6 @@
 import { Pressable, ScrollView, Text, View } from "react-native";
 
+import { IconeChevronDir } from "@/componentes/Icones";
 import { Lombada } from "@/componentes/Lombada";
 import { Sombra } from "@/componentes/Sombra";
 import { TituloDeSecao } from "@/componentes/Tela";
@@ -82,7 +83,7 @@ export function CartaoDaSessao({
             {resumo.restante}
           </Text>
         ) : null}
-        <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 18, color: cor.red }}>›</Text>
+        <IconeChevronDir tamanho={20} cor={cor.red} />
       </Pressable>
     </Sombra>
   );
@@ -240,11 +241,19 @@ export function CarrosselDeLombadas({
           onPress={aoVerTudo}
           accessibilityRole="link"
           accessibilityLabel="Ver a estante inteira"
-          style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: espaco.apertado }}
+          style={{
+            minHeight: 44,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 2,
+            paddingHorizontal: espaco.apertado,
+          }}
         >
           <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 13, color: cor.ink }}>
-            Ver tudo ›
+            Ver tudo
           </Text>
+          {/* A ponta de seta do site, e não o "›" de texto (Passo 16d). */}
+          <IconeChevronDir tamanho={16} />
         </Pressable>
       </View>
       <ScrollView

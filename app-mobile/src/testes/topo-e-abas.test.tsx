@@ -7,17 +7,19 @@ import { ScrollView, StyleSheet, Text, type ViewStyle } from "react-native";
 import type { ReactTestInstance } from "react-test-renderer";
 
 import { BarraDeAbas } from "@/componentes/BarraDeAbas";
-import { IconeBusca, IconeLivroAberto, IconeLivroFechado, IconePasta } from "@/componentes/Icones";
+import { IconeCasa, IconeGlobo, IconeLivroAberto, IconeLivroFechado } from "@/componentes/Icones";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { ESCALA_MAXIMA_DO_SIMBOLO } from "@/design/acessibilidade";
 import { ProvedorDeTema } from "@/design/tema";
 import { cores } from "@/design/tokens";
 
+// Os ícones do site (Passo 16d, ADR 0059): a casa do início, o livro da
+// Estante, o livro aberto do Ler e o globo do "For you".
 const ICONES_DA_BARRA = {
-  Pilha: IconePasta,
+  Pilha: IconeCasa,
   Estante: IconeLivroFechado,
   Ler: IconeLivroAberto,
-  Descobrir: IconeBusca,
+  Descobrir: IconeGlobo,
 } as const;
 
 // ---------- a margem de baixo e a barra de abas (Passo 16a, ADR 0056) ----------

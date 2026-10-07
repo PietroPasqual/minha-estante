@@ -3,6 +3,20 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, Text, View } from "react-native";
 
+import {
+  IconeBaixar,
+  IconeBrilho,
+  IconeCadeado,
+  IconeCaixa,
+  IconeChevronDir,
+  IconeCompartilhar,
+  IconeGuia,
+  IconeLixeira,
+  IconeOlho,
+  IconePessoa,
+  IconeSair,
+  type PropsDeIcone,
+} from "@/componentes/Icones";
 import { Sombra } from "@/componentes/Sombra";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useSessao } from "@/dados/useSessao";
@@ -116,217 +130,73 @@ export default function Conta() {
           Na web, o alto da aba Perfil e o cartão das insígnias das
           Configurações. */}
       <TituloDeSecao>Perfil</TituloDeSecao>
-      <Pressable
-        onPress={() => router.push("/perfil")}
-        accessibilityRole="button"
-        accessibilityHint="Mostra o seu nível e troca o título e as insígnias ao lado do seu nome"
-        style={{
-          minHeight: 52,
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: espaco.apertado,
-          paddingHorizontal: espaco.padrao,
-          borderWidth: borda.padrao,
-          borderRightWidth: 5,
-          borderBottomWidth: 5,
-          borderColor: cor.ink,
-          borderRadius: raio.medio,
-          backgroundColor: cor.surface,
-        }}
-      >
-        <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
-          Nível, título e insígnias
-        </Text>
-        <Seta />
-      </Pressable>
+      <LinhaDaConta
+        rotulo="Nível, título e insígnias"
+        dica="Mostra o seu nível e troca o título e as insígnias ao lado do seu nome"
+        icone={IconePessoa}
+        aoTocar={() => router.push("/perfil")}
+      />
 
       {/* ---------- a privacidade (Passo 12d, ADR 0040) ---------- */}
       <TituloDeSecao>Privacidade</TituloDeSecao>
-      <Pressable
-        onPress={() => router.push("/privacidade")}
-        accessibilityRole="button"
-        accessibilityHint="Escolhe quem vê o seu perfil, a sua estante e o seu nível"
-        style={{
-          minHeight: 52,
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: espaco.apertado,
-          paddingHorizontal: espaco.padrao,
-          borderWidth: borda.padrao,
-          borderRightWidth: 5,
-          borderBottomWidth: 5,
-          borderColor: cor.ink,
-          borderRadius: raio.medio,
-          backgroundColor: cor.surface,
-        }}
-      >
-        <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
-          Quem vê o seu perfil e a sua estante
-        </Text>
-        <Seta />
-      </Pressable>
-      <Pressable
-        onPress={() => router.push("/bloqueados")}
-        accessibilityRole="button"
-        accessibilityHint="Mostra quem você bloqueou, e desbloqueia"
-        style={{
-          minHeight: 52,
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: espaco.apertado,
-          paddingHorizontal: espaco.padrao,
-          borderWidth: borda.padrao,
-          borderRightWidth: 5,
-          borderBottomWidth: 5,
-          borderColor: cor.ink,
-          borderRadius: raio.medio,
-          backgroundColor: cor.surface,
-        }}
-      >
-        <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
-          Bloqueados
-        </Text>
-        <Seta />
-      </Pressable>
+      <LinhaDaConta
+        rotulo="Quem vê o seu perfil e a sua estante"
+        dica="Escolhe quem vê o seu perfil, a sua estante e o seu nível"
+        icone={IconeOlho}
+        aoTocar={() => router.push("/privacidade")}
+      />
+      <LinhaDaConta
+        rotulo="Bloqueados"
+        dica="Mostra quem você bloqueou, e desbloqueia"
+        icone={IconeCadeado}
+        aoTocar={() => router.push("/bloqueados")}
+      />
 
       {/* ---------- a estante pública (Passo 9j, ADR 0036) ----------
           Na web, o cartão mora em Configurações → Privacidade. */}
       <TituloDeSecao>Compartilhar</TituloDeSecao>
-      <Pressable
-        onPress={() => router.push("/compartilhar")}
-        accessibilityRole="button"
-        accessibilityHint="Liga, desliga e manda o link só de leitura da sua estante"
-        style={{
-          minHeight: 52,
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: espaco.apertado,
-          paddingHorizontal: espaco.padrao,
-          borderWidth: borda.padrao,
-          borderRightWidth: 5,
-          borderBottomWidth: 5,
-          borderColor: cor.ink,
-          borderRadius: raio.medio,
-          backgroundColor: cor.surface,
-        }}
-      >
-        <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
-          Estante pública (link só de leitura)
-        </Text>
-        <Seta />
-      </Pressable>
+      <LinhaDaConta
+        rotulo="Estante pública (link só de leitura)"
+        dica="Liga, desliga e manda o link só de leitura da sua estante"
+        icone={IconeCompartilhar}
+        aoTocar={() => router.push("/compartilhar")}
+      />
 
       {/* ---------- importar (Passo 9i, ADR 0035) ----------
           O lugar da web é "Seus dados", no perfil; aqui, a Conta. */}
       <TituloDeSecao>Seus dados</TituloDeSecao>
-      <Pressable
-        onPress={() => router.push("/importar")}
-        accessibilityRole="button"
-        accessibilityHint="Traz a sua lista do AniList, com prévia antes de salvar"
-        style={{
-          minHeight: 52,
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: espaco.apertado,
-          paddingHorizontal: espaco.padrao,
-          borderWidth: borda.padrao,
-          borderRightWidth: 5,
-          borderBottomWidth: 5,
-          borderColor: cor.ink,
-          borderRadius: raio.medio,
-          backgroundColor: cor.surface,
-        }}
-      >
-        <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
-          Importar lista do AniList
-        </Text>
-        <Seta />
-      </Pressable>
-      <Pressable
-        onPress={() => router.push("/dados")}
-        accessibilityRole="button"
-        accessibilityHint="Exporta a estante, importa um backup e exporta todos os seus dados"
-        style={{
-          minHeight: 52,
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: espaco.apertado,
-          paddingHorizontal: espaco.padrao,
-          borderWidth: borda.padrao,
-          borderRightWidth: 5,
-          borderBottomWidth: 5,
-          borderColor: cor.ink,
-          borderRadius: raio.medio,
-          backgroundColor: cor.surface,
-        }}
-      >
-        <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
-          Dados e backup
-        </Text>
-        <Seta />
-      </Pressable>
+      <LinhaDaConta
+        rotulo="Importar lista do AniList"
+        dica="Traz a sua lista do AniList, com prévia antes de salvar"
+        icone={IconeBaixar}
+        aoTocar={() => router.push("/importar")}
+      />
+      <LinhaDaConta
+        rotulo="Dados e backup"
+        dica="Exporta a estante, importa um backup e exporta todos os seus dados"
+        icone={IconeCaixa}
+        aoTocar={() => router.push("/dados")}
+      />
 
       {/* ---------- a Aparência (Passo 12i, ADR 0045) ----------
           Preferência do aparelho, e não da conta: fica separada das
           seções acima, que vão para o servidor. */}
       <TituloDeSecao>Este aparelho</TituloDeSecao>
-      <Pressable
-        onPress={() => router.push("/aparencia")}
-        accessibilityRole="button"
-        accessibilityHint="Escolhe o tema: do sistema, claro ou escuro"
-        style={{
-          minHeight: 52,
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: espaco.apertado,
-          paddingHorizontal: espaco.padrao,
-          borderWidth: borda.padrao,
-          borderRightWidth: 5,
-          borderBottomWidth: 5,
-          borderColor: cor.ink,
-          borderRadius: raio.medio,
-          backgroundColor: cor.surface,
-        }}
-      >
-        <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
-          Aparência
-        </Text>
-        <Seta />
-      </Pressable>
+      <LinhaDaConta
+        rotulo="Aparência"
+        dica="Escolhe o tema: do sistema, claro ou escuro"
+        icone={IconeBrilho}
+        aoTocar={() => router.push("/aparencia")}
+      />
 
       {/* ---------- o "Sobre" (Passo 12k, ADR 0047) ---------- */}
       <TituloDeSecao>Sobre</TituloDeSecao>
-      <Pressable
-        onPress={() => router.push("/sobre")}
-        accessibilityRole="button"
-        accessibilityHint="Mostra a versão, os Termos, a Política de privacidade e o suporte"
-        style={{
-          minHeight: 52,
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: espaco.apertado,
-          paddingHorizontal: espaco.padrao,
-          borderWidth: borda.padrao,
-          borderRightWidth: 5,
-          borderBottomWidth: 5,
-          borderColor: cor.ink,
-          borderRadius: raio.medio,
-          backgroundColor: cor.surface,
-        }}
-      >
-        <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
-          Versão, termos, privacidade e suporte
-        </Text>
-        <Seta />
-      </Pressable>
+      <LinhaDaConta
+        rotulo="Versão, termos, privacidade e suporte"
+        dica="Mostra a versão, os Termos, a Política de privacidade e o suporte"
+        icone={IconeGuia}
+        aoTocar={() => router.push("/sobre")}
+      />
 
       <TituloDeSecao>Sair</TituloDeSecao>
       <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted, lineHeight: 20 }}>
@@ -342,8 +212,10 @@ export default function Conta() {
         accessibilityState={{ disabled: saindo, busy: saindo }}
         style={{
           minHeight: 52,
+          flexDirection: "row",
           justifyContent: "center",
           alignItems: "center",
+          gap: 8,
           borderWidth: borda.padrao,
           borderColor: cor.red,
           borderRadius: raio.pequeno,
@@ -353,9 +225,13 @@ export default function Conta() {
         {saindo ? (
           <ActivityIndicator color={cor.red} />
         ) : (
-          <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.red }}>
-            Sair da conta
-          </Text>
+          <>
+            {/* O "Sair da conta" do site tem a porta com a seta. */}
+            <IconeSair tamanho={18} cor={cor.red} />
+            <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.red }}>
+              Sair da conta
+            </Text>
+          </>
         )}
       </Pressable>
 
@@ -369,13 +245,16 @@ export default function Conta() {
         accessibilityRole="button"
         style={{
           minHeight: 48,
+          flexDirection: "row",
           justifyContent: "center",
           alignItems: "center",
+          gap: 8,
           borderWidth: borda.padrao,
           borderColor: cor.linha,
           borderRadius: raio.pequeno,
         }}
       >
+        <IconeLixeira tamanho={16} cor={cor.muted} />
         <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 13, color: cor.muted }}>
           Apagar a minha conta
         </Text>
@@ -384,16 +263,49 @@ export default function Conta() {
   );
 }
 
-// A seta das linhas do menu: diz que a linha abre outra tela.
-function Seta() {
+// ---------- a linha do menu é a `LinhaConfig` do site (Passo 16d, ADR 0059) ----------
+// O ícone à esquerda, o nome, e a ponta de seta que promete outra tela —
+// as três peças da linha das Configurações da web, com os mesmos ícones
+// (a pessoa do "Sua conta", o olho da "Privacidade", a caixa dos "Seus
+// dados", o brilho da "Aparência"). A seta era o "›" de texto. O nome
+// acessível é só o rótulo: o ícone e a seta são desenho.
+function LinhaDaConta({
+  rotulo,
+  dica,
+  icone: Icone,
+  aoTocar,
+}: {
+  rotulo: string;
+  dica: string;
+  icone: (props: PropsDeIcone) => React.ReactElement;
+  aoTocar: () => void;
+}) {
   const { cor } = useTema();
   return (
-    <Text
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={{ fontFamily: familias.corpoExtrabold, fontSize: 22, color: cor.muted }}
+    <Pressable
+      onPress={aoTocar}
+      accessibilityRole="button"
+      accessibilityLabel={rotulo}
+      accessibilityHint={dica}
+      style={{
+        minHeight: 52,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: espaco.padrao,
+        paddingHorizontal: espaco.padrao,
+        borderWidth: borda.padrao,
+        borderRightWidth: 5,
+        borderBottomWidth: 5,
+        borderColor: cor.ink,
+        borderRadius: raio.medio,
+        backgroundColor: cor.surface,
+      }}
     >
-      ›
-    </Text>
+      <Icone tamanho={20} />
+      <Text style={{ flex: 1, fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
+        {rotulo}
+      </Text>
+      <IconeChevronDir tamanho={18} cor={cor.muted} />
+    </Pressable>
   );
 }

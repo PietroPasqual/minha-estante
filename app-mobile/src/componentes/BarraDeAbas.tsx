@@ -4,10 +4,10 @@ import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
-  IconeBusca,
+  IconeCasa,
+  IconeGlobo,
   IconeLivroAberto,
   IconeLivroFechado,
-  IconePasta,
   IconePessoas,
 } from "@/componentes/Icones";
 import { ESCALA_MAXIMA_DO_SIMBOLO } from "@/design/acessibilidade";
@@ -37,11 +37,16 @@ const ROTAS: Record<Destino, string> = {
   social: "social",
 };
 
+// ---------- os ícones da barra (Passo 16d, ADR 0059) ----------
+// Os do site: a Estante é o livro fechado e a descoberta é o globo (o
+// "For you" da `.bottom-nav` da web, que é a mesma seção). A Pilha era a
+// pasta — que no site quer dizer PASTA, as obras da mesma série juntas —
+// e virou a casa: é o início, a mesma casa do botão "Início" do topo.
 const ICONES = {
-  pilha: IconePasta,
+  pilha: IconeCasa,
   estante: IconeLivroFechado,
   ler: IconeLivroAberto,
-  descobrir: IconeBusca,
+  descobrir: IconeGlobo,
   social: IconePessoas,
 } as const;
 

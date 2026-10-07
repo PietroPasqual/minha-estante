@@ -65,6 +65,17 @@ se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
 - [ ] Estatísticas: "Lidos" com uma unidade por linha, e os quatro quadros
       da mesma altura.
 
+## 0d. Os ícones do site (ADR 0059)
+
+- [ ] Nenhum emoji no lugar de ícone: os tipos (Nova obra, Editar,
+      Filtros, detalhe) mostram o desenho do site, e não 📚📺🎬.
+- [ ] A barra de baixo: a casa na Pilha e o globo na Descobrir.
+- [ ] Pilha: a chama da sequência acesa (núcleo dourado) depois de ler
+      hoje, e só o contorno antes.
+- [ ] Conta: cada linha com o ícone à esquerda e a ponta de seta.
+- [ ] **No Android fraco e no tema claro:** os ícones nítidos, sem borrar
+      a 14–16 pontos.
+
 ## 1. Entrar
 
 - [ ] Criar a conta de teste. **Deve:** dizer "Conta criada. Confira seu

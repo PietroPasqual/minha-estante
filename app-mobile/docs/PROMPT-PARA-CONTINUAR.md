@@ -274,8 +274,12 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
 - **Passo 16c — feito em 07/10** (ADR 0058): o vermelho com sentido. O
   dono leu o Ler vermelho fixo como a aba marcada; agora o vermelho da
   barra é só da aba aberta, e o +1 e o "＋ Fila" são papel com borda, como
-  no site. A Descobrir ganhou as molduras do site. Prévias mandadas ao
-  dono; **o APK espera o "pode gerar" dele.**
+  no site. A Descobrir ganhou as molduras do site.
+- **Passo 16d — feito em 07/10** (ADR 0059): os ícones do site, traço por
+  traço, no lugar dos emojis do sistema (tipos, chama, lupa, lápis,
+  setas). A Conta tem um ícone por linha; a barra tem a casa e o globo. Um
+  teste compara a geometria com o `Icons.jsx`. Prévias mandadas ao dono;
+  **o APK espera o "pode gerar" dele.**
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.
@@ -331,9 +335,9 @@ sonda de RLS.
 
 O Passo 14 sem aparelho acabou (ADR 0054); o que resta pede aparelho ou
 o dono. O teto foi revisto em 07/10 (ADR 0057): 256 KiB de folga. As
-prévias do Passo 16c (ADR 0058) foram ao dono: com o "pode gerar" dele,
-mude a linha "pedido" do `apk-de-teste.yml`. Leve também a exceção do
-`braces`.
+prévias dos Passos 16c e 16d (ADRs 0058 e 0059) foram ao dono: com o
+"pode gerar" dele, mude a linha "pedido" do `apk-de-teste.yml`. Leve
+também a exceção do `braces`.
 
 Antes de tudo, leve ao dono a exceção do `braces` no audit (ADR 0037 e
 0044): sem ela, o job de audit do CI fica vermelho.

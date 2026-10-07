@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
 
 import { Capa } from "@/componentes/Capa";
+import { IconeTipo } from "@/componentes/Icones";
 import { Sombra } from "@/componentes/Sombra";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
@@ -144,7 +145,8 @@ export default function NovaObra() {
         {NOMES_DE_TIPO.map((nomeDoTipo) => (
           <Chip
             key={nomeDoTipo}
-            rotulo={`${TIPOS[nomeDoTipo].emoji} ${TIPOS[nomeDoTipo].label}`}
+            rotulo={TIPOS[nomeDoTipo].label}
+            icone={(tinta) => <IconeTipo tipo={nomeDoTipo} tamanho={16} cor={tinta} />}
             ativo={tipo === nomeDoTipo}
             aoTocar={() => {
               void Haptics.selectionAsync();
@@ -312,13 +314,16 @@ function Chip({
   ativo,
   corAtiva,
   aoTocar,
+  icone,
 }: {
   rotulo: string;
   ativo: boolean;
   corAtiva?: string;
   aoTocar: () => void;
+  icone?: (tinta: string) => React.ReactNode;
 }) {
   const { cor } = useTema();
+  const tinta = ativo ? (corAtiva ? cor.sobreStatus : cor.paper) : cor.ink;
 
   return (
     <Pressable
@@ -327,7 +332,9 @@ function Chip({
       accessibilityState={{ selected: ativo }}
       style={{
         minHeight: 44,
-        justifyContent: "center",
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
         borderWidth: borda.padrao,
         borderColor: cor.ink,
         borderRadius: raio.pilula,
@@ -335,11 +342,12 @@ function Chip({
         backgroundColor: ativo ? (corAtiva ?? cor.ink) : cor.surface,
       }}
     >
+      {icone ? icone(tinta) : null}
       <Text
         style={{
           fontFamily: familias.corpoExtrabold,
           fontSize: 13,
-          color: ativo ? (corAtiva ? cor.sobreStatus : cor.paper) : cor.ink,
+          color: tinta,
         }}
       >
         {rotulo}

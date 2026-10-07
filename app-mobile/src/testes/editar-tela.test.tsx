@@ -1,5 +1,6 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 
+import { IconeBusca } from "@/componentes/Icones";
 import { ProvedorDeTema } from "@/design/tema";
 import type { SugestaoComNota } from "@/nucleo/catalogo/mesclar";
 import type { Obra } from "@/recursos/estante/repositorio";
@@ -210,22 +211,28 @@ describe("o mapa", () => {
       estado: "achou",
       valor: { titulo: "Dark", mapa: [{ v: 1, de: 1, ate: 6 }] },
     });
-    fireEvent.press(screen.getByText("🔎 Buscar volumes no MangaDex"));
+    // a lupa do site no lugar do 🔎 (Passo 16d, ADR 0059)
+    expect(
+      within(
+        screen.getByRole("button", { name: /Buscar volumes no MangaDex/ })
+      ).UNSAFE_getAllByType(IconeBusca)
+    ).toHaveLength(1);
+    fireEvent.press(screen.getByText("Buscar volumes no MangaDex"));
     expect(await screen.findByText('1 volumes de "Dark" preenchidos.')).toBeTruthy();
     expect(screen.getByLabelText("Mapa de volumes").props.value).toBe("1:1-6");
     expect(mockVolumes).toHaveBeenCalledWith("Dark", { cache: "c" });
 
     mockVolumes.mockResolvedValueOnce({ estado: "falhou" });
-    fireEvent.press(screen.getByText("🔎 Buscar volumes no MangaDex"));
+    fireEvent.press(screen.getByText("Buscar volumes no MangaDex"));
     expect(await screen.findByText("O MangaDex não respondeu agora. Tente de novo.")).toBeTruthy();
     mockVolumes.mockResolvedValueOnce({ estado: "nao_achou" });
-    fireEvent.press(screen.getByText("🔎 Buscar volumes no MangaDex"));
+    fireEvent.press(screen.getByText("Buscar volumes no MangaDex"));
     expect(await screen.findByText("Não achei os volumes dessa obra no MangaDex.")).toBeTruthy();
   });
 
   it("temporada não tem botão do MangaDex", async () => {
     await abrir();
-    expect(screen.queryByText("🔎 Buscar volumes no MangaDex")).toBeNull();
+    expect(screen.queryByText("Buscar volumes no MangaDex")).toBeNull();
   });
 });
 
@@ -243,7 +250,7 @@ describe("buscar total e capa", () => {
       ...valor,
     },
   });
-  const buscarTotal = () => fireEvent.press(screen.getByText("🔎 Buscar episódio final e capa"));
+  const buscarTotal = () => fireEvent.press(screen.getByText("Buscar episódio final e capa"));
 
   it("preenche capa e mapa vazios, a situação, e oferece os gêneros como tag", async () => {
     await abrir({ volumes: [], pubStatus: "lancamento" });

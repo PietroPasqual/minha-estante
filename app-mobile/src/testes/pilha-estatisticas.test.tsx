@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
+import { IconeChama } from "@/componentes/Icones";
 import { ProvedorDeTema } from "@/design/tema";
 import type { Obra } from "@/recursos/estante/repositorio";
 
@@ -25,11 +26,12 @@ jest.mock(
 jest.mock("@/dados/useUserId", () => ({ useUserId: () => "ana" }));
 
 let mockObras: Obra[] = [];
+let mockHistoria: { delta: number; created_at: string }[] = [];
 jest.mock("@/recursos/estante/contexto", () => ({
   obterRepositorio: async () => ({
     todas: async () => mockObras,
     listar: async () => [],
-    leituras: { desde: async () => [], recentes: async () => [] },
+    leituras: { desde: async () => mockHistoria, recentes: async () => [] },
   }),
 }));
 jest.mock("@/recursos/estante/avisos", () => ({ ouvirEstante: () => () => {} }));
@@ -82,6 +84,7 @@ const montar = () =>
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockHistoria = [];
 });
 
 it("com estante, o caminho para as estatísticas aparece e leva até elas", async () => {
@@ -98,4 +101,31 @@ it("no primeiro uso, não: não há o que contar", async () => {
   montar();
   await waitFor(() => expect(screen.getByText(/Trazer minha lista do AniList/)).toBeTruthy());
   expect(screen.queryByText("Ver estatísticas →")).toBeNull();
+});
+
+// ---------- a chama do site no lugar do 🔥 (Passo 16d, ADR 0059) ----------
+// Acesa quando hoje já foi lido; só o contorno quando a sequência está
+// viva mas hoje ainda não.
+describe("a sequência", () => {
+  const diasAtras = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+  const chama = async () =>
+    (await screen.findByLabelText(/^Sequência de /)) &&
+    screen.UNSAFE_getByType(IconeChama).props.acesa;
+
+  it("lido hoje: a chama acesa", async () => {
+    mockObras = [obra];
+    mockHistoria = [
+      { delta: 1, created_at: diasAtras(1) },
+      { delta: 1, created_at: new Date().toISOString() },
+    ];
+    montar();
+    expect(await chama()).toBe(true);
+  });
+
+  it("ainda não hoje: a chama apagada", async () => {
+    mockObras = [obra];
+    mockHistoria = [{ delta: 1, created_at: diasAtras(1) }];
+    montar();
+    expect(await chama()).toBe(false);
+  });
 });

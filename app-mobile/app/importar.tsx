@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 
 import { Chip } from "@/componentes/FiltrosDaEstante";
+import { IconeTipo } from "@/componentes/Icones";
 import { Sombra } from "@/componentes/Sombra";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
@@ -289,9 +290,12 @@ export default function Importar() {
                       >
                         {item.obra.name}
                       </Text>
-                      <Text style={textoMenor}>
-                        {t.emoji} {STATUS[item.obra.status].label} · {progresso}
-                      </Text>
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                        <IconeTipo tipo={item.obra.tipo} tamanho={14} cor={cor.muted} />
+                        <Text style={[textoMenor, { flexShrink: 1 }]}>
+                          {STATUS[item.obra.status].label} · {progresso}
+                        </Text>
+                      </View>
                     </View>
                   </Pressable>
                 );

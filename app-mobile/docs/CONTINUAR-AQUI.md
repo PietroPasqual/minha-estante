@@ -41,8 +41,9 @@ a aba Ler testada** (seção 0.27, ADR 0049), **Passo 14c, Entrar testada**
 **Passo 14g, o movimento reduzido e o texto ampliado** (seção 0.32, ADR
 0054), a **versão de teste** (seção 0.33, ADR 0055), o **Passo 16a, o
 que o primeiro APK mostrou** (seção 0.34, ADR 0056) e, em 07/10, o
-**Passo 16b, o desenho do site** (seção 0.35, ADR 0057) e o **Passo 16c,
-o vermelho com sentido** (seção 0.36, ADR 0058).
+**Passo 16b, o desenho do site** (seção 0.35, ADR 0057), o **Passo 16c,
+o vermelho com sentido** (seção 0.36, ADR 0058) e o **Passo 16d, os
+ícones do site** (seção 0.37, ADR 0059).
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
 ---
@@ -772,8 +773,29 @@ continuar melhorando a aparência.
   nas Estatísticas, a sombra que estica com o cartão, e a inicial no
   Perfil.
 
-Mutações: 22 de 22. Testes: 3.459. Custou **+3,0 KiB**; a folga é de
-**252 KiB**. Prévias mandadas ao dono; **o APK espera o "pode gerar" dele.**
+Mutações: 22 de 22. Testes: 3.459. Custou **+3,0 KiB**; a folga era de
+**252 KiB**. O dono viu as prévias e pediu mais ajustes: os ícones (0.37).
+
+## 0.37 O Passo 16d (07/10): os ícones do site
+
+Detalhe no ADR 0059. O dono pediu os "ícones criados para o site" no lugar
+dos padrão.
+
+- **Os desenhos são os do `Icons.jsx`, traço por traço**, e um teste
+  compara a geometria dos 29 com a do site.
+- **Saíram os emojis do sistema:**
+  - 📚📺🎭🌸🎬 nos tipos (agora o `IconeTipo`);
+  - 🔥 na sequência (agora a chama acesa ou apagada);
+  - 🔎, ✎ e o "›".
+- **A Conta ganhou um ícone por linha**, como as Configurações da web.
+- **A meta tem o alvo e o troféu**, e o link das Estatísticas tem o
+  gráfico.
+- **Na barra:** a Descobrir é o globo (o "For you" do site), e a Pilha é a
+  casa (no site, a pasta quer dizer pasta).
+- **O que o site mantém em texto** (↻, ★, ↺, 🏁, ✓, ✕) ficou em texto.
+
+Mutações: 18 de 18. Testes: 3.503. Custou **+9,4 KiB**; a folga é de
+**243 KiB**. Prévias mandadas ao dono; **o APK espera o "pode gerar" dele.**
 
 ## 1. O modo de trabalho (não é opcional)
 
@@ -831,14 +853,14 @@ com evidência) · Proposta do próximo passo. E então **parar**.
 
 ## 2. O que está de pé
 
-Medido em 07/10, ao fechar o Passo 16c: 20 rotas de tela em `app/` (sem
-contar os `_layout`), 156 arquivos de fonte em `src/` (sem teste), 127
-suítes, **3.459 testes**, 58 ADRs, 26 vetores gerados com 26 geradores
+Medido em 07/10, ao fechar o Passo 16d: 20 rotas de tela em `app/` (sem
+contar os `_layout`), 156 arquivos de fonte em `src/` (sem teste), 128
+suítes, **3.503 testes**, 59 ADRs, 26 vetores gerados com 26 geradores
 versionados. **O lint tem zero avisos**, e a catraca está em zero.
 `npm run conferir` (lint + prettier + tsc + jest com cobertura) verde **numa
 cópia limpa**, e os passos dos dois jobs do `mobile.yml` também. `expo
-export`: iOS 4.343 KiB de bundle + 651 KiB de assets, Android 4.636 + 1.595
-(o teto está no `orcamento.json`; folga de 252 KiB em 07/10). **O audit está
+export`: iOS 4.352 KiB de bundle + 651 KiB de assets, Android 4.646 + 1.595
+(o teto está no `orcamento.json`; folga de 243 KiB em 07/10). **O audit está
 barrado pelo `braces`** desde 06/10, à espera da decisão do dono (seção
 0.22).
 

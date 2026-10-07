@@ -8,6 +8,7 @@ import type { ReactTestInstance } from "react-test-renderer";
 import { BotaoQueroComecar } from "@/componentes/BotaoQueroComecar";
 import { Capa } from "@/componentes/Capa";
 import { CartaoDaObra } from "@/componentes/CartaoDaObra";
+import { IconeTV } from "@/componentes/Icones";
 import { Lombada } from "@/componentes/Lombada";
 import { CaixaVazia, LinhaEmoldurada } from "@/componentes/Moldura";
 import { Sombra } from "@/componentes/Sombra";
@@ -135,6 +136,8 @@ describe("o cartão da obra", () => {
   it("o tipo aparece fora do mangá, com a temporada", () => {
     cartao(obra({ tipo: "serie", temporada: 2, lastChapter: 8, chapter: 3 }));
     expect(screen.getByText("Série/TV · T2")).toBeTruthy();
+    // o selo leva o ícone do tipo, como o `.badge` do site (Passo 16d)
+    expect(screen.UNSAFE_getAllByType(IconeTV)).toHaveLength(1);
     expect(screen.getByText("T2 · EP.")).toBeTruthy();
     screen.unmount();
     cartao(obra());

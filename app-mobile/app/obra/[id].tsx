@@ -10,7 +10,7 @@ import { BotaoMaisUm } from "@/componentes/BotaoMaisUm";
 import { Estrelas } from "@/componentes/Estrelas";
 import { BotaoReler, VezesQueLeu } from "@/componentes/FimDaLeitura";
 import { Capa } from "@/componentes/Capa";
-import { IconePasta } from "@/componentes/Icones";
+import { IconeLapis, IconePasta, IconeTipo } from "@/componentes/Icones";
 import { Sombra } from "@/componentes/Sombra";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
@@ -294,16 +294,20 @@ export default function DetalheDaObra() {
           accessibilityHint="Tipo, nome, link, capa, capítulos, volumes, tags e pasta"
           style={{
             minHeight: 48,
+            flexDirection: "row",
             justifyContent: "center",
             alignItems: "center",
+            gap: 8,
             borderWidth: borda.padrao,
             borderColor: cor.ink,
             borderRadius: raio.pilula,
             backgroundColor: cor.surface,
           }}
         >
+          {/* O lápis do site (o "Editar" do cartão da web), e não o ✎. */}
+          <IconeLapis tamanho={16} />
           <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 14, color: cor.ink }}>
-            ✎ Editar a obra
+            Editar a obra
           </Text>
         </Pressable>
 
@@ -383,12 +387,17 @@ function Cabecalho({
         >
           {obra.name}
         </Text>
-        <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
-          {tipo.emoji} {tipo.label}
-          {tipo.temporadas && obra.temporada ? ` · T${obra.temporada}` : ""}
-          {seloDoVolume(obra) ? ` · ${seloDoVolume(obra)}` : ""}
-          {seloDeReleitura(obra) ? ` · ${seloDeReleitura(obra)}` : ""}
-        </Text>
+        {/* O ícone do tipo, como no selo do cartão do site, no lugar do
+            emoji (Passo 16d, ADR 0059). */}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <IconeTipo tipo={obra.tipo} tamanho={16} cor={cor.muted} />
+          <Text style={{ flexShrink: 1, fontSize: tipografia.meta.tamanho, color: cor.muted }}>
+            {tipo.label}
+            {tipo.temporadas && obra.temporada ? ` · T${obra.temporada}` : ""}
+            {seloDoVolume(obra) ? ` · ${seloDoVolume(obra)}` : ""}
+            {seloDeReleitura(obra) ? ` · ${seloDeReleitura(obra)}` : ""}
+          </Text>
+        </View>
         {obra.serie ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
             <IconePasta tamanho={14} cor={cor.muted} />
