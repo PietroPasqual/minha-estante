@@ -220,7 +220,14 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
           {anuncio}
         </p>
         <p className="demo-contagem">
-          {visiveis.length} {visiveis.length === 1 ? "obra" : "obras"}
+          <span className="demo-contagem-desktop">
+            {visiveis.length} {visiveis.length === 1 ? "obra" : "obras"}
+          </span>
+          <span className="demo-contagem-celular">
+            {Math.min(2, visiveis.length)}
+            {visiveis.length > 2 ? ` de ${visiveis.length}` : ""}{" "}
+            {visiveis.length === 1 ? "obra" : "obras"}
+          </span>
         </p>
         <div
           className="cards demo-cards"

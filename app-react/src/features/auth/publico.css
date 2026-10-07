@@ -49,6 +49,7 @@
 .demo-importar-acoes button:disabled { opacity: 0.4; cursor: default; }
 .demo-importar-resumo { font-weight: 800; }
 .demo-contagem { margin: 12px 0 0; color: var(--muted); font-size: 13px; }
+.demo-contagem-celular { display: none; }
 /* Esta tela não tem a navegação inferior que reserva espaço na estante. */
 .demo-cards { margin-top: 12px; padding-bottom: 0; }
 .demo-card { min-width: 0; content-visibility: visible; contain-intrinsic-size: none; }
@@ -75,6 +76,9 @@
 .ajuda-publica-pergunta p { font-size: 14px; line-height: 1.7; }
 .ajuda-publica-pergunta p + p { margin-top: 12px; }
 @media (max-width: 600px) {
+  .demo-cards > .demo-card:nth-child(n + 3) { display: none; }
+  .demo-contagem-desktop { display: none; }
+  .demo-contagem-celular { display: inline; }
   .demo-intro { margin: 16px 0; }
   .demo-intro h2 { font-size: 30px; }
   .demo-intro > p { font-size: 13px; margin-top: 6px; }
