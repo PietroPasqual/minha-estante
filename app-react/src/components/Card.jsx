@@ -29,20 +29,7 @@ import { linkDeCompra } from "../lib/afiliado";
 import Capa from "./Capa";
 
 // ---------- Selos do card (tipo, nota, atraso, tags) ----------
-function Badges({ obra }) {
-  const alternarTag = useStore((s) => s.alternarTag);
-  // ---------- a média dos outros, lida do estado e não recebida ----------
-  // Por seletor, e não como prop vinda da lista, porque ela chega TARDE:
-  // a estante aparece na hora (cache) e as notas vêm de uma ida ao banco
-  // depois. Como prop, ela teria de atravessar Estante → Card → Badges e
-  // furar o `memo` do Card obra por obra.
-  //
-  // O seletor devolve a MESMA referência enquanto o mapa não é trocado,
-  // e `undefined` para quem não está nele — que é o caso comum (obra
-  // cadastrada à mão não tem `midia_id`, obra com menos de três notas
-  // não vem do banco). Zustand compara por `Object.is`, então isso não
-  // redesenha nada sozinho.
-  const nota = useStore((s) => (obra.midia_id ? s.notasComunidade[obra.midia_id] : undefined));
+function Badges({ obra, alternarTag, nota }) {
   const t = tipoDe(obra);
   const partes = [];
 
@@ -153,7 +140,6 @@ function Badges({ obra }) {
 // dependia de delegação de evento. Aqui cada botão carrega sua própria
 // ação, e o React redesenha só o pedaço que mudou.
 function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
-  const botaoMenu = useRef(null);
   // Seletores um a um de propósito: `useStore()` sem seletor assina o
   // estado inteiro, então QUALQUER mudança (um toast, o progresso da
   // conferência) redesenhava todos os cards da estante — o memo() lá
@@ -180,6 +166,75 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
   // mudar. Ver `mostrarNotasNoCard` no uiSlice.
   const mostrarNotas = useStore((s) => s.mostrarNotasNoCard);
 
+  const notaComunidade = useStore((s) =>
+    obra.midia_id ? s.notasComunidade[obra.midia_id] : undefined
+  );
+  const alternarTag = useStore((s) => s.alternarTag);
+  return (
+    <CardConteudo
+      obra={obra}
+      confirmando={confirmando}
+      novos={novos}
+      selecionada={selecionada}
+      modoSelecao={modoSelecao}
+      mostrarNotas={mostrarNotas}
+      notaComunidade={notaComunidade}
+      acoes={{
+        mudarCap,
+        toggleFavorito,
+        mudarStatus,
+        abrirForm,
+        pedirExclusao,
+        definirCap,
+        reler,
+        recomendar,
+        abrirHistorico,
+        alternarArquivo,
+        iniciarSessaoLeitura,
+        alternarSelecao,
+        registrarCapaQuebrada,
+        confirmarCapaFuncionando,
+        alternarTag,
+      }}
+    />
+  );
+}
+
+// A estante e a demo compartilham o mesmo cartão. Só a estante conecta
+// as ações à loja; a demo recebe callbacks que alteram seus exemplos.
+export function CardConteudo({
+  obra,
+  confirmando = false,
+  novos = 0,
+  selecionada = false,
+  modoSelecao = false,
+  mostrarNotas = true,
+  notaComunidade,
+  acoes,
+  atualizacao,
+  className = "",
+  permitirSelecao = true,
+  capaAlt,
+}) {
+  const botaoMenu = useRef(null);
+  const {
+    mudarCap,
+    toggleFavorito,
+    mudarStatus,
+    abrirForm,
+    pedirExclusao,
+    definirCap,
+    reler,
+    recomendar,
+    abrirHistorico,
+    alternarArquivo,
+    iniciarSessaoLeitura,
+    alternarSelecao,
+    registrarCapaQuebrada,
+    confirmarCapaFuncionando,
+    alternarTag,
+  } = acoes;
+
   // Pressionar e segurar começa a seleção múltipla (padrão de app de
   // celular). Três cuidados aprendidos na prática:
   //  - segurar um BOTÃO do card (+, ★, editar…) não deve selecionar;
@@ -194,7 +249,7 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
   const inicio = useRef({ x: 0, y: 0 });
 
   const iniciarSegurar = (e) => {
-    if (modoSelecao) return;
+    if (modoSelecao || !permitirSelecao) return;
     if (e.target.closest("button, a, select, input, textarea")) return;
     inicio.current = { x: e.clientX, y: e.clientY };
     segurar.current = setTimeout(() => {
@@ -261,7 +316,8 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
     // algum lugar, e é o rail-nav.test.jsx que prende essa ponta.
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <article
-      className={`card st-${obra.status} ${modoSelecao ? "modo-selecao" : ""} ${selecionada ? "selecionada" : ""} ${estaArquivada(obra) ? "arquivada" : ""}`}
+      aria-labelledby={`card-titulo-${obra.id}`}
+      className={`card ${className} st-${obra.status} ${modoSelecao ? "modo-selecao" : ""} ${selecionada ? "selecionada" : ""} ${estaArquivada(obra) ? "arquivada" : ""}`}
       data-id={obra.id}
       onClick={aoClicar}
       onPointerDown={iniciarSegurar}
@@ -334,14 +390,17 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
 
       <div className="card-main">
         <Capa
+          alt={capaAlt}
           url={obra.cover_url}
           nome={obra.name}
           onFalha={(url) => registrarCapaQuebrada(obra.id, url)}
           onCarregou={(url) => confirmarCapaFuncionando(obra.id, url)}
         />
         <div className="card-content">
-          <h3 className="card-title display">{obra.name}</h3>
-          <Badges obra={{ ...obra, novos }} />
+          <h3 className="card-title display" id={`card-titulo-${obra.id}`}>
+            {obra.name}
+          </h3>
+          <Badges obra={{ ...obra, novos }} alternarTag={alternarTag} nota={notaComunidade} />
           <div className="card-meta">
             {obra.link && (
               <a className="card-link" href={obra.link} target="_blank" rel="noopener noreferrer">
@@ -366,7 +425,7 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
                 Comprar ↗
               </a>
             )}
-            <span className="card-updated mono">{tempoRel(obra.updated_at)}</span>
+            <span className="card-updated mono">{atualizacao ?? tempoRel(obra.updated_at)}</span>
           </div>
         </div>
       </div>
@@ -555,6 +614,7 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
         <div
           className="progress"
           role="progressbar"
+          aria-label={`Progresso de ${obra.name}`}
           aria-valuenow={Math.round(pct)}
           aria-valuemin={0}
           aria-valuemax={100}

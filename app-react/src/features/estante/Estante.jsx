@@ -11,7 +11,7 @@ import { estaArquivada } from "../../lib/arquivo";
 import { capTravado } from "../../lib/releitura";
 import { esquecerOrdem } from "../../lib/ordem-estavel";
 import Skeleton from "../../components/Skeleton";
-import Vazio from "../../components/Vazio";
+import EstadoEstanteVazia from "../../components/EstadoEstanteVazia";
 import CardEditorial from "../../components/CardEditorial";
 import PublicarPasta from "./PublicarPasta";
 import "./estante.css";
@@ -406,7 +406,7 @@ export default function Estante() {
     // ligado limpa o filtro, arquivo aberto volta à estante, e o resto
     // adiciona obra.
     const filtrando = temFiltro || busca.trim();
-    const [titulo, sub, kao] = mostrarArquivadas
+    const [titulo, sub] = mostrarArquivadas
       ? VAZIO.arquivo
       : filtrando
         ? VAZIO.busca
@@ -435,7 +435,21 @@ export default function Estante() {
       );
 
     return (
-      <Vazio className="estante-vazia" titulo={titulo} linha={sub} enfeite={kao} acao={acao} />
+      <EstadoEstanteVazia
+        className="estante-vazia"
+        titulo={filtrando && !mostrarArquivadas ? "Nenhuma história por aqui." : titulo}
+        linha={filtrando && !mostrarArquivadas ? undefined : sub}
+        variante={
+          mostrarArquivadas
+            ? "arquivo"
+            : filtrando
+              ? "busca"
+              : aba === "favoritos"
+                ? "favoritos"
+                : "status"
+        }
+        acao={acao}
+      />
     );
   }
 

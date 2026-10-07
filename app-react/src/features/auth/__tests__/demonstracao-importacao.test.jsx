@@ -36,21 +36,23 @@ describe("importação na demonstração pública", () => {
     const armazenamento = { ...localStorage };
     const rede = vi.spyOn(globalThis, "fetch");
     montar();
-    fireEvent.change(screen.getByLabelText("Tipo de mídia"), { target: { value: "livro" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Filtros/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Livro", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: /^Ver \d+ obras?$/ }));
     fireEvent.click(screen.getByRole("tab", { name: /Favoritos/ }));
-    fireEvent.change(screen.getByLabelText("Buscar na estante"), {
+    fireEvent.change(screen.getByLabelText("Buscar obra pelo nome"), {
       target: { value: "inexistente" },
     });
     fireEvent.click(screen.getByRole("checkbox", { name: /Mob Psycho 100/ }));
     fireEvent.click(importar(1));
     expect(screen.getAllByRole("article")).toHaveLength(7);
-    expect(card("Frieren").getByRole("progressbar").getAttribute("value")).toBe("8");
-    expect(card("Frieren").getByRole("progressbar").getAttribute("max")).toBe("28");
+    expect(card("Frieren").getByRole("progressbar").getAttribute("aria-valuenow")).toBe("29");
+    expect(card("Frieren").getByRole("progressbar").getAttribute("aria-valuemax")).toBe("100");
     expect(screen.getByLabelText("Status de Frieren").value).toBe("lendo");
     expect(screen.queryByRole("article", { name: "Mob Psycho 100" })).toBeNull();
     expect(screen.getByText("1 obra importada · 1 já estava.")).toBeTruthy();
-    expect(screen.getByLabelText("Tipo de mídia").value).toBe("todos");
-    expect(screen.getByLabelText("Buscar na estante").value).toBe("");
+    expect(screen.queryByRole("button", { name: "Remover o filtro Livro" })).toBeNull();
+    expect(screen.getByLabelText("Buscar obra pelo nome").value).toBe("");
     expect(screen.getByRole("tab", { name: /Todos/ }).getAttribute("aria-selected")).toBe("true");
     expect(useStore.getState()).toBe(loja);
     expect({ ...localStorage }).toEqual(armazenamento);
@@ -69,11 +71,17 @@ describe("importação na demonstração pública", () => {
 
   it("preserva o progresso existente, importa status finalizado e não repete uma segunda importação", () => {
     montar();
-    fireEvent.click(screen.getByRole("button", { name: "Aumentar progresso de Berserk" }));
+    fireEvent.click(
+      within(screen.getByRole("article", { name: "Berserk" })).getByRole("button", {
+        name: "Aumentar capítulo",
+      })
+    );
     fireEvent.click(importar());
-    expect(card("Berserk").getByRole("progressbar").getAttribute("value")).toBe("213");
+    expect(card("Berserk").getByRole("progressbar").getAttribute("aria-valuenow")).toBe("59");
     expect(screen.getByLabelText("Status de Mob Psycho 100").value).toBe("finalizado");
-    expect(card("Mob Psycho 100").getByRole("progressbar").getAttribute("value")).toBe("12");
+    expect(card("Mob Psycho 100").getByRole("progressbar").getAttribute("aria-valuenow")).toBe(
+      "100"
+    );
     expect(screen.getByText("2 obras importadas · 1 já estava.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Conferir a lista novamente" }));
     expect(screen.getByText(/Todas as obras desta lista já estão/)).toBeTruthy();
@@ -93,7 +101,7 @@ describe("importação na demonstração pública", () => {
     );
     fireEvent.click(importar(1));
     expect(screen.getAllByRole("article")).toHaveLength(7);
-    expect(card("Frieren").getByRole("progressbar").getAttribute("value")).toBe("0");
+    expect(card("Frieren").getByRole("progressbar").getAttribute("aria-valuenow")).toBe("0");
     expect(screen.getByText("0 obras importadas · 2 já estavam.")).toBeTruthy();
     expect(screen.getByText(/Nenhuma obra nova foi adicionada/)).toBeTruthy();
   });

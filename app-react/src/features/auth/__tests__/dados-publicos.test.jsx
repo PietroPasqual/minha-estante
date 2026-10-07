@@ -72,7 +72,11 @@ describe("informações públicas antes do cadastro", () => {
     render(<PortaDeEntrada />);
     fireEvent.click(screen.getByRole("button", { name: "Experimentar uma estante" }));
     await screen.findByRole("heading", { name: "Sua estante de exemplo." });
-    fireEvent.click(screen.getByRole("button", { name: "Aumentar progresso de Berserk" }));
+    fireEvent.click(
+      within(screen.getByRole("article", { name: "Berserk" })).getByRole("button", {
+        name: "Aumentar capítulo",
+      })
+    );
     const abrir = screen.getByRole("button", { name: "Sobre seus dados" });
     abrir.focus();
     fireEvent.click(abrir);
@@ -83,9 +87,10 @@ describe("informações públicas antes do cadastro", () => {
     );
     fireEvent.click(within(dialogo).getByRole("button", { name: "Fechar ajuda" }));
     expect(document.activeElement).toBe(abrir);
-    expect(screen.getByRole("status", { name: "Progresso de Berserk" }).textContent).toBe(
-      "213 de 364"
-    );
+    expect(
+      within(screen.getByRole("article", { name: "Berserk" })).getByRole("button", { name: "213" })
+        .textContent
+    ).toBe("213");
   });
 
   it("leva ao assunto escolhido e volta ao começo ao trocar a seção da ajuda", async () => {

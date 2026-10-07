@@ -1,10 +1,27 @@
 import { useEffect, useRef, useState } from "react";
 import Marca from "../../components/Marca";
-import { ABAS, TIPOS, normalizar } from "../../lib/helpers";
+import { TIPOS } from "../../lib/helpers";
 import { prepararImportacao } from "../../lib/importar";
 import DemonstracaoImportacao from "./DemonstracaoImportacao";
 import CardDemonstracao from "./CardDemonstracao";
-import { IconBusca, IconEstrela } from "../../components/Icons";
+import { IconBusca } from "../../components/Icons";
+import EstadoEstanteVazia from "../../components/EstadoEstanteVazia";
+import FiltrosAtivos from "../../components/FiltrosAtivos";
+import Camada from "../../components/Camada";
+import DialogoDemonstracao from "./DialogoDemonstracao";
+import PainelFiltros from "../estante/PainelFiltros";
+import BarraEstante, { BotaoFiltrosEstante, BotaoArquivoEstante } from "../estante/BarraEstante";
+import { filtrarObras, contarFiltros } from "../../lib/filtros";
+import {
+  capTravado,
+  statusTravado,
+  limitarAoTotal,
+  chegouAoFim,
+  completarProgresso,
+  carimbarFim,
+  reler,
+} from "../../lib/releitura";
+import { estaArquivada, alternarArquivo } from "../../lib/arquivo";
 import AbasDemonstracao from "./AbasDemonstracao";
 import { exemplosDaDemonstracao } from "./dadosDemonstracao";
 import RodapePublico from "./RodapePublico";
@@ -14,7 +31,7 @@ import "./publico.css";
 // na loja da estante e não salva exemplos na conta que será criada.
 export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
   const [obras, setObras] = useState(exemplosDaDemonstracao);
-  const [tipo, setTipo] = useState("todos");
+  const [tipo, setTipo] = useState("");
   const [aba, setAba] = useState("todos");
   const [busca, setBusca] = useState("");
   const [nome, setNome] = useState("");
@@ -26,25 +43,57 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
   const proximoId = useRef(0);
   const titulo = useRef(null);
   const campoBusca = useRef(null);
-  const campoTipo = useRef(null);
+  const botaoFiltros = useRef(null);
+  const formulario = useRef(null);
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
+  const [buscaAberta, setBuscaAberta] = useState(false);
+  const [tagsAtivas, setTagsAtivas] = useState([]);
+  const [modoTag, setModoTag] = useState("e");
+  const [notaMin, setNotaMin] = useState(0);
+  const [ordem, setOrdem] = useState("recent");
+  const [mostrarArquivadas, setMostrarArquivadas] = useState(false);
+  const [confirmandoId, setConfirmandoId] = useState(null);
+  const [dialogo, setDialogo] = useState(null);
   useEffect(() => {
     document.documentElement.scrollTop = 0;
     titulo.current?.focus({ preventScroll: true });
   }, []);
 
+  useEffect(() => {
+    if (!confirmandoId) return undefined;
+    const prazo = setTimeout(() => setConfirmandoId(null), 3000);
+    return () => clearTimeout(prazo);
+  }, [confirmandoId]);
+
   const editar = (id, alteracoes) =>
     setObras((atuais) =>
       atuais.map((obra) => (obra.id === id ? { ...obra, ...alteracoes } : obra))
     );
-  const avancar = (obra, quantidade) => {
-    const chapter = Math.max(0, Math.min(obra.last_chapter, obra.chapter + quantidade));
-    editar(obra.id, {
-      chapter,
-      status: chapter === obra.last_chapter ? "finalizado" : "lendo",
-    });
+  const definirProgresso = (obra, valor) => {
+    if (capTravado(obra)) return;
+    if (String(valor).trim() === "" || !Number.isFinite(Number(valor))) return;
+    const chapter = Math.max(0, limitarAoTotal(obra, Number(valor)));
+    const status = chegouAoFim(obra, chapter) ? "finalizado" : chapter > 0 ? "lendo" : obra.status;
+    editar(obra.id, carimbarFim(obra, { chapter, status }));
     setAnuncio(
       `${obra.name}: ${TIPOS[obra.tipo].unidadeLonga.toLowerCase()} ${chapter} de ${obra.last_chapter}.`
     );
+  };
+  const avancar = (obra, quantidade) => definirProgresso(obra, obra.chapter + quantidade);
+  const mudarStatus = (obra, status) => {
+    if (statusTravado(obra)) return;
+    editar(obra.id, carimbarFim(obra, completarProgresso(obra, { status })));
+  };
+  const alternarTag = (tag) =>
+    setTagsAtivas((atuais) =>
+      atuais.includes(tag) ? atuais.filter((item) => item !== tag) : [...atuais, tag]
+    );
+  const limparSelecao = () => {
+    setBusca("");
+    setTipo("");
+    setTagsAtivas([]);
+    setNotaMin(0);
+    setModoTag("e");
   };
   const adicionar = (e) => {
     e.preventDefault();
@@ -72,29 +121,83 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
       },
       ...atuais,
     ]);
-    setTipo("todos");
+    limparSelecao();
+    setMostrarArquivadas(false);
     setAba("todos");
-    setBusca("");
     setAnuncio(`${nome.trim()} adicionada à demonstração.`);
     setNome("");
     setErro("");
   };
-  const visiveis = obras.filter(
-    (obra) =>
-      (tipo === "todos" || obra.tipo === tipo) &&
-      (aba === "todos" || (aba === "favoritos" ? obra.favorite : obra.status === aba)) &&
-      normalizar(obra.name).includes(normalizar(busca))
-  );
-  const temFiltros = Boolean(busca || tipo !== "todos" || aba !== "todos");
-  const abaAtual = ABAS.find((item) => item.id === aba).label.replace("★ ", "");
-  const semFavoritos = aba === "favoritos" && !obras.some((obra) => obra.favorite);
+  const visiveis = filtrarObras(obras, {
+    tipo,
+    aba,
+    busca,
+    tags: tagsAtivas,
+    modoTag,
+    notaMin,
+    ordem,
+    mostrarArquivadas,
+  });
+  const temFiltros = Boolean(busca.trim() || tipo || tagsAtivas.length || notaMin > 0);
+  const semFavoritos =
+    aba === "favoritos" && !obras.some((obra) => obra.favorite && !estaArquivada(obra));
   const limparFiltros = () => {
-    setBusca("");
-    setTipo("todos");
+    limparSelecao();
     setAba("todos");
-    // Volta à lista sem abrir o teclado virtual ao recuperar os resultados.
     document.getElementById("demo-aba-todos")?.focus();
   };
+  const modeloFiltros = {
+    obras,
+    filtroTipo: tipo,
+    setFiltroTipo: setTipo,
+    ordem,
+    setOrdem,
+    tagsAtivas,
+    alternarTag,
+    modoTag,
+    setModoTag,
+    notaMin,
+    setNotaMin,
+    limparFiltros: limparSelecao,
+    busca,
+    setBusca,
+  };
+  const acoesDoCard = (obra) => ({
+    mudarCap: (_id, quantidade) => avancar(obra, quantidade),
+    definirCap: (_id, valor) => definirProgresso(obra, valor),
+    toggleFavorito: () => {
+      editar(obra.id, { favorite: !obra.favorite });
+      setAnuncio(`${obra.name} ${obra.favorite ? "removida dos" : "adicionada aos"} favoritos.`);
+    },
+    mudarStatus: (_id, status) => mudarStatus(obra, status),
+    reler: () => {
+      editar(obra.id, reler(obra));
+      setAnuncio(`${obra.name}: nova leitura iniciada.`);
+    },
+    alternarTag,
+    pedirExclusao: () => {
+      if (confirmandoId !== obra.id) {
+        setConfirmandoId(obra.id);
+        return;
+      }
+      setObras((atuais) => atuais.filter((item) => item.id !== obra.id));
+      setConfirmandoId(null);
+      setAnuncio(`${obra.name} removida da demonstração.`);
+      document.getElementById(`demo-aba-${aba}`)?.focus();
+    },
+    abrirForm: () => setDialogo({ tipo: "editar", obra }),
+    alternarArquivo: () => {
+      editar(obra.id, { tags: alternarArquivo(obra) });
+      setAnuncio(`${obra.name} ${estaArquivada(obra) ? "desarquivada" : "arquivada"}.`);
+      document.getElementById(`demo-aba-${aba}`)?.focus();
+    },
+    abrirHistorico: () => setDialogo({ tipo: "historico", obra }),
+    recomendar: () => setDialogo({ tipo: "recomendar", obra }),
+    iniciarSessaoLeitura: () => setDialogo({ tipo: "foco", obra }),
+    alternarSelecao: () => {},
+    registrarCapaQuebrada: () => {},
+    confirmarCapaFuncionando: () => {},
+  });
   const importarExemplos = (entradas) => {
     // Reconfere as duplicatas: alguém pode adicionar uma obra à mão
     // depois de abrir a prévia. O progresso existente nunca é substituído.
@@ -105,9 +208,9 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
       favorite: false,
     }));
     setObras((atuais) => [...novas, ...atuais]);
-    setTipo("todos");
+    limparSelecao();
+    setMostrarArquivadas(false);
     setAba("todos");
-    setBusca("");
     setAnuncio("Importação de exemplo concluída. Confira as obras na demonstração.");
     return { criadas: novas.length, falhas: 0, duplicadas: preparada.duplicadas.length };
   };
@@ -117,6 +220,14 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
       <header className="masthead">
         <div className="masthead-inner">
           <Marca />
+          <button
+            type="button"
+            className="mast-busca"
+            aria-label="Buscar na estante"
+            onClick={() => setBuscaAberta(true)}
+          >
+            <IconBusca aria-hidden="true" />
+          </button>
         </div>
       </header>
       <main className="container demo-wrap">
@@ -135,55 +246,40 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
             Capas e dados ilustrativos. As alterações duram até sair da demo.
           </p>
         </div>
-        <div className="demo-barra">
-          <div className="field demo-busca">
-            <label htmlFor="demo-busca">Buscar na estante</label>
-            <div className="demo-busca-campo">
-              <IconBusca aria-hidden="true" />
-              <input
-                id="demo-busca"
-                ref={campoBusca}
-                type="search"
-                value={busca}
-                onChange={(e) => setBusca(e.target.value)}
-                placeholder="Qual história você procura?"
-              />
-            </div>
-          </div>
-          <div className="field">
-            <label htmlFor="demo-filtro">Tipo de mídia</label>
-            <select
-              id="demo-filtro"
-              ref={campoTipo}
-              value={tipo}
-              onChange={(e) => setTipo(e.target.value)}
-            >
-              <option value="todos">Todos os tipos</option>
-              {Object.entries(TIPOS).map(([id, midia]) => (
-                <option key={id} value={id}>
-                  {midia.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <button
-            type="button"
-            className="link-btn"
-            onClick={() => {
-              setObras(exemplosDaDemonstracao());
-              setTipo("todos");
-              setAba("todos");
-              setBusca("");
-              setReinicios((atual) => atual + 1);
-              setAnuncio("Exemplos reiniciados.");
+        <BarraEstante
+          busca={busca}
+          aoBuscar={setBusca}
+          campo={campoBusca}
+          resumo={`${visiveis.length} ${visiveis.length === 1 ? "obra" : "obras"}`}
+          aoAdicionar={() => {
+            formulario.current.open = true;
+            document.getElementById("demo-nome")?.focus();
+          }}
+        >
+          <span className="spacer" />
+          <BotaoFiltrosEstante
+            referencia={botaoFiltros}
+            aberto={filtrosAbertos}
+            quantidade={contarFiltros({ tipo, tags: tagsAtivas, notaMin, busca })}
+            aoAbrir={() => setFiltrosAbertos(true)}
+          />
+          <BotaoArquivoEstante
+            ativo={mostrarArquivadas}
+            aoAlternar={() => {
+              setMostrarArquivadas(!mostrarArquivadas);
+              limparSelecao();
             }}
-          >
-            Reiniciar exemplos
-          </button>
-        </div>
-        <AbasDemonstracao obras={obras} valor={aba} aoMudar={setAba} />
+          />
+        </BarraEstante>
+        <AbasDemonstracao
+          obras={obras.filter((obra) =>
+            mostrarArquivadas ? estaArquivada(obra) : !estaArquivada(obra)
+          )}
+          valor={aba}
+          aoMudar={setAba}
+        />
         <div className="demo-acoes">
-          <details className="demo-adicionar">
+          <details className="demo-adicionar" ref={formulario}>
             <summary>Adicionar obra de exemplo</summary>
             <form onSubmit={adicionar}>
               <div className="field">
@@ -234,6 +330,22 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
           </details>
           <DemonstracaoImportacao key={reinicios} obras={obras} aoImportar={importarExemplos} />
         </div>
+        <button
+          type="button"
+          className="link-btn demo-reiniciar"
+          onClick={() => {
+            setObras(exemplosDaDemonstracao());
+            limparSelecao();
+            setOrdem("recent");
+            setAba("todos");
+            setMostrarArquivadas(false);
+            setConfirmandoId(null);
+            setReinicios((atual) => atual + 1);
+            setAnuncio("Exemplos reiniciados.");
+          }}
+        >
+          Reiniciar exemplos
+        </button>
         <p className="sr-only" role="status" aria-live="polite">
           {anuncio}
         </p>
@@ -260,49 +372,29 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
             </button>
           )}
         </div>
-        {temFiltros && (
-          <div className="demo-filtros" role="group" aria-label="Filtros aplicados">
-            {busca && (
-              <button
-                type="button"
-                aria-label={`Remover busca por ${busca}`}
-                onClick={() => {
-                  setBusca("");
-                  campoBusca.current?.focus();
-                }}
-              >
-                <span>Busca: “{busca}”</span>
-                <span aria-hidden="true">×</span>
-              </button>
-            )}
-            {tipo !== "todos" && (
-              <button
-                type="button"
-                aria-label={`Remover filtro de mídia: ${TIPOS[tipo].label}`}
-                onClick={() => {
-                  setTipo("todos");
-                  campoTipo.current?.focus();
-                }}
-              >
-                <span>{TIPOS[tipo].label}</span>
-                <span aria-hidden="true">×</span>
-              </button>
-            )}
-            {aba !== "todos" && (
-              <button
-                type="button"
-                aria-label={`Remover filtro: ${abaAtual}`}
-                onClick={() => {
-                  setAba("todos");
-                  document.getElementById("demo-aba-todos")?.focus();
-                }}
-              >
-                <span>{abaAtual}</span>
-                <span aria-hidden="true">×</span>
-              </button>
-            )}
-          </div>
-        )}
+        <FiltrosAtivos
+          modelo={{
+            ...modeloFiltros,
+            limparFiltros,
+            setBusca: (valor) => {
+              setBusca(valor);
+              botaoFiltros.current?.focus();
+            },
+            setFiltroTipo: (valor) => {
+              setTipo(valor);
+              botaoFiltros.current?.focus();
+            },
+            alternarTag: (tag) => {
+              alternarTag(tag);
+              botaoFiltros.current?.focus();
+            },
+            setNotaMin: (valor) => {
+              setNotaMin(valor);
+              botaoFiltros.current?.focus();
+            },
+          }}
+          id="demo-tagbar"
+        />
         <div
           className="cards demo-cards"
           id="demo-lista"
@@ -313,47 +405,37 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
             <CardDemonstracao
               key={obra.id}
               obra={obra}
-              aoAvancar={(quantidade) => avancar(obra, quantidade)}
-              aoFavoritar={() => {
-                editar(obra.id, { favorite: !obra.favorite });
-                setAnuncio(
-                  `${obra.name} ${obra.favorite ? "removida dos" : "adicionada aos"} favoritos.`
-                );
-              }}
-              aoStatus={(status) =>
-                editar(obra.id, {
-                  status,
-                  ...(status === "finalizado" ? { chapter: obra.last_chapter } : {}),
-                })
-              }
+              acoes={acoesDoCard(obra)}
+              confirmando={confirmandoId === obra.id}
             />
           ))}
           {visiveis.length === 0 && (
-            <section className="demo-vazio" aria-labelledby="demo-vazio-titulo">
-              <div className="demo-vazio-ilustracao" aria-hidden="true">
-                <span>{semFavoritos ? <IconEstrela /> : <IconBusca />}</span>
-                <i />
-                <i />
-                <i />
-              </div>
-              <div>
-                <p className="demo-vazio-etiqueta">Sua estante de exemplo</p>
-                <h3 id="demo-vazio-titulo" className="display">
-                  {semFavoritos ? "Um lugar para suas favoritas." : "Nenhuma história por aqui."}
-                </h3>
-                <p>
-                  {semFavoritos
+            <EstadoEstanteVazia
+              etiqueta="Sua estante de exemplo"
+              variante={mostrarArquivadas ? "arquivo" : semFavoritos ? "favoritos" : "busca"}
+              titulo={
+                mostrarArquivadas
+                  ? "Nenhuma obra arquivada."
+                  : semFavoritos
+                    ? "Um lugar para suas favoritas."
+                    : undefined
+              }
+              linha={
+                mostrarArquivadas
+                  ? "As obras que você arquivar aparecem aqui."
+                  : semFavoritos
                     ? "Toque na estrela de uma obra para reunir suas favoritas nesta aba."
-                    : "Nenhuma obra combina com esta seleção. Tente outro nome ou remova um dos filtros."}
-                </p>
-                <button type="button" className="btn-primary" onClick={limparFiltros}>
-                  Ver todas as obras
-                </button>
-                <p className="demo-vazio-nota">
-                  Ao limpar os filtros, o progresso e os favoritos desta demo são mantidos.
-                </p>
-              </div>
-            </section>
+                    : undefined
+              }
+              acao={{
+                rotulo: "Ver todas as obras",
+                onClick: () => {
+                  setMostrarArquivadas(false);
+                  limparFiltros();
+                },
+              }}
+              nota="Ao limpar os filtros, o progresso e os favoritos desta demo são mantidos."
+            />
           )}
         </div>
         <section className="demo-convite">
@@ -369,6 +451,54 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
         </section>
         <RodapePublico aoAjuda={aoAjuda} />
       </main>
+      {filtrosAbertos && (
+        <PainelFiltros
+          modelo={modeloFiltros}
+          quantidade={visiveis.length}
+          ancora={botaoFiltros}
+          onFechar={() => setFiltrosAbertos(false)}
+        />
+      )}
+      {buscaAberta && (
+        <Camada
+          rotulo="Buscar na estante"
+          className="camada-busca"
+          onFechar={() => setBuscaAberta(false)}
+        >
+          <div className="busca-camada-campo">
+            <IconBusca aria-hidden="true" />
+            <input
+              className="busca-camada-input"
+              type="search"
+              autoFocus
+              aria-label="Buscar por nome, tag ou pasta"
+              placeholder="Nome, #tag ou pasta…"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && setBuscaAberta(false)}
+            />
+          </div>
+          <p className="mono">
+            {visiveis.length} {visiveis.length === 1 ? "obra encontrada" : "obras encontradas"}
+          </p>
+          <button type="button" className="busca-camada-ver" onClick={() => setBuscaAberta(false)}>
+            Ver na estante
+          </button>
+        </Camada>
+      )}
+      {dialogo && (
+        <DialogoDemonstracao
+          key={`${dialogo.tipo}-${dialogo.obra.id}`}
+          dialogo={dialogo}
+          aoFechar={() => setDialogo(null)}
+          aoSalvar={(alteracoes) => {
+            editar(dialogo.obra.id, alteracoes);
+            setDialogo(null);
+            setAnuncio(`${dialogo.obra.name} atualizada.`);
+          }}
+          aoCriarConta={aoCriarConta}
+        />
+      )}
     </div>
   );
 }

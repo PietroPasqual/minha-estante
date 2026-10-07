@@ -82,13 +82,13 @@ describe("vazio", () => {
   // Uma aba vazia não é a primeira tela do produto: é um estado
   // passageiro. O cartão editorial custa 240px de altura, e 240px por
   // causa de uma aba sem obras é desproporção.
-  it("uma aba vazia recebe o vazio curto, com a voz do app", () => {
+  it("uma aba vazia recebe a ilustração, o título e uma saída", () => {
     montar({ obras: [obra({ status: "lendo" })], aba: "favoritos" });
     const { container } = render(<Estante />);
     expect(container.querySelector(".card-editorial")).toBeNull();
-    expect(container.querySelector(".vazio")).toBeTruthy();
+    expect(container.querySelector(".estante-vazio")).toBeTruthy();
     expect(
-      container.querySelector(".vazio-enfeite").getAttribute("aria-hidden"),
+      container.querySelector(".estante-vazio-ilustracao").getAttribute("aria-hidden"),
       "o leitor de tela soletrando `(☆ω☆)` é ruído"
     ).toBe("true");
   });
@@ -158,6 +158,6 @@ describe("a estante nunca usada não mostra meta nem dica", () => {
     montar({ obras: [obra()], busca: "não existe nada assim" });
     const { container } = render(<HomePage />);
     expect(container.querySelector(".meta-bar")).toBeTruthy();
-    expect(container.querySelector(".vazio")).toBeTruthy();
+    expect(container.querySelector(".estante-vazio")).toBeTruthy();
   });
 });

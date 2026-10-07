@@ -6,6 +6,15 @@ import { useStore } from "../../../store/useStore";
 afterEach(cleanup);
 const montar = (props = {}) =>
   render(<Demonstracao aoVoltar={vi.fn()} aoCriarConta={vi.fn()} {...props} />);
+const selecionarTipo = (tipo) => {
+  fireEvent.click(screen.getByRole("button", { name: /^Filtros/ }));
+  fireEvent.click(
+    within(screen.getByRole("dialog", { name: "Filtros da estante" })).getByRole("button", {
+      name: tipo,
+    })
+  );
+  fireEvent.click(screen.getByRole("button", { name: /^Ver \d+ obras?$/ }));
+};
 const card = (nome) => within(screen.getByRole("article", { name: nome }));
 
 describe("experimentar uma estante sem conta", () => {
@@ -13,51 +22,64 @@ describe("experimentar uma estante sem conta", () => {
     const loja = useStore.getState();
     const armazenamento = { ...localStorage };
     montar();
-    fireEvent.click(screen.getByRole("button", { name: "Aumentar progresso de Berserk" }));
-    expect(card("Berserk").getByRole("status", { name: "Progresso de Berserk" }).textContent).toBe(
-      "213 de 364"
+    fireEvent.click(
+      within(screen.getByRole("article", { name: "Berserk" })).getByRole("button", {
+        name: "Aumentar capítulo",
+      })
     );
-    fireEvent.click(screen.getByRole("button", { name: "Favoritar Arcane" }));
     expect(
-      screen.getByRole("button", { name: "Favoritar Arcane" }).getAttribute("aria-pressed")
+      within(screen.getByRole("article", { name: "Berserk" })).getByRole("button", { name: "213" })
+        .textContent
+    ).toBe("213");
+    fireEvent.click(
+      within(screen.getByRole("article", { name: "Arcane" })).getByRole("button", {
+        name: /Favoritar|Remover dos favoritos/,
+      })
+    );
+    expect(
+      within(screen.getByRole("article", { name: "Arcane" }))
+        .getByRole("button", { name: /Favoritar|Remover dos favoritos/ })
+        .getAttribute("aria-pressed")
     ).toBe("true");
     expect(useStore.getState()).toBe(loja);
     expect({ ...localStorage }).toEqual(armazenamento);
   });
 
-  it("respeita os limites e reabre uma obra finalizada ao reduzir o progresso", () => {
+  it("usa a mesma trava de finalização e recomeça pelo Rever", () => {
     montar();
-    expect(
-      screen.getByRole("button", { name: "Diminuir progresso de O jardim das histórias" }).disabled
-    ).toBe(true);
-    expect(screen.getByRole("button", { name: "Aumentar progresso de Arcane" }).disabled).toBe(
-      true
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Diminuir progresso de Arcane" }));
+    expect(screen.getByLabelText("Status de Arcane").disabled).toBe(true);
+    expect(card("Arcane").queryByRole("button", { name: "Diminuir capítulo" })).toBeNull();
+    fireEvent.click(card("Arcane").getByRole("button", { name: /Rever/ }));
     expect(screen.getByLabelText("Status de Arcane").value).toBe("lendo");
-    fireEvent.click(screen.getByRole("button", { name: "Aumentar progresso de Arcane" }));
-    expect(screen.getByLabelText("Status de Arcane").value).toBe("finalizado");
-    expect(card("Arcane").getByRole("progressbar").getAttribute("value")).toBe("9");
+    fireEvent.click(card("Arcane").getByRole("button", { name: "0" }));
+    fireEvent.change(screen.getByLabelText("Digite o capítulo"), { target: { value: "999" } });
+    fireEvent.blur(screen.getByLabelText("Digite o capítulo"));
+    expect(screen.getByLabelText("Status de Arcane").disabled).toBe(true);
+    expect(card("Arcane").getByRole("progressbar").getAttribute("aria-valuenow")).toBe("100");
   });
 
   it("combina filtros, apresenta o vazio e permite recuperar os exemplos", () => {
     montar();
-    fireEvent.change(screen.getByLabelText("Tipo de mídia"), { target: { value: "serie" } });
+    selecionarTipo("Série/TV");
     expect(screen.getAllByRole("article")).toHaveLength(1);
     fireEvent.click(screen.getByRole("tab", { name: /Favoritos/ }));
     expect(screen.queryAllByRole("article")).toHaveLength(0);
     expect(screen.getByRole("heading", { name: "Nenhuma história por aqui." })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Reiniciar exemplos" }));
     expect(screen.getAllByRole("article")).toHaveLength(6);
-    expect(screen.getByLabelText("Tipo de mídia").value).toBe("todos");
+    expect(
+      screen.queryByRole("button", { name: /Remover o filtro.*(?:Série|Filme|Livro|Mangá)/ })
+    ).toBeNull();
     expect(screen.getByRole("tab", { name: /Todos/ }).getAttribute("aria-selected")).toBe("true");
   });
 
   it("adiciona uma obra, retira filtros que a esconderiam e finaliza pelo status", () => {
     montar();
-    fireEvent.change(screen.getByLabelText("Tipo de mídia"), { target: { value: "manga" } });
+    selecionarTipo("Mangá/Manhwa");
     fireEvent.click(screen.getByRole("tab", { name: /Favoritos/ }));
-    fireEvent.change(screen.getByLabelText("Buscar na estante"), { target: { value: "Berserk" } });
+    fireEvent.change(screen.getByLabelText("Buscar obra pelo nome"), {
+      target: { value: "Berserk" },
+    });
     fireEvent.click(screen.getByText("Adicionar obra de exemplo"));
     fireEvent.change(screen.getByLabelText("Nome da obra"), { target: { value: "  Meu livro  " } });
     fireEvent.change(screen.getByLabelText("Mídia da nova obra"), { target: { value: "livro" } });
@@ -66,28 +88,28 @@ describe("experimentar uma estante sem conta", () => {
       screen.getByRole("button", { name: "Adicionar à demonstração" }).closest("form")
     );
     expect(screen.getAllByRole("article")).toHaveLength(7);
-    expect(screen.getByLabelText("Buscar na estante").value).toBe("");
-    expect(card("Meu livro").getByRole("progressbar").getAttribute("max")).toBe("200");
+    expect(screen.getByLabelText("Buscar obra pelo nome").value).toBe("");
+    expect(card("Meu livro").getByRole("progressbar").getAttribute("aria-valuemax")).toBe("100");
     fireEvent.change(screen.getByLabelText("Status de Meu livro"), {
       target: { value: "finalizado" },
     });
-    expect(card("Meu livro").getByRole("progressbar").getAttribute("value")).toBe("200");
+    expect(card("Meu livro").getByRole("progressbar").getAttribute("aria-valuenow")).toBe("100");
     fireEvent.click(screen.getByRole("button", { name: "Reiniciar exemplos" }));
     expect(screen.queryByRole("article", { name: "Meu livro" })).toBeNull();
   });
 
-  it("busca sem acentos e combina o nome com mídia e status", () => {
+  it("busca pelos nomes e tags e combina o nome com mídia e status", () => {
     montar();
-    fireEvent.change(screen.getByLabelText("Buscar na estante"), { target: { value: "alem" } });
+    fireEvent.change(screen.getByLabelText("Buscar obra pelo nome"), { target: { value: "Além" } });
     expect(screen.getAllByRole("article")).toHaveLength(1);
     expect(screen.getByRole("article", { name: "Além das nuvens" })).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: /Em pausa/ }));
-    fireEvent.change(screen.getByLabelText("Tipo de mídia"), { target: { value: "filme" } });
+    selecionarTipo("Filme");
     expect(screen.getAllByRole("article")).toHaveLength(1);
-    fireEvent.change(screen.getByLabelText("Tipo de mídia"), { target: { value: "livro" } });
+    selecionarTipo("Livro");
     expect(screen.queryByRole("article")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Reiniciar exemplos" }));
-    expect(screen.getByLabelText("Buscar na estante").value).toBe("");
+    expect(screen.getByLabelText("Buscar obra pelo nome").value).toBe("");
     expect(screen.getAllByRole("article")).toHaveLength(6);
   });
 
@@ -95,17 +117,25 @@ describe("experimentar uma estante sem conta", () => {
     const loja = useStore.getState();
     const armazenamento = { ...localStorage };
     montar();
-    fireEvent.click(screen.getByRole("button", { name: "Aumentar progresso de Berserk" }));
-    fireEvent.click(screen.getByRole("button", { name: "Favoritar Arcane" }));
+    fireEvent.click(
+      within(screen.getByRole("article", { name: "Berserk" })).getByRole("button", {
+        name: "Aumentar capítulo",
+      })
+    );
+    fireEvent.click(
+      within(screen.getByRole("article", { name: "Arcane" })).getByRole("button", {
+        name: /Favoritar|Remover dos favoritos/,
+      })
+    );
     fireEvent.click(screen.getByText("Adicionar obra de exemplo"));
     fireEvent.change(screen.getByLabelText("Nome da obra"), { target: { value: "Minha leitura" } });
     fireEvent.submit(
       screen.getByRole("button", { name: "Adicionar à demonstração" }).closest("form")
     );
-    fireEvent.change(screen.getByLabelText("Buscar na estante"), {
+    fireEvent.change(screen.getByLabelText("Buscar obra pelo nome"), {
       target: { value: "inexistente" },
     });
-    fireEvent.change(screen.getByLabelText("Tipo de mídia"), { target: { value: "livro" } });
+    selecionarTipo("Livro");
     fireEvent.click(screen.getByRole("tab", { name: /Favoritos/ }));
     expect(screen.queryAllByRole("article")).toHaveLength(0);
     expect(screen.getByRole("status", { name: "Resultados da demonstração" }).textContent).toMatch(
@@ -114,57 +144,66 @@ describe("experimentar uma estante sem conta", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ver todas as obras" }));
     expect(screen.getAllByRole("article")).toHaveLength(7);
     expect(screen.getByRole("article", { name: "Minha leitura" })).toBeTruthy();
-    expect(card("Berserk").getByRole("status", { name: "Progresso de Berserk" }).textContent).toBe(
-      "213 de 364"
-    );
     expect(
-      screen.getByRole("button", { name: "Favoritar Arcane" }).getAttribute("aria-pressed")
+      within(screen.getByRole("article", { name: "Berserk" })).getByRole("button", { name: "213" })
+        .textContent
+    ).toBe("213");
+    expect(
+      within(screen.getByRole("article", { name: "Arcane" }))
+        .getByRole("button", { name: /Favoritar|Remover dos favoritos/ })
+        .getAttribute("aria-pressed")
     ).toBe("true");
-    expect(screen.queryByRole("group", { name: "Filtros aplicados" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Remover o filtro/ })).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole("tab", { name: /Todos/ }));
     expect(useStore.getState()).toBe(loja);
     expect({ ...localStorage }).toEqual(armazenamento);
   });
 
-  it("remove cada filtro separadamente e devolve foco ao controle correspondente", () => {
+  it("remove filtros isolados mantendo aba e progresso e recupera o foco", () => {
     montar();
-    fireEvent.change(screen.getByLabelText("Tipo de mídia"), { target: { value: "filme" } });
+    selecionarTipo("Filme");
     fireEvent.click(screen.getByRole("tab", { name: /Em pausa/ }));
-    fireEvent.change(screen.getByLabelText("Buscar na estante"), { target: { value: "Berserk" } });
-    fireEvent.click(screen.getByRole("button", { name: "Remover busca por Berserk" }));
-    expect(document.activeElement).toBe(screen.getByLabelText("Buscar na estante"));
-    expect(screen.getByLabelText("Tipo de mídia").value).toBe("filme");
-    expect(screen.getByRole("tab", { name: /Em pausa/ }).getAttribute("aria-selected")).toBe(
-      "true"
-    );
+    fireEvent.change(screen.getByLabelText("Buscar obra pelo nome"), {
+      target: { value: "Berserk" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: 'Remover o filtro "Berserk"' }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Filtros/ }));
+    expect(screen.getByRole("button", { name: "Remover o filtro Filme" })).toBeTruthy();
     expect(screen.getAllByRole("article")).toHaveLength(1);
-    expect(screen.getByRole("article", { name: "Além das nuvens" })).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Buscar na estante"), { target: { value: "alem" } });
-    fireEvent.click(screen.getByRole("button", { name: "Remover filtro de mídia: Filme" }));
-    expect(document.activeElement).toBe(screen.getByLabelText("Tipo de mídia"));
-    expect(screen.getByLabelText("Buscar na estante").value).toBe("alem");
+    fireEvent.click(screen.getByRole("button", { name: "Remover o filtro Filme" }));
     expect(screen.getByRole("tab", { name: /Em pausa/ }).getAttribute("aria-selected")).toBe(
       "true"
     );
-    fireEvent.click(screen.getByRole("button", { name: "Remover filtro: Em pausa" }));
-    expect(document.activeElement).toBe(screen.getByRole("tab", { name: /Todos/ }));
-    expect(screen.getByLabelText("Buscar na estante").value).toBe("alem");
+    expect(screen.getByRole("article", { name: "Além das nuvens" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Buscar obra pelo nome"), {
+      target: { value: "inexistente" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
-    expect(screen.getByLabelText("Buscar na estante").value).toBe("");
+    expect(screen.getByLabelText("Buscar obra pelo nome").value).toBe("");
     expect(screen.getAllByRole("article")).toHaveLength(6);
   });
 
   it("orienta como favoritar quando a última favorita sai da aba", () => {
     montar();
     fireEvent.click(screen.getByRole("tab", { name: /Favoritos/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Favoritar Berserk" }));
+    fireEvent.click(
+      within(screen.getByRole("article", { name: "Berserk" })).getByRole("button", {
+        name: /Favoritar|Remover dos favoritos/,
+      })
+    );
     expect(screen.getByRole("heading", { name: "Um lugar para suas favoritas." })).toBeTruthy();
     expect(screen.getByText(/Toque na estrela de uma obra/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Ver todas as obras" }));
     expect(
-      screen.getByRole("button", { name: "Favoritar Berserk" }).getAttribute("aria-pressed")
+      within(screen.getByRole("article", { name: "Berserk" }))
+        .getByRole("button", { name: /Favoritar|Remover dos favoritos/ })
+        .getAttribute("aria-pressed")
     ).toBe("false");
-    fireEvent.click(screen.getByRole("button", { name: "Favoritar Arcane" }));
+    fireEvent.click(
+      within(screen.getByRole("article", { name: "Arcane" })).getByRole("button", {
+        name: /Favoritar|Remover dos favoritos/,
+      })
+    );
     fireEvent.click(screen.getByRole("tab", { name: /Favoritos/ }));
     expect(screen.getAllByRole("article")).toHaveLength(1);
     expect(screen.getByRole("article", { name: "Arcane" })).toBeTruthy();
@@ -212,5 +251,59 @@ describe("experimentar uma estante sem conta", () => {
     fireEvent.submit(form);
     expect(screen.getByRole("alert").textContent).toMatch(/nome da obra/);
     expect(screen.getAllByRole("article")).toHaveLength(6);
+  });
+});
+
+describe("ações compartilhadas com a estante", () => {
+  it("combina tags por todas ou qualquer uma, ordena por nota e limpa sem perder progresso", () => {
+    montar();
+    fireEvent.click(card("Berserk").getByRole("button", { name: "Aumentar capítulo" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Filtros/ }));
+    const painel = within(screen.getByRole("dialog", { name: "Filtros da estante" }));
+    fireEvent.click(painel.getByRole("button", { name: "#ação" }));
+    fireEvent.click(painel.getByRole("button", { name: "#animação" }));
+    expect(painel.getByRole("button", { name: "Ver 0 obras" })).toBeTruthy();
+    fireEvent.click(painel.getByRole("radio", { name: "Qualquer tag" }));
+    expect(painel.getByRole("button", { name: "Ver 2 obras" })).toBeTruthy();
+    fireEvent.change(painel.getByLabelText("Nota mínima"), { target: { value: "10" } });
+    expect(painel.getByRole("button", { name: "Ver 1 obra" })).toBeTruthy();
+    fireEvent.click(painel.getByRole("button", { name: "Limpar" }));
+    fireEvent.click(painel.getByRole("radio", { name: "Nota", exact: true }));
+    fireEvent.click(painel.getByRole("button", { name: "Ver 6 obras" }));
+    expect(
+      within(screen.getAllByRole("article")[0]).getByRole("heading", { name: "Berserk" })
+    ).toBeTruthy();
+    expect(card("Berserk").getByRole("button", { name: "213" })).toBeTruthy();
+  });
+
+  it("edita, arquiva e exclui somente os exemplos, sem chamar a rede", () => {
+    const loja = useStore.getState();
+    const armazenamento = { ...localStorage };
+    const rede = vi.spyOn(globalThis, "fetch");
+    montar();
+    fireEvent.click(card("Berserk").getByRole("button", { name: "Editar Berserk" }));
+    fireEvent.change(
+      within(screen.getByRole("dialog", { name: "Editar obra de exemplo" })).getByLabelText(
+        "Nome da obra"
+      ),
+      { target: { value: "Minha obra" } }
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Salvar exemplo" }));
+    expect(card("Minha obra").getByRole("button", { name: "212" })).toBeTruthy();
+    fireEvent.click(card("Minha obra").getByRole("button", { name: "Mais ações para Minha obra" }));
+    fireEvent.click(card("Minha obra").getByRole("button", { name: "Arquivar" }));
+    expect(screen.queryByRole("article", { name: "Minha obra" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Arquivadas" }));
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    expect(card("Minha obra").queryByRole("button", { name: "#_arquivada" })).toBeNull();
+    const excluir = card("Minha obra").getByRole("button", { name: "Excluir Minha obra" });
+    fireEvent.click(excluir);
+    expect(screen.getByRole("article", { name: "Minha obra" })).toBeTruthy();
+    fireEvent.click(excluir);
+    expect(screen.queryByRole("article", { name: "Minha obra" })).toBeNull();
+    expect(useStore.getState()).toBe(loja);
+    expect({ ...localStorage }).toEqual(armazenamento);
+    expect(rede).not.toHaveBeenCalled();
+    rede.mockRestore();
   });
 });

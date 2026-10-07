@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, cleanup, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, cleanup, screen, fireEvent, waitFor, within } from "@testing-library/react";
 
 vi.mock("../../../services/authService", () => ({
   login: vi.fn(async () => ({})),
@@ -102,7 +102,11 @@ describe("demonstração e ajuda antes de entrar", () => {
     render(<PortaDeEntrada />);
     fireEvent.click(screen.getByRole("button", { name: "Experimentar uma estante" }));
     expect(await screen.findByRole("heading", { name: "Sua estante de exemplo." })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Aumentar progresso de Berserk" }));
+    fireEvent.click(
+      within(screen.getByRole("article", { name: "Berserk" })).getByRole("button", {
+        name: "Aumentar capítulo",
+      })
+    );
     fireEvent.click(screen.getByRole("button", { name: "Criar minha estante" }));
     expect(screen.getByRole("heading", { name: "Criar conta" })).toBeTruthy();
     expect(screen.getByLabelText("Email").value).toBe("");
@@ -131,18 +135,24 @@ describe("demonstração e ajuda antes de entrar", () => {
     render(<PortaDeEntrada />);
     fireEvent.click(screen.getByRole("button", { name: "Experimentar uma estante" }));
     await screen.findByRole("heading", { name: "Sua estante de exemplo." });
-    fireEvent.click(screen.getByRole("button", { name: "Aumentar progresso de Berserk" }));
+    fireEvent.click(
+      within(screen.getByRole("article", { name: "Berserk" })).getByRole("button", {
+        name: "Aumentar capítulo",
+      })
+    );
     fireEvent.click(screen.getByRole("button", { name: "Ajuda" }));
     await screen.findByRole("dialog");
     fireEvent.click(screen.getByRole("button", { name: "Fechar ajuda" }));
-    expect(screen.getByRole("status", { name: "Progresso de Berserk" }).textContent).toBe(
-      "213 de 364"
-    );
+    expect(
+      within(screen.getByRole("article", { name: "Berserk" })).getByRole("button", { name: "213" })
+        .textContent
+    ).toBe("213");
     fireEvent.click(screen.getByRole("button", { name: /voltar/i }));
     fireEvent.click(screen.getByRole("button", { name: "Experimentar uma estante" }));
     await screen.findByRole("heading", { name: "Sua estante de exemplo." });
-    expect(screen.getByRole("status", { name: "Progresso de Berserk" }).textContent).toBe(
-      "212 de 364"
-    );
+    expect(
+      within(screen.getByRole("article", { name: "Berserk" })).getByRole("button", { name: "212" })
+        .textContent
+    ).toBe("212");
   });
 });

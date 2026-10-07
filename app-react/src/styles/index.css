@@ -8537,3 +8537,7 @@
     padding: 0;
     background: none;
   }
+
+/* Filtros ativos continuam legíveis sem alargar a estante. */
+.tagbar .tagchip { max-width: 100%; min-width: 0; }
+.tagbar .filtro-rotulo { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
