@@ -141,7 +141,7 @@ serviço de entrada já passa o e-mail para minúsculas antes de mandar
 - **Testes:** 3.432 (126 arquivos), 23 a mais. O portão (`npm run
   conferir`) passa.
 - **Tamanho: +2,2 KiB** nos dois sistemas (iOS 5.097.728 bytes, Android
-  6.364.520). **A folga caiu de 15 para 13 KiB.**
+  6.364.521, na cópia limpa). **A folga caiu de 15 para 13 KiB.**
 
 ## Riscos
 

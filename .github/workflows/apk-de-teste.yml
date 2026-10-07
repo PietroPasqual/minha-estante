@@ -22,8 +22,8 @@ name: APK de teste
 # cada commit gastaria a cota por nada. Para pedir um APK novo, mude a
 # linha do pedido abaixo.
 #
-# pedido: 2026-10-06, a primeira versão de teste (2ª tentativa: sem os
-# segredos cadastrados, com os valores públicos)
+# pedido: 2026-10-07, a segunda versão de teste (Passo 16a, ADR 0056: o
+# topo com Voltar e Início, a margem de baixo e a barra de abas)
 on:
   push:
     branches:
