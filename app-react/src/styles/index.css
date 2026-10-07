@@ -2682,7 +2682,13 @@
   /* Limites dos campos e exemplos legíveis também antes do foco. */
   .auth-card .field input:not(:focus):not([aria-invalid="true"]) { border-color: rgba(var(--ink-rgb), 0.5); }
   .auth-card .field input::placeholder { color: rgba(var(--ink-rgb), 0.65); }
-  .publico-rodape { margin-top: 28px; padding-top: 16px; border-top: 1px solid rgba(var(--ink-rgb), 0.2); text-align: center; }
+  .publico-rodape { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; margin-top: 28px; padding-top: 16px; border-top: 1px solid rgba(var(--ink-rgb), 0.2); text-align: center; }
+  .publico-rodape .link-btn { min-height: 44px; }
+  .publico-rodape a { display: inline-flex; align-items: center; }
+  .publico-condicao { flex-basis: 100%; margin: 0; font-size: 12px; line-height: 1.6; color: var(--muted); }
+  .apresenta-gratuidade, .auth-gratuidade { margin-top: 12px; font-size: 12px; line-height: 1.6; font-weight: 700; }
+  .auth-dados { margin: 14px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+  .auth-dados .link-btn { font-size: inherit; line-height: inherit; }
   .auth-actions { display: flex; gap: 10px; margin-top: 18px; }
   .link-btn {
     background: none;

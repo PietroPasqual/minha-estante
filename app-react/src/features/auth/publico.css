@@ -70,11 +70,15 @@
 .ajuda-publica { width: 100%; max-width: 680px; }
 .ajuda-publica-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
 .ajuda-publica-topo h2 { font-size: 32px; }
+.ajuda-publica-abas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.ajuda-publica-abas button { min-height: 44px; }
+.ajuda-publica-abas button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .ajuda-publica-sub { color: var(--muted); margin: 20px 0; line-height: 1.6; }
 .ajuda-publica-pergunta { border-top: 1px solid rgba(var(--ink-rgb), 0.2); padding: 20px 0; }
 .ajuda-publica-pergunta h3 { font-size: 16px; line-height: 1.4; margin-bottom: 10px; }
 .ajuda-publica-pergunta p { font-size: 14px; line-height: 1.7; }
 .ajuda-publica-pergunta p + p { margin-top: 12px; }
+.ajuda-publica-pergunta a { overflow-wrap: anywhere; }
 @media (max-width: 600px) {
   .demo-cards > .demo-card:nth-child(n + 3) { display: none; }
   .demo-contagem-desktop { display: none; }

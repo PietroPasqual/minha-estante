@@ -20,6 +20,7 @@ import { erroDeEntrada, okDeEntrada, trabalhandoNaEntrada } from "./mensagemDaEn
 import { camposDoErro, marcado } from "./campoDoErro";
 import { avisoDoCampo, campoDaEntrada, idDoAviso } from "./validacaoDoCampo";
 import RodapePublico from "./RodapePublico";
+import { USO_ATUAL } from "../../lib/informacoesPublicas";
 
 // ---------- Tela de entrada (login / criar conta / recuperar) ----------
 // `modoInicial` chega da PortaDeEntrada: quem clicou em "Criar conta" na
@@ -723,11 +724,21 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar, aoAjuda })
 
                 <MensagemDaEntrada mensagem={msg} erroNoCampo={erroNoCampo} />
 
+                {modo === "cadastro" && <p className="auth-gratuidade">{USO_ATUAL}</p>}
+
                 <div className="auth-actions">
                   <button type="submit" className="btn-primary" disabled={ocupado}>
                     {modo === "login" ? "Entrar" : "Criar conta"}
                   </button>
                 </div>
+                {modo === "cadastro" && aoAjuda && (
+                  <p className="auth-dados">
+                    Nome e @nick identificam seu perfil.{" "}
+                    <button type="button" className="link-btn" onClick={(e) => aoAjuda(e, "dados")}>
+                      Entenda o uso dos seus dados
+                    </button>
+                  </p>
+                )}
                 {/* ---------- só existe enquanto a conta espera o clique ----------
                 Embaixo do botão, e não acima: aparecer acima empurraria o
                 "Entrar" para baixo do dedo de quem acabou de tocá-lo. Mesma

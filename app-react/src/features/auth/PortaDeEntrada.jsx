@@ -47,13 +47,13 @@ export default function PortaDeEntrada() {
   const [porta, setPorta] = useState(
     () => inicio || (erroDoLink(window.location.hash, window.location.search) ? "login" : null)
   );
-  const [ajuda, setAjuda] = useState(false);
+  const [ajuda, setAjuda] = useState(null);
   const retornoAjuda = useRef(null);
-  const abrirAjuda = (evento) => {
+  const abrirAjuda = (evento, secao = "ajuda") => {
     // O inert pode tirar o foco antes de a ajuda carregada sob demanda
     // montar. Capture o botão aqui, enquanto ele ainda está ativo.
     retornoAjuda.current = evento?.currentTarget || document.activeElement;
-    setAjuda(true);
+    setAjuda(secao);
   };
   useEffect(() => {
     if (ajuda || !retornoAjuda.current) return;
@@ -102,7 +102,7 @@ export default function PortaDeEntrada() {
             </p>
           }
         >
-          <AjudaPublica aoFechar={() => setAjuda(false)} />
+          <AjudaPublica secaoInicial={ajuda} aoFechar={() => setAjuda(null)} />
         </Suspense>
       )}
     </>
