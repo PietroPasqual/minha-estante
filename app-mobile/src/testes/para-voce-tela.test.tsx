@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { StyleSheet, type ViewStyle } from "react-native";
 
 import { ProvedorDeTema } from "@/design/tema";
 import type { SugestaoComNota } from "@/nucleo/catalogo/mesclar";
@@ -379,6 +380,30 @@ describe("sem base: o convite", () => {
     expect(JSON.parse(mockMarcas.get("descoberta:ana") ?? "{}").generos).toEqual(["Terror"]);
     // os chips continuam ali, para trocar
     expect(screen.getByLabelText("Terror")).toBeTruthy();
+  });
+
+  // Passo 16c, ADR 0058: o `.pv-genero` do site — tracejado até ser
+  // escolhido, e o toque com os 44 de altura, mesmo com o desenho menor.
+  it("o chip do gênero é tracejado até ser escolhido, e o toque continua com 44", async () => {
+    mockRepo.todas.mockResolvedValue([]);
+    mockFontes = fontes({ "manga:Horror": [sug("h1", "Uzumaki")] }).f;
+    montar();
+    await screen.findByLabelText("Terror");
+    const estilo = () =>
+      StyleSheet.flatten(screen.getByLabelText("Terror").props.style as ViewStyle);
+    expect(estilo().borderStyle).toBe("dashed");
+    const { hitSlop } = screen.getByLabelText("Terror").props as {
+      hitSlop: { top: number; bottom: number };
+    };
+    expect((estilo().minHeight as number) + hitSlop.top + hitSlop.bottom).toBeGreaterThanOrEqual(
+      44
+    );
+    fireEvent.press(screen.getByLabelText("Terror"));
+    await screen.findByText("Uzumaki");
+    expect(estilo().borderStyle).toBe("solid");
+    expect(estilo().borderStyle).not.toBe(
+      StyleSheet.flatten(screen.getByLabelText("Ação").props.style as ViewStyle).borderStyle
+    );
   });
 
   it("o terceiro gênero troca o mais antigo", async () => {

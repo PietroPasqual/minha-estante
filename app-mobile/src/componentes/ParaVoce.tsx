@@ -3,10 +3,10 @@ import { Pressable, Text, View } from "react-native";
 
 import { BotaoQueroComecar } from "@/componentes/BotaoQueroComecar";
 import { Capa } from "@/componentes/Capa";
-import { Chip } from "@/componentes/FiltrosDaEstante";
+import { LinhaEmoldurada } from "@/componentes/Moldura";
 import { TituloDeSecao } from "@/componentes/Tela";
 import { useTema } from "@/design/tema";
-import { espaco, familias, tipografia } from "@/design/tokens";
+import { espaco, familias, raio, tipografia } from "@/design/tokens";
 import {
   GENEROS_PARA_COMECAR,
   QUANTOS_GENEROS,
@@ -118,9 +118,16 @@ export function ParaVoce({
   // Os mesmos chips no convite e no pé da lista de quem escolheu à mão. O
   // título da seção, logo acima, diz para que servem.
   const chips = () => (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.apertado }}>
+    <View
+      style={{ flexDirection: "row", flexWrap: "wrap", columnGap: espaco.apertado, rowGap: 10 }}
+    >
       {GENEROS_PARA_COMECAR.map((g) => (
-        <Chip key={g} rotulo={g} ativo={escolhidos.includes(g)} aoTocar={() => alternarGenero(g)} />
+        <ChipLeve
+          key={g}
+          rotulo={g}
+          ativo={escolhidos.includes(g)}
+          aoTocar={() => alternarGenero(g)}
+        />
       ))}
     </View>
   );
@@ -250,24 +257,33 @@ export function ParaVoce({
             accessibilityRole="button"
             accessibilityLabel="Trocar as sugestões"
             accessibilityState={{ disabled: r.carregando }}
+            hitSlop={{ top: 6, bottom: 6 }}
             style={{
-              minHeight: 44,
+              minHeight: 32,
               justifyContent: "center",
-              paddingHorizontal: espaco.apertado,
+              paddingHorizontal: espaco.padrao,
+              borderWidth: 1.5,
+              borderColor: cor.muted,
+              borderRadius: raio.pilula,
+              backgroundColor: cor.surface,
               opacity: r.carregando ? 0.5 : 1,
             }}
           >
-            <Text style={{ fontFamily: familias.corpoExtrabold, color: cor.ink }}>↻ Trocar</Text>
+            <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 12, color: cor.ink }}>
+              ↻ Trocar
+            </Text>
           </Pressable>
         ) : null}
       </View>
       <Text style={textoMenor}>De {rotuloTipos}, a partir do que você já tem e avaliou bem.</Text>
 
       {r.tipos.length > 1 ? (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.apertado }}>
-          <Chip rotulo="Todos" ativo={!filtroAtivo} aoTocar={() => setFiltroTipo(null)} />
+        <View
+          style={{ flexDirection: "row", flexWrap: "wrap", columnGap: espaco.apertado, rowGap: 10 }}
+        >
+          <ChipLeve rotulo="Todos" ativo={!filtroAtivo} aoTocar={() => setFiltroTipo(null)} />
           {r.tipos.map((t) => (
-            <Chip
+            <ChipLeve
               key={t}
               rotulo={`${TIPOS[t].emoji} ${TIPOS[t].label}`}
               rotuloAcessivel={TIPOS[t].label}
@@ -279,7 +295,7 @@ export function ParaVoce({
       ) : null}
 
       {motivoUnico ? (
-        <Text style={{ ...textoMenor, fontStyle: "italic" }}>{motivoUnico}</Text>
+        <Text style={{ ...textoMenor, color: cor.ink, fontStyle: "italic" }}>{motivoUnico}</Text>
       ) : null}
 
       {corpo}
@@ -313,17 +329,21 @@ function Sugestao({
   ].filter(Boolean);
   const textoMenor = { fontSize: tipografia.meta.tamanho, color: cor.muted } as const;
 
+  // ---------- a moldura do site, e as duas ações empilhadas (Passo 16c, ADR 0058) ----------
+  // O `.pv-item` da web: adicionar em cima, dispensar embaixo e discreto —
+  // recusar não pode ter o mesmo peso de aceitar. Lado a lado, o "＋ Fila"
+  // e o ✕ espremiam o nome da obra.
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}>
+    <LinhaEmoldurada alinhar="flex-start">
       {/* Três alvos irmãos: o corpo abre a ficha, o botão adiciona, o ✕
           dispensa. */}
       <Pressable
         onPress={aoAbrirFicha}
         accessibilityRole="button"
         accessibilityLabel={`Ver a ficha de ${sug.titulo}${motivo ? `. ${motivo}` : ""}`}
-        style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: espaco.padrao }}
+        style={{ flex: 1, flexDirection: "row", alignItems: "flex-start", gap: espaco.padrao }}
       >
-        <Capa url={sug.capa} nome={sug.titulo} largura={44} altura={60} />
+        <Capa url={sug.capa} nome={sug.titulo} largura={56} altura={84} comSombra />
         <View style={{ flex: 1, gap: 2 }}>
           <Text
             numberOfLines={2}
@@ -332,34 +352,87 @@ function Sugestao({
             {sug.titulo}
           </Text>
           {meta.length > 0 ? (
-            <Text style={{ ...textoMenor, fontFamily: familias.contador }}>{meta.join(" · ")}</Text>
+            <Text numberOfLines={1} style={{ ...textoMenor, fontFamily: familias.mono }}>
+              {meta.join(" · ")}
+            </Text>
           ) : null}
+          {/* A razão de o cartão estar aqui não é cinza: é o app falando
+              de você, e não mais um dado da obra. */}
           {motivo ? (
-            <Text numberOfLines={2} style={{ ...textoMenor, fontStyle: "italic" }}>
+            <Text numberOfLines={2} style={{ ...textoMenor, color: cor.ink, fontStyle: "italic" }}>
               {motivo}
             </Text>
           ) : null}
         </View>
       </Pressable>
-      <BotaoQueroComecar
-        titulo={sug.titulo}
-        naEstante={false}
-        aoAdicionar={aoAdicionar}
-        aoAbrir={() => {}}
-      />
-      {/* O ✕ é o contrapeso da recomendação: sem ele, a lista insiste na
-          mesma obra toda vez. A frase inteira mora no rótulo acessível. */}
-      <Pressable
-        onPress={aoDispensar}
-        accessibilityRole="button"
-        accessibilityLabel={`Não tenho interesse em ${sug.titulo}`}
-        hitSlop={4}
-        style={{ minHeight: 44, minWidth: 36, justifyContent: "center", alignItems: "center" }}
+      <View style={{ alignItems: "center", gap: 2 }}>
+        <BotaoQueroComecar
+          titulo={sug.titulo}
+          naEstante={false}
+          aoAdicionar={aoAdicionar}
+          aoAbrir={() => {}}
+        />
+        {/* O ✕ é o contrapeso da recomendação: sem ele, a lista insiste na
+            mesma obra toda vez. A frase inteira mora no rótulo acessível. */}
+        <Pressable
+          onPress={aoDispensar}
+          accessibilityRole="button"
+          accessibilityLabel={`Não tenho interesse em ${sug.titulo}`}
+          style={{ minHeight: 40, minWidth: 44, justifyContent: "center", alignItems: "center" }}
+        >
+          <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 14, color: cor.muted }}>
+            ✕
+          </Text>
+        </Pressable>
+      </View>
+    </LinhaEmoldurada>
+  );
+}
+
+// ---------- o chip do gênero, leve (Passo 16c, ADR 0058) ----------
+// O `.pv-genero` do site: tracejado e apagado até ser escolhido. Os chips
+// cheios de borda clara, sete de uma vez, pesavam mais que as sugestões.
+// O desenho tem 34 de altura; o toque, 44 (o `hitSlop`), e a fileira de
+// baixo fica a 10 para os toques não se cruzarem.
+function ChipLeve({
+  rotulo,
+  rotuloAcessivel,
+  ativo,
+  aoTocar,
+}: {
+  rotulo: string;
+  rotuloAcessivel?: string;
+  ativo: boolean;
+  aoTocar: () => void;
+}) {
+  const { cor } = useTema();
+  return (
+    <Pressable
+      onPress={aoTocar}
+      accessibilityRole="button"
+      accessibilityLabel={rotuloAcessivel ?? rotulo}
+      accessibilityState={{ selected: ativo }}
+      hitSlop={{ top: 5, bottom: 5 }}
+      style={{
+        minHeight: 34,
+        justifyContent: "center",
+        paddingHorizontal: espaco.padrao,
+        borderWidth: 1.5,
+        borderStyle: ativo ? "solid" : "dashed",
+        borderColor: ativo ? cor.ink : cor.muted,
+        borderRadius: raio.pilula,
+        backgroundColor: ativo ? cor.ink : "transparent",
+      }}
+    >
+      <Text
+        style={{
+          fontFamily: familias.corpoBold,
+          fontSize: 13,
+          color: ativo ? cor.paper : cor.muted,
+        }}
       >
-        <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 16, color: cor.muted }}>
-          ✕
-        </Text>
-      </Pressable>
-    </View>
+        {rotulo}
+      </Text>
+    </Pressable>
   );
 }

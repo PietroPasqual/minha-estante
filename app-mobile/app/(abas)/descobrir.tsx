@@ -8,11 +8,13 @@ import { BotaoQueroComecar } from "@/componentes/BotaoQueroComecar";
 import { Capa } from "@/componentes/Capa";
 import { FichaDaMidia, type EstadoDaFicha } from "@/componentes/FichaDaMidia";
 import { IconeBusca } from "@/componentes/Icones";
+import { CaixaVazia, LinhaEmoldurada } from "@/componentes/Moldura";
 import { ParaVoce, type Aviso } from "@/componentes/ParaVoce";
+import { Sombra } from "@/componentes/Sombra";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
 import { useTema } from "@/design/tema";
-import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
+import { borda, deslocamentoDaSombra, espaco, familias, raio, tipografia } from "@/design/tokens";
 import type { NotaDaComunidade } from "@/nucleo/comunidade";
 import { fmtChap, tipoDe } from "@/nucleo/tipos";
 import { chaveDaMidia, indiceDaEstante, nomeDoTipo } from "@/nucleo/vinculo";
@@ -286,10 +288,7 @@ export default function Descobrir() {
       {semana.secao.estado === "pronta" && semana.secao.itens.length > 0 ? (
         <View style={{ gap: espaco.apertado }}>
           {semana.secao.itens.map((m) => (
-            <View
-              key={m.midia_id}
-              style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}
-            >
+            <LinhaEmoldurada key={m.midia_id}>
               {/* Dois alvos irmãos, e nunca um dentro do outro: o corpo abre
                   a ficha, o botão do fim adiciona. */}
               <Pressable
@@ -298,7 +297,7 @@ export default function Descobrir() {
                 accessibilityLabel={`Ver a ficha de ${m.titulo}`}
                 style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: espaco.padrao }}
               >
-                <Capa url={m.capa_url} nome={m.titulo} largura={44} altura={60} />
+                <Capa url={m.capa_url} nome={m.titulo} largura={56} altura={84} comSombra />
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text
                     numberOfLines={2}
@@ -306,14 +305,16 @@ export default function Descobrir() {
                   >
                     {m.titulo}
                   </Text>
-                  <Text style={textoMenor}>
+                  {/* Uma linha, como no site: o número e o tipo não
+                      empurram a altura da linha. */}
+                  <Text numberOfLines={1} style={{ ...textoMenor, fontFamily: familias.mono }}>
                     {m.n_pessoas} {m.n_pessoas === 1 ? "pessoa" : "pessoas"} esta semana ·{" "}
                     {tipoDe(m).label}
                   </Text>
                 </View>
               </Pressable>
               {botao(m)}
-            </View>
+            </LinhaEmoldurada>
           ))}
         </View>
       ) : (
@@ -324,14 +325,10 @@ export default function Descobrir() {
           vazio={
             // A semana vazia é o normal num app pequeno: o texto diz o que
             // falta ACONTECER, e aponta o que continua havendo na tela.
-            <View style={{ gap: espaco.respiro }}>
-              <Text style={{ fontFamily: familias.corpoBold, fontSize: 15, color: cor.ink }}>
-                Ainda sem nada em alta
-              </Text>
-              <Text style={textoMenor}>
-                Quando três ou mais pessoas mexerem na mesma obra numa semana, ela aparece aqui.
-              </Text>
-            </View>
+            <CaixaVazia
+              titulo="Ainda sem nada em alta"
+              texto="Quando três ou mais pessoas mexerem na mesma obra numa semana, ela aparece aqui."
+            />
           }
         />
       )}
@@ -364,43 +361,21 @@ export default function Descobrir() {
               horizontal
               showsHorizontalScrollIndicator={false}
               accessibilityLabel="As obras mais populares de sempre"
-              contentContainerStyle={{ gap: espaco.padrao, paddingVertical: espaco.respiro }}
+              contentContainerStyle={{
+                gap: espaco.padrao,
+                paddingTop: espaco.respiro,
+                paddingBottom: espaco.respiro + deslocamentoDaSombra.alta,
+                paddingRight: deslocamentoDaSombra.alta,
+              }}
             >
-              {sempre.secao.itens.map((m) => (
-                <View key={m.midia_id} style={{ width: 128, gap: espaco.respiro }}>
-                  <Pressable
-                    onPress={() => abrirFicha(m)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Ver a ficha de ${m.titulo}`}
-                    style={{ gap: 2 }}
-                  >
-                    <Capa url={m.capa_url} nome={m.titulo} largura={125} altura={184} comSombra />
-                    <Text
-                      numberOfLines={2}
-                      style={{
-                        fontFamily: familias.display,
-                        fontSize: 15,
-                        lineHeight: 18,
-                        textTransform: "uppercase",
-                        color: cor.ink,
-                        minHeight: 36,
-                        marginTop: espaco.respiro,
-                      }}
-                    >
-                      {m.titulo}
-                    </Text>
-                    {/* Duas linhas curtas, que nunca quebram feio. */}
-                    <Text style={{ ...textoMenor, fontSize: 12, fontFamily: familias.mono }}>
-                      {m.n_pessoas} {m.n_pessoas === 1 ? "pessoa tem" : "pessoas têm"}
-                    </Text>
-                    {m.total !== null ? (
-                      <Text style={{ ...textoMenor, fontSize: 12, fontFamily: familias.mono }}>
-                        {fmtChap(m.total)} {tipoDe(m).unidade}
-                      </Text>
-                    ) : null}
-                  </Pressable>
-                  {botao(m)}
-                </View>
+              {sempre.secao.itens.map((m, posicao) => (
+                <CartaoPopular
+                  key={m.midia_id}
+                  item={m}
+                  posicao={posicao + 1}
+                  aoAbrir={() => abrirFicha(m)}
+                  botao={botao(m)}
+                />
               ))}
             </ScrollView>
           ) : (
@@ -484,4 +459,101 @@ function EstadoDaSecao({
     );
   }
   return <>{vazio ?? null}</>;
+}
+
+// ---------- o cartão das Populares (Passo 16c, ADR 0058) ----------
+// O `.popular-card` do site: a capa, o nome e o botão numa moldura com a
+// sombra deslocada, e a posição no canto da capa — é ela que faz a tira
+// se ler como um ranking, e não como um punhado de capas. O botão fica
+// colado no pé: nome de uma, duas ou três linhas, os botões alinham.
+// A posição não existe para o leitor de tela: a ordem da lista já a diz.
+const LARGURA_DO_POPULAR = 140;
+const CAPA_DO_POPULAR = LARGURA_DO_POPULAR - 2 * borda.padrao - 2 * 7;
+
+function CartaoPopular({
+  item,
+  posicao,
+  aoAbrir,
+  botao,
+}: {
+  item: ItemDaDescoberta;
+  posicao: number;
+  aoAbrir: () => void;
+  botao: React.ReactNode;
+}) {
+  const { cor } = useTema();
+  const textoMenor = {
+    fontSize: 11.5,
+    fontFamily: familias.mono,
+    color: cor.muted,
+  } as const;
+  return (
+    <Sombra
+      altura="alta"
+      arredondamento={raio.grande}
+      style={{ width: LARGURA_DO_POPULAR, alignSelf: "stretch" }}
+    >
+      <View style={{ flexGrow: 1, padding: 7, gap: espaco.apertado }}>
+        <Pressable
+          onPress={aoAbrir}
+          accessibilityRole="button"
+          accessibilityLabel={`Ver a ficha de ${item.titulo}`}
+          style={{ gap: 3 }}
+        >
+          <View>
+            <Capa
+              url={item.capa_url}
+              nome={item.titulo}
+              largura={CAPA_DO_POPULAR}
+              altura={Math.round(CAPA_DO_POPULAR * 1.5)}
+            />
+            <View
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={{
+                position: "absolute",
+                left: 0,
+                bottom: 0,
+                minWidth: 26,
+                paddingHorizontal: 6,
+                paddingVertical: 1,
+                backgroundColor: cor.ink,
+                borderTopRightRadius: raio.medio,
+                borderBottomLeftRadius: raio.medio,
+                alignItems: "center",
+              }}
+            >
+              <Text style={{ fontFamily: familias.display, fontSize: 14, color: cor.paper }}>
+                {posicao}
+              </Text>
+            </View>
+          </View>
+          <Text
+            numberOfLines={2}
+            style={{
+              fontFamily: familias.display,
+              fontSize: 15,
+              lineHeight: 18,
+              textTransform: "uppercase",
+              color: cor.ink,
+              minHeight: 36,
+              marginTop: espaco.respiro,
+            }}
+          >
+            {item.titulo}
+          </Text>
+          <Text numberOfLines={1} style={textoMenor}>
+            {item.n_pessoas} {item.n_pessoas === 1 ? "pessoa tem" : "pessoas têm"}
+          </Text>
+          {item.total !== null ? (
+            <Text numberOfLines={1} style={textoMenor}>
+              {fmtChap(item.total)} {tipoDe(item).unidade}
+            </Text>
+          ) : null}
+        </Pressable>
+        <View style={{ flex: 1 }} />
+        {botao}
+      </View>
+    </Sombra>
+  );
 }

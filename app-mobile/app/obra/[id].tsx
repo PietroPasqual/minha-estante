@@ -6,6 +6,7 @@ import { Alert, Linking, Pressable, Text, TextInput, View } from "react-native";
 import { EditarAnotacao, EditarResenha } from "@/componentes/AnotacaoEResenha";
 import { AvisoComDesfazer } from "@/componentes/AvisoComDesfazer";
 import { BotaoFavorito } from "@/componentes/BotaoFavorito";
+import { BotaoMaisUm } from "@/componentes/BotaoMaisUm";
 import { Estrelas } from "@/componentes/Estrelas";
 import { BotaoReler, VezesQueLeu } from "@/componentes/FimDaLeitura";
 import { Capa } from "@/componentes/Capa";
@@ -524,28 +525,12 @@ function Contador({
         </Text>
       </View>
 
-      <Pressable
-        onPress={() => aoMover(1)}
-        accessibilityRole="button"
-        accessibilityLabel={`Avançar um ${tipo.unidadeLonga.toLowerCase()}`}
-        style={{
-          minWidth: 72,
-          height: 48,
-          borderWidth: borda.padrao,
-          borderColor: cor.ink,
-          borderRadius: raio.pequeno,
-          backgroundColor: cor.red,
-          justifyContent: "center",
-          alignItems: "center",
-        }}
-      >
-        <Text
-          maxFontSizeMultiplier={ESCALA_MAXIMA_DO_SIMBOLO}
-          style={{ fontFamily: familias.corpoExtrabold, fontSize: 16, color: cor.sobreRed }}
-        >
-          +1
-        </Text>
-      </Pressable>
+      <BotaoMaisUm
+        rotulo={`Avançar um ${tipo.unidadeLonga.toLowerCase()}`}
+        aoTocar={() => aoMover(1)}
+        larguraMinima={72}
+        altura={48}
+      />
     </View>
   );
 }

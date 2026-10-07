@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from "react-native";
 
 import { BotaoFavorito } from "@/componentes/BotaoFavorito";
+import { BotaoMaisUm } from "@/componentes/BotaoMaisUm";
 import { BotaoReler } from "@/componentes/FimDaLeitura";
 import { Capa } from "@/componentes/Capa";
 import { Tracejado } from "@/componentes/Pontilhado";
@@ -264,29 +265,10 @@ export function CartaoDaObra({
             {capTravado(obra) ? (
               <BotaoReler obra={obra} aoReler={aoReler} />
             ) : (
-              <Pressable
-                onPress={aoAvancar}
-                accessibilityRole="button"
-                accessibilityLabel={`Avançar um ${tipo.unidadeLonga.toLowerCase()} de ${obra.name}`}
-                style={({ pressed }) => ({
-                  borderWidth: borda.padrao,
-                  borderColor: cor.ink,
-                  borderRadius: raio.medio,
-                  backgroundColor: cor.red,
-                  paddingHorizontal: espaco.padrao,
-                  minWidth: 56,
-                  minHeight: 44,
-                  justifyContent: "center",
-                  alignItems: "center",
-                  transform: pressed ? [{ translateX: 1 }, { translateY: 1 }] : undefined,
-                })}
-              >
-                <Text
-                  style={{ fontFamily: familias.corpoExtrabold, fontSize: 16, color: cor.sobreRed }}
-                >
-                  +1
-                </Text>
-              </Pressable>
+              <BotaoMaisUm
+                rotulo={`Avançar um ${tipo.unidadeLonga.toLowerCase()} de ${obra.name}`}
+                aoTocar={aoAvancar}
+              />
             )}
           </View>
           <BarraDeProgresso obra={obra} />

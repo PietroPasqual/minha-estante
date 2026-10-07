@@ -4,11 +4,21 @@ import { join } from "node:path";
 import { fireEvent, render, screen, within } from "@testing-library/react-native";
 import { ScrollView, StyleSheet, Text, type ViewStyle } from "react-native";
 
+import type { ReactTestInstance } from "react-test-renderer";
+
 import { BarraDeAbas } from "@/componentes/BarraDeAbas";
-import { IconeLivroAberto } from "@/componentes/Icones";
-import { Tela } from "@/componentes/Tela";
+import { IconeBusca, IconeLivroAberto, IconeLivroFechado, IconePasta } from "@/componentes/Icones";
+import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { ESCALA_MAXIMA_DO_SIMBOLO } from "@/design/acessibilidade";
 import { ProvedorDeTema } from "@/design/tema";
+import { cores } from "@/design/tokens";
+
+const ICONES_DA_BARRA = {
+  Pilha: IconePasta,
+  Estante: IconeLivroFechado,
+  Ler: IconeLivroAberto,
+  Descobrir: IconeBusca,
+} as const;
 
 // ---------- a margem de baixo e a barra de abas (Passo 16a, ADR 0056) ----------
 // O que o primeiro APK mostrou no aparelho, e o roteador de mentira não
@@ -128,6 +138,12 @@ describe("a Tela de uma aba", () => {
     expect(mockPush).toHaveBeenCalledWith("/conta");
   });
 
+  it("o título de seção abre um vão acima dele (Passo 16c, ADR 0058)", () => {
+    comTema(<TituloDeSecao>Últimos progressos</TituloDeSecao>);
+    const caixa = screen.getByText("Últimos progressos").parent?.parent;
+    expect(StyleSheet.flatten(caixa?.props.style as ViewStyle).marginTop).toBe(8);
+  });
+
   it("nas abas, o topo é a marca do app, como no site", () => {
     comTema(<Tela titulo="Pilha" naAba />);
     expect(screen.getByLabelText("Estanty")).toBeTruthy();
@@ -184,6 +200,40 @@ describe("a barra de abas", () => {
     expect(
       within(screen.getByRole("button", { name: "Ler" })).UNSAFE_getAllByType(IconeLivroAberto)
     ).toHaveLength(1);
+  });
+
+  // ---------- o vermelho é da aba aberta (Passo 16c, ADR 0058) ----------
+  // O dono, com a Descobrir aberta: "esse laranja é quando está
+  // selecionado?". Era o Ler, vermelho sempre.
+  const vermelhos = (raiz: ReactTestInstance) =>
+    raiz.findAll(
+      (no) =>
+        typeof no.type === "string" &&
+        StyleSheet.flatten(no.props.style as ViewStyle)?.backgroundColor === cores.claro.red
+    );
+  const corDoIcone = (nome: keyof typeof ICONES_DA_BARRA) =>
+    within(screen.getByRole("button", { name: nome })).UNSAFE_getByType(ICONES_DA_BARRA[nome]).props
+      .cor as string;
+
+  it("fora do Ler, o Ler é como as outras abas: nada vermelho, nem degrau", () => {
+    montarBarra(3);
+    const ler = screen.getByRole("button", { name: "Ler" });
+    expect(vermelhos(ler)).toHaveLength(0);
+    expect(corDoIcone("Ler")).toBe(cores.claro.muted);
+    expect(StyleSheet.flatten(ler.props.style as ViewStyle).marginTop ?? 0).toBe(0);
+    // a aba aberta: o ícone e o risco vermelhos
+    expect(corDoIcone("Descobrir")).toBe(cores.claro.red);
+    expect(vermelhos(screen.getByRole("button", { name: "Descobrir" }))).toHaveLength(1);
+  });
+
+  it("no Ler, o vermelho vai para ele, e sai das outras", () => {
+    montarBarra(2);
+    expect(corDoIcone("Ler")).toBe(cores.claro.red);
+    expect(vermelhos(screen.getByRole("button", { name: "Ler" }))).toHaveLength(1);
+    for (const nome of ["Pilha", "Estante", "Descobrir"] as const) {
+      expect(corDoIcone(nome)).toBe(cores.claro.muted);
+      expect(vermelhos(screen.getByRole("button", { name: nome }))).toHaveLength(0);
+    }
   });
 
   it("a aba ativa é a do estado, e o toque leva à rota", () => {

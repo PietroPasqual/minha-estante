@@ -2,12 +2,15 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { fireEvent, render, screen, within } from "@testing-library/react-native";
-import { Image, StyleSheet, type ViewStyle } from "react-native";
+import { Image, StyleSheet, Text, type TextStyle, type ViewStyle } from "react-native";
+import type { ReactTestInstance } from "react-test-renderer";
 
 import { BotaoQueroComecar } from "@/componentes/BotaoQueroComecar";
 import { Capa } from "@/componentes/Capa";
 import { CartaoDaObra } from "@/componentes/CartaoDaObra";
 import { Lombada } from "@/componentes/Lombada";
+import { CaixaVazia, LinhaEmoldurada } from "@/componentes/Moldura";
+import { Sombra } from "@/componentes/Sombra";
 import { ProvedorDeTema } from "@/design/tema";
 import { cores } from "@/design/tokens";
 import type { Obra } from "@/recursos/estante/repositorio";
@@ -183,5 +186,98 @@ describe("a letra de máquina", () => {
   it("é a do sistema em cada plataforma (Menlo no iOS, monospace no Android)", () => {
     const fonte = readFileSync(join(__dirname, "..", "design", "tokens.ts"), "utf8");
     expect(fonte).toMatch(/mono: Platform\.select\(\{ ios: "Menlo", default: "monospace" \}\)/);
+  });
+});
+
+// ---------- o vermelho quer dizer alguma coisa (Passo 16c, ADR 0058) ----------
+// O dono achou o vermelho fixo do Ler "bem feio" se não dissesse nada. O
+// mesmo valia para o +1 de cada cartão e o "＋ Fila" de cada sugestão: no
+// site, os dois são papel com borda de tinta.
+const fundos = (raiz: ReactTestInstance) =>
+  raiz
+    .findAll((no) => typeof no.type === "string")
+    .map((no) => StyleSheet.flatten(no.props.style as ViewStyle)?.backgroundColor)
+    .filter(Boolean);
+
+describe("o vermelho com sentido", () => {
+  it("o +1 do cartão é papel com borda e sombra, e não vermelho", () => {
+    cartao(obra());
+    const botao = screen.getByRole("button", { name: "Avançar um capítulo de Berserk" });
+    expect(fundos(botao)).not.toContain(cores.claro.red);
+    expect(fundos(botao)).toContain(cores.claro.surface);
+    // a sombra deslocada, na cor da tinta
+    expect(fundos(botao)).toContain(cores.claro.ink);
+    const texto = within(botao).getByText("+1");
+    expect(StyleSheet.flatten(texto.props.style as TextStyle).color).toBe(cores.claro.ink);
+  });
+
+  it("'＋ Fila' é papel; 'Na estante' é verde", () => {
+    comTema(
+      <BotaoQueroComecar
+        titulo="Frieren"
+        naEstante={false}
+        aoAdicionar={jest.fn()}
+        aoAbrir={jest.fn()}
+      />
+    );
+    const fila = screen.getByRole("button", { name: "Adicionar Frieren na Fila" });
+    expect(StyleSheet.flatten(fila.props.style as ViewStyle).backgroundColor).toBe(
+      cores.claro.surface
+    );
+    screen.unmount();
+    comTema(
+      <BotaoQueroComecar titulo="Frieren" naEstante aoAdicionar={jest.fn()} aoAbrir={jest.fn()} />
+    );
+    const naEstante = screen.getByRole("button", { name: "Abrir Frieren na minha estante" });
+    expect(StyleSheet.flatten(naEstante.props.style as ViewStyle).backgroundColor).toBe(
+      cores.claro.green
+    );
+    expect(
+      StyleSheet.flatten(within(naEstante).getByText("✓ Na estante").props.style as TextStyle).color
+    ).toBe(cores.claro.sobreStatus);
+  });
+});
+
+describe("as molduras da Descobrir", () => {
+  it("a linha tem a caixa do site: superfície, borda de tinta e canto de 8", () => {
+    comTema(
+      <LinhaEmoldurada>
+        <Text>Reacher</Text>
+      </LinhaEmoldurada>
+    );
+    const caixa = screen.getByText("Reacher").parent?.parent;
+    expect(StyleSheet.flatten(caixa?.props.style as ViewStyle)).toMatchObject({
+      backgroundColor: cores.claro.surface,
+      borderWidth: 2,
+      borderColor: cores.claro.ink,
+      borderRadius: 8,
+    });
+  });
+
+  it("a lista vazia é uma caixa tracejada; o rostinho não existe para o leitor de tela", () => {
+    comTema(<CaixaVazia titulo="Ainda sem nada" texto="Quando houver, aparece aqui." />);
+    expect(screen.getByRole("header", { name: "Ainda sem nada" })).toBeTruthy();
+    expect(screen.getByText("Quando houver, aparece aqui.")).toBeTruthy();
+    expect(screen.queryByText("( ・_・)")).toBeNull();
+    const caixa = screen.getByText("Ainda sem nada").parent?.parent;
+    expect(StyleSheet.flatten(caixa?.props.style as ViewStyle).borderStyle).toBe("dashed");
+  });
+});
+
+describe("a sombra deslocada", () => {
+  // Numa fileira de cartões esticados à mesma altura (as Populares, os
+  // quadros das Estatísticas), a sombra é do tamanho de fora: a caixa de
+  // borda tem de crescer junto, ou a sombra aparece por baixo dela.
+  it("a caixa de borda cresce até o tamanho de fora", () => {
+    comTema(
+      <Sombra>
+        <Text>Dentro</Text>
+      </Sombra>
+    );
+    const caixa = screen.getByText("Dentro").parent?.parent;
+    expect(StyleSheet.flatten(caixa?.props.style as ViewStyle)).toMatchObject({
+      flexGrow: 1,
+      borderWidth: 2,
+    });
   });
 });

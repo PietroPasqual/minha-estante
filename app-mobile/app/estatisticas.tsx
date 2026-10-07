@@ -181,23 +181,37 @@ export default function Estatisticas() {
 
 type Estilo = { fontSize: number; color: string; lineHeight: number };
 
+// ---------- um número por linha, e os quadros da mesma altura (Passo 16c, ADR 0058) ----------
+// "1256 cap. · 409 ep. · 127 min" na letra de 26 quebrava no meio de um
+// número, e o quadro ao lado ficava mais baixo, com a sombra torta. Cada
+// unidade vai numa linha; e o quadro estica até a altura do vizinho.
 function Quadro({ numero, rotulo }: { numero: string; rotulo: string }) {
   const { cor } = useTema();
+  const partes = numero.split(" · ");
+  const varias = partes.length > 1;
   return (
     <View style={{ flexBasis: "47%", flexGrow: 1 }}>
-      <Sombra>
+      <Sombra style={{ flexGrow: 1 }}>
         <View
           accessible
           accessibilityLabel={`${rotulo}: ${numero}`}
-          style={{ padding: espaco.padrao, gap: 2 }}
+          style={{ flexGrow: 1, padding: espaco.padrao, gap: 2 }}
         >
-          <Text
-            numberOfLines={2}
-            adjustsFontSizeToFit
-            style={{ fontFamily: familias.display, fontSize: 26, color: cor.ink }}
-          >
-            {numero}
-          </Text>
+          {partes.map((parte) => (
+            <Text
+              key={parte}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={{
+                fontFamily: familias.display,
+                fontSize: varias ? 21 : 26,
+                lineHeight: varias ? 25 : 31,
+                color: cor.ink,
+              }}
+            >
+              {parte}
+            </Text>
+          ))}
           <Text
             style={{
               fontFamily: familias.corpoExtrabold,

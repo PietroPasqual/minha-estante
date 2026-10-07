@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { AvisoComDesfazer } from "@/componentes/AvisoComDesfazer";
+import { BotaoMaisUm } from "@/componentes/BotaoMaisUm";
 import { Capa } from "@/componentes/Capa";
 import {
   CarrosselDeLombadas,
@@ -489,29 +490,12 @@ function NaMesa({
               </Text>
             </View>
           </Pressable>
-          <Pressable
-            onPress={aoAvancar}
-            accessibilityRole="button"
-            accessibilityLabel={`Avançar um ${tipo.unidadeLonga.toLowerCase()} de ${obra.name}`}
-            style={({ pressed }) => ({
-              borderWidth: borda.padrao,
-              borderColor: cor.ink,
-              borderRadius: raio.medio,
-              backgroundColor: cor.red,
-              paddingHorizontal: espaco.padrao,
-              minWidth: 52,
-              minHeight: 48,
-              justifyContent: "center",
-              alignItems: "center",
-              transform: pressed ? [{ translateX: 1 }, { translateY: 1 }] : undefined,
-            })}
-          >
-            <Text
-              style={{ fontFamily: familias.corpoExtrabold, fontSize: 16, color: cor.sobreRed }}
-            >
-              +1
-            </Text>
-          </Pressable>
+          <BotaoMaisUm
+            rotulo={`Avançar um ${tipo.unidadeLonga.toLowerCase()} de ${obra.name}`}
+            aoTocar={aoAvancar}
+            larguraMinima={52}
+            altura={48}
+          />
         </View>
       </View>
     </Sombra>

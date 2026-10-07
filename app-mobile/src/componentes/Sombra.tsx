@@ -53,8 +53,12 @@ export function Sombra({
   return (
     <View style={[{ position: "relative" }, style]}>
       <Camada deslocamento={deslocamento} arredondamento={arredondamento} cor={cor ?? paleta.ink} />
+      {/* A caixa cresce com quem a estica (uma fileira de cartões da mesma
+          altura): a sombra é do tamanho de fora, e a borda tem de ser
+          também (Passo 16c, ADR 0058). */}
       <View
         style={{
+          flexGrow: 1,
           borderWidth: borda.padrao,
           borderColor: paleta.ink,
           borderRadius: arredondamento,

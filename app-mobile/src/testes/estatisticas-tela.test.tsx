@@ -172,6 +172,10 @@ describe("os números do topo", () => {
     await montar();
     expect(screen.getByLabelText("Obras: 3")).toBeTruthy();
     expect(screen.getByLabelText("Lidos: 210 cap. · 24 ep.")).toBeTruthy();
+    // Uma unidade por linha (Passo 16c, ADR 0058): na letra grande, a
+    // soma inteira quebrava no meio de um número.
+    expect(screen.getByText("210 cap.", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText("24 ep.", { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getByLabelText("Finalizadas: 1")).toBeTruthy();
     expect(screen.getByLabelText("Nota média: 8.5")).toBeTruthy();
   });

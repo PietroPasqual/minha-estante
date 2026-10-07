@@ -41,7 +41,8 @@ a aba Ler testada** (seção 0.27, ADR 0049), **Passo 14c, Entrar testada**
 **Passo 14g, o movimento reduzido e o texto ampliado** (seção 0.32, ADR
 0054), a **versão de teste** (seção 0.33, ADR 0055), o **Passo 16a, o
 que o primeiro APK mostrou** (seção 0.34, ADR 0056) e, em 07/10, o
-**Passo 16b, o desenho do site** (seção 0.35, ADR 0057).
+**Passo 16b, o desenho do site** (seção 0.35, ADR 0057) e o **Passo 16c,
+o vermelho com sentido** (seção 0.36, ADR 0058).
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
 ---
@@ -752,6 +753,28 @@ para o medido mais 256 KiB (iOS 5.372.000, Android 6.639.000).
 
 **O dono viu as prévias e pediu ajustes antes do APK** (07/10).
 
+## 0.36 O Passo 16c (07/10): o vermelho com sentido
+
+Detalhe no ADR 0058. O dono mandou a Descobrir do segundo APK e perguntou
+se o "laranja" do Ler era a aba marcada: **não era** — o Ler era um
+quadrado vermelho fixo (ADR 0004) —, e ele achou "bem feio". Pediu para
+continuar melhorando a aparência.
+
+- **A barra de baixo:** as quatro abas iguais, e o vermelho (o risco e o
+  ícone) só na aba aberta. O Ler continua no meio, sem o quadrado.
+- **O vermelho saiu dos botões de rotina:** o +1 (cartão, Pilha e
+  detalhe) e o "＋ Fila" viraram papel com borda, como no site. "Na
+  estante" é verde.
+- **A Descobrir:** as linhas com moldura, as ações das Recomendadas
+  empilhadas, os gêneros em chips leves, a semana vazia numa caixa
+  tracejada, e as Populares em cartões com a posição (1, 2, 3…).
+- **O resto:** vão em cima dos títulos de seção, uma unidade por linha
+  nas Estatísticas, a sombra que estica com o cartão, e a inicial no
+  Perfil.
+
+Mutações: 22 de 22. Testes: 3.459. Custou **+3,0 KiB**; a folga é de
+**252 KiB**. Prévias mandadas ao dono; **o APK espera o "pode gerar" dele.**
+
 ## 1. O modo de trabalho (não é opcional)
 
 O prompt mestre do dono estabelece regras que valeram em todos os passos e
@@ -808,14 +831,14 @@ com evidência) · Proposta do próximo passo. E então **parar**.
 
 ## 2. O que está de pé
 
-Medido em 07/10, ao fechar o Passo 16b: 20 rotas de tela em `app/` (sem
-contar os `_layout`), 154 arquivos de fonte em `src/` (sem teste), 127
-suítes, **3.449 testes**, 57 ADRs, 26 vetores gerados com 26 geradores
+Medido em 07/10, ao fechar o Passo 16c: 20 rotas de tela em `app/` (sem
+contar os `_layout`), 156 arquivos de fonte em `src/` (sem teste), 127
+suítes, **3.459 testes**, 58 ADRs, 26 vetores gerados com 26 geradores
 versionados. **O lint tem zero avisos**, e a catraca está em zero.
 `npm run conferir` (lint + prettier + tsc + jest com cobertura) verde **numa
 cópia limpa**, e os passos dos dois jobs do `mobile.yml` também. `expo
-export`: iOS 4.340 KiB de bundle + 651 KiB de assets, Android 4.633 + 1.595
-(o teto está no `orcamento.json`; folga de 256 KiB desde 07/10). **O audit está
+export`: iOS 4.343 KiB de bundle + 651 KiB de assets, Android 4.636 + 1.595
+(o teto está no `orcamento.json`; folga de 252 KiB em 07/10). **O audit está
 barrado pelo `braces`** desde 06/10, à espera da decisão do dono (seção
 0.22).
 

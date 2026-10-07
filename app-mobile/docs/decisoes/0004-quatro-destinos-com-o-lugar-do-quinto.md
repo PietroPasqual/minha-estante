@@ -4,6 +4,8 @@ Data: 2026-09-11
 Estado: aceita
 Contexto do passo: Passo 2 — navegação
 Depende de: decisão 4 do Passo 1 (Social fica fora da Fase 1)
+Alterada por: ADR 0058 (07/10) — o Ler fica no meio, mas sem o vermelho fixo
+e sem o degrau: o dono o lia como a aba marcada.
 
 ## O contexto
 

@@ -195,6 +195,9 @@ describe("como os outros veem", () => {
   it("o nome do login, o apelido, o título guardado e as insígnias que ainda valem", async () => {
     await montar();
     expect(screen.getByRole("header", { name: "Ana Clara" })).toBeTruthy();
+    // A inicial no quadrado é enfeite: o nome vem ao lado (Passo 16c).
+    expect(screen.getByText("A", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByText("A")).toBeNull();
     expect(screen.getByText("@ana_le")).toBeTruthy();
     expect(screen.getByLabelText("Título: Colecionador")).toBeTruthy();
     // "Lendário" pede 1000 capítulos: guardada, mas não aparece

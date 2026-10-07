@@ -271,6 +271,11 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   navegador, com o código de verdade, para mandar prints ao dono.
   +12,8 KiB; o dono subiu o teto em 07/10 (medido + 256 KiB). O dono viu
   as prévias e pediu ajustes antes do APK.
+- **Passo 16c — feito em 07/10** (ADR 0058): o vermelho com sentido. O
+  dono leu o Ler vermelho fixo como a aba marcada; agora o vermelho da
+  barra é só da aba aberta, e o +1 e o "＋ Fila" são papel com borda, como
+  no site. A Descobrir ganhou as molduras do site. Prévias mandadas ao
+  dono; **o APK espera o "pode gerar" dele.**
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.
@@ -325,8 +330,9 @@ sonda de RLS.
 ## O que recomendo fazer primeiro
 
 O Passo 14 sem aparelho acabou (ADR 0054); o que resta pede aparelho ou
-o dono. O teto foi revisto em 07/10 (ADR 0057): 256 KiB de folga. Leve ao
-dono, antes de tudo, os ajustes que ele pediu nas prévias e a exceção do
+o dono. O teto foi revisto em 07/10 (ADR 0057): 256 KiB de folga. As
+prévias do Passo 16c (ADR 0058) foram ao dono: com o "pode gerar" dele,
+mude a linha "pedido" do `apk-de-teste.yml`. Leve também a exceção do
 `braces`.
 
 Antes de tudo, leve ao dono a exceção do `braces` no audit (ADR 0037 e

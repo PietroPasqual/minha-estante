@@ -192,57 +192,105 @@ export default function Perfil() {
             borderTopRightRadius: raio.medio - borda.padrao,
           }}
         />
-        <View style={{ padding: espaco.padrao, gap: espaco.apertado }}>
-          <Text
-            accessibilityRole="header"
-            style={{
-              fontFamily: familias.display,
-              fontSize: 34,
-              lineHeight: 38,
-              textTransform: "uppercase",
-              color: cor.ink,
-            }}
+        {/* ---------- a inicial no quadrado (Passo 16c, ADR 0058) ----------
+            O avatar do `HeroCard` do site: a letra numa caixa de borda clara
+            com a sombra vermelha. Sem ele, o cartão era só um nome numa
+            caixa vazia. A letra é enfeite: o nome vem logo ao lado. */}
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "flex-start",
+            gap: espaco.padrao,
+            padding: espaco.padrao,
+          }}
+        >
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={{ width: 68, height: 68 }}
           >
-            {nome}
-          </Text>
-          {linha?.username ? (
-            <Text style={{ fontFamily: familias.contador, fontSize: 13, color: cor.muted }}>
-              @{linha.username}
-            </Text>
-          ) : null}
-          {linha?.titulo || escolhas.insignias.length > 0 ? (
-            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-              {linha?.titulo ? (
-                <Text
-                  accessibilityLabel={`Título: ${linha.titulo}`}
-                  style={{
-                    fontFamily: familias.corpoExtrabold,
-                    fontSize: 12,
-                    letterSpacing: 1,
-                    textTransform: "uppercase",
-                    color: cor.ink,
-                    borderWidth: borda.padrao,
-                    borderColor: cor.ink,
-                    borderRadius: raio.pilula,
-                    paddingHorizontal: 10,
-                    paddingVertical: 3,
-                    backgroundColor: cor.gold,
-                    overflow: "hidden",
-                  }}
-                >
-                  {linha.titulo}
-                </Text>
-              ) : null}
-              {escolhas.insignias.map((id) => {
-                const c = conquistaPorId(id);
-                return c ? (
-                  <View key={id} accessible accessibilityLabel={`Insígnia: ${c.nome}`}>
-                    <IconeDaConquista nome={c.nome} trancada={false} tamanho={24} />
-                  </View>
-                ) : null;
-              })}
+            <View
+              style={{
+                position: "absolute",
+                left: 4,
+                top: 4,
+                width: 64,
+                height: 64,
+                borderRadius: raio.grande,
+                backgroundColor: cor.red,
+              }}
+            />
+            <View
+              style={{
+                width: 64,
+                height: 64,
+                borderWidth: borda.padrao,
+                borderColor: cor.ink,
+                borderRadius: raio.grande,
+                backgroundColor: cor.surface,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Text style={{ fontFamily: familias.display, fontSize: 32, color: cor.ink }}>
+                {nome.trim().slice(0, 1).toUpperCase() || "?"}
+              </Text>
             </View>
-          ) : null}
+          </View>
+          <View style={{ flex: 1, gap: espaco.apertado }}>
+            <Text
+              accessibilityRole="header"
+              style={{
+                fontFamily: familias.display,
+                fontSize: 34,
+                lineHeight: 38,
+                textTransform: "uppercase",
+                color: cor.ink,
+              }}
+            >
+              {nome}
+            </Text>
+            {linha?.username ? (
+              <Text style={{ fontFamily: familias.contador, fontSize: 13, color: cor.muted }}>
+                @{linha.username}
+              </Text>
+            ) : null}
+            {linha?.titulo || escolhas.insignias.length > 0 ? (
+              <View
+                style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}
+              >
+                {linha?.titulo ? (
+                  <Text
+                    accessibilityLabel={`Título: ${linha.titulo}`}
+                    style={{
+                      fontFamily: familias.corpoExtrabold,
+                      fontSize: 12,
+                      letterSpacing: 1,
+                      textTransform: "uppercase",
+                      color: cor.ink,
+                      borderWidth: borda.padrao,
+                      borderColor: cor.ink,
+                      borderRadius: raio.pilula,
+                      paddingHorizontal: 10,
+                      paddingVertical: 3,
+                      backgroundColor: cor.gold,
+                      overflow: "hidden",
+                    }}
+                  >
+                    {linha.titulo}
+                  </Text>
+                ) : null}
+                {escolhas.insignias.map((id) => {
+                  const c = conquistaPorId(id);
+                  return c ? (
+                    <View key={id} accessible accessibilityLabel={`Insígnia: ${c.nome}`}>
+                      <IconeDaConquista nome={c.nome} trancada={false} tamanho={24} />
+                    </View>
+                  ) : null;
+                })}
+              </View>
+            ) : null}
+          </View>
         </View>
       </Sombra>
 

@@ -50,6 +50,21 @@ se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
 - [ ] **No Android fraco:** a Estante rola sem travar com o fundo
       pontilhado.
 
+## 0c. O vermelho com sentido (ADR 0058)
+
+- [ ] A barra de baixo: **só a aba aberta** tem vermelho (o risco em cima
+      e o ícone). Com a Descobrir aberta, o Ler **não** tem vermelho.
+- [ ] O +1 do cartão, da Pilha e do detalhe: papel com borda e sombra,
+      sem vermelho. O toque **deve** avançar um capítulo, como antes.
+- [ ] Descobrir: cada sugestão numa caixa; "＋ FILA" em cima e o ✕
+      embaixo. "✓ Na estante" verde.
+- [ ] Os chips de gênero: **tracejados**, e cheios quando escolhidos (a
+      borda tracejada não foi vista num Android).
+- [ ] Populares: cartões com a posição (1, 2, 3…) no canto da capa, e os
+      botões alinhados no pé.
+- [ ] Estatísticas: "Lidos" com uma unidade por linha, e os quatro quadros
+      da mesma altura.
+
 ## 1. Entrar
 
 - [ ] Criar a conta de teste. **Deve:** dizer "Conta criada. Confira seu

@@ -18,7 +18,6 @@ import {
   destinos,
   espaco,
   familias,
-  raio,
   type Destino,
 } from "@/design/tokens";
 
@@ -41,6 +40,7 @@ const ROTAS: Record<Destino, string> = {
 const ICONES = {
   pilha: IconePasta,
   estante: IconeLivroFechado,
+  ler: IconeLivroAberto,
   descobrir: IconeBusca,
   social: IconePessoas,
 } as const;
@@ -100,52 +100,16 @@ export function BarraDeAbas({ state, navigation }: PropsDaBarra) {
         // Social espremia as outras quatro em 4/5 da largura.
         if (!DESTINOS_DA_FASE_1.includes(destino)) return null;
 
-        if (destino === "ler") {
-          return (
-            <Pressable
-              key={destino}
-              onPress={() => irPara(destino)}
-              accessibilityRole="button"
-              accessibilityLabel="Ler"
-              accessibilityState={{ selected: ativo }}
-              style={{ flex: 1, alignItems: "center", gap: 3, marginTop: -espaco.folgado }}
-            >
-              {/* O botão central (ADR 0004): o quadrado vermelho com a
-                  sombra deslocada do site, um degrau acima da barra. */}
-              <View style={{ width: 55, height: 43 }}>
-                <View
-                  style={{
-                    position: "absolute",
-                    left: 3,
-                    top: 3,
-                    width: 52,
-                    height: 40,
-                    borderRadius: raio.grande,
-                    backgroundColor: cor.ink,
-                  }}
-                />
-                <View
-                  style={{
-                    width: 52,
-                    height: 40,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    backgroundColor: cor.red,
-                    borderWidth: borda.padrao,
-                    borderColor: cor.ink,
-                    borderRadius: raio.grande,
-                  }}
-                >
-                  <IconeLivroAberto tamanho={22} cor={cor.sobreRed} />
-                </View>
-              </View>
-              <Rotulo texto={ROTULOS[destino]} cor={ativo ? cor.ink : cor.muted} />
-            </Pressable>
-          );
-        }
-
         const Icone = ICONES[destino];
         const tinta = ativo ? cor.ink : cor.muted;
+
+        // ---------- o vermelho quer dizer "você está aqui" (Passo 16c, ADR 0058) ----------
+        // O Ler era um quadrado vermelho fixo, um degrau acima da barra. No
+        // celular do dono ele parecia a aba marcada — com a Descobrir aberta
+        // —, e foi o que ele perguntou: "esse laranja é quando está
+        // selecionado?". Agora as quatro abas são desenhadas igual, como na
+        // `.bottom-nav` do site, e o vermelho fica só na aba aberta: o risco
+        // em cima e o ícone. O Ler continua no meio (ADR 0004).
 
         return (
           <Pressable
@@ -169,15 +133,15 @@ export function BarraDeAbas({ state, navigation }: PropsDaBarra) {
                 style={{
                   position: "absolute",
                   top: -espaco.respiro,
-                  width: 26,
-                  height: 3,
+                  width: 30,
+                  height: 4,
                   borderBottomLeftRadius: 3,
                   borderBottomRightRadius: 3,
                   backgroundColor: cor.red,
                 }}
               />
             ) : null}
-            <Icone tamanho={22} cor={tinta} />
+            <Icone tamanho={22} cor={ativo ? cor.red : tinta} />
             <Rotulo texto={ROTULOS[destino]} cor={tinta} />
           </Pressable>
         );

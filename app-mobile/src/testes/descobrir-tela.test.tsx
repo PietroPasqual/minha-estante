@@ -260,6 +260,27 @@ describe("a tela Descobrir", () => {
     expect(screen.getByText("375 cap.")).toBeTruthy();
   });
 
+  // Passo 16c, ADR 0058: a semana vazia é a caixa tracejada do site, com
+  // o título dito como título; a tira das populares diz a posição de
+  // cada uma — no desenho, e não para o leitor de tela, que já ouve a
+  // ordem da lista.
+  it("a semana vazia é uma caixa com título; as populares mostram a posição", async () => {
+    mockFonte = fonteCom({
+      populares_de_sempre: [
+        { midia_id: M1, titulo: "Berserk", tipo: "manga", n_pessoas: 7, total: 375 },
+        { midia_id: M2, titulo: "Frieren", tipo: "anime", n_pessoas: 1, total: null },
+      ],
+    });
+    const Descobrir = DESCOBRIR();
+    comTema(<Descobrir />);
+    expect(await screen.findByRole("header", { name: "Ainda sem nada em alta" })).toBeTruthy();
+    await screen.findByText("7 pessoas têm");
+    expect(screen.getByText("1", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText("2", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByText("1")).toBeNull();
+    expect(screen.queryByText("2")).toBeNull();
+  });
+
   // O vínculo ganha do nome: a obra da estante tem outro título.
   it("a mídia vinculada aparece como '✓ Na estante', e leva à obra", async () => {
     mockFonte = fonteCom({

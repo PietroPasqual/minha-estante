@@ -250,11 +250,16 @@ export function Tela({ titulo, naAba = false, children, contentContainerStyle }:
   );
 }
 
+// ---------- a seção respira antes do título (Passo 16c, ADR 0058) ----------
+// Com só o vão da rolagem (12), o título encostava na sombra do cartão de
+// cima e as seções pareciam uma lista só ("Últimos progressos" colado na
+// mesa da Pilha, os grupos da Conta). O site abre o `.cab-secao` com 22
+// em cima; aqui, 12 da rolagem e mais 8 do título.
 export function TituloDeSecao({ children }: { children: string }) {
   const { cor } = useTema();
 
   return (
-    <View style={{ gap: espaco.respiro }}>
+    <View style={{ gap: espaco.respiro, marginTop: espaco.apertado }}>
       <Text
         style={{
           fontFamily: familias.display,

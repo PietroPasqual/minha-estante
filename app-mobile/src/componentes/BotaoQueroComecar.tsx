@@ -24,7 +24,11 @@ export function BotaoQueroComecar({
   const { cor } = useTema();
   const [enviando, setEnviando] = useState(false);
 
-  const estilo = (cheio: boolean) => ({
+  // ---------- as cores do `.con-btn` do site (Passo 16c, ADR 0058) ----------
+  // "＋ Fila" é papel com borda de tinta, e não vermelho: numa lista de
+  // dez, dez botões vermelhos gritavam mais que as capas. "Na estante" é
+  // verde, o `.ok` do site — a obra já está com você.
+  const estilo = (naEstante: boolean) => ({
     minHeight: 44,
     justifyContent: "center" as const,
     alignItems: "center" as const,
@@ -32,7 +36,7 @@ export function BotaoQueroComecar({
     borderWidth: borda.padrao,
     borderColor: cor.ink,
     borderRadius: raio.medio,
-    backgroundColor: cheio ? cor.red : cor.surface,
+    backgroundColor: naEstante ? cor.green : cor.surface,
   });
   // O texto do botão: caixa alta e numa linha só, como o `.add-btn` do
   // site. "Ver na estante" quebrava em duas no cartão estreito das
@@ -51,9 +55,9 @@ export function BotaoQueroComecar({
         onPress={aoAbrir}
         accessibilityRole="button"
         accessibilityLabel={`Abrir ${titulo} na minha estante`}
-        style={estilo(false)}
+        style={estilo(true)}
       >
-        <Text numberOfLines={1} adjustsFontSizeToFit style={texto(cor.ink)}>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={texto(cor.sobreStatus)}>
           ✓ Na estante
         </Text>
       </Pressable>
@@ -79,9 +83,9 @@ export function BotaoQueroComecar({
       accessibilityRole="button"
       accessibilityLabel={`Adicionar ${titulo} na Fila`}
       accessibilityState={{ disabled: enviando, busy: enviando }}
-      style={estilo(true)}
+      style={estilo(false)}
     >
-      <Text numberOfLines={1} adjustsFontSizeToFit style={texto(cor.sobreRed)}>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={texto(cor.ink)}>
         {enviando ? "Adicionando…" : "＋ Fila"}
       </Text>
     </Pressable>
