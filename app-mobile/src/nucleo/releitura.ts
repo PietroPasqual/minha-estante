@@ -263,3 +263,34 @@ export function linhasDeLeitura(
   });
   return linhas;
 }
+
+// ---------- as releituras de um grupo de obras (o cartão do acervo) ----------
+// Quantas vezes, somando todas, e em quantas obras: "Releu 3 obras · 6
+// vezes" no Perfil (Passo 16e, ADR 0060). A mais relida vem em seguida,
+// para o cartão ter o que mostrar além do número; o desempate é o nome.
+export function totaisDeReleitura(obras: readonly ObraDeLeitura[] | null | undefined) {
+  let vezes = 0;
+  let quantas = 0;
+  for (const o of Array.isArray(obras) ? obras : []) {
+    const n = vezesRelida(o);
+    if (n > 0) {
+      vezes += n;
+      quantas++;
+    }
+  }
+  return { vezes, obras: quantas };
+}
+
+export function maisRelidas<T extends ObraDeLeitura>(
+  obras: readonly T[] | null | undefined,
+  limite = 3
+): { obra: T; vezes: number }[] {
+  return (Array.isArray(obras) ? obras : [])
+    .map((o) => ({ obra: o, vezes: vezesRelida(o) }))
+    .filter((x) => x.vezes > 0)
+    .sort(
+      (a, b) =>
+        b.vezes - a.vezes || String(a.obra.name || "").localeCompare(String(b.obra.name || ""))
+    )
+    .slice(0, limite);
+}

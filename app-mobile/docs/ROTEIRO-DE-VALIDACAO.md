@@ -76,6 +76,22 @@ se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
 - [ ] **No Android fraco e no tema claro:** os ícones nítidos, sem borrar
       a 14–16 pontos.
 
+## 0e. O Perfil do site (ADR 0060)
+
+- [ ] A pessoa do topo das abas abre o **Perfil**; em cima, "Perfil |
+      Configurações". Trocar entre as duas e tocar "Voltar" **deve** sair
+      para a aba de onde veio, e não para a outra.
+- [ ] Os cartões têm a etiqueta vermelha pendurada e inclinada, sem
+      cortar a ponta (**no Android**, olhar o recorte).
+- [ ] O topo: "Leitor desde", o nível e as quatro caixinhas (Entrou,
+      Última vez online, Amigos, Obras na estante) com os números certos.
+- [ ] "Lendo agora": a obra do último +1; tocar abre a obra.
+- [ ] Os números de cada grupo batem com a estante, e as arquivadas
+      aparecem em vermelho.
+- [ ] O diário: três meses, e "Ver os outros N meses" abre o resto.
+- [ ] Recolher um cartão e mostrar de novo.
+- [ ] **No Android fraco:** a rolagem do Perfil inteiro, sem travar.
+
 ## 1. Entrar
 
 - [ ] Criar a conta de teste. **Deve:** dizer "Conta criada. Confira seu

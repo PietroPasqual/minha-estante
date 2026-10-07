@@ -2,6 +2,8 @@
 
 Data: 2026-10-06
 Situação: aceita
+Alterada por: ADR 0060 (07/10) — a pessoa do topo das abas abre o Perfil;
+a Conta virou "Configurações", a outra aba dele
 Contexto do passo: Passo 16a, o que o dono viu no primeiro APK de teste
 (ADR 0055), com quatro capturas de tela de um Android de três botões
 

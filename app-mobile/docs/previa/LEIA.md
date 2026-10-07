@@ -42,13 +42,15 @@ O `montar.sh` escreve estes arquivos na cópia:
 
 - `metro.config.js`: troca, só na cópia, estes módulos:
   - `src/dados/supabase.ts`, um cliente sem rede que devolve vazio (menos
-    a linha de `perfis` e os totais do nível, para o Perfil sair cheio);
+    a linha de `perfis`, os totais do nível, as contagens de amigos e grupos
+    e as datas da sessão, para o Perfil sair cheio);
   - `useSessao` e `useUserId`, que devolvem uma conta fixa;
   - a Descobrir, com populares e sugestões de exemplo;
   - a sincronização e a conferida, que não fazem nada.
 - `app/_layout.tsx`: a raiz sem login. Ela semeia o banco com
   `receberDoServidor` e alguns `avancar`, e esvazia a fila.
-- `vitrine/`: a amostra e as trocas acima.
+- `vitrine/`: a amostra e as trocas acima. A amostra tem términos, uma
+  releitura e notas, para o diário e os números do Perfil saírem cheios.
 
 ## Limites
 

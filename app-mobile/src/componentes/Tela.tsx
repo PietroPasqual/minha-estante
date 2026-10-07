@@ -79,7 +79,9 @@ export function Masthead({ titulo, naAba = false }: { titulo?: string; naAba?: b
       )}
       <View style={{ flex: 1 }} />
       {naAba ? (
-        <BotaoDoTopo rotulo="Conta" aoTocar={() => router.push("/conta")}>
+        // A pessoa do topo abre o Perfil, como no site; as Configurações
+        // são a outra aba dele (Passo 16e, ADR 0060).
+        <BotaoDoTopo rotulo="Perfil" aoTocar={() => router.push("/perfil")}>
           <IconePessoa tamanho={22} cor={cor.mastInk} />
         </BotaoDoTopo>
       ) : (

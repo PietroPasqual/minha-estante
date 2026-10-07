@@ -11,10 +11,18 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import {
+  CabecalhoDoAcervo,
+  CartaoDasFavoritas,
+  CartaoDaSequencia,
+  CartaoDeNumeros,
+  CartaoDoDiario,
+  CartaoLendoAgora,
+} from "@/componentes/BlocosDoPerfil";
+import { AbasDoPerfil, CaixaDeAtividade, CartaoDoPerfil } from "@/componentes/CartoesDoPerfil";
 import { Chip } from "@/componentes/FiltrosDaEstante";
 import { IconeDaConquista } from "@/componentes/IconesConquista";
-import { Sombra } from "@/componentes/Sombra";
-import { Tela, TituloDeSecao } from "@/componentes/Tela";
+import { Tela } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
 import {
   ESCALA_MAXIMA_DO_SIMBOLO,
@@ -24,6 +32,8 @@ import {
 import { useTema } from "@/design/tema";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import { conquistaPorId } from "@/nucleo/conquistas";
+import { dataDoPerfil, dataEHoraDoPerfil } from "@/nucleo/datasDoPerfil";
+import { obraEmLeitura } from "@/nucleo/lendoAgora";
 import {
   LIMITE_INSIGNIAS,
   TITULO_PADRAO,
@@ -32,8 +42,17 @@ import {
   mover,
   nivelDosTotais,
 } from "@/nucleo/perfil";
+import { TIPOS_ANIME, TIPOS_MANGA, agruparStats } from "@/nucleo/statsPerfil";
 import { diaMes, useConquistasDaConta } from "@/recursos/conquistas/useConquistasDaConta";
-import { fonteDoPerfil, fusoDoAparelho, nomeDaSessao } from "@/recursos/perfil/contexto";
+import type { LinhaLocal } from "@/recursos/leituras/repositorio";
+import {
+  datasDaSessao,
+  fonteDoPerfil,
+  fusoDoAparelho,
+  leiturasDoPerfil,
+  nomeDaSessao,
+  type DatasDaSessao,
+} from "@/recursos/perfil/contexto";
 import {
   fraseDaFalhaDoPerfil,
   nivelDaConta,
@@ -46,31 +65,47 @@ import {
 } from "@/recursos/perfil/servico";
 import { registrar } from "@/seguranca/logger";
 
-// ---------- o Perfil: nível, título e insígnias (Passo 12c, ADR 0039) ----------
-// O alto do Perfil da web (o `HeroCard`, o `TituloCard` e o cartão das
-// insígnias das Configurações), numa tela só:
+// ---------- o Perfil é o Perfil do site (Passo 16e, ADR 0060) ----------
+// Era uma tela de ajuste (nível, título e insígnias, desde o Passo 12c,
+// ADR 0039). O dono comparou com o site e pediu o Perfil de lá: a pilha de
+// cartões com a alça vermelha pendurada, nas duas famílias da web —
 //
-// - o nome, o título e as insígnias como os outros os veem;
-// - o nível, dos quatro totais que o servidor soma do histórico inteiro;
-// - a escolha do título, entre as conquistas abertas;
-// - as insígnias: até três, na ordem que a pessoa quer.
+// - quem a pessoa é e o que está acontecendo: o topo (nome, título,
+//   insígnias, nível e as quatro caixinhas), a sequência, o título, as
+//   insígnias e o "Lendo agora";
+// - o acervo, sob o próprio cabeçalho: os números dos dois grupos, o
+//   diário e as favoritas.
 //
-// As conquistas abertas são as mesmas das Estatísticas (o mesmo hook).
-// Trocar o título ou as insígnias só com o servidor respondendo AGORA: a
-// gravação não tem fila, e sem as contagens do servidor as conquistas
-// sociais pareceriam trancadas — uma troca de insígnia feita assim apagaria
-// "Sociável" da lista sem a pessoa pedir.
-type Aviso = { texto: string; erro: boolean };
+// A troca do título e das insígnias continua aqui, com a regra de sempre:
+// só com o servidor respondendo AGORA. A gravação não tem fila, e sem as
+// contagens do servidor as conquistas sociais pareceriam trancadas — uma
+// troca de insígnia feita assim apagaria "Sociável" da lista sem a pessoa
+// pedir. As conquistas abertas são as mesmas das Estatísticas (o mesmo
+// hook).
+type Aviso = { texto: string; erro: boolean; onde: "titulo" | "insignias" };
 
 const quando = (iso: string) => diaMes(Date.parse(iso));
 
 export default function Perfil() {
-  const { cor } = useTema();
   const userId = useUserId();
-  const { stats, erro, servidorRespondeu } = useConquistasDaConta(userId);
+  return (
+    <Tela titulo="Perfil" contentContainerStyle={{ paddingBottom: espaco.bloco }}>
+      <Stack.Screen options={{ title: "Perfil" }} />
+      <AbasDoPerfil ativa="perfil" />
+      <CorpoDoPerfil userId={userId} />
+    </Tela>
+  );
+}
+
+function CorpoDoPerfil({ userId }: { userId: string | null }) {
+  const { cor } = useTema();
+  const { obras, todas, leituras, stats, contagens, erro, servidorRespondeu } =
+    useConquistasDaConta(userId);
   const [perfil, setPerfil] = useState<LeituraDoPerfil | null>(null);
   const [nivel, setNivel] = useState<LeituraDoNivel | null>(null);
   const [nomeDoLogin, setNomeDoLogin] = useState<unknown>(null);
+  const [datas, setDatas] = useState<DatasDaSessao>({ criadaEm: null, ultimoAcesso: null });
+  const [recentes, setRecentes] = useState<LinhaLocal[]>([]);
   const [salvando, setSalvando] = useState(false);
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const [folhaAberta, setFolhaAberta] = useState(false);
@@ -89,6 +124,12 @@ export default function Perfil() {
       void nomeDaSessao().then((n) => {
         if (viva) setNomeDoLogin(n);
       });
+      void datasDaSessao().then((d) => {
+        if (viva) setDatas(d);
+      });
+      void leiturasDoPerfil(userId).then((l) => {
+        if (viva) setRecentes(l);
+      });
       return () => {
         viva = false;
       };
@@ -100,23 +141,15 @@ export default function Perfil() {
 
   if (erro) {
     return (
-      <Tela titulo="Perfil">
-        <Stack.Screen options={{ title: "Perfil" }} />
-        <Text accessibilityRole="alert" style={{ ...forte, color: cor.red }}>
-          Não foi possível ler a sua estante neste aparelho, e sem ela o app não sabe que conquistas
-          você abriu. Feche e abra a tela de novo.
-        </Text>
-      </Tela>
+      <Text accessibilityRole="alert" style={{ ...forte, color: cor.red }}>
+        Não foi possível ler a sua estante neste aparelho, e sem ela o app não sabe que conquistas
+        você abriu. Feche e abra a tela de novo.
+      </Text>
     );
   }
 
-  if (!stats || !perfil) {
-    return (
-      <Tela titulo="Perfil">
-        <Stack.Screen options={{ title: "Perfil" }} />
-        <ActivityIndicator color={cor.ink} accessibilityLabel="Carregando" />
-      </Tela>
-    );
+  if (!stats || !perfil || !obras || !todas) {
+    return <ActivityIndicator color={cor.ink} accessibilityLabel="Carregando" />;
   }
 
   const linha = perfil.origem === "nenhuma" ? null : perfil.perfil;
@@ -127,17 +160,17 @@ export default function Perfil() {
   const podeTrocar = perfil.origem === "servidor" && linha !== null && servidorRespondeu;
   const travado = !podeTrocar || salvando;
 
-  const salvar = async (campos: Escolha, oQue: string, certo: string) => {
+  const salvar = async (campos: Escolha, oQue: string, certo: string, onde: Aviso["onde"]) => {
     if (!userId || travado) return;
     setSalvando(true);
     setAviso(null);
     try {
       const novo = await salvarEscolha(fonteDoPerfil(), userId, campos);
       setPerfil({ origem: "servidor", perfil: novo });
-      setAviso({ texto: certo, erro: false });
+      setAviso({ texto: certo, erro: false, onde });
     } catch (e) {
       registrar.aviso(`não deu para salvar ${oQue}`, e);
-      setAviso({ texto: fraseDaFalhaDoPerfil(e, oQue), erro: true });
+      setAviso({ texto: fraseDaFalhaDoPerfil(e, oQue), erro: true, onde });
     } finally {
       setSalvando(false);
     }
@@ -151,12 +184,13 @@ export default function Perfil() {
     void salvar(
       { titulo: valor },
       "o título",
-      valor ? `Título alterado para "${valor}".` : "Título de volta ao padrão."
+      valor ? `Título alterado para "${valor}".` : "Título de volta ao padrão.",
+      "titulo"
     );
   };
 
   const gravarInsignias = (insignias: readonly string[]) =>
-    void salvar({ insignias: [...insignias] }, "as insígnias", "Insígnias salvas.");
+    void salvar({ insignias: [...insignias] }, "as insígnias", "Insígnias salvas.", "insignias");
 
   const trocarInsignia = (id: string) => {
     if (travado) return;
@@ -165,6 +199,7 @@ export default function Perfil() {
       setAviso({
         texto: `Você já escolheu ${LIMITE_INSIGNIAS} insígnias. Tire uma para pôr outra.`,
         erro: true,
+        onde: "insignias",
       });
       return;
     }
@@ -172,78 +207,71 @@ export default function Perfil() {
   };
 
   const nome = nomeDaConta(nomeDoLogin, linha);
+  const amigos = contagens?.contagens?.amigos;
+  const aVista = obras;
+  const lendoAgora = obraEmLeitura(todas, recentes, null);
+
+  const avisoEm = (onde: Aviso["onde"]) =>
+    aviso && aviso.onde === onde ? (
+      <Text
+        accessibilityRole={aviso.erro ? "alert" : "text"}
+        accessibilityLiveRegion="polite"
+        style={{ ...fraco, color: aviso.erro ? cor.red : cor.ink }}
+      >
+        {aviso.texto}
+      </Text>
+    ) : null;
 
   return (
-    <Tela titulo="Perfil" contentContainerStyle={{ paddingBottom: espaco.bloco }}>
-      <Stack.Screen options={{ title: "Perfil" }} />
-
-      {/* ---------- como os outros veem ----------
-          O título aqui é o GUARDADO, como no `HeroCard` da web: quem visita
-          não recalcula as conquistas de ninguém, e esta é a prévia do que
-          chega a ele. Sem título escolhido, não sai selo. */}
-      <Sombra>
-        {/* A faixa vermelha no alto do cartão, como os blocos do Perfil do
-            site (Passo 16b, ADR 0057). */}
-        <View
-          style={{
-            height: 6,
-            backgroundColor: cor.red,
-            borderTopLeftRadius: raio.medio - borda.padrao,
-            borderTopRightRadius: raio.medio - borda.padrao,
-          }}
-        />
-        {/* ---------- a inicial no quadrado (Passo 16c, ADR 0058) ----------
-            O avatar do `HeroCard` do site: a letra numa caixa de borda clara
-            com a sombra vermelha. Sem ele, o cartão era só um nome numa
-            caixa vazia. A letra é enfeite: o nome vem logo ao lado. */}
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "flex-start",
-            gap: espaco.padrao,
-            padding: espaco.padrao,
-          }}
-        >
+    <>
+      {/* ---------- o topo: quem é, como os outros veem ----------
+          O `HeroCard` da web. O título aqui é o GUARDADO: quem visita não
+          recalcula as conquistas de ninguém, e esta é a prévia do que chega
+          a ele. Sem título escolhido, não sai selo. */}
+      <CartaoDoPerfil alca="Leitor" identidade recolhivel={false}>
+        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: espaco.padrao }}>
+          {/* A inicial no quadrado com a sombra vermelha, o avatar do site.
+              A letra é enfeite: o nome vem logo ao lado. */}
           <View
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
-            style={{ width: 68, height: 68 }}
+            style={{ width: 76, height: 76 }}
           >
             <View
               style={{
                 position: "absolute",
                 left: 4,
                 top: 4,
-                width: 64,
-                height: 64,
+                width: 72,
+                height: 72,
                 borderRadius: raio.grande,
                 backgroundColor: cor.red,
               }}
             />
             <View
               style={{
-                width: 64,
-                height: 64,
-                borderWidth: borda.padrao,
+                width: 72,
+                height: 72,
+                borderWidth: 3,
                 borderColor: cor.ink,
                 borderRadius: raio.grande,
-                backgroundColor: cor.surface,
+                backgroundColor: cor.surface2,
                 alignItems: "center",
                 justifyContent: "center",
               }}
             >
-              <Text style={{ fontFamily: familias.display, fontSize: 32, color: cor.ink }}>
+              <Text style={{ fontFamily: familias.display, fontSize: 36, color: cor.ink }}>
                 {nome.trim().slice(0, 1).toUpperCase() || "?"}
               </Text>
             </View>
           </View>
-          <View style={{ flex: 1, gap: espaco.apertado }}>
+          <View style={{ flex: 1, gap: 6 }}>
             <Text
               accessibilityRole="header"
               style={{
                 fontFamily: familias.display,
-                fontSize: 34,
-                lineHeight: 38,
+                fontSize: 30,
+                lineHeight: 34,
                 textTransform: "uppercase",
                 color: cor.ink,
               }}
@@ -264,16 +292,16 @@ export default function Perfil() {
                     accessibilityLabel={`Título: ${linha.titulo}`}
                     style={{
                       fontFamily: familias.corpoExtrabold,
-                      fontSize: 12,
+                      fontSize: 11,
                       letterSpacing: 1,
                       textTransform: "uppercase",
-                      color: cor.ink,
+                      color: cor.sobreRed,
                       borderWidth: borda.padrao,
                       borderColor: cor.ink,
                       borderRadius: raio.pilula,
                       paddingHorizontal: 10,
                       paddingVertical: 3,
-                      backgroundColor: cor.gold,
+                      backgroundColor: cor.red,
                       overflow: "hidden",
                     }}
                   >
@@ -290,167 +318,210 @@ export default function Perfil() {
                 })}
               </View>
             ) : null}
+            {datas.criadaEm ? <SeloDeMembro desde={dataDoPerfil(datas.criadaEm)} /> : null}
           </View>
         </View>
-      </Sombra>
 
-      {perfil.origem === "servidor" && linha === null ? (
-        <Text style={forte}>
-          O seu perfil ainda não existe no servidor: ele nasce na primeira vez que você o salva na
-          web. Até lá, o título e as insígnias não têm onde ficar.
-        </Text>
-      ) : null}
-      {perfil.origem === "aparelho" ? (
-        <Text style={fraco}>
-          Perfil como na última conexão, em {quando(perfil.em)}. Para trocar o título ou as
-          insígnias, o app precisa falar com o servidor.
-        </Text>
-      ) : null}
-      {perfil.origem === "nenhuma" ? (
-        <Text style={fraco}>
-          O perfil vem do servidor: ele aparece quando o app conseguir falar com ele.
-        </Text>
-      ) : null}
-      {perfil.origem === "servidor" && linha && !servidorRespondeu ? (
-        <Text style={fraco}>
-          Para trocar o título ou as insígnias, o app precisa conferir com o servidor as conquistas
-          de amigos, grupos e meta.
-        </Text>
-      ) : null}
+        {perfil.origem === "servidor" && linha === null ? (
+          <Text style={forte}>
+            O seu perfil ainda não existe no servidor: ele nasce na primeira vez que você o salva na
+            web. Até lá, o título e as insígnias não têm onde ficar.
+          </Text>
+        ) : null}
+        {perfil.origem === "aparelho" ? (
+          <Text style={fraco}>
+            Perfil como na última conexão, em {quando(perfil.em)}. Para trocar o título ou as
+            insígnias, o app precisa falar com o servidor.
+          </Text>
+        ) : null}
+        {perfil.origem === "nenhuma" ? (
+          <Text style={fraco}>
+            O perfil vem do servidor: ele aparece quando o app conseguir falar com ele.
+          </Text>
+        ) : null}
+        {perfil.origem === "servidor" && linha && !servidorRespondeu ? (
+          <Text style={fraco}>
+            Para trocar o título ou as insígnias, o app precisa conferir com o servidor as
+            conquistas de amigos, grupos e meta.
+          </Text>
+        ) : null}
 
-      <TituloDeSecao>Nível</TituloDeSecao>
-      <Nivel leitura={nivel} escondido={linha?.mostrarNivel === false} fraco={fraco} />
+        {/* O nível fica entre o nome e os números: é o único deles que se
+            move. As quatro caixinhas são fatos parados. */}
+        <Nivel leitura={nivel} escondido={linha?.mostrarNivel === false} fraco={fraco} />
 
-      <TituloDeSecao>Título</TituloDeSecao>
-      <Text style={fraco}>
-        Aparece ao lado do seu nome, no alto da estante. Cada conquista desbloqueia um.
-      </Text>
-      <Pressable
-        onPress={() => setFolhaAberta(true)}
-        disabled={travado}
-        accessibilityRole="button"
-        accessibilityLabel={`Título da conta: ${escolhas.titulo}. Trocar`}
-        accessibilityState={{ disabled: travado }}
-        style={{
-          minHeight: 48,
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          paddingHorizontal: espaco.padrao,
-          borderWidth: borda.padrao,
-          borderColor: cor.ink,
-          borderRadius: raio.pequeno,
-          backgroundColor: travado ? cor.disabledBg : cor.surface,
-        }}
-      >
-        <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
-          {escolhas.titulo}
-        </Text>
-        <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.muted }}>
-          {salvando ? "Salvando…" : "Trocar"}
-        </Text>
-      </Pressable>
-      {escolhas.faltam > 0 ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.apertado }}>
+          <CaixaDeAtividade rotulo="Entrou" valor={dataDoPerfil(datas.criadaEm)} />
+          <CaixaDeAtividade
+            rotulo="Última vez online"
+            valor={dataEHoraDoPerfil(datas.ultimoAcesso)}
+          />
+          <CaixaDeAtividade
+            rotulo="Amigos"
+            valor={amigos === undefined || amigos === null ? "—" : String(amigos)}
+          />
+          <CaixaDeAtividade rotulo="Obras na estante" valor={String(todas.length)} />
+        </View>
+      </CartaoDoPerfil>
+
+      <CartaoDaSequencia leituras={leituras} />
+
+      {/* ---------- o título ----------
+          O `TituloCard` da web: a lista que abre, e não a grade de botões
+          (quem abre muitas conquistas via a lista inteira toda vez). */}
+      <CartaoDoPerfil alca="Título" alcaAlt identidade recolhivel={false}>
         <Text style={fraco}>
-          {escolhas.faltam === 1
-            ? "Falta 1 conquista para liberar outro título."
-            : `Faltam ${escolhas.faltam} conquistas para liberar outros títulos.`}
+          Aparece ao lado do seu nome, no alto da estante. Cada conquista desbloqueia um.
         </Text>
-      ) : null}
+        <Pressable
+          onPress={() => setFolhaAberta(true)}
+          disabled={travado}
+          accessibilityRole="button"
+          accessibilityLabel={`Título da conta: ${escolhas.titulo}. Trocar`}
+          accessibilityState={{ disabled: travado }}
+          style={{
+            minHeight: 48,
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            paddingHorizontal: espaco.padrao,
+            borderWidth: borda.padrao,
+            borderColor: cor.ink,
+            borderRadius: raio.medio,
+            backgroundColor: travado ? cor.disabledBg : cor.surface,
+          }}
+        >
+          <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
+            {escolhas.titulo}
+          </Text>
+          <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.muted }}>
+            {salvando ? "Salvando…" : "Trocar"}
+          </Text>
+        </Pressable>
+        {escolhas.faltam > 0 ? (
+          <Text style={fraco}>
+            {escolhas.faltam === 1
+              ? "Falta 1 conquista para liberar outro título."
+              : `Faltam ${escolhas.faltam} conquistas para liberar outros títulos.`}
+          </Text>
+        ) : null}
+        {avisoEm("titulo")}
+      </CartaoDoPerfil>
 
-      <TituloDeSecao>Insígnias</TituloDeSecao>
-      <Text style={fraco}>
-        Até {LIMITE_INSIGNIAS} conquistas ao lado do seu nome, no feed e para quem te vê. Em tela
-        estreita aparece só a primeira — por isso a ordem importa.
-      </Text>
-      {escolhas.insignias.length > 0 ? (
-        <View style={{ gap: espaco.apertado }}>
-          {escolhas.insignias.map((id, n) => {
-            const c = conquistaPorId(id);
-            if (!c) return null;
-            return (
-              <View
-                key={id}
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: espaco.apertado,
-                  borderWidth: borda.padrao,
-                  borderColor: cor.linha,
-                  borderRadius: raio.pequeno,
-                  paddingLeft: espaco.padrao,
-                  backgroundColor: cor.surface,
-                }}
-              >
-                <IconeDaConquista nome={c.nome} trancada={false} tamanho={22} />
-                <Text
-                  style={{ flex: 1, fontFamily: familias.corpoBold, fontSize: 15, color: cor.ink }}
+      {/* ---------- as insígnias ----------
+          Na web, o cartão mora nas Configurações; aqui fica ao lado do
+          título, que é onde a pessoa vê o resultado. */}
+      <CartaoDoPerfil alca="Insígnias" identidade recolhivel={false}>
+        <Text style={fraco}>
+          Até {LIMITE_INSIGNIAS} conquistas ao lado do seu nome, no feed e para quem te vê. Em tela
+          estreita aparece só a primeira — por isso a ordem importa.
+        </Text>
+        {escolhas.insignias.length > 0 ? (
+          <View style={{ gap: espaco.apertado }}>
+            {escolhas.insignias.map((id, n) => {
+              const c = conquistaPorId(id);
+              if (!c) return null;
+              return (
+                <View
+                  key={id}
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: espaco.apertado,
+                    borderWidth: borda.padrao,
+                    borderColor: cor.linha,
+                    borderRadius: raio.medio,
+                    paddingLeft: espaco.padrao,
+                    backgroundColor: cor.surface,
+                  }}
                 >
-                  {`${n + 1}. ${c.nome}`}
-                </Text>
-                {/* Dois botões em vez de arrastar: arrastar não existe para
-                    quem usa leitor de tela e disputa com a rolagem. O nome
-                    acessível diz QUAL insígnia se move. */}
-                <BotaoPequeno
-                  rotulo="↑"
-                  acessivel={`Subir ${c.nome}`}
-                  desligado={travado || n === 0}
-                  aoTocar={() => gravarInsignias(mover(escolhas.insignias, n, n - 1))}
-                />
-                <BotaoPequeno
-                  rotulo="↓"
-                  acessivel={`Descer ${c.nome}`}
-                  desligado={travado || n === escolhas.insignias.length - 1}
-                  aoTocar={() => gravarInsignias(mover(escolhas.insignias, n, n + 1))}
-                />
-                <BotaoPequeno
-                  rotulo="✕"
-                  acessivel={`Tirar ${c.nome}`}
-                  desligado={travado}
+                  <IconeDaConquista nome={c.nome} trancada={false} tamanho={22} />
+                  <Text
+                    style={{
+                      flex: 1,
+                      fontFamily: familias.corpoBold,
+                      fontSize: 15,
+                      color: cor.ink,
+                    }}
+                  >
+                    {`${n + 1}. ${c.nome}`}
+                  </Text>
+                  {/* Dois botões em vez de arrastar: arrastar não existe
+                      para quem usa leitor de tela e disputa com a rolagem.
+                      O nome acessível diz QUAL insígnia se move. */}
+                  <BotaoPequeno
+                    rotulo="↑"
+                    acessivel={`Subir ${c.nome}`}
+                    desligado={travado || n === 0}
+                    aoTocar={() => gravarInsignias(mover(escolhas.insignias, n, n - 1))}
+                  />
+                  <BotaoPequeno
+                    rotulo="↓"
+                    acessivel={`Descer ${c.nome}`}
+                    desligado={travado || n === escolhas.insignias.length - 1}
+                    aoTocar={() => gravarInsignias(mover(escolhas.insignias, n, n + 1))}
+                  />
+                  <BotaoPequeno
+                    rotulo="✕"
+                    acessivel={`Tirar ${c.nome}`}
+                    desligado={travado}
+                    aoTocar={() => trocarInsignia(id)}
+                  />
+                </View>
+              );
+            })}
+          </View>
+        ) : null}
+        {escolhas.disponiveis.length === 0 ? (
+          <Text style={fraco}>
+            Você ainda não desbloqueou nenhuma conquista. Elas aparecem aqui assim que a primeira
+            chegar.
+          </Text>
+        ) : (
+          <View
+            style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.apertado }}
+            pointerEvents={travado ? "none" : "auto"}
+            accessibilityState={{ disabled: travado }}
+          >
+            {escolhas.disponiveis.map((id) => {
+              const c = conquistaPorId(id);
+              if (!c) return null;
+              const ligada = escolhas.insignias.includes(id);
+              return (
+                <Chip
+                  key={id}
+                  rotulo={c.nome}
+                  rotuloAcessivel={`${c.nome}${ligada ? ", escolhida" : ""}`}
+                  ativo={ligada}
                   aoTocar={() => trocarInsignia(id)}
                 />
-              </View>
-            );
-          })}
-        </View>
-      ) : null}
-      {escolhas.disponiveis.length === 0 ? (
-        <Text style={fraco}>
-          Você ainda não desbloqueou nenhuma conquista. Elas aparecem aqui assim que a primeira
-          chegar.
-        </Text>
-      ) : (
-        <View
-          style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.apertado }}
-          pointerEvents={travado ? "none" : "auto"}
-          accessibilityState={{ disabled: travado }}
-        >
-          {escolhas.disponiveis.map((id) => {
-            const c = conquistaPorId(id);
-            if (!c) return null;
-            const ligada = escolhas.insignias.includes(id);
-            return (
-              <Chip
-                key={id}
-                rotulo={c.nome}
-                rotuloAcessivel={`${c.nome}${ligada ? ", escolhida" : ""}`}
-                ativo={ligada}
-                aoTocar={() => trocarInsignia(id)}
-              />
-            );
-          })}
-        </View>
-      )}
+              );
+            })}
+          </View>
+        )}
+        {avisoEm("insignias")}
+      </CartaoDoPerfil>
 
-      {aviso ? (
-        <Text
-          accessibilityRole={aviso.erro ? "alert" : "text"}
-          accessibilityLiveRegion="polite"
-          style={{ ...fraco, color: aviso.erro ? cor.red : cor.ink }}
-        >
-          {aviso.texto}
-        </Text>
-      ) : null}
+      <CartaoLendoAgora obra={lendoAgora} />
+
+      {/* ---------- o acervo ----------
+          Os números contam a estante inteira (as arquivadas à parte, em
+          vermelho); o diário e as favoritas, só o que está à vista: arquivar
+          é dizer "não quero mais ver isto". */}
+      <CabecalhoDoAcervo total={todas.length} />
+      <CartaoDeNumeros
+        titulo="Anime, séries & filmes"
+        tipoRef="anime"
+        dados={agruparStats(todas, TIPOS_ANIME)}
+      />
+      <CartaoDeNumeros
+        titulo="Mangá & livros"
+        alt
+        tipoRef="manga"
+        dados={agruparStats(todas, TIPOS_MANGA)}
+      />
+      <CartaoDoDiario obras={aVista} />
+      <CartaoDasFavoritas obras={aVista} />
 
       <FolhaDoTitulo
         visivel={folhaAberta}
@@ -459,7 +530,67 @@ export default function Perfil() {
         aoEscolher={escolherTitulo}
         aoFechar={() => setFolhaAberta(false)}
       />
-    </Tela>
+    </>
+  );
+}
+
+// ---------- "Leitor desde" ----------
+// O `.perfil-badge-membro` da web: a etiqueta vermelha e a data, numa
+// caixinha com a sombra vermelha. A data é a de quando a conta nasceu.
+function SeloDeMembro({ desde }: { desde: string }) {
+  const { cor } = useTema();
+  return (
+    <View
+      accessible
+      accessibilityLabel={`Leitor desde ${desde}`}
+      style={{ alignSelf: "flex-start", marginRight: 2, marginBottom: 2 }}
+    >
+      <View
+        style={{
+          position: "absolute",
+          top: 2,
+          left: 2,
+          right: -2,
+          bottom: -2,
+          borderRadius: raio.pequeno,
+          backgroundColor: cor.red,
+        }}
+      />
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 7,
+          borderWidth: borda.padrao,
+          borderColor: cor.ink,
+          borderRadius: raio.pequeno,
+          backgroundColor: cor.surface,
+          paddingVertical: 4,
+          paddingLeft: 4,
+          paddingRight: 10,
+        }}
+      >
+        <Text
+          style={{
+            fontFamily: familias.corpoExtrabold,
+            fontSize: 9,
+            letterSpacing: 0.8,
+            textTransform: "uppercase",
+            color: cor.sobreRed,
+            backgroundColor: cor.red,
+            borderRadius: 4,
+            paddingHorizontal: 7,
+            paddingVertical: 3,
+            overflow: "hidden",
+          }}
+        >
+          Leitor
+        </Text>
+        <Text style={{ fontFamily: familias.corpoBold, fontSize: 11, color: cor.muted }}>
+          desde {desde}
+        </Text>
+      </View>
+    </View>
   );
 }
 

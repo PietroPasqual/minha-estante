@@ -105,11 +105,16 @@ cat > "$DESTINO/vitrine/amostra.ts" <<'FIM_DO_ARQUIVO'
 import { OBRAS, capa } from "./amostraBase";
 export const USER = "00000000-0000-4000-8000-000000000001";
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const dia = (agora: number, n: number) => new Date(agora - n * 864e5).toISOString();
+const relida = (name: string, status: string) => name === "Bleach" && status === "finalizado";
 export function obrasDoServidor(agora: number) {
   return OBRAS.map(([name, tipo, status, chapter, last, fav, comCapa, serie, temporada], i) => ({
     id: uuid(100 + i), name, chapter, lastChapter: last, status, tipo,
-    coverUrl: comCapa ? capa(name, i) : null, favorite: fav, rating: null, tags: [], serie,
-    primeiroCapitulo: null, releituras: [], finalizacoes: [], criadaEm: new Date(agora - 90 * 864e5).toISOString(),
+    coverUrl: comCapa ? capa(name, i) : null, favorite: fav, rating: status === "finalizado" ? 8 + (i % 3) * 0.5 : null, tags: [], serie,
+    // Términos, uma releitura (o Bleach, lido duas vezes) e começos espalhados: o diário e os números do Perfil saem cheios.
+    primeiroCapitulo: null, releituras: relida(name, status) ? [dia(agora, 34)] : [],
+    finalizacoes: status === "finalizado" ? (relida(name, status) ? [dia(agora, 70), dia(agora, 6)] : [dia(agora, 9 + i * 7)]) : [],
+    criadaEm: dia(agora, 45 + i * 8),
     resenha: null, resenhaSpoiler: false, nota: null, notaPublica: false, volumes: [], temporada,
     midiaId: null, pubStatus: null, link: null, atualizadaEm: agora - i * 3600e3 * 7,
   }));
@@ -126,7 +131,8 @@ mkdir -p "$DESTINO/$(dirname 'vitrine/supabase.ts')"
 cat > "$DESTINO/vitrine/supabase.ts" <<'FIM_DO_ARQUIVO'
 // @ts-nocheck
 // PRÉVIA: o cliente de mentira. Sem rede: toda consulta devolve vazio, menos
-// a linha de `perfis` e os totais do nível, para a tela de Perfil sair cheia.
+// a linha de `perfis`, os totais do nível e as contagens de amigos e grupos,
+// para a tela de Perfil sair cheia.
 import { USER } from "./amostra";
 export const CHAVE_DA_SESSAO = "estanty.sessao";
 const memoria = new Map();
@@ -134,12 +140,12 @@ export const cofre = { ler: async (c) => memoria.get(c) ?? null, gravar: async (
 export function armazenamentoNoCofre() { return { getItem: async () => null, setItem: async () => {}, removeItem: async () => {} }; }
 export function aplicarEstado() {}
 export async function renovarSessao() { return null; }
-const SESSAO = { user: { id: USER, email: "ana@exemplo.invalid", user_metadata: { display_name: "Ana" } }, access_token: "x" };
+const SESSAO = { user: { id: USER, email: "ana@exemplo.invalid", user_metadata: { display_name: "Ana" }, created_at: "2025-03-03T12:00:00Z", last_sign_in_at: "2026-10-07T13:42:00Z" }, access_token: "x" };
 const PERFIL = { user_id: USER, display_name: "Ana", username: "ana_le", titulo: "Colecionador", insignias: ["colecionador", "fim-de-jornada", "multimidia"], mostrar_nivel: true };
 const TOTAIS = [{ total_capitulos: 1256, total_episodios: 409, total_paginas: 0, total_minutos: 127 }];
-function consulta(dado = null) {
+function consulta(dado = null, contagem = 0) {
   let um = false;
-  const resolver = () => Promise.resolve({ data: dado ?? (um ? null : []), error: null, count: 0 });
+  const resolver = () => Promise.resolve({ data: dado ?? (um ? null : []), error: null, count: contagem });
   const p = new Proxy(function () {}, { get(_, k) {
     if (k === "then") return (a, b) => resolver().then(a, b);
     if (k === "catch") return (b) => resolver().catch(b);
@@ -150,7 +156,7 @@ function consulta(dado = null) {
 }
 const canal = new Proxy({}, { get: (_, k) => (k === "then" ? undefined : () => canal) });
 const cliente = {
-  from: (t) => consulta(t === "perfis" ? PERFIL : null), rpc: (n) => consulta(n === "estatisticas_publicas" ? TOTAIS : null), channel: () => canal, removeChannel: async () => {},
+  from: (t) => consulta(t === "perfis" ? PERFIL : null, t === "amizades" ? 4 : t === "grupo_membros" ? 1 : 0), rpc: (n) => consulta(n === "estatisticas_publicas" ? TOTAIS : null), channel: () => canal, removeChannel: async () => {},
   functions: { invoke: async () => ({ data: null, error: null }) },
   auth: { getSession: async () => ({ data: { session: SESSAO }, error: null }), getUser: async () => ({ data: { user: SESSAO.user }, error: null }),
     onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), startAutoRefresh() {}, stopAutoRefresh() {}, signOut: async () => ({ error: null }), refreshSession: async () => ({ data: { session: SESSAO }, error: null }) },

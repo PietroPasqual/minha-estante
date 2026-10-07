@@ -491,3 +491,23 @@ export function IconeChama({ tamanho = 24, acesa }: { tamanho?: number; acesa: b
     </Svg>
   );
 }
+
+// As pontas de cima e de baixo do recolher dos cartões do Perfil (o
+// `IconChevronCima` e o `IconChevronBaixo` do site).
+export function IconeChevronCima(props: PropsDeIcone) {
+  const base = useBase(props);
+  return (
+    <Moldura {...base}>
+      <Path d="m6 14 6-6 6 6" />
+    </Moldura>
+  );
+}
+
+export function IconeChevronBaixo(props: PropsDeIcone) {
+  const base = useBase(props);
+  return (
+    <Moldura {...base}>
+      <Path d="m6 10 6 6 6-6" />
+    </Moldura>
+  );
+}

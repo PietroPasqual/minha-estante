@@ -1,14 +1,17 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 
 import { ProvedorDeTema } from "@/design/tema";
+import { TAG_ARQUIVO } from "@/nucleo/filtros";
 import type { Leitura } from "@/nucleo/streak";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { sumiu } from "@/testes/esperar";
 
 // ---------- a tela de Perfil (Passo 12c, ADR 0039) ----------
 // O foco da tela vira um efeito comum: abrir é focar.
+const mockPush = jest.fn();
+const mockReplace = jest.fn();
 jest.mock("expo-router", () => ({
-  useRouter: () => ({ back: jest.fn(), push: jest.fn() }),
+  useRouter: () => ({ back: jest.fn(), push: mockPush, replace: mockReplace }),
   useFocusEffect: (efeito: () => void | (() => void)) =>
     jest.requireActual<typeof import("react")>("react").useEffect(efeito, [efeito]),
   Stack: { Screen: () => null },
@@ -72,6 +75,11 @@ let mockLinha: Linha = null;
 let mockSemRede = false;
 let mockTotais: unknown = null;
 let mockNome: unknown = "Ana Clara";
+let mockDatas: { criadaEm: string | null; ultimoAcesso: string | null } = {
+  criadaEm: null,
+  ultimoAcesso: null,
+};
+let mockRecentes: { id: string; obraId: string; delta: number; createdAt: string }[] = [];
 const mockGravar = jest.fn();
 jest.mock("@/recursos/perfil/contexto", () => ({
   fonteDoPerfil: () => ({
@@ -87,6 +95,8 @@ jest.mock("@/recursos/perfil/contexto", () => ({
   }),
   fusoDoAparelho: () => "America/Sao_Paulo",
   nomeDaSessao: async () => mockNome,
+  datasDaSessao: async () => mockDatas,
+  leiturasDoPerfil: async () => mockRecentes,
 }));
 
 const mockAviso = jest.fn();
@@ -183,6 +193,8 @@ beforeEach(() => {
   mockSemRede = false;
   mockTotais = TOTAIS;
   mockNome = "Ana Clara";
+  mockDatas = { criadaEm: null, ultimoAcesso: null };
+  mockRecentes = [];
   mockGravar.mockImplementation(async (_u: string, campos: object) => {
     mockLinha = { ...(mockLinha ?? {}), ...campos };
     return { data: mockLinha, error: null };
@@ -584,5 +596,108 @@ describe("o aparelho que não lê", () => {
       "as conquistas não conseguiram ler o aparelho",
       expect.any(Error)
     );
+  });
+});
+
+// ---------- o Perfil do site (Passo 16e, ADR 0060) ----------
+// A tela virou a pilha de cartões do Perfil da web. Aqui, o que ela junta:
+// as abas, as caixinhas do topo, o "Lendo agora" e a divisão entre o que
+// conta a estante inteira (o acervo) e o que mostra só o que está à vista.
+describe("o Perfil do site", () => {
+  const arquivada = (o: Obra): Obra => ({ ...o, tags: [TAG_ARQUIVO] });
+
+  it("as abas: o Perfil está aberto, e as Configurações trocam de tela sem empilhar", async () => {
+    await montar();
+    const perfil = screen.getByRole("tab", { name: "Perfil" });
+    expect(perfil.props.accessibilityState).toMatchObject({ selected: true });
+    fireEvent.press(perfil);
+    expect(mockReplace).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByRole("tab", { name: "Configurações" }));
+    expect(mockReplace).toHaveBeenCalledWith("/conta");
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it("as quatro caixinhas do topo e o Leitor desde; as arquivadas contam na estante", async () => {
+    mockDatas = { criadaEm: "2025-03-03T15:00:00Z", ultimoAcesso: "2024-12-31T23:30:00Z" };
+    mockObras = [...DEZ, arquivada(obra(10))];
+    await montar();
+    expect(screen.getByLabelText("Entrou: 3 mar 2025")).toBeTruthy();
+    // 23h30 em UTC são 20h30 em São Paulo; de outro ano, o ano entra.
+    expect(screen.getByLabelText("Última vez online: 31 dez 2024 · 20:30")).toBeTruthy();
+    expect(await screen.findByLabelText("Amigos: 1")).toBeTruthy();
+    expect(screen.getByLabelText("Obras na estante: 11")).toBeTruthy();
+    expect(screen.getByLabelText("Leitor desde 3 mar 2025")).toBeTruthy();
+  });
+
+  it("sem as datas da sessão e sem o servidor: travessões, e nenhum Leitor desde", async () => {
+    mockAmigos = null;
+    await montar();
+    expect(screen.getByLabelText("Entrou: —")).toBeTruthy();
+    expect(screen.getByLabelText("Última vez online: —")).toBeTruthy();
+    expect(screen.getByLabelText("Amigos: —")).toBeTruthy();
+    expect(screen.queryByLabelText(/^Leitor desde/)).toBeNull();
+  });
+
+  it("Lendo agora: a obra do capítulo marcado mais recente, e tocar abre a obra", async () => {
+    const frieren: Obra = {
+      ...obra(1),
+      name: "Frieren",
+      tipo: "anime",
+      status: "lendo",
+      chapter: 3,
+      lastChapter: 12,
+    };
+    // A outra foi mexida por último, mas a leitura mais recente é da Frieren.
+    const berserk: Obra = { ...obra(2), name: "Berserk", status: "lendo", atualizadaEm: 99 };
+    mockObras = [frieren, berserk];
+    mockRecentes = [
+      { id: "l1", obraId: "o2", delta: 1, createdAt: "2026-09-01T10:00:00Z" },
+      { id: "l2", obraId: "o1", delta: 1, createdAt: "2026-10-01T10:00:00Z" },
+    ];
+    await montar();
+    expect(await screen.findByRole("header", { name: "Vendo agora" })).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Abrir Frieren, Anime, Episódio 3 de 12" }));
+    expect(mockPush).toHaveBeenCalledWith("/obra/o1");
+  });
+
+  it("sem nada em leitura, o Lendo agora não aparece", async () => {
+    await montar();
+    expect(screen.queryByRole("header", { name: /agora$/ })).toBeNull();
+  });
+
+  it("o acervo conta a estante inteira; o diário e as favoritas, só o que está à vista", async () => {
+    const vista: Obra = {
+      ...obra(1),
+      name: "Vista",
+      status: "finalizado",
+      favorite: true,
+      criadaEm: "2026-08-01T12:00:00Z",
+      finalizacoes: ["2026-09-10T12:00:00Z"],
+    };
+    const guardada = arquivada({
+      ...obra(2),
+      name: "Guardada",
+      status: "finalizado",
+      favorite: true,
+      criadaEm: "2026-08-02T12:00:00Z",
+      finalizacoes: ["2026-09-12T12:00:00Z"],
+    });
+    mockObras = [vista, guardada];
+    await montar();
+    expect(screen.getByRole("header", { name: "Acervo" })).toBeTruthy();
+    expect(screen.getByText("2 obras")).toBeTruthy();
+    expect(screen.getByLabelText("Total: 2")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /terminou Vista$/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Guardada$/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Abrir Vista" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Abrir Guardada" })).toBeNull();
+  });
+
+  it("os números levam às Estatísticas", async () => {
+    await montar();
+    const botoes = screen.getAllByRole("button", { name: "Ver estatísticas detalhadas" });
+    expect(botoes).toHaveLength(2);
+    fireEvent.press(botoes[1] as (typeof botoes)[number]);
+    expect(mockPush).toHaveBeenCalledWith("/estatisticas");
   });
 });

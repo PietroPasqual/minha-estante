@@ -37,6 +37,9 @@ export const diaMes = (t: number) => {
 
 export type ConquistasDaConta = {
   obras: Obra[] | null;
+  // A estante inteira, arquivadas incluídas: os números do acervo do
+  // Perfil contam as arquivadas à parte (Passo 16e, ADR 0060).
+  todas: Obra[] | null;
   leituras: Leitura[];
   agora: Date;
   erro: boolean;
@@ -53,6 +56,7 @@ export type ConquistasDaConta = {
 
 export function useConquistasDaConta(userId: string | null): ConquistasDaConta {
   const [obras, setObras] = useState<Obra[] | null>(null);
+  const [todasAsObras, setTodasAsObras] = useState<Obra[] | null>(null);
   const [leituras, setLeituras] = useState<Leitura[]>([]);
   const [erro, setErro] = useState(false);
   const [agora, setAgora] = useState(() => new Date());
@@ -70,6 +74,7 @@ export function useConquistasDaConta(userId: string | null): ConquistasDaConta {
           const historia = await repo.leituras.desde(userId, JANELA_DA_HISTORIA);
           if (!viva) return;
           setObras(filtrarObras(todas));
+          setTodasAsObras(todas);
           setLeituras(historia);
           setAgora(new Date());
           setErro(false);
@@ -121,6 +126,7 @@ export function useConquistasDaConta(userId: string | null): ConquistasDaConta {
 
   return {
     obras,
+    todas: todasAsObras,
     leituras,
     agora,
     erro,

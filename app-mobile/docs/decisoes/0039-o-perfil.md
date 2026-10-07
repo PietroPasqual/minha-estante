@@ -2,6 +2,8 @@
 
 Data: 2026-10-02
 Situação: aceita
+Alterada por: ADR 0060 (07/10) — o Perfil virou o do site (os blocos com a
+alça), e o título e as insígnias ficaram nele como dois cartões
 Contexto do passo: Passo 12c do prompt mestre ("Perfil, dados e configurações":
 título por conquista, nível e insígnias)
 

@@ -3,6 +3,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, Text, View } from "react-native";
 
+import { AbasDoPerfil } from "@/componentes/CartoesDoPerfil";
 import {
   IconeBaixar,
   IconeBrilho,
@@ -13,7 +14,6 @@ import {
   IconeGuia,
   IconeLixeira,
   IconeOlho,
-  IconePessoa,
   IconeSair,
   type PropsDeIcone,
 } from "@/componentes/Icones";
@@ -85,7 +85,12 @@ export default function Conta() {
   };
 
   return (
-    <Tela titulo="Conta">
+    // ---------- as Configurações são a outra aba do Perfil (Passo 16e, ADR 0060) ----------
+    // Como no site: "Perfil | Configurações" no alto das duas. A linha
+    // "Nível, título e insígnias" saiu daqui: o título e as insígnias moram
+    // no Perfil, que a pessoa do topo abre.
+    <Tela titulo="Configurações">
+      <AbasDoPerfil ativa="config" />
       <Sombra>
         <View style={{ padding: espaco.padrao, gap: espaco.respiro }}>
           <Text
@@ -125,17 +130,6 @@ export default function Conta() {
           </Text>
         </Pressable>
       ) : null}
-
-      {/* ---------- o perfil (Passo 12c, ADR 0039) ----------
-          Na web, o alto da aba Perfil e o cartão das insígnias das
-          Configurações. */}
-      <TituloDeSecao>Perfil</TituloDeSecao>
-      <LinhaDaConta
-        rotulo="Nível, título e insígnias"
-        dica="Mostra o seu nível e troca o título e as insígnias ao lado do seu nome"
-        icone={IconePessoa}
-        aoTocar={() => router.push("/perfil")}
-      />
 
       {/* ---------- a privacidade (Passo 12d, ADR 0040) ---------- */}
       <TituloDeSecao>Privacidade</TituloDeSecao>

@@ -3,6 +3,7 @@ import { fireEvent, renderRouter, screen } from "expo-router/testing-library";
 import { Pressable, Text } from "react-native";
 
 import { BarraDeAbas } from "@/componentes/BarraDeAbas";
+import { AbasDoPerfil } from "@/componentes/CartoesDoPerfil";
 import { Tela } from "@/componentes/Tela";
 import { ProvedorDeTema } from "@/design/tema";
 
@@ -26,7 +27,7 @@ function Aba({ titulo }: { titulo: string }) {
   );
 }
 
-function Abrir({ rota, rotulo }: { rota: "/perfil" | "/privacidade"; rotulo: string }) {
+function Abrir({ rota, rotulo }: { rota: "/privacidade"; rotulo: string }) {
   return (
     <Pressable accessibilityRole="button" onPress={() => router.push(rota)}>
       <Text>{rotulo}</Text>
@@ -52,15 +53,17 @@ const ROTAS = {
   "(abas)/estante": () => <Aba titulo="Estante" />,
   "(abas)/ler": () => <Aba titulo="Ler" />,
   "(abas)/descobrir": () => <Aba titulo="Descobrir" />,
+  // O Perfil e as Configurações com as abas de verdade (Passo 16e, ADR 0060).
   conta: () => (
-    <Tela titulo="Conta">
-      <Abrir rota="/perfil" rotulo="Abrir o Perfil" />
+    <Tela titulo="Configurações">
+      <AbasDoPerfil ativa="config" />
       <Abrir rota="/privacidade" rotulo="Abrir a Privacidade" />
     </Tela>
   ),
   perfil: () => (
     <Tela titulo="Perfil">
-      <Text>conteúdo: Perfil</Text>
+      <AbasDoPerfil ativa="perfil" />
+      <Abrir rota="/privacidade" rotulo="Abrir a Privacidade" />
     </Tela>
   ),
   privacidade: () => (
@@ -79,31 +82,48 @@ beforeAll(() => {
   screen.unmount();
 }, 30_000);
 
-it("a Conta abre das abas, e o topo dela é Voltar e Início — sem outra porta da Conta", () => {
+// ---------- a pessoa do topo abre o Perfil (Passo 16e, ADR 0060) ----------
+// Como no site. As Configurações são a outra aba do Perfil, e trocar de aba
+// SUBSTITUI a tela: ir e voltar entre as duas não empilha nada.
+it("o Perfil abre das abas, e o topo dele é Voltar e Início — sem outra porta do Perfil", () => {
   const app = renderRouter(ROTAS, { initialUrl: "/descobrir" });
-  tocar("Conta");
-  expect(app.getPathname()).toBe("/conta");
+  tocar("Perfil");
+  expect(app.getPathname()).toBe("/perfil");
   expect(screen.getByRole("button", { name: "Voltar" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Início" })).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "Conta" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Perfil" })).toBeNull();
+});
+
+it("Perfil e Configurações trocam de lugar sem empilhar: o Voltar sai para a aba", () => {
+  const app = renderRouter(ROTAS, { initialUrl: "/descobrir" });
+  tocar("Perfil");
+  fireEvent.press(screen.getByRole("tab", { name: "Configurações" }));
+  expect(app.getPathname()).toBe("/conta");
+  fireEvent.press(screen.getByRole("tab", { name: "Perfil" }));
+  expect(app.getPathname()).toBe("/perfil");
+  fireEvent.press(screen.getByRole("tab", { name: "Configurações" }));
+  expect(app.getPathname()).toBe("/conta");
+  tocar("Voltar");
+  expect(app.getPathname()).toBe("/descobrir");
 });
 
 it("o Voltar volta UMA tela", () => {
   const app = renderRouter(ROTAS, { initialUrl: "/descobrir" });
-  tocar("Conta");
-  tocar("Abrir o Perfil");
-  expect(app.getPathname()).toBe("/perfil");
+  tocar("Perfil");
+  tocar("Abrir a Privacidade");
+  expect(app.getPathname()).toBe("/privacidade");
   tocar("Voltar");
-  expect(app.getPathname()).toBe("/conta");
+  expect(app.getPathname()).toBe("/perfil");
   tocar("Voltar");
   expect(app.getPathname()).toBe("/descobrir");
 });
 
 it("o Início desempilha tudo e para na Pilha, de qualquer aba", () => {
   const app = renderRouter(ROTAS, { initialUrl: "/estante" });
-  tocar("Conta");
-  tocar("Abrir o Perfil");
-  expect(app.getPathname()).toBe("/perfil");
+  tocar("Perfil");
+  fireEvent.press(screen.getByRole("tab", { name: "Configurações" }));
+  tocar("Abrir a Privacidade");
+  expect(app.getPathname()).toBe("/privacidade");
   tocar("Início");
   expect(app.getPathname()).toBe("/");
   expect(screen.getByText("conteúdo: Pilha")).toBeTruthy();

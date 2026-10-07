@@ -280,6 +280,12 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   setas). A Conta tem um ícone por linha; a barra tem a casa e o globo. Um
   teste compara a geometria com o `Icons.jsx`. Prévias mandadas ao dono;
   **o APK espera o "pode gerar" dele.**
+- **Passo 16e — feito em 07/10** (ADR 0060): o Perfil do site — os
+  cartões com a alça vermelha pendurada, as quatro caixinhas do topo, a
+  sequência, o "Lendo agora", os números dos dois grupos, o diário e as
+  favoritas. A pessoa do topo abre o Perfil, com "Perfil |
+  Configurações" em cima. Prévias mandadas ao dono; **o APK espera o
+  "pode gerar" dele.**
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.
@@ -335,7 +341,7 @@ sonda de RLS.
 
 O Passo 14 sem aparelho acabou (ADR 0054); o que resta pede aparelho ou
 o dono. O teto foi revisto em 07/10 (ADR 0057): 256 KiB de folga. As
-prévias dos Passos 16c e 16d (ADRs 0058 e 0059) foram ao dono: com o
+prévias dos Passos 16c, 16d e 16e (ADRs 0058 a 0060) foram ao dono: com o
 "pode gerar" dele, mude a linha "pedido" do `apk-de-teste.yml`. Leve
 também a exceção do `braces`.
 

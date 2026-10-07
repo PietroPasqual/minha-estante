@@ -42,8 +42,9 @@ a aba Ler testada** (seção 0.27, ADR 0049), **Passo 14c, Entrar testada**
 0054), a **versão de teste** (seção 0.33, ADR 0055), o **Passo 16a, o
 que o primeiro APK mostrou** (seção 0.34, ADR 0056) e, em 07/10, o
 **Passo 16b, o desenho do site** (seção 0.35, ADR 0057), o **Passo 16c,
-o vermelho com sentido** (seção 0.36, ADR 0058) e o **Passo 16d, os
-ícones do site** (seção 0.37, ADR 0059).
+o vermelho com sentido** (seção 0.36, ADR 0058), o **Passo 16d, os
+ícones do site** (seção 0.37, ADR 0059) e o **Passo 16e, o Perfil do
+site** (seção 0.38, ADR 0060).
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
 ---
@@ -797,6 +798,28 @@ dos padrão.
 Mutações: 18 de 18. Testes: 3.503. Custou **+9,4 KiB**; a folga é de
 **243 KiB**. Prévias mandadas ao dono; **o APK espera o "pode gerar" dele.**
 
+## 0.38 O Passo 16e (07/10): o Perfil do site
+
+Detalhe no ADR 0060. O dono comparou o Perfil do app com o do site e
+aprovou os dois ajustes propostos.
+
+- **O Perfil é a pilha de cartões do site**, com a moldura e a alça
+  vermelha pendurada (`CartoesDoPerfil.tsx`):
+  - o topo (nome, título, insígnias, "Leitor desde", nível e as quatro
+    caixinhas), a sequência, o título, as insígnias e o "Lendo agora";
+  - o acervo: os números de "Anime, séries & filmes" e "Mangá & livros",
+    o diário e as favoritas (`BlocosDoPerfil.tsx`).
+- **A conta de cada bloco é porte da web com vetor** (`statsPerfil`,
+  `diario`, `lendoAgora`, `vitrine.json`).
+- **A pessoa do topo abre o Perfil.** "Perfil | Configurações" no alto
+  das duas telas; trocar substitui a tela, não empilha. A Conta virou
+  "Configurações".
+- **Ficou de fora:** destaques, obra da vez, "lendo agora" escolhido à
+  mão, em exibição, maratona, amigos, depoimentos, bio e foto (ver o ADR).
+
+Mutações: 42 de 42. Testes: 3.575. Custou **+32,8 KiB**; a folga é de
+**210 KiB**. Prévias mandadas ao dono; **o APK espera o "pode gerar" dele.**
+
 ## 1. O modo de trabalho (não é opcional)
 
 O prompt mestre do dono estabelece regras que valeram em todos os passos e
@@ -853,14 +876,14 @@ com evidência) · Proposta do próximo passo. E então **parar**.
 
 ## 2. O que está de pé
 
-Medido em 07/10, ao fechar o Passo 16d: 20 rotas de tela em `app/` (sem
-contar os `_layout`), 156 arquivos de fonte em `src/` (sem teste), 128
-suítes, **3.503 testes**, 59 ADRs, 26 vetores gerados com 26 geradores
+Medido em 07/10, ao fechar o Passo 16e: 20 rotas de tela em `app/` (sem
+contar os `_layout`), 162 arquivos de fonte em `src/` (sem teste), 130
+suítes, **3.575 testes**, 60 ADRs, 27 vetores gerados com 27 geradores
 versionados. **O lint tem zero avisos**, e a catraca está em zero.
 `npm run conferir` (lint + prettier + tsc + jest com cobertura) verde **numa
 cópia limpa**, e os passos dos dois jobs do `mobile.yml` também. `expo
-export`: iOS 4.352 KiB de bundle + 651 KiB de assets, Android 4.646 + 1.595
-(o teto está no `orcamento.json`; folga de 243 KiB em 07/10). **O audit está
+export`: iOS 4.385 KiB de bundle + 651 KiB de assets, Android 4.678 + 1.595
+(o teto está no `orcamento.json`; folga de 210 KiB em 07/10). **O audit está
 barrado pelo `braces`** desde 06/10, à espera da decisão do dono (seção
 0.22).
 

@@ -10,7 +10,6 @@ import {
   IconeCompartilhar,
   IconeGuia,
   IconeOlho,
-  IconePessoa,
 } from "@/componentes/Icones";
 import { ProvedorDeTema } from "@/design/tema";
 
@@ -18,8 +17,9 @@ import { ProvedorDeTema } from "@/design/tema";
 // Até o 12c a Conta não tinha teste próprio: as telas que ela abre tinham.
 // Este confere só os caminhos — que cada botão abre a tela que diz abrir.
 const mockPush = jest.fn();
+const mockReplace = jest.fn();
 jest.mock("expo-router", () => ({
-  useRouter: () => ({ push: mockPush, replace: jest.fn(), back: jest.fn() }),
+  useRouter: () => ({ push: mockPush, replace: mockReplace, back: jest.fn() }),
   useFocusEffect: (efeito: () => void | (() => void)) =>
     jest.requireActual<typeof import("react")>("react").useEffect(efeito, [efeito]),
 }));
@@ -59,7 +59,6 @@ beforeEach(() => jest.clearAllMocks());
 // O ícone de cada linha é o da linha das Configurações do site (Passo
 // 16d, ADR 0059); o nome acessível é só o rótulo.
 it.each([
-  ["Nível, título e insígnias", "/perfil", IconePessoa],
   ["Quem vê o seu perfil e a sua estante", "/privacidade", IconeOlho],
   ["Bloqueados", "/bloqueados", IconeCadeado],
   ["Estante pública (link só de leitura)", "/compartilhar", IconeCompartilhar],
@@ -80,6 +79,25 @@ it.each([
   expect(within(linha).UNSAFE_getAllByType(IconeChevronDir)).toHaveLength(1);
   fireEvent.press(screen.getByText(rotulo));
   expect(mockPush).toHaveBeenCalledWith(rota);
+});
+
+// ---------- as Configurações são a outra aba do Perfil (Passo 16e, ADR 0060) ----------
+// O título e as insígnias moram no Perfil: a linha que levava a eles saiu.
+// Voltar ao Perfil SUBSTITUI a tela, como a troca de aba do site.
+it("as Configurações têm as abas do Perfil, e a aba Perfil troca de tela sem empilhar", async () => {
+  render(
+    <ProvedorDeTema>
+      <Conta />
+    </ProvedorDeTema>
+  );
+  const config = await screen.findByRole("tab", { name: "Configurações" });
+  expect(config.props.accessibilityState).toMatchObject({ selected: true });
+  expect(screen.queryByText("Nível, título e insígnias")).toBeNull();
+  fireEvent.press(config);
+  expect(mockReplace).not.toHaveBeenCalled();
+  fireEvent.press(screen.getByRole("tab", { name: "Perfil" }));
+  expect(mockReplace).toHaveBeenCalledWith("/perfil");
+  expect(mockPush).not.toHaveBeenCalled();
 });
 
 // ---------- sair (Passo 14c, ADR 0050) ----------

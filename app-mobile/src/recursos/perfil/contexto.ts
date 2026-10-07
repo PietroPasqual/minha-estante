@@ -1,4 +1,6 @@
 import { obterCliente } from "@/dados/supabase";
+import { obterRepositorio } from "@/recursos/estante/contexto";
+import type { LinhaLocal } from "@/recursos/leituras/repositorio";
 import type { FonteDoPerfil, Resposta } from "@/recursos/perfil/servico";
 import { registrar } from "@/seguranca/logger";
 
@@ -45,5 +47,44 @@ export async function nomeDaSessao(): Promise<unknown> {
   } catch (erro) {
     registrar.aviso("não deu para ler o nome da sessão", erro);
     return null;
+  }
+}
+
+// ---------- quando a conta nasceu e quando entrou pela última vez ----------
+// As duas primeiras caixinhas do alto do Perfil ("Entrou" e "Última vez
+// online"), como na web: as duas datas vêm do usuário da sessão, sem
+// consulta nova. Só as datas saem daqui — o e-mail e o token, não.
+export type DatasDaSessao = { criadaEm: string | null; ultimoAcesso: string | null };
+
+export async function datasDaSessao(): Promise<DatasDaSessao> {
+  try {
+    const { data } = await obterCliente().auth.getSession();
+    const usuario = data.session?.user;
+    return {
+      criadaEm: usuario?.created_at ?? null,
+      ultimoAcesso: usuario?.last_sign_in_at ?? null,
+    };
+  } catch (erro) {
+    registrar.aviso("não deu para ler as datas da sessão", erro);
+    return { criadaEm: null, ultimoAcesso: null };
+  }
+}
+
+// ---------- as leituras com a obra, para o "Lendo agora" ----------
+// Os mesmos seis meses que a web carrega (`leiturasRecentes`): a obra do
+// capítulo marcado mais recente. Sem as leituras, o bloco ainda responde,
+// pela "Lendo" mexida por último.
+const SEIS_MESES_MS = 182 * 86_400_000;
+
+export async function leiturasDoPerfil(
+  userId: string,
+  agora: number = Date.now()
+): Promise<LinhaLocal[]> {
+  try {
+    const repo = await obterRepositorio();
+    return await repo.leituras.recentes(userId, new Date(agora - SEIS_MESES_MS).toISOString());
+  } catch (erro) {
+    registrar.aviso("não deu para ler as leituras do perfil", erro);
+    return [];
   }
 }

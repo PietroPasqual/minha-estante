@@ -477,10 +477,15 @@ jest.mock("@/dados/supabase", () => {
   };
 });
 
+// As leituras do "Lendo agora" (Passo 16e): o repositório do aparelho.
+let mockRecentes: jest.Mock = jest.fn();
+jest.mock("@/recursos/estante/contexto", () => ({
+  obterRepositorio: async () => ({ leituras: { recentes: mockRecentes } }),
+}));
+
 describe("a fonte de verdade", () => {
-  const { fonteDoPerfil, fusoDoAparelho, nomeDaSessao } = jest.requireActual<
-    typeof import("@/recursos/perfil/contexto")
-  >("@/recursos/perfil/contexto");
+  const { datasDaSessao, fonteDoPerfil, fusoDoAparelho, leiturasDoPerfil, nomeDaSessao } =
+    jest.requireActual<typeof import("@/recursos/perfil/contexto")>("@/recursos/perfil/contexto");
 
   beforeEach(() => {
     mockChamadas.length = 0;
@@ -542,5 +547,50 @@ describe("a fonte de verdade", () => {
     mockSessao = new Error("cofre");
     expect(await nomeDaSessao()).toBeNull();
     expect(mockAviso).toHaveBeenCalledWith("não deu para ler o nome da sessão", expect.any(Error));
+  });
+
+  // ---------- o alto do Perfil do site (Passo 16e, ADR 0060) ----------
+  it("as datas da sessão: quando a conta nasceu e o último acesso — e nada mais", async () => {
+    mockSessao = {
+      session: {
+        access_token: "segredo",
+        user: {
+          email: "ana@exemplo.invalid",
+          created_at: "2025-03-03T15:00:00Z",
+          last_sign_in_at: "2026-10-07T16:05:00Z",
+        },
+      },
+    };
+    expect(await datasDaSessao()).toEqual({
+      criadaEm: "2025-03-03T15:00:00Z",
+      ultimoAcesso: "2026-10-07T16:05:00Z",
+    });
+    mockSessao = { session: null };
+    expect(await datasDaSessao()).toEqual({ criadaEm: null, ultimoAcesso: null });
+    mockSessao = new Error("cofre");
+    expect(await datasDaSessao()).toEqual({ criadaEm: null, ultimoAcesso: null });
+    expect(mockAviso).toHaveBeenCalledWith(
+      "não deu para ler as datas da sessão",
+      expect.any(Error)
+    );
+  });
+
+  it("as leituras do Lendo agora: os seis meses que a web carrega, com a obra", async () => {
+    const linhas = [{ id: "l1", obraId: "o1", delta: 1, createdAt: "2026-10-01T10:00:00Z" }];
+    mockRecentes = jest.fn(async () => linhas);
+    const agora = Date.parse("2026-10-07T12:00:00Z");
+    expect(await leiturasDoPerfil("ana", agora)).toBe(linhas);
+    expect(mockRecentes).toHaveBeenCalledWith("ana", "2026-04-08T12:00:00.000Z");
+  });
+
+  it("sem as leituras, uma lista vazia e o aviso — o bloco ainda responde", async () => {
+    mockRecentes = jest.fn(async () => {
+      throw new Error("disco");
+    });
+    expect(await leiturasDoPerfil("ana")).toEqual([]);
+    expect(mockAviso).toHaveBeenCalledWith(
+      "não deu para ler as leituras do perfil",
+      expect.any(Error)
+    );
   });
 });

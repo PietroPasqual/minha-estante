@@ -83,12 +83,12 @@ describe("a Tela aberta por cima", () => {
     expect(fimDaRolagem()).toMatchObject({ paddingBottom: 32 + INSERCOES.bottom, gap: 20 });
   });
 
-  it("o topo tem Voltar e Início, e não a porta da Conta", () => {
+  it("o topo tem Voltar e Início, e não a porta do Perfil", () => {
     comTema(<Tela titulo="Perfil" />);
     expect(screen.getByRole("header", { name: "Perfil" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Voltar" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Início" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Conta" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Perfil" })).toBeNull();
   });
 
   it("Voltar volta uma tela; Início desempilha até a Pilha", () => {
@@ -132,12 +132,14 @@ describe("a Tela de uma aba", () => {
     expect(fimDaRolagem().paddingBottom).toBe(16);
   });
 
-  it("o topo tem a porta da Conta, que abre a Conta", () => {
+  // A pessoa do topo abre o Perfil, como no site (Passo 16e, ADR 0060).
+  it("o topo tem a pessoa, que abre o Perfil", () => {
     comTema(<Tela titulo="Descobrir" naAba />);
     expect(screen.queryByRole("button", { name: "Voltar" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Início" })).toBeNull();
-    fireEvent.press(screen.getByRole("button", { name: "Conta" }));
-    expect(mockPush).toHaveBeenCalledWith("/conta");
+    fireEvent.press(screen.getByRole("button", { name: "Perfil" }));
+    expect(mockPush).toHaveBeenCalledWith("/perfil");
+    expect(mockPush).not.toHaveBeenCalledWith("/conta");
   });
 
   it("o título de seção abre um vão acima dele (Passo 16c, ADR 0058)", () => {
@@ -149,7 +151,7 @@ describe("a Tela de uma aba", () => {
   it("nas abas, o topo é a marca do app, como no site", () => {
     comTema(<Tela titulo="Pilha" naAba />);
     expect(screen.getByLabelText("Estanty")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Conta" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Perfil" })).toBeTruthy();
   });
 });
 
