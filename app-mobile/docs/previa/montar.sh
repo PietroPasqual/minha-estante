@@ -125,7 +125,8 @@ FIM_DO_ARQUIVO
 mkdir -p "$DESTINO/$(dirname 'vitrine/supabase.ts')"
 cat > "$DESTINO/vitrine/supabase.ts" <<'FIM_DO_ARQUIVO'
 // @ts-nocheck
-// PRÉVIA: o cliente de mentira. Toda consulta devolve vazio, sem rede.
+// PRÉVIA: o cliente de mentira. Sem rede: toda consulta devolve vazio, menos
+// a linha de `perfis` e os totais do nível, para a tela de Perfil sair cheia.
 import { USER } from "./amostra";
 export const CHAVE_DA_SESSAO = "estanty.sessao";
 const memoria = new Map();
@@ -134,9 +135,11 @@ export function armazenamentoNoCofre() { return { getItem: async () => null, set
 export function aplicarEstado() {}
 export async function renovarSessao() { return null; }
 const SESSAO = { user: { id: USER, email: "ana@exemplo.invalid", user_metadata: { display_name: "Ana" } }, access_token: "x" };
-function consulta() {
+const PERFIL = { user_id: USER, display_name: "Ana", username: "ana_le", titulo: "Colecionador", insignias: ["colecionador", "fim-de-jornada", "multimidia"], mostrar_nivel: true };
+const TOTAIS = [{ total_capitulos: 1256, total_episodios: 409, total_paginas: 0, total_minutos: 127 }];
+function consulta(dado = null) {
   let um = false;
-  const resolver = () => Promise.resolve({ data: um ? null : [], error: null, count: 0 });
+  const resolver = () => Promise.resolve({ data: dado ?? (um ? null : []), error: null, count: 0 });
   const p = new Proxy(function () {}, { get(_, k) {
     if (k === "then") return (a, b) => resolver().then(a, b);
     if (k === "catch") return (b) => resolver().catch(b);
@@ -147,7 +150,7 @@ function consulta() {
 }
 const canal = new Proxy({}, { get: (_, k) => (k === "then" ? undefined : () => canal) });
 const cliente = {
-  from: () => consulta(), rpc: () => consulta(), channel: () => canal, removeChannel: async () => {},
+  from: (t) => consulta(t === "perfis" ? PERFIL : null), rpc: (n) => consulta(n === "estatisticas_publicas" ? TOTAIS : null), channel: () => canal, removeChannel: async () => {},
   functions: { invoke: async () => ({ data: null, error: null }) },
   auth: { getSession: async () => ({ data: { session: SESSAO }, error: null }), getUser: async () => ({ data: { user: SESSAO.user }, error: null }),
     onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), startAutoRefresh() {}, stopAutoRefresh() {}, signOut: async () => ({ error: null }), refreshSession: async () => ({ data: { session: SESSAO }, error: null }) },
