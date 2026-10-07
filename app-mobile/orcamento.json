@@ -1,21 +1,26 @@
 {
   "teto_export_bytes": {
-    "ios": 5111000,
-    "android": 6378000
+    "ios": 5372000,
+    "android": 6639000
   },
   "regua": "bundle Hermes (.hbc) + assets de cada plataforma, em bytes crus, como o `expo export` os grava — ver scripts/orcamento.js",
-  "medido_em": "2026-10-02",
+  "medido_em": "2026-10-07",
   "medido_export_bytes": {
     "ios": {
-      "bundle": 4182760,
+      "bundle": 4443735,
       "assets": 666780
     },
     "android": {
-      "bundle": 4483805,
+      "bundle": 4744311,
       "assets": 1632938
     }
   },
   "por_que_subir_aparece_aqui": "o teto é uma linha visível no diff, e o motivo medido vai junto, como no app-react/orcamento.json",
+  "por_que_subiu_em_07_10": [
+    "O dono decidiu em 07/10, depois do Passo 16b (ADR 0057: o desenho do site no app), repetir a regra de 02/10: o medido mais 256 KiB, arredondado para baixo. iOS 5.110.515 + 262.144 → 5.372.000; Android 6.377.249 + 262.144 → 6.639.000.",
+    "O que levou a folga a zero: o resto do Passo 12 e o Passo 14 (12b a 14g, de 02/10 a 06/10) e as duas rodadas do que o dono viu no aparelho — 16a (+2,2 KiB: o topo, a margem e a barra) e 16b (+12,8 KiB: o cartão do site, a capa, a Estante, o topo, o pontilhado). Só JavaScript; os assets não mudaram.",
+    "Dependência nova continua pedindo justificativa de peso pela regra 10, com ou sem folga."
+  ],
   "por_que_subiu_no_passo_9d": [
     "O Passo 9d (ADR 0030: pastas, volumes e seleção múltipla) levou o export a iOS 4.590.782 bytes e Android 5.858.150, medidos numa cópia limpa com as variáveis de mentira do CI: o iOS passou do teto antigo (4.590.000) por 782 bytes, e o Android ficou com 2 KiB de folga.",
     "A folga de ~104 KiB do Passo 15 foi gasta nas quatro partes do Passo 9, todas em JavaScript (os assets não mudaram um byte desde o Passo 15): 9a +26 KiB, 9b +35, 9c +16, 9d +27. Nenhuma dependência entrou.",

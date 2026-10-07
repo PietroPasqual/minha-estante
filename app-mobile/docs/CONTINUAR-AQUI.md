@@ -746,9 +746,11 @@ próximo APK.
 - **As prévias foram mandadas ao dono antes do APK** (antes × depois, e
   site × app).
 
-Mutações: 21 de 21. Testes: 3.449. **Tamanho: +12,8 KiB, e o teto cabe por
-484 bytes no iOS e 752 no Android** — a próxima mudança passa dele. O teto
-é decisão do dono.
+Mutações: 21 de 21. Testes: 3.449. **Tamanho: +12,8 KiB**, e o teto ficou a
+484 bytes no iOS e 752 no Android. **O dono decidiu em 07/10 subir o teto**
+para o medido mais 256 KiB (iOS 5.372.000, Android 6.639.000).
+
+**O dono viu as prévias e pediu ajustes antes do APK** (07/10).
 
 ## 1. O modo de trabalho (não é opcional)
 
@@ -813,7 +815,7 @@ versionados. **O lint tem zero avisos**, e a catraca está em zero.
 `npm run conferir` (lint + prettier + tsc + jest com cobertura) verde **numa
 cópia limpa**, e os passos dos dois jobs do `mobile.yml` também. `expo
 export`: iOS 4.340 KiB de bundle + 651 KiB de assets, Android 4.633 + 1.595
-(o teto está no `orcamento.json`; **folga de menos de 1 KiB nas duas**). **O audit está
+(o teto está no `orcamento.json`; folga de 256 KiB desde 07/10). **O audit está
 barrado pelo `braces`** desde 06/10, à espera da decisão do dono (seção
 0.22).
 
@@ -958,8 +960,8 @@ O gargalo **não é mais código nem servidor**. É aparelho.
 
 - **O Passo 14 sem aparelho acabou (14a a 14g).** O que resta dele pede
   aparelho: o VoiceOver e o TalkBack de verdade, os alvos medidos no dedo,
-  o desempenho num Android fraco. Com **menos de 1 KiB de folga**, nenhuma
-  tela nova cabe sem rever o teto (ver abaixo).
+  o desempenho num Android fraco. Com **256 KiB de folga** (07/10), cabem
+  uns seis a oito passos de tela antes de rever o teto.
 - **A exceção do `braces` no audit** (decisão do dono, ADR 0037): o aviso
   alto de 06/10 não tem versão corrigida (a 3.0.3 é a última). Entra só por
   `@expo/cli` → `@expo/metro-file-map` → `micromatch`, ferramenta de build

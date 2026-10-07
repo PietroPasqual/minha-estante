@@ -269,8 +269,8 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   cartão, a capa, a Estante, o topo, a barra, o pontilhado, as lombadas).
   **Antes de cada APK, a prévia** (`docs/previa/LEIA.md`): o app no
   navegador, com o código de verdade, para mandar prints ao dono.
-  +12,8 KiB: **o teto cabe por menos de 1 KiB** — revê-lo é do dono, e é
-  a primeira coisa a levar a ele.
+  +12,8 KiB; o dono subiu o teto em 07/10 (medido + 256 KiB). O dono viu
+  as prévias e pediu ajustes antes do APK.
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.
@@ -325,9 +325,9 @@ sonda de RLS.
 ## O que recomendo fazer primeiro
 
 O Passo 14 sem aparelho acabou (ADR 0054); o que resta pede aparelho ou
-o dono. Com menos de 1 KiB de folga (ADR 0057), quase nenhuma tela nova cabe sem rever o
-teto. Leve ao dono, antes de tudo, o
-teto e a exceção do `braces`.
+o dono. O teto foi revisto em 07/10 (ADR 0057): 256 KiB de folga. Leve ao
+dono, antes de tudo, os ajustes que ele pediu nas prévias e a exceção do
+`braces`.
 
 Antes de tudo, leve ao dono a exceção do `braces` no audit (ADR 0037 e
 0044): sem ela, o job de audit do CI fica vermelho.

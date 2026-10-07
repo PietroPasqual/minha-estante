@@ -163,7 +163,9 @@ mesmos nomes para o leitor de tela.
   conferir`) passa.
 - **Tamanho: +12,8 KiB** (iOS 5.110.516 bytes, Android 6.377.248). **Cabe
   no teto por 484 bytes no iOS e 752 no Android.** Qualquer acréscimo
-  passa do teto. **Rever o teto é decisão do dono, e agora é urgente.**
+  passa do teto. **O dono decidiu em 07/10:** o teto passa a ser o medido
+  mais 256 KiB, como em 02/10 (iOS 5.372.000, Android 6.639.000; a conta
+  está no `orcamento.json`).
 
 ## Riscos
 
