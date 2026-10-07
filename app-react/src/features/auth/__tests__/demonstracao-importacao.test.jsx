@@ -25,7 +25,7 @@ describe("importação na demonstração pública", () => {
     expect(screen.getByRole("checkbox", { name: /Frieren/ }).checked).toBe(true);
     expect(screen.queryByRole("checkbox", { name: /Berserk/ })).toBeNull();
     expect(screen.getByText(/Estas obras serão ignoradas/)).toBeTruthy();
-    expect(screen.getAllByRole("article")).toHaveLength(3);
+    expect(screen.getAllByRole("article")).toHaveLength(6);
     expect(document.activeElement).toBe(
       screen.getByRole("heading", { name: "Confira antes de importar" })
     );
@@ -37,16 +37,21 @@ describe("importação na demonstração pública", () => {
     const rede = vi.spyOn(globalThis, "fetch");
     montar();
     fireEvent.change(screen.getByLabelText("Tipo de mídia"), { target: { value: "livro" } });
-    fireEvent.click(screen.getByRole("button", { name: "Só favoritos" }));
+    fireEvent.click(screen.getByRole("tab", { name: /Favoritos/ }));
+    fireEvent.change(screen.getByLabelText("Buscar na estante"), {
+      target: { value: "inexistente" },
+    });
     fireEvent.click(screen.getByRole("checkbox", { name: /Mob Psycho 100/ }));
     fireEvent.click(importar(1));
-    expect(screen.getAllByRole("article")).toHaveLength(4);
+    expect(screen.getAllByRole("article")).toHaveLength(7);
     expect(card("Frieren").getByRole("progressbar").getAttribute("value")).toBe("8");
     expect(card("Frieren").getByRole("progressbar").getAttribute("max")).toBe("28");
     expect(screen.getByLabelText("Status de Frieren").value).toBe("lendo");
     expect(screen.queryByRole("article", { name: "Mob Psycho 100" })).toBeNull();
     expect(screen.getByText("1 obra importada · 1 já estava.")).toBeTruthy();
     expect(screen.getByLabelText("Tipo de mídia").value).toBe("todos");
+    expect(screen.getByLabelText("Buscar na estante").value).toBe("");
+    expect(screen.getByRole("tab", { name: /Todos/ }).getAttribute("aria-selected")).toBe("true");
     expect(useStore.getState()).toBe(loja);
     expect({ ...localStorage }).toEqual(armazenamento);
     expect(rede).not.toHaveBeenCalled();
@@ -57,7 +62,7 @@ describe("importação na demonstração pública", () => {
     fireEvent.click(screen.getByRole("button", { name: "Desmarcar todas" }));
     expect(importar(0).disabled).toBe(true);
     fireEvent.click(importar(0));
-    expect(screen.getAllByRole("article")).toHaveLength(3);
+    expect(screen.getAllByRole("article")).toHaveLength(6);
     fireEvent.click(screen.getByRole("button", { name: "Marcar todas" }));
     expect(importar().disabled).toBe(false);
   });
@@ -74,7 +79,7 @@ describe("importação na demonstração pública", () => {
     expect(screen.getByText(/Todas as obras desta lista já estão/)).toBeTruthy();
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(importar(0).disabled).toBe(true);
-    expect(screen.getAllByRole("article")).toHaveLength(5);
+    expect(screen.getAllByRole("article")).toHaveLength(8);
   });
 
   it("reconfere duplicatas adicionadas manualmente depois da prévia", () => {
@@ -87,7 +92,7 @@ describe("importação na demonstração pública", () => {
       screen.getByRole("button", { name: "Adicionar à demonstração" }).closest("form")
     );
     fireEvent.click(importar(1));
-    expect(screen.getAllByRole("article")).toHaveLength(4);
+    expect(screen.getAllByRole("article")).toHaveLength(7);
     expect(card("Frieren").getByRole("progressbar").getAttribute("value")).toBe("0");
     expect(screen.getByText("0 obras importadas · 2 já estavam.")).toBeTruthy();
     expect(screen.getByText(/Nenhuma obra nova foi adicionada/)).toBeTruthy();
@@ -98,7 +103,7 @@ describe("importação na demonstração pública", () => {
     fireEvent.click(importar());
     fireEvent.click(screen.getByRole("button", { name: "Reiniciar exemplos" }));
     expect(screen.queryByText("Resultado da simulação")).toBeNull();
-    expect(screen.getAllByRole("article")).toHaveLength(3);
+    expect(screen.getAllByRole("article")).toHaveLength(6);
     fireEvent.click(screen.getByText("Experimentar importação de lista"));
     fireEvent.click(screen.getByRole("button", { name: "Ver prévia de exemplo" }));
     expect(screen.getAllByRole("checkbox")).toHaveLength(2);

@@ -101,9 +101,7 @@ describe("demonstração e ajuda antes de entrar", () => {
   it("experimenta sem autenticar e segue para um cadastro sem exemplos", async () => {
     render(<PortaDeEntrada />);
     fireEvent.click(screen.getByRole("button", { name: "Experimentar uma estante" }));
-    expect(
-      await screen.findByRole("heading", { name: "Sua próxima história começa aqui." })
-    ).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Sua estante de exemplo." })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Aumentar progresso de Berserk" }));
     fireEvent.click(screen.getByRole("button", { name: "Criar minha estante" }));
     expect(screen.getByRole("heading", { name: "Criar conta" })).toBeTruthy();
@@ -132,7 +130,7 @@ describe("demonstração e ajuda antes de entrar", () => {
   it("a ajuda preserva o progresso e sair da demonstração descarta as alterações", async () => {
     render(<PortaDeEntrada />);
     fireEvent.click(screen.getByRole("button", { name: "Experimentar uma estante" }));
-    await screen.findByRole("heading", { name: "Sua próxima história começa aqui." });
+    await screen.findByRole("heading", { name: "Sua estante de exemplo." });
     fireEvent.click(screen.getByRole("button", { name: "Aumentar progresso de Berserk" }));
     fireEvent.click(screen.getByRole("button", { name: "Ajuda" }));
     await screen.findByRole("dialog");
@@ -142,7 +140,7 @@ describe("demonstração e ajuda antes de entrar", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: /voltar/i }));
     fireEvent.click(screen.getByRole("button", { name: "Experimentar uma estante" }));
-    await screen.findByRole("heading", { name: "Sua próxima história começa aqui." });
+    await screen.findByRole("heading", { name: "Sua estante de exemplo." });
     expect(screen.getByRole("status", { name: "Progresso de Berserk" }).textContent).toBe(
       "212 de 364"
     );

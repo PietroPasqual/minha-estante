@@ -1,39 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 import Marca from "../../components/Marca";
-import { EXEMPLOS } from "../../lib/apresentacao";
-import { TIPOS } from "../../lib/helpers";
+import { TIPOS, normalizar } from "../../lib/helpers";
 import { prepararImportacao } from "../../lib/importar";
 import DemonstracaoImportacao from "./DemonstracaoImportacao";
+import CardDemonstracao from "./CardDemonstracao";
+import { IconBusca } from "../../components/Icons";
+import AbasDemonstracao from "./AbasDemonstracao";
+import { exemplosDaDemonstracao } from "./dadosDemonstracao";
 import RodapePublico from "./RodapePublico";
 import "./publico.css";
 
 // Apenas estado desta tela: experimentar não cria sessão, não escreve
 // na loja da estante e não salva exemplos na conta que será criada.
-const exemplos = () => [
-  ...EXEMPLOS.map(({ id, name, tipo, chapter, last_chapter, status, favorite }) => ({
-    id,
-    name,
-    tipo,
-    chapter,
-    last_chapter,
-    status,
-    favorite: Boolean(favorite),
-  })),
-  {
-    id: "demo-livro",
-    name: "O jardim das histórias",
-    tipo: "livro",
-    chapter: 0,
-    last_chapter: 240,
-    status: "comecar",
-    favorite: false,
-  },
-];
-
 export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
-  const [obras, setObras] = useState(exemplos);
+  const [obras, setObras] = useState(exemplosDaDemonstracao);
   const [tipo, setTipo] = useState("todos");
-  const [favoritos, setFavoritos] = useState(false);
+  const [aba, setAba] = useState("todos");
+  const [busca, setBusca] = useState("");
   const [nome, setNome] = useState("");
   const [tipoNovo, setTipoNovo] = useState("manga");
   const [total, setTotal] = useState("12");
@@ -88,13 +71,17 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
       ...atuais,
     ]);
     setTipo("todos");
-    setFavoritos(false);
+    setAba("todos");
+    setBusca("");
     setAnuncio(`${nome.trim()} adicionada à demonstração.`);
     setNome("");
     setErro("");
   };
   const visiveis = obras.filter(
-    (obra) => (tipo === "todos" || obra.tipo === tipo) && (!favoritos || obra.favorite)
+    (obra) =>
+      (tipo === "todos" || obra.tipo === tipo) &&
+      (aba === "todos" || (aba === "favoritos" ? obra.favorite : obra.status === aba)) &&
+      normalizar(obra.name).includes(normalizar(busca))
   );
   const importarExemplos = (entradas) => {
     // Reconfere as duplicatas: alguém pode adicionar uma obra à mão
@@ -107,7 +94,8 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
     }));
     setObras((atuais) => [...novas, ...atuais]);
     setTipo("todos");
-    setFavoritos(false);
+    setAba("todos");
+    setBusca("");
     setAnuncio("Importação de exemplo concluída. Confira as obras na demonstração.");
     return { criadas: novas.length, falhas: 0, duplicadas: preparada.duplicadas.length };
   };
@@ -119,22 +107,36 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
           <Marca />
         </div>
       </header>
-      <main className="demo-wrap">
-        <button type="button" className="auth-voltar" onClick={aoVoltar}>
-          ← Voltar
-        </button>
+      <main className="container demo-wrap">
+        <div className="demo-navegacao">
+          <button type="button" className="auth-voltar" onClick={aoVoltar}>
+            ← Voltar
+          </button>
+          <span className="demo-etiqueta">Demonstração · sem cadastro</span>
+        </div>
         <div className="demo-intro">
-          <p className="demo-etiqueta">Demonstração · sem cadastro</p>
           <h2 className="display" ref={titulo} tabIndex={-1}>
-            Sua próxima história começa aqui.
+            Sua estante de exemplo.
           </h2>
-          <p>Experimente marcar o progresso, mudar o status e guardar seus favoritos.</p>
+          <p>Avance, organize e favorite suas histórias.</p>
           <p className="demo-aviso">
-            Esta é uma estante de exemplo. Os títulos e números servem para experimentar; suas
-            alterações duram até sair desta tela.
+            Capas e dados ilustrativos. As alterações duram até sair da demo.
           </p>
         </div>
         <div className="demo-barra">
+          <div className="field demo-busca">
+            <label htmlFor="demo-busca">Buscar na estante</label>
+            <div className="demo-busca-campo">
+              <IconBusca aria-hidden="true" />
+              <input
+                id="demo-busca"
+                type="search"
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                placeholder="Qual história você procura?"
+              />
+            </div>
+          </div>
           <div className="field">
             <label htmlFor="demo-filtro">Tipo de mídia</label>
             <select id="demo-filtro" value={tipo} onChange={(e) => setTipo(e.target.value)}>
@@ -148,19 +150,12 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
           </div>
           <button
             type="button"
-            className="btn-ghost"
-            aria-pressed={favoritos}
-            onClick={() => setFavoritos(!favoritos)}
-          >
-            Só favoritos
-          </button>
-          <button
-            type="button"
             className="link-btn"
             onClick={() => {
-              setObras(exemplos());
+              setObras(exemplosDaDemonstracao());
               setTipo("todos");
-              setFavoritos(false);
+              setAba("todos");
+              setBusca("");
               setReinicios((atual) => atual + 1);
               setAnuncio("Exemplos reiniciados.");
             }}
@@ -168,145 +163,94 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
             Reiniciar exemplos
           </button>
         </div>
-
-        <details className="demo-adicionar">
-          <summary>Adicionar obra de exemplo</summary>
-          <form onSubmit={adicionar}>
-            <div className="field">
-              <label htmlFor="demo-nome">Nome da obra</label>
-              <input
-                id="demo-nome"
-                value={nome}
-                onChange={(e) => setNome(e.target.value)}
-                required
-                maxLength={120}
-                placeholder="Qual é a sua próxima leitura?"
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="demo-tipo-novo">Mídia da nova obra</label>
-              <select
-                id="demo-tipo-novo"
-                value={tipoNovo}
-                onChange={(e) => setTipoNovo(e.target.value)}
-              >
-                {Object.entries(TIPOS).map(([id, midia]) => (
-                  <option key={id} value={id}>
-                    {midia.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="demo-total">{TIPOS[tipoNovo].rotuloTotal}</label>
-              <input
-                id="demo-total"
-                type="number"
-                min={1}
-                max={100000}
-                step={1}
-                required
-                value={total}
-                onChange={(e) => setTotal(e.target.value)}
-              />
-            </div>
-            <button type="submit" className="btn-primary">
-              Adicionar à demonstração
-            </button>
-            <p className="demo-erro" role="alert">
-              {erro}
-            </p>
-          </form>
-        </details>
-        <DemonstracaoImportacao key={reinicios} obras={obras} aoImportar={importarExemplos} />
+        <AbasDemonstracao obras={obras} valor={aba} aoMudar={setAba} />
+        <div className="demo-acoes">
+          <details className="demo-adicionar">
+            <summary>Adicionar obra de exemplo</summary>
+            <form onSubmit={adicionar}>
+              <div className="field">
+                <label htmlFor="demo-nome">Nome da obra</label>
+                <input
+                  id="demo-nome"
+                  value={nome}
+                  onChange={(e) => setNome(e.target.value)}
+                  required
+                  maxLength={120}
+                  placeholder="Qual é a sua próxima leitura?"
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="demo-tipo-novo">Mídia da nova obra</label>
+                <select
+                  id="demo-tipo-novo"
+                  value={tipoNovo}
+                  onChange={(e) => setTipoNovo(e.target.value)}
+                >
+                  {Object.entries(TIPOS).map(([id, midia]) => (
+                    <option key={id} value={id}>
+                      {midia.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="demo-total">{TIPOS[tipoNovo].rotuloTotal}</label>
+                <input
+                  id="demo-total"
+                  type="number"
+                  min={1}
+                  max={100000}
+                  step={1}
+                  required
+                  value={total}
+                  onChange={(e) => setTotal(e.target.value)}
+                />
+              </div>
+              <button type="submit" className="btn-primary">
+                Adicionar à demonstração
+              </button>
+              <p className="demo-erro" role="alert">
+                {erro}
+              </p>
+            </form>
+          </details>
+          <DemonstracaoImportacao key={reinicios} obras={obras} aoImportar={importarExemplos} />
+        </div>
         <p className="sr-only" role="status" aria-live="polite">
           {anuncio}
         </p>
         <p className="demo-contagem">
           {visiveis.length} {visiveis.length === 1 ? "obra" : "obras"}
         </p>
-        <div className="demo-grade">
-          {visiveis.map((obra) => {
-            const midia = TIPOS[obra.tipo];
-            return (
-              <article className="demo-card" key={obra.id} aria-labelledby={`${obra.id}-titulo`}>
-                <div className="demo-card-topo">
-                  <div>
-                    <p className="demo-midia">{midia.label}</p>
-                    <h3 id={`${obra.id}-titulo`}>{obra.name}</h3>
-                  </div>
-                  <button
-                    type="button"
-                    className="demo-favorito"
-                    aria-label={`Favoritar ${obra.name}`}
-                    aria-pressed={obra.favorite}
-                    onClick={() => {
-                      editar(obra.id, { favorite: !obra.favorite });
-                      setAnuncio(
-                        `${obra.name} ${obra.favorite ? "removida dos" : "adicionada aos"} favoritos.`
-                      );
-                    }}
-                  >
-                    <span aria-hidden="true">{obra.favorite ? "★" : "☆"}</span>
-                  </button>
-                </div>
-                <div className="field">
-                  <label htmlFor={`${obra.id}-status`}>Status de {obra.name}</label>
-                  <select
-                    id={`${obra.id}-status`}
-                    value={obra.status}
-                    onChange={(e) =>
-                      editar(obra.id, {
-                        status: e.target.value,
-                        ...(e.target.value === "finalizado" ? { chapter: obra.last_chapter } : {}),
-                      })
-                    }
-                  >
-                    <option value="comecar">Na fila</option>
-                    <option value="lendo">{midia.verbo}</option>
-                    <option value="em_pausa">Em pausa</option>
-                    <option value="finalizado">Finalizado</option>
-                  </select>
-                </div>
-                <div className="demo-progresso">
-                  <span>{midia.unidadeLonga} atual</span>
-                  <div className="demo-passo">
-                    <button
-                      type="button"
-                      className="btn-ghost"
-                      aria-label={`Diminuir progresso de ${obra.name}`}
-                      disabled={obra.chapter === 0}
-                      onClick={() => avancar(obra, -1)}
-                    >
-                      −
-                    </button>
-                    <output aria-label={`Progresso de ${obra.name}`}>
-                      <strong>{obra.chapter}</strong>
-                      <span> de {obra.last_chapter}</span>
-                    </output>
-                    <button
-                      type="button"
-                      className="btn-ghost"
-                      aria-label={`Aumentar progresso de ${obra.name}`}
-                      disabled={obra.chapter === obra.last_chapter}
-                      onClick={() => avancar(obra, 1)}
-                    >
-                      +
-                    </button>
-                  </div>
-                  <progress
-                    value={obra.chapter}
-                    max={obra.last_chapter}
-                    aria-label={`Progresso de ${obra.name}`}
-                  />
-                </div>
-              </article>
-            );
-          })}
+        <div
+          className="cards demo-cards"
+          id="demo-lista"
+          role="tabpanel"
+          aria-labelledby={`demo-aba-${aba}`}
+        >
+          {visiveis.map((obra) => (
+            <CardDemonstracao
+              key={obra.id}
+              obra={obra}
+              aoAvancar={(quantidade) => avancar(obra, quantidade)}
+              aoFavoritar={() => {
+                editar(obra.id, { favorite: !obra.favorite });
+                setAnuncio(
+                  `${obra.name} ${obra.favorite ? "removida dos" : "adicionada aos"} favoritos.`
+                );
+              }}
+              aoStatus={(status) =>
+                editar(obra.id, {
+                  status,
+                  ...(status === "finalizado" ? { chapter: obra.last_chapter } : {}),
+                })
+              }
+            />
+          ))}
         </div>
         {visiveis.length === 0 && (
           <p className="demo-vazio">
-            Nenhuma obra neste filtro. Escolha outro tipo ou desative “Só favoritos”.
+            Nenhuma obra neste filtro. Escolha outra aba, outro tipo ou limpe a busca.
           </p>
         )}
         <section className="demo-convite">

@@ -44,21 +44,20 @@ describe("experimentar uma estante sem conta", () => {
     montar();
     fireEvent.change(screen.getByLabelText("Tipo de mídia"), { target: { value: "serie" } });
     expect(screen.getAllByRole("article")).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: "Só favoritos" }));
+    fireEvent.click(screen.getByRole("tab", { name: /Favoritos/ }));
     expect(screen.queryAllByRole("article")).toHaveLength(0);
     expect(screen.getByText(/Nenhuma obra neste filtro/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Reiniciar exemplos" }));
-    expect(screen.getAllByRole("article")).toHaveLength(3);
+    expect(screen.getAllByRole("article")).toHaveLength(6);
     expect(screen.getByLabelText("Tipo de mídia").value).toBe("todos");
-    expect(screen.getByRole("button", { name: "Só favoritos" }).getAttribute("aria-pressed")).toBe(
-      "false"
-    );
+    expect(screen.getByRole("tab", { name: /Todos/ }).getAttribute("aria-selected")).toBe("true");
   });
 
   it("adiciona uma obra, retira filtros que a esconderiam e finaliza pelo status", () => {
     montar();
     fireEvent.change(screen.getByLabelText("Tipo de mídia"), { target: { value: "manga" } });
-    fireEvent.click(screen.getByRole("button", { name: "Só favoritos" }));
+    fireEvent.click(screen.getByRole("tab", { name: /Favoritos/ }));
+    fireEvent.change(screen.getByLabelText("Buscar na estante"), { target: { value: "Berserk" } });
     fireEvent.click(screen.getByText("Adicionar obra de exemplo"));
     fireEvent.change(screen.getByLabelText("Nome da obra"), { target: { value: "  Meu livro  " } });
     fireEvent.change(screen.getByLabelText("Mídia da nova obra"), { target: { value: "livro" } });
@@ -66,7 +65,8 @@ describe("experimentar uma estante sem conta", () => {
     fireEvent.submit(
       screen.getByRole("button", { name: "Adicionar à demonstração" }).closest("form")
     );
-    expect(screen.getAllByRole("article")).toHaveLength(4);
+    expect(screen.getAllByRole("article")).toHaveLength(7);
+    expect(screen.getByLabelText("Buscar na estante").value).toBe("");
     expect(card("Meu livro").getByRole("progressbar").getAttribute("max")).toBe("200");
     fireEvent.change(screen.getByLabelText("Status de Meu livro"), {
       target: { value: "finalizado" },
@@ -74,6 +74,48 @@ describe("experimentar uma estante sem conta", () => {
     expect(card("Meu livro").getByRole("progressbar").getAttribute("value")).toBe("200");
     fireEvent.click(screen.getByRole("button", { name: "Reiniciar exemplos" }));
     expect(screen.queryByRole("article", { name: "Meu livro" })).toBeNull();
+  });
+
+  it("busca sem acentos e combina o nome com mídia e status", () => {
+    montar();
+    fireEvent.change(screen.getByLabelText("Buscar na estante"), { target: { value: "alem" } });
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    expect(screen.getByRole("article", { name: "Além das nuvens" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: /Em pausa/ }));
+    fireEvent.change(screen.getByLabelText("Tipo de mídia"), { target: { value: "filme" } });
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    fireEvent.change(screen.getByLabelText("Tipo de mídia"), { target: { value: "livro" } });
+    expect(screen.queryByRole("article")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Reiniciar exemplos" }));
+    expect(screen.getByLabelText("Buscar na estante").value).toBe("");
+    expect(screen.getAllByRole("article")).toHaveLength(6);
+  });
+
+  it("navega pelas abas pelo teclado e atualiza contagens depois das ações", () => {
+    montar();
+    const todos = screen.getByRole("tab", { name: "Todos 6" });
+    todos.focus();
+    fireEvent.keyDown(todos, { key: "ArrowRight" });
+    const lendo = screen.getByRole("tab", { name: "Lendo 2" });
+    expect(document.activeElement).toBe(lendo);
+    expect(lendo.getAttribute("aria-selected")).toBe("true");
+    expect(screen.getAllByRole("article")).toHaveLength(2);
+    fireEvent.change(screen.getByLabelText("Status de Haikyu!!"), {
+      target: { value: "finalizado" },
+    });
+    expect(screen.getByRole("tab", { name: "Lendo 1" })).toBe(lendo);
+    expect(screen.getByRole("tab", { name: "Finalizados 2" })).toBeTruthy();
+    expect(screen.queryByRole("article", { name: "Haikyu!!" })).toBeNull();
+    fireEvent.keyDown(lendo, { key: "End" });
+    expect(document.activeElement).toBe(screen.getByRole("tab", { name: /Favoritos 1$/ }));
+    fireEvent.keyDown(document.activeElement, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(todos);
+    fireEvent.keyDown(todos, { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(screen.getByRole("tab", { name: /Favoritos 1$/ }));
+    fireEvent.keyDown(document.activeElement, { key: "Home" });
+    expect(document.activeElement).toBe(todos);
+    fireEvent.keyDown(todos, { key: "Tab" });
+    expect(todos.getAttribute("aria-selected")).toBe("true");
   });
 
   it("rejeita um total inválido e não adiciona nomes vazios", () => {
@@ -90,6 +132,6 @@ describe("experimentar uma estante sem conta", () => {
     fireEvent.change(screen.getByLabelText("Nome da obra"), { target: { value: "  " } });
     fireEvent.submit(form);
     expect(screen.getByRole("alert").textContent).toMatch(/nome da obra/);
-    expect(screen.getAllByRole("article")).toHaveLength(3);
+    expect(screen.getAllByRole("article")).toHaveLength(6);
   });
 });
