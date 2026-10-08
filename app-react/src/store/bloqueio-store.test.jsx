@@ -86,6 +86,43 @@ describe("bloquearPessoa", () => {
     expect(r).toBe(false);
     expect(bloquear).not.toHaveBeenCalled();
   });
+
+  it.each(["sucesso", "erro"])(
+    "%s tardio de outra conta não altera bloqueios nem avisos",
+    async (resultado) => {
+      let resolver, recusar;
+      bloquear.mockImplementationOnce(
+        () =>
+          new Promise((ok, erro) => {
+            resolver = ok;
+            recusar = erro;
+          })
+      );
+      const bloqueando = useStore.getState().bloquearPessoa("alvo-de-A");
+      useStore.getState().setUser({ id: "B" });
+      useStore.setState({ bloqueados: new Set(["alvo-de-B"]) });
+      if (resultado === "sucesso") resolver();
+      else recusar(new Error("Erro privado de A"));
+      expect(await bloqueando).toBe(false);
+      expect(lista()).toEqual(["alvo-de-B"]);
+      expect(useStore.getState().toast).toBeNull();
+      expect(carregarSocial).not.toHaveBeenCalled();
+      expect(carregarFeed).not.toHaveBeenCalled();
+    }
+  );
+
+  it("a troca durante a recarga do social não atualiza o feed da conta nova", async () => {
+    let resolver;
+    carregarSocial.mockImplementationOnce(() => new Promise((ok) => (resolver = ok)));
+    const bloqueando = useStore.getState().bloquearPessoa("alvo-de-A");
+    await Promise.resolve();
+    expect(carregarSocial).toHaveBeenCalledWith(true);
+    useStore.getState().setUser({ id: "B" });
+    resolver();
+    expect(await bloqueando).toBe(false);
+    expect(carregarFeed).not.toHaveBeenCalled();
+    expect(useStore.getState().bloqueados).toBeNull();
+  });
 });
 
 describe("desbloquearPessoa", () => {

@@ -13,6 +13,33 @@ describe("limparUrl: o token de compartilhamento", () => {
     expect(r).toContain("app.exemplo");
   });
 
+  it.each(["lista", "LISTA", "Lista", "%6cista"])(
+    "apaga a capability de coleção no parâmetro %s",
+    (parametro) => {
+      const r = limparEndereco(
+        `https://app.exemplo/colecao?${parametro}=token-da-lista&aba=lendo#topo`
+      );
+      expect(r).not.toContain("token-da-lista");
+      expect(r).toContain("aba=lendo");
+      expect(r).toContain("#topo");
+      expect(r).toContain("/colecao?");
+    }
+  );
+
+  it("apaga todos os valores repetidos de lista em endereço relativo", () => {
+    const r = limparEndereco("/?lista=primeiro-token&lista=segundo-token&secao=lib");
+    expect(r).not.toContain("primeiro-token");
+    expect(r).not.toContain("segundo-token");
+    expect(r).toMatch(/^\/\?/);
+    expect(r).toContain("secao=lib");
+  });
+
+  it("reconhece o esquema HTTPS em maiúsculas", () => {
+    const r = limparEndereco("HTTPS://app.exemplo/?lista=token-maiusculo&secao=lib");
+    expect(r).not.toContain("token-maiusculo");
+    expect(r).toContain("secao=lib");
+  });
+
   it("apaga tokens de sessão que aparecem em fluxo de recuperação", () => {
     for (const p of ["access_token", "refresh_token", "token", "code", "apikey"]) {
       expect(limparUrl(`https://x/?${p}=segredo123`)).not.toContain("segredo123");
@@ -102,6 +129,34 @@ describe("limparEvento", () => {
   it("tira o share de todos os lugares onde ele aparece", () => {
     const r = limparEvento(evento());
     expect(JSON.stringify(r)).not.toContain("token-secreto");
+  });
+
+  it("tira lista do endereço, mensagem, pilha e navegação sem perder URLs benignas", () => {
+    const url = "https://app.exemplo/?lista=capability-da-colecao&secao=lib";
+    const benigna = "https://app.exemplo/assets/index.js?v=1#linha";
+    const original = {
+      request: { url },
+      message: `Falhou ao abrir ${url}; recurso ${benigna}`,
+      exception: { values: [{ value: `Error: ${url}\n    at abrir (${url}:1:2)` }] },
+      breadcrumbs: [{ category: "navigation", data: { from: url, to: benigna } }],
+    };
+    const limpo = limparEvento(original);
+    expect(JSON.stringify(limpo)).not.toContain("capability-da-colecao");
+    expect(limpo.message).toContain(benigna);
+    expect(limpo.breadcrumbs[0].data.to).toBe(benigna);
+    expect(limpo.exception.values[0].value).toContain("at abrir");
+    expect(original.request.url).toBe(url);
+  });
+
+  it("limpa a capability com esquema maiúsculo na mensagem e na pilha", () => {
+    const url = "HTTPS://app.exemplo/?lista=token-maiusculo&secao=lib";
+    const limpo = limparEvento({
+      message: `Erro ao abrir ${url}`,
+      exception: { values: [{ value: `Error: falhou\n    at abrir (${url}:1:2)` }] },
+    });
+    expect(limpo.message).not.toContain("token-maiusculo");
+    expect(limpo.exception.values[0].value).not.toContain("token-maiusculo");
+    expect(limpo.exception.values[0].value).toContain("at abrir");
   });
 
   it("joga fora cabeçalho, cookie e corpo do request", () => {

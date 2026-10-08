@@ -56,6 +56,9 @@ begin
 end $$;
 
 grant usage on schema public to anon, authenticated, service_role;
+-- Funções INVOKER/gatilhos chamam auth.uid() com os direitos de quem
+-- escreve. O schema auth real do Supabase já concede este USAGE.
+grant usage on schema auth to anon, authenticated, service_role;
 
 -- ---------- os privilégios padrão do Supabase ----------
 -- Todo projeto Supabase nasce com isto no schema `public`: tabela,

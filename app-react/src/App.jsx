@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { Fragment, lazy, Suspense } from "react";
 import { AnimatePresence } from "motion/react";
 import { useAuth } from "./hooks/useAuth";
 import { useSync } from "./hooks/useSync";
@@ -88,6 +88,7 @@ export default function App() {
   const shareId = busca.get("share");
   const listaId = busca.get("lista");
   const formAberto = useStore((s) => s.formAberto);
+  const versaoDaSessao = useStore((s) => s.versaoDaSessao);
   const statsAberto = useStore((s) => s.statsAberto);
   const ordemModulosAberta = useStore((s) => s.ordemModulosAberta);
   const miniPerfil = useStore((s) => s.miniPerfil);
@@ -141,7 +142,10 @@ export default function App() {
   }
 
   return (
-    <>
+    // Além dos campos da loja, as telas guardam leituras e rascunhos em
+    // estado local. A troca de conta desmonta também essas cópias (e as
+    // animações de saída); renovar o token da mesma conta não desmonta.
+    <Fragment key={`${user.id}:${versaoDaSessao}`}>
       <ErrorBoundary>
         <HomePage />
       </ErrorBoundary>
@@ -278,6 +282,6 @@ export default function App() {
       </div>
       <ToTop />
       <Toast />
-    </>
+    </Fragment>
   );
 }

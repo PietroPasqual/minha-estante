@@ -44,6 +44,35 @@ const estadoDeA = {
   colecaoOcupada: new Set(["Favoritas"]),
 };
 
+const modaisDeA = {
+  formAberto: estadoDeA.obras[0],
+  historicoObra: estadoDeA.obras[0],
+  recomendando: estadoDeA.obras[0],
+  legendaAberto: { frase: "Obra privada de A", onPublicar: vi.fn() },
+  novoPostAberto: true,
+  repostarAberto: { texto: "Post de A" },
+  denunciaAberta: { alvoId: "alvo-de-A", titulo: "Privado" },
+  bloqueioAberto: { id: "X", nome: "Amigo de A" },
+  depoimentoAberto: { donoId: "X", existente: { texto: "Depoimento de A" } },
+  miniPerfil: { id: "X", nome: "Amigo de A" },
+  amigoPerfilAberto: { id: "X", nome: "Amigo de A" },
+  statsAberto: true,
+  roletaAberta: true,
+  ordemModulosAberta: true,
+  retrospectivaAberta: 2026,
+  fichaAberta: { titulo: "Catálogo aberto por A" },
+  painelConfig: "conta",
+  trocaSessaoPendente: estadoDeA.obras[0],
+  escolhaFocoAberta: true,
+  confirmarEncerrarSessao: true,
+};
+const modaisFechados = Object.fromEntries(
+  Object.entries(modaisDeA).map(([chave, valor]) => [
+    chave,
+    typeof valor === "boolean" ? false : null,
+  ])
+);
+
 // Sair e entrar com outra conta deixava a estante anterior na tela até a
 // rede responder — quem pegasse o aparelho veria as obras de quem saiu.
 describe("trocar de conta não vaza dados", () => {
@@ -111,6 +140,56 @@ describe("trocar de conta não vaza dados", () => {
     useStore.getState().setUser({ id: "B" });
     expect(useStore.getState().chatAberto).toBeNull();
     expect(useStore.getState().amigoAberto).toBeNull();
+  });
+
+  it.each(["direta", "logout/login", "volta à mesma conta"])(
+    "remove todos os alvos e rascunhos de modal na troca %s",
+    (caminho) => {
+      useStore.setState(modaisDeA);
+      const versao = useStore.getState().versaoDaSessao;
+      if (caminho !== "direta") {
+        useStore.getState().setUser(null);
+        expect(useStore.getState()).toMatchObject(modaisFechados);
+      }
+      useStore.getState().setUser({ id: caminho === "volta à mesma conta" ? "A" : "B" });
+      expect(useStore.getState()).toMatchObject(modaisFechados);
+      expect(useStore.getState().versaoDaSessao).toBeGreaterThan(versao);
+    }
+  );
+
+  it("a identidade nova e a limpeza são uma única atualização", () => {
+    useStore.setState(modaisDeA);
+    const observar = vi.fn();
+    const parar = useStore.subscribe(observar);
+    useStore.getState().setUser({ id: "B" });
+    parar();
+    expect(observar).toHaveBeenCalledTimes(1);
+    expect(observar.mock.calls[0][0]).toMatchObject({ user: { id: "B" }, ...modaisFechados });
+  });
+
+  it("renovar a mesma conta mantém modais, rascunhos e versão", () => {
+    useStore.setState(modaisDeA);
+    const versao = useStore.getState().versaoDaSessao;
+    useStore.getState().setUser({ id: "A", email: "token-renovado@exemplo.com" });
+    expect(useStore.getState()).toMatchObject(modaisDeA);
+    expect(useStore.getState().historicoObra).toBe(modaisDeA.historicoObra);
+    expect(useStore.getState().versaoDaSessao).toBe(versao);
+  });
+
+  it("a troca não apaga guia, recuperação, preferências nem o timer com dono", () => {
+    const preservado = {
+      guiaAberto: true,
+      recoveryAberto: true,
+      viewMode: "grade",
+      filtroTipo: "livro",
+      mostrarNotasNoCard: false,
+      somSessaoPermitido: true,
+      painelSessao: { x: 20, y: 40 },
+      sessaoLeitura: { usuarioId: "A", obraId: "A1" },
+    };
+    useStore.setState(preservado);
+    useStore.getState().setUser({ id: "B" });
+    expect(useStore.getState()).toMatchObject(preservado);
   });
 
   it("sair (user null) também limpa", () => {

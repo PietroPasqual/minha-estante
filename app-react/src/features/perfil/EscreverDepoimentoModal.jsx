@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Modal from "../../components/Modal";
 import { useStore } from "../../store/useStore";
+import { guardaDeConta } from "../../lib/conta";
 import { LIMITE_DEPOIMENTO, problemaNoTexto } from "../../lib/depoimentos";
 import { censurar, encontrarPalavrao } from "../../lib/moderacao";
 import * as depoimentoService from "../../services/depoimentoService";
@@ -40,6 +41,7 @@ export default function EscreverDepoimentoModal() {
   };
 
   const enviar = async () => {
+    const minha = guardaDeConta(useStore.getState);
     setErro("");
     const problema = problemaNoTexto(texto);
     if (problema) {
@@ -57,6 +59,7 @@ export default function EscreverDepoimentoModal() {
     try {
       if (editando) await depoimentoService.editar(alvo.existente.id, texto);
       else await depoimentoService.escrever(user.id, alvo.donoId, texto);
+      if (!minha()) return;
       marcarDepoimentosMudaram();
       mostrarToast(
         editando
@@ -65,6 +68,7 @@ export default function EscreverDepoimentoModal() {
       );
       fecharDepoimento();
     } catch (e) {
+      if (!minha()) return;
       // O erro fica NO MODAL, e não num toast que some: "você já
       // escreveu" e "só amigos" são coisa que a pessoa lê e decide, e o
       // texto que ela digitou não pode ir embora junto com o aviso.

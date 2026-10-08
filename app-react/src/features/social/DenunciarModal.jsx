@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Modal from "../../components/Modal";
 import { useStore } from "../../store/useStore";
+import { guardaDeConta } from "../../lib/conta";
 import { LIMITE_DETALHES, MOTIVOS, NOME_DO_TIPO } from "../../lib/denuncias";
 import { denunciar } from "../../services/denunciaService";
 import "./social.css";
@@ -42,13 +43,16 @@ export default function DenunciarModal() {
   };
 
   const enviar = async () => {
+    const minha = guardaDeConta(useStore.getState);
     setErro("");
     setEnviando(true);
     try {
       await denunciar({ tipo: alvo.tipo, alvoId: alvo.alvoId, motivo, detalhes });
+      if (!minha()) return;
       mostrarToast("Denúncia enviada. Obrigado por avisar.");
       fecharDenuncia();
     } catch (e) {
+      if (!minha()) return;
       // O erro fica NO MODAL, e não num toast que some: metade deles
       // ("escolha um motivo", "os detalhes ficaram longos") é coisa que
       // a pessoa corrige ali mesmo, e o modal não fecha por isso.

@@ -159,3 +159,59 @@ describe("enviarComentario", () => {
     expect(useStore.getState().toast.msg).toMatch(/comentar/i);
   });
 });
+
+describe.each([
+  ["leitura", comentariosDe, () => useStore.getState().abrirComentarios({ atividadeId: "a1" })],
+  ["envio", comentar, () => useStore.getState().enviarComentario("a1", "Privado de A")],
+])("resposta tardia de comentários: %s", (_tipo, servico, iniciar) => {
+  it.each(["sucesso", "erro"])(
+    "%s de A não repõe texto nem avisa na conta B",
+    async (resultado) => {
+      let resolver, recusar;
+      servico.mockImplementationOnce(
+        () =>
+          new Promise((ok, erro) => {
+            resolver = ok;
+            recusar = erro;
+          })
+      );
+      iniciar();
+      useStore.getState().setUser({ id: "B" });
+      const comentariosB = { b1: [{ id: "cb", texto: "Da conta B" }] };
+      useStore.setState({
+        comentandoEm: { atividadeId: "b1" },
+        feedComentarios: comentariosB,
+        feedComentariosContagem: { b1: 1 },
+      });
+      await act(async () => {
+        if (resultado === "sucesso") resolver([{ id: "ca", texto: "Privado de A" }]);
+        else recusar(new Error("Erro de A"));
+      });
+      expect(useStore.getState().feedComentarios).toEqual(comentariosB);
+      expect(useStore.getState().feedComentariosContagem).toEqual({ b1: 1 });
+      expect(useStore.getState().comentandoEm).toEqual({ atividadeId: "b1" });
+      expect(useStore.getState().toast).toBeNull();
+    }
+  );
+
+  it("a resposta da sessão encerrada não volta no login da mesma pessoa", async () => {
+    let resolver;
+    servico.mockImplementationOnce(() => new Promise((ok) => (resolver = ok)));
+    iniciar();
+    useStore.getState().setUser(null);
+    useStore.getState().setUser({ id: "u1" });
+    await act(async () => resolver([{ id: "ca", texto: "Da sessão encerrada" }]));
+    expect(useStore.getState().feedComentarios).toEqual({});
+    expect(useStore.getState().feedComentariosContagem).toEqual({});
+  });
+
+  it("a renovação de token conserva a resposta da conta", async () => {
+    let resolver;
+    servico.mockImplementationOnce(() => new Promise((ok) => (resolver = ok)));
+    iniciar();
+    useStore.getState().setUser({ id: "u1", email: "renovada@exemplo.com" });
+    const comentario = { id: "ca", texto: "Da mesma conta" };
+    await act(async () => resolver(servico === comentariosDe ? [comentario] : comentario));
+    expect(useStore.getState().feedComentarios.a1).toEqual([comentario]);
+  });
+});

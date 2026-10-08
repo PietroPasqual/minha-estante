@@ -284,6 +284,14 @@ definer-privilegio-minimo.sql
 catalogo-corte.sql
 unaccent-fora-do-public.sql
 
+# ---------- 8.14 consentimento de amizade e autoria da anotação ----------
+# Depois das políticas históricas e do bloqueio; mantém a API do app.
+# São separados para uma nota antiga inconsistente não impedir aplicar
+# a correção de amizade. O segundo ABORTA sem alterar dados se encontrar
+# uma nota cujo user_id não seja o dono da obra.
+amizades-consentimento.sql
+notas-vinculo-dono.sql
+
 # ---------- 9. desempenho da RLS, e é o ÚLTIMO de propósito ----------
 # Ele reescreve as políticas trocando `auth.uid()` por
 # `(select auth.uid())`, para a função ser avaliada uma vez por consulta

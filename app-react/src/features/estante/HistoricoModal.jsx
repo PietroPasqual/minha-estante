@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { useCampos } from "../../store/useCampos";
+import { useStore } from "../../store/useStore";
+import { guardaDeConta } from "../../lib/conta";
 import Modal from "../../components/Modal";
 import { leiturasDaObra } from "../../services/statsService";
 import { porMes, sessoes, ritmoDe, previsaoDe } from "../../lib/historico";
@@ -65,9 +67,10 @@ export default function HistoricoModal() {
 
   useEffect(() => {
     let vivo = true;
+    const minha = guardaDeConta(useStore.getState);
     leiturasDaObra(obra.id)
-      .then((l) => vivo && setLeituras(l))
-      .catch(() => vivo && setLeituras([]));
+      .then((l) => vivo && minha() && setLeituras(l))
+      .catch(() => vivo && minha() && setLeituras([]));
     return () => {
       vivo = false;
     };

@@ -1423,6 +1423,7 @@ export const criarEstanteSlice = (set, get) => ({
 
   salvarObra: async (dados) => {
     const { user, formAberto } = get();
+    const minha = guardaDeConta(get);
     const editando = formAberto && formAberto.id;
 
     // ---------- o formulário é a última porta ----------
@@ -1441,7 +1442,8 @@ export const criarEstanteSlice = (set, get) => ({
     // (o que acontecia) criava uma cópia da obra quando a conexão
     // voltava, e a edição sumia da original.
     const guardarEdicao = (id) => {
-      get().enfileirar({ t: "update", id, fields: campos });
+      get().enfileirar({ t: "update", id, fields: campos }, user.id);
+      if (!minha()) return false;
       set({ formAberto: null });
       get().definirObras(trocarObra(get().obras, id, campos));
       get().mostrarToast(
@@ -1464,6 +1466,7 @@ export const criarEstanteSlice = (set, get) => ({
         // INTEIRA recusada — a obra nem mudaria de status.
         const semNota =
           (await get().salvarOpcional(formAberto.id, campos, "obra")) === NOTA_NAO_SALVA;
+        if (!minha()) return false;
         set({ formAberto: null });
         // A tela não pode mostrar uma anotação que o banco não tem: ela
         // pareceria guardada, e some no próximo carregamento.
@@ -1491,6 +1494,7 @@ export const criarEstanteSlice = (set, get) => ({
           return true;
         }
         const nova = await estanteService.criarObra(obra);
+        if (!minha()) return false;
         set({ formAberto: null });
         // `inserirObra` e não `[nova, ...obras]`: o aviso do Realtime
         // pode ter chegado antes desta resposta e já ter posto a obra na
@@ -1506,6 +1510,7 @@ export const criarEstanteSlice = (set, get) => ({
       // cair no ramo de baixo enfileiraria a obra de novo — gravando
       // duas vezes o que já está gravado.
       if (e instanceof NotaNaoSalva) {
+        if (!minha()) return false;
         set({ formAberto: null });
         // `inserirObra` e não `trocarObra`: numa CRIAÇÃO a obra ainda
         // não está na lista, e `trocarObra` devolve a lista intacta
@@ -1515,6 +1520,7 @@ export const criarEstanteSlice = (set, get) => ({
         get().mostrarToast("A obra foi salva, mas a anotação não. Tente de novo.");
         return true;
       } else if (!erroDeRede(e)) {
+        if (!minha()) return false;
         get().mostrarToast("Não foi possível salvar.");
         return false;
       } else if (editando) {
@@ -1522,7 +1528,11 @@ export const criarEstanteSlice = (set, get) => ({
       } else {
         const tmp = idTemporario();
         const obra = { ...dados, user_id: user.id };
-        get().enfileirar({ t: "insert", tmp, obra });
+        // Uma falha tardia ainda pertence a quem começou a gravação.
+        // Guarda a pendência lá, sem fechar o formulário da conta nova
+        // nem repor na tela/cache dela a obra da conta anterior.
+        get().enfileirar({ t: "insert", tmp, obra }, user.id);
+        if (!minha()) return false;
         const agora = new Date().toISOString();
         set({ formAberto: null });
         get().definirObras([
