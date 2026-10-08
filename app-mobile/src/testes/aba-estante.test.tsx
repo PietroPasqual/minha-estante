@@ -180,6 +180,55 @@ describe("a leitura", () => {
     sumiu(screen.queryByText("Não foi possível ler a estante deste aparelho."));
   });
 
+  // ---------- a falha tenta de novo sozinha (Passo 16f, ADR 0061) ----------
+  // No terceiro APK, o aviso ficou até a pessoa sair e voltar, enquanto a
+  // sincronização gravava depois de uma queda de rede.
+  it("a leitura que falha tenta de novo sozinha, e o aviso some quando dá certo", async () => {
+    jest.useFakeTimers();
+    try {
+      mockRepo.todas.mockRejectedValueOnce(new Error("database is locked"));
+      render(
+        <ProvedorDeTema>
+          <Estante />
+        </ProvedorDeTema>
+      );
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(100);
+      });
+      expect(screen.getByText("Não foi possível ler a estante deste aparelho.")).toBeTruthy();
+      mockRepo.todas.mockResolvedValue(ESTANTE);
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(1600);
+      });
+      expect(cartao("Berserk")).toBeTruthy();
+      expect(screen.queryByText("Não foi possível ler a estante deste aparelho.")).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("as tentativas sozinhas param em duas", async () => {
+    jest.useFakeTimers();
+    try {
+      mockRepo.todas.mockRejectedValue(new Error("database is locked"));
+      render(
+        <ProvedorDeTema>
+          <Estante />
+        </ProvedorDeTema>
+      );
+      for (const passo of [100, 1600, 4100, 10000]) {
+        await act(async () => {
+          await jest.advanceTimersByTimeAsync(passo);
+        });
+      }
+      expect(mockRepo.todas).toHaveBeenCalledTimes(3);
+      expect(screen.getByText("Não foi possível ler a estante deste aparelho.")).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+      mockRepo.todas.mockResolvedValue(ESTANTE);
+    }
+  });
+
   it("a falha depois de uma leitura boa mantém as obras e a contagem", async () => {
     await abrir();
     mockRepo.todas.mockRejectedValueOnce(new Error("disco"));

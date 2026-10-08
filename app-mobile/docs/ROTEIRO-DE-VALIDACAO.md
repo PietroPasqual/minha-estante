@@ -92,6 +92,17 @@ se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
 - [ ] Recolher um cartão e mostrar de novo.
 - [ ] **No Android fraco:** a rolagem do Perfil inteiro, sem travar.
 
+## 0f. A queda de rede (ADR 0061)
+
+- [ ] Com o app aberto, ligar o modo avião por 30 s e desligar. Abrir a
+      Estante, o Perfil e a Pilha durante a volta. **Deve:** nenhuma das
+      três ficar no "Não foi possível ler"; se aparecer, sumir sozinho em
+      poucos segundos.
+- [ ] Se o Perfil mostrar o erro, "Tentar de novo" **deve** trazer o
+      perfil.
+- [ ] Dar +1 numa obra logo depois de a rede voltar: o capítulo **deve**
+      ficar, e subir para o site.
+
 ## 1. Entrar
 
 - [ ] Criar a conta de teste. **Deve:** dizer "Conta criada. Confira seu

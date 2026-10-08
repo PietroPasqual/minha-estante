@@ -287,6 +287,11 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   Configurações" em cima. **O terceiro APK saiu em 07/10** (run
   37694458139, artefato até 21/10). As molduras do avatar ficaram para
   depois, a pedido do dono.
+- **Passo 16f — feito em 08/10** (ADR 0061): o banco depois da queda de
+  rede. A corrida que mandava dois `BEGIN` foi corrigida, a leitura tenta
+  de novo nos erros passageiros, e a Estante e o Perfil tentam de novo
+  sozinhos. A causa exata do que o dono viu não está provada; o próximo
+  APK é a prova.
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.

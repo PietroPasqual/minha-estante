@@ -191,14 +191,24 @@ describe("os números do topo", () => {
 
   it("o aparelho que não lê é um erro dito, e não uma tela de zeros", async () => {
     mockFalha = new Error("disco");
-    render(
-      <ProvedorDeTema>
-        <Estatisticas />
-      </ProvedorDeTema>
-    );
-    await waitFor(() =>
-      expect(screen.getByText(/Não foi possível ler a sua estante/)).toBeTruthy()
-    );
+    // A tela tenta de novo duas vezes antes de dizer o erro (ADR 0061).
+    jest.useFakeTimers();
+    try {
+      render(
+        <ProvedorDeTema>
+          <Estatisticas />
+        </ProvedorDeTema>
+      );
+      // Cada passo num `act` próprio: o React só roda os efeitos no fim.
+      for (const passo of [1600, 4100]) {
+        await act(async () => {
+          await jest.advanceTimersByTimeAsync(passo);
+        });
+      }
+    } finally {
+      jest.useRealTimers();
+    }
+    expect(screen.getByText(/Não foi possível ler a sua estante/)).toBeTruthy();
     expect(screen.queryByLabelText("Obras: 0")).toBeNull();
     expect(mockErro).toHaveBeenCalledWith(
       "as conquistas não conseguiram ler o aparelho",

@@ -43,8 +43,9 @@ a aba Ler testada** (seção 0.27, ADR 0049), **Passo 14c, Entrar testada**
 que o primeiro APK mostrou** (seção 0.34, ADR 0056) e, em 07/10, o
 **Passo 16b, o desenho do site** (seção 0.35, ADR 0057), o **Passo 16c,
 o vermelho com sentido** (seção 0.36, ADR 0058), o **Passo 16d, os
-ícones do site** (seção 0.37, ADR 0059) e o **Passo 16e, o Perfil do
-site** (seção 0.38, ADR 0060).
+ícones do site** (seção 0.37, ADR 0059), o **Passo 16e, o Perfil do
+site** (seção 0.38, ADR 0060) e, em 08/10, o **Passo 16f, o banco depois
+da queda de rede** (seção 0.39, ADR 0061).
 Projeto Supabase de produção: `minhaEstante` / `tyeaxmbsndzmjxnreklm`
 
 ---
@@ -829,6 +830,26 @@ feita: as 7 simples e as 3 desenhadas sem dependência nova; o fogo da
 Chama e da Sombra animado pede biblioteca de desenho (regra 10, decisão
 dele) ou uma versão parada.
 
+## 0.39 O Passo 16f (08/10): o banco depois da queda de rede
+
+Detalhe no ADR 0061. No terceiro APK, depois de uma queda de rede, a
+Estante e o Perfil disseram que não conseguiam ler o aparelho, por
+minutos.
+
+- **A corrida da transação** (`dados/banco.ts`): o contador subia depois
+  de um `await`, e duas transações do mesmo instante mandavam dois
+  `BEGIN` — o `ROLLBACK` da segunda desfazia a primeira. Corrigido; a
+  transação órfã é confirmada antes da nova.
+- **A leitura tenta de novo** nos erros passageiros (três vezes, em
+  menos de 1 s).
+- **A Estante, o Perfil e as Estatísticas tentam de novo sozinhos** (1,5
+  e 4 s); o Perfil relê quando a estante muda e tem "Tentar de novo".
+- **A causa exata não está provada:** o erro só vai para o console. Se
+  voltar, mostrar o código do SQLite na tela.
+
+Mutações: 14 de 14. Testes: 3.588. Custou **+4,8 KiB**; a folga é de
+**205 KiB**. **O quarto APK espera o "pode gerar" do dono.**
+
 ## 1. O modo de trabalho (não é opcional)
 
 O prompt mestre do dono estabelece regras que valeram em todos os passos e
@@ -887,7 +908,8 @@ com evidência) · Proposta do próximo passo. E então **parar**.
 
 Medido em 07/10, ao fechar o Passo 16e: 20 rotas de tela em `app/` (sem
 contar os `_layout`), 162 arquivos de fonte em `src/` (sem teste), 130
-suítes, **3.575 testes**, 60 ADRs, 27 vetores gerados com 27 geradores
+suítes, **3.575 testes**, 60 ADRs (no 16f: 131 suítes, 3.588 testes,
+61 ADRs), 27 vetores gerados com 27 geradores
 versionados. **O lint tem zero avisos**, e a catraca está em zero.
 `npm run conferir` (lint + prettier + tsc + jest com cobertura) verde **numa
 cópia limpa**, e os passos dos dois jobs do `mobile.yml` também. `expo

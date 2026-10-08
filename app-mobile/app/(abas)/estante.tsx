@@ -1,6 +1,6 @@
 import * as Haptics from "expo-haptics";
 import { useFocusEffect, useNavigation, useRouter } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BackHandler,
   FlatList,
@@ -58,6 +58,7 @@ import {
   type Aviso,
   type AvisoDoLote,
 } from "@/recursos/estante/avisoDoAvanco";
+import { ESPERAS_DA_RELEITURA } from "@/recursos/conquistas/useConquistasDaConta";
 import { ouvirEstante } from "@/recursos/estante/avisos";
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import type { Obra } from "@/recursos/estante/repositorio";
@@ -120,6 +121,13 @@ export default function Estante() {
   // que um efeito desliga.
   const carregando = Boolean(userId) && !lida;
 
+  // ---------- a leitura que falhou tenta de novo sozinha (Passo 16f, ADR 0061) ----------
+  // No terceiro APK, a leitura falhou enquanto a sincronização gravava, e o
+  // aviso ficou até a pessoa sair e voltar. Agora ela tenta de novo duas
+  // vezes; o aviso some na primeira que der certo.
+  const tentativas = useRef(0);
+  const [releitura, setReleitura] = useState(0);
+
   const recarregar = useCallback(async () => {
     if (!userId) return;
     try {
@@ -127,15 +135,27 @@ export default function Estante() {
       setTodas(await repo.todas(userId));
       setNovidades(await repo.novidades(userId));
       setFalhou(false);
+      tentativas.current = 0;
       setAviso((atual) => (atual === FALHA_DA_LEITURA ? null : atual));
     } catch (erro) {
       registrar.erro("não foi possível ler a estante", erro);
       setFalhou(true);
       setAviso(FALHA_DA_LEITURA);
+      if (tentativas.current < ESPERAS_DA_RELEITURA.length) {
+        tentativas.current += 1;
+        setReleitura((r) => r + 1);
+      }
     } finally {
       setLida(true);
     }
   }, [userId]);
+
+  useEffect(() => {
+    if (releitura === 0) return undefined;
+    const espera = ESPERAS_DA_RELEITURA[tentativas.current - 1] ?? 0;
+    const tique = setTimeout(() => void recarregar(), espera);
+    return () => clearTimeout(tique);
+  }, [releitura, recarregar]);
 
   // Ao voltar do detalhe, o que mudou lá (favorito, status, nota) aparece.
   useFocusEffect(

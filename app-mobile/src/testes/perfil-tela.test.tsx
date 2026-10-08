@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 
 import { ProvedorDeTema } from "@/design/tema";
 import { TAG_ARQUIVO } from "@/nucleo/filtros";
+import { avisarEstante } from "@/recursos/estante/avisos";
 import type { Leitura } from "@/nucleo/streak";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { sumiu } from "@/testes/esperar";
@@ -583,19 +584,103 @@ describe("as insígnias", () => {
   });
 });
 
+// ---------- o erro tenta de novo, e tem saída (Passo 16f, ADR 0061) ----------
+// No terceiro APK, a leitura do aparelho falhou enquanto a sincronização
+// gravava, e a tela ficou no erro até a pessoa sair e voltar.
 describe("o aparelho que não lê", () => {
-  it("é um erro dito, e não um perfil sem conquistas", async () => {
-    mockFalhaDoAparelho = true;
+  afterEach(() => jest.useRealTimers());
+
+  const montarComFalha = () =>
     render(
       <ProvedorDeTema>
         <Perfil />
       </ProvedorDeTema>
     );
-    await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+
+  it("tenta de novo duas vezes antes de dizer o erro, e o erro tem o Tentar de novo", async () => {
+    jest.useFakeTimers();
+    mockFalhaDoAparelho = true;
+    montarComFalha();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(1000);
+    });
+    expect(screen.queryByRole("alert")).toBeNull();
+    // Cada passo do relógio num `act` próprio: o React só roda os efeitos
+    // no fim de cada um.
+    for (const passo of [600, 4100]) {
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(passo);
+      });
+    }
+    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(mockErro).toHaveBeenCalledTimes(3);
     expect(mockErro).toHaveBeenCalledWith(
       "as conquistas não conseguiram ler o aparelho",
       expect.any(Error)
     );
+    // O aparelho voltou: o botão lê de novo, e o perfil aparece.
+    mockFalhaDoAparelho = false;
+    await act(async () => {
+      fireEvent.press(screen.getByRole("button", { name: "Tentar de novo" }));
+      await jest.advanceTimersByTimeAsync(100);
+    });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(await screen.findByRole("header", { name: "Ana Clara" })).toBeTruthy();
+  });
+
+  it("quando a sincronização avisa que a estante mudou, a tela relê", async () => {
+    await montar();
+    expect(screen.getByLabelText("Obras na estante: 10")).toBeTruthy();
+    mockObras = [...DEZ, obra(10)];
+    await act(async () => avisarEstante("ana"));
+    expect(await screen.findByLabelText("Obras na estante: 11")).toBeTruthy();
+    // O aviso de outra conta não é com esta tela.
+    mockObras = DEZ;
+    await act(async () => avisarEstante("outra"));
+    expect(screen.getByLabelText("Obras na estante: 11")).toBeTruthy();
+  });
+
+  it("depois de uma leitura boa, a próxima falha ganha as duas tentativas de novo", async () => {
+    jest.useFakeTimers();
+    mockFalhaDoAparelho = true;
+    montarComFalha();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(100);
+    });
+    mockFalhaDoAparelho = false;
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(1600);
+    });
+    expect(screen.getByRole("header", { name: "Ana Clara" })).toBeTruthy();
+    expect(mockErro).toHaveBeenCalledTimes(1);
+    // Falha de novo: a primeira tentativa volta a ser a curta.
+    mockFalhaDoAparelho = true;
+    await act(async () => {
+      avisarEstante("ana");
+      await jest.advanceTimersByTimeAsync(100);
+    });
+    expect(mockErro).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(1600);
+    });
+    expect(mockErro).toHaveBeenCalledTimes(3);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("se o aparelho volta durante as tentativas, a tela nem chega a mostrar o erro", async () => {
+    jest.useFakeTimers();
+    mockFalhaDoAparelho = true;
+    montarComFalha();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(500);
+    });
+    mockFalhaDoAparelho = false;
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(2000);
+    });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("header", { name: "Ana Clara" })).toBeTruthy();
+    expect(mockErro).toHaveBeenCalledTimes(1);
   });
 });
 

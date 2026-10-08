@@ -19,7 +19,12 @@ import {
   CartaoDoDiario,
   CartaoLendoAgora,
 } from "@/componentes/BlocosDoPerfil";
-import { AbasDoPerfil, CaixaDeAtividade, CartaoDoPerfil } from "@/componentes/CartoesDoPerfil";
+import {
+  AbasDoPerfil,
+  BotaoDoCartao,
+  CaixaDeAtividade,
+  CartaoDoPerfil,
+} from "@/componentes/CartoesDoPerfil";
 import { Chip } from "@/componentes/FiltrosDaEstante";
 import { IconeDaConquista } from "@/componentes/IconesConquista";
 import { Tela } from "@/componentes/Tela";
@@ -99,7 +104,7 @@ export default function Perfil() {
 
 function CorpoDoPerfil({ userId }: { userId: string | null }) {
   const { cor } = useTema();
-  const { obras, todas, leituras, stats, contagens, erro, servidorRespondeu } =
+  const { obras, todas, leituras, stats, contagens, erro, servidorRespondeu, tentarDeNovo } =
     useConquistasDaConta(userId);
   const [perfil, setPerfil] = useState<LeituraDoPerfil | null>(null);
   const [nivel, setNivel] = useState<LeituraDoNivel | null>(null);
@@ -139,12 +144,18 @@ function CorpoDoPerfil({ userId }: { userId: string | null }) {
   const fraco = { fontSize: tipografia.meta.tamanho, color: cor.muted, lineHeight: 20 };
   const forte = { fontSize: tipografia.corpo.tamanho, color: cor.ink, lineHeight: 24 };
 
+  // ---------- o erro tem saída (Passo 16f, ADR 0061) ----------
+  // A tela já tentou de novo sozinha; o botão é a vez da pessoa, sem ter
+  // de sair e voltar.
   if (erro) {
     return (
-      <Text accessibilityRole="alert" style={{ ...forte, color: cor.red }}>
-        Não foi possível ler a sua estante neste aparelho, e sem ela o app não sabe que conquistas
-        você abriu. Feche e abra a tela de novo.
-      </Text>
+      <View style={{ gap: espaco.padrao }}>
+        <Text accessibilityRole="alert" style={{ ...forte, color: cor.red }}>
+          Não foi possível ler a sua estante neste aparelho, e sem ela o app não sabe que conquistas
+          você abriu. Isso costuma passar quando a sincronização termina.
+        </Text>
+        <BotaoDoCartao rotulo="Tentar de novo" aoTocar={tentarDeNovo} />
+      </View>
     );
   }
 
