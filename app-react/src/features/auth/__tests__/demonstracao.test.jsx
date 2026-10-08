@@ -58,6 +58,36 @@ describe("experimentar uma estante sem conta", () => {
     expect(card("Arcane").getByRole("progressbar").getAttribute("aria-valuenow")).toBe("100");
   });
 
+  it("editar com Enter ou cancelar com Escape mantém o progresso e o foco da demo", async () => {
+    const loja = useStore.getState();
+    const armazenamento = { ...localStorage };
+    montar();
+    fireEvent.click(card("Berserk").getByRole("button", { name: "212" }));
+    fireEvent.change(screen.getByLabelText("Digite o capítulo"), { target: { value: "212.5" } });
+    fireEvent.keyDown(screen.getByLabelText("Digite o capítulo"), { key: "Enter" });
+    await waitFor(() =>
+      expect(document.activeElement).toBe(card("Berserk").getByRole("button", { name: "212.5" }))
+    );
+    fireEvent.click(card("Berserk").getByRole("button", { name: "212.5" }));
+    fireEvent.change(screen.getByLabelText("Digite o capítulo"), { target: { value: "0" } });
+    fireEvent.keyDown(screen.getByLabelText("Digite o capítulo"), { key: "Escape" });
+    expect(card("Berserk").getByRole("button", { name: "212.5" })).toBe(document.activeElement);
+    fireEvent.click(card("Berserk").getByRole("button", { name: "212.5" }));
+    fireEvent.change(screen.getByLabelText("Digite o capítulo"), { target: { value: "" } });
+    fireEvent.blur(screen.getByLabelText("Digite o capítulo"));
+    expect(card("Berserk").getByRole("button", { name: "212.5" })).toBeTruthy();
+    fireEvent.click(card("Arcane").getByRole("button", { name: /Rever/ }));
+    fireEvent.click(card("Arcane").getByRole("button", { name: "0" }));
+    fireEvent.change(screen.getByLabelText("Digite o capítulo"), { target: { value: "999" } });
+    fireEvent.keyDown(screen.getByLabelText("Digite o capítulo"), { key: "Enter" });
+    await waitFor(() =>
+      expect(document.activeElement).toBe(card("Arcane").getByRole("button", { name: /Rever/ }))
+    );
+    expect(card("Arcane").getByRole("progressbar").getAttribute("aria-valuenow")).toBe("100");
+    expect(useStore.getState()).toBe(loja);
+    expect({ ...localStorage }).toEqual(armazenamento);
+  });
+
   it("combina filtros, apresenta o vazio e permite recuperar os exemplos", () => {
     montar();
     selecionarTipo("Série/TV");

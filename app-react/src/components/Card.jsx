@@ -185,7 +185,21 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
         mudarStatus,
         abrirForm,
         pedirExclusao,
-        definirCap,
+        definirCap: async (id, valor) => {
+          const cartao = document.activeElement?.closest(".card");
+          await definirCap(id, valor);
+          // Ao finalizar na aba Lendo, o cartão sai da lista.
+          setTimeout(() => {
+            const { aba, obras } = useStore.getState();
+            if (
+              aba !== "todos" &&
+              aba !== "favoritos" &&
+              obras.find((o) => o.id === id)?.status !== aba &&
+              (document.activeElement === document.body || cartao?.contains(document.activeElement))
+            )
+              document.getElementById(`aba-${aba}`)?.focus();
+          }, 0);
+        },
         reler,
         recomendar,
         abrirHistorico,
@@ -223,6 +237,8 @@ export function CardConteudo({
   capaAlt,
 }) {
   const botaoMenu = useRef(null);
+  const botaoCap = useRef(null);
+  const focoCap = useRef(false);
   const listaMenu = useRef(null);
   const entradaMenu = useRef(0);
   const idMenu = useId();
@@ -294,6 +310,26 @@ export function CardConteudo({
   const [editandoCap, setEditandoCap] = useState(false);
   const [notasAbertas, setNotasAbertas] = useState(false);
   const [menuAberto, setMenuAberto] = useState(false);
+
+  useEffect(() => {
+    if (!editandoCap && focoCap.current) {
+      focoCap.current = false;
+      botaoCap.current?.focus();
+    }
+  }, [editandoCap]);
+
+  const fecharEdicaoCap = async (campo, salvar, devolverFoco = false) => {
+    focoCap.current = devolverFoco;
+    setEditandoCap(false);
+    // Apagar ou deixar um número inválido nunca deve zerar a leitura.
+    if (!salvar || !campo.checkValidity()) return;
+    await definirCap(obra.id, campo.value);
+    // A finalização pode trocar o número por Reler após a gravação.
+    if (devolverFoco)
+      setTimeout(() => {
+        if (document.activeElement === document.body) botaoCap.current?.focus();
+      }, 0);
+  };
 
   // O foco entra no menu ao abrir. Clique fora ou foco em outro controle
   // fecha sem desviar a ação da pessoa; Escape volta ao botão abridor.
@@ -567,6 +603,7 @@ export function CardConteudo({
                 como o do status já vem. Ver TIPOS em helpers. */}
             <button
               className="btn-reler"
+              ref={botaoCap}
               onClick={() => reler(obra.id)}
               title={`${t.reVerbo} ${obra.name} do começo`}
             >
@@ -590,23 +627,27 @@ export function CardConteudo({
               <input
                 className="cap-input"
                 type="number"
-                inputMode="numeric"
+                inputMode="decimal"
                 min="0"
+                step="any"
+                required
                 autoFocus
                 defaultValue={obra.chapter}
-                onBlur={(e) => {
-                  definirCap(obra.id, e.target.value);
-                  setEditandoCap(false);
-                }}
+                onFocus={(e) => e.target.select()}
+                onBlur={(e) => fecharEdicaoCap(e.currentTarget, true)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") e.target.blur();
-                  if (e.key === "Escape") setEditandoCap(false);
+                  if (e.key !== "Enter" && e.key !== "Escape") return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (e.key === "Enter" && !e.currentTarget.reportValidity()) return;
+                  fecharEdicaoCap(e.currentTarget, e.key === "Enter", true);
                 }}
                 aria-label="Digite o capítulo"
               />
             ) : (
               <button
                 className="cap-num display"
+                ref={botaoCap}
                 onClick={() => setEditandoCap(true)}
                 title="Toque para digitar o capítulo"
               >
