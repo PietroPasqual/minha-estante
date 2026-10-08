@@ -34,7 +34,7 @@ export async function publicarAtividades(eventos) {
   if (!linhas.length) return;
   const { error } = await sb.from("atividades").insert(
     linhas.map((e) => ({
-      // ---------- o id vem da FILA quando vem da fila ----------
+      // Identidade gerada antes da primeira tentativa, mantida pela fila.
       // Mesma razão do `registrarLeituraNoBanco`: sem ele, duas abas
       // enviando o mesmo evento adiado publicam dois "terminou" no feed
       // de quem te segue. Com ele, o segundo bate na chave primária de
@@ -48,7 +48,7 @@ export async function publicarAtividades(eventos) {
       // O assunto do `repostou`: o id do original. Ver repost.sql.
       repost_de: e.repost_de || null,
       dados: e.dados || {},
-      // `created_at` vai junto quando o evento veio da fila: sem ele o
+      // `created_at` acompanha a ação desde a tentativa online: sem ele o
       // banco põe `now()`, que é a hora da SINCRONIZAÇÃO. O que
       // aconteceu na sexta apareceria no feed como se fosse de segunda.
       ...(e.quando ? { created_at: e.quando } : {}),

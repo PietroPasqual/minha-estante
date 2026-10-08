@@ -88,7 +88,9 @@ describe("mudarStatus com { legenda: true }", () => {
     await act(async () => useStore.getState().mudarStatus("1", "lendo", { legenda: true }));
     await act(async () => vi.advanceTimersByTime(6000));
 
-    expect(publicados()).toEqual([{ tipo: "iniciou", obra_id: "1", dados: {} }]);
+    expect(publicados()).toEqual([
+      expect.objectContaining({ tipo: "iniciou", obra_id: "1", dados: {} }),
+    ]);
   });
 
   it("tocar em 'Adicionar legenda' abre o modal e cancela o timer", async () => {
@@ -112,7 +114,11 @@ describe("mudarStatus com { legenda: true }", () => {
 
     await act(async () => onPublicar("valeu a pena"));
     expect(publicados()).toEqual([
-      { tipo: "iniciou", obra_id: "1", dados: { legenda: "valeu a pena" } },
+      expect.objectContaining({
+        tipo: "iniciou",
+        obra_id: "1",
+        dados: { legenda: "valeu a pena" },
+      }),
     ]);
   });
 
@@ -123,7 +129,9 @@ describe("mudarStatus com { legenda: true }", () => {
     const { onPublicar } = useStore.getState().legendaAberto;
 
     await act(async () => onPublicar(null));
-    expect(publicados()).toEqual([{ tipo: "iniciou", obra_id: "1", dados: {} }]);
+    expect(publicados()).toEqual([
+      expect.objectContaining({ tipo: "iniciou", obra_id: "1", dados: {} }),
+    ]);
   });
 
   it("o timer que ia publicar sozinho não publica de novo depois do modal", async () => {
@@ -161,6 +169,8 @@ describe("mudarStatus com { legenda: true }", () => {
     await act(async () => useStore.getState().mudarStatus("1", "lendo"));
 
     expect(useStore.getState().toast).toBe(null);
-    expect(publicados()).toEqual([{ tipo: "iniciou", obra_id: "1", dados: {} }]);
+    expect(publicados()).toEqual([
+      expect.objectContaining({ tipo: "iniciou", obra_id: "1", dados: {} }),
+    ]);
   });
 });

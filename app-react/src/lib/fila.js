@@ -64,7 +64,7 @@ export const erroDeRede = (e) =>
 // O prefixo "tmp_" continua marcando "ainda não confirmada pelo banco",
 // que é o que o resto do app usa para não mandar update de uma linha
 // que talvez ainda não exista.
-const uuid = () => {
+export const idOperacao = () => {
   if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
   return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
     const r = (Math.random() * 16) | 0;
@@ -72,7 +72,7 @@ const uuid = () => {
   });
 };
 
-export const idTemporario = () => "tmp_" + uuid();
+export const idTemporario = () => "tmp_" + idOperacao();
 
 export const ehTemporario = (id) => String(id).startsWith("tmp_");
 
@@ -322,7 +322,7 @@ const chaveNoAr = (dono, numero) => JSON.stringify([dono, numero]);
 // atividades_pkey). Mandando um id gerado aqui, a própria chave primária
 // vira a trava — e o caminho do 23505 já existe e já está testado.
 const idDaLinha = (op) =>
-  op.t === "leitura" || op.t === "atividade" ? { opId: op.opId || uuid() } : {};
+  op.t === "leitura" || op.t === "atividade" ? { opId: op.opId || idOperacao() } : {};
 
 // Adiciona uma operação resolvendo conflitos:
 // - update de obra ainda não criada → funde no próprio insert pendente
@@ -357,6 +357,9 @@ export function filaAdd(op, dono = conta) {
     const ins = f.find((x) => x.t === "insert" && x.tmp === op.id && parado(x));
     if (ins) {
       Object.assign(ins.obra, op.fields);
+      // Se o insert já chegou e perdeu a resposta, só estas edições
+      // posteriores devem ser repetidas, sem repor o snapshot antigo.
+      ins.fieldsDepois = { ...ins.fieldsDepois, ...op.fields };
       return filaGravar(f, dono);
     }
 
@@ -368,7 +371,9 @@ export function filaAdd(op, dono = conta) {
   }
 
   if (op.t === "delete") {
-    const eraNova = f.some((x) => x.t === "insert" && x.tmp === op.id && parado(x));
+    const criacao = f.find((x) => x.t === "insert" && x.tmp === op.id && parado(x));
+    const eraNova = !!criacao;
+    const podeExistir = criacao && (criacao.tentado || criacao.tentativas > 0);
     f = f.filter(
       (x) =>
         !(x.t === "insert" && x.tmp === op.id && parado(x)) &&
@@ -384,7 +389,8 @@ export function filaAdd(op, dono = conta) {
         // de apagar é anunciar o que ela mandou sumir.
         !(x.t === "atividade" && x.obra_id === op.id && parado(x))
     );
-    if (eraNova) return filaGravar(f, dono); // nunca existiu no banco: some da fila
+    if (eraNova && !podeExistir) return filaGravar(f, dono);
+    if (podeExistir && idRealDe(op.id)) op.id = idRealDe(op.id);
   }
 
   // `leitura` NÃO se funde com outra igual, ao contrário do `update`.
@@ -468,7 +474,36 @@ export function filaEnviar(fns) {
 // Devolve { enviados, remapeados } — remapeados liga id temporário → id real.
 async function enviarAgora({ criar, atualizar, remover, leitura, atividade }, dono, ativa) {
   if (!dono || !ativa()) return { enviados: 0, remapeados: {}, emQuarentena: 0 };
-  const todas = filaLer(dono);
+  let todas = filaLer(dono);
+  // Uma exclusão pedida durante um insert em voo aguardou sua resposta.
+  // Se ela falhou, o insert agora parado pode estar em backoff/quarentena:
+  // não o recria só para excluir, nem deixa o delete preso no tmp para sempre.
+  const canceladas = new Map();
+  for (const o of todas) {
+    if (o.t !== "delete" || (o.userId && o.userId !== dono)) continue;
+    const ins = todas.find(
+      (x) => x.t === "insert" && x.tmp === o.id && (!x.userId || x.userId === dono)
+    );
+    if (ins && (ins.tentado || ins.tentativas > 0) && idRealDe(ins.tmp)) {
+      canceladas.set(ins.tmp, idRealDe(ins.tmp));
+    }
+  }
+  if (canceladas.size) {
+    todas = todas
+      .filter(
+        (o) =>
+          (o.userId && o.userId !== dono) ||
+          (!(o.t === "insert" && canceladas.has(o.tmp)) &&
+            !(["update", "leitura"].includes(o.t) && canceladas.has(o.id)) &&
+            !(o.t === "atividade" && canceladas.has(o.obra_id)))
+      )
+      .map((o) =>
+        o.t === "delete" && (!o.userId || o.userId === dono) && canceladas.has(o.id)
+          ? { ...o, id: canceladas.get(o.id) }
+          : o
+      );
+    if (!filaGravar(todas, dono)) return { enviados: 0, remapeados: {}, emQuarentena: 0 };
+  }
 
   // ---------- a segunda tranca, e o motivo de ela existir ----------
   // A gaveta é por conta, então isto deveria estar sempre vazio. Deveria
@@ -496,14 +531,21 @@ async function enviarAgora({ criar, atualizar, remover, leitura, atividade }, do
   }
   f.forEach((o) => noAr.add(chaveNoAr(dono, o.n)));
   try {
-    const r = await despachar(f, { criar, atualizar, remover, leitura, atividade }, dono, ativa);
+    const r = await despachar(
+      f,
+      { criar, atualizar, remover, leitura, atividade },
+      dono,
+      ativa,
+      minhas
+    );
     return { ...r, emQuarentena: deOutraConta, presas: presas + r.novasPresas };
   } finally {
     f.forEach((o) => noAr.delete(chaveNoAr(dono, o.n)));
   }
 }
 
-async function despachar(f, { criar, atualizar, remover, leitura, atividade }, dono, ativa) {
+async function despachar(f, { criar, atualizar, remover, leitura, atividade }, dono, ativa, todas) {
+  const confirmadas = new Set();
   const remapeados = {};
   const restantes = [];
   let enviados = 0;
@@ -518,6 +560,17 @@ async function despachar(f, { criar, atualizar, remover, leitura, atividade }, d
     try {
       if (op.t === "insert") {
         const id = idRealDe(op.tmp);
+        // Persistir ANTES da rede: após recarga, excluir não pode assumir
+        // que uma criação cuja resposta se perdeu nunca chegou.
+        op.tentado = true;
+        if (
+          !filaGravar(
+            filaLer(dono).map((o) => (o.n === op.n ? { ...o, tentado: true } : o)),
+            dono
+          )
+        ) {
+          throw new Error("Não foi possível guardar a tentativa de criação.");
+        }
         try {
           const nova = await criar(id ? { ...op.obra, id } : op.obra);
           remapeados[op.tmp] = nova.id;
@@ -526,8 +579,25 @@ async function despachar(f, { criar, atualizar, remover, leitura, atividade }, d
           // resposta se perdeu. Reenviar de novo criaria a cópia que
           // este id existe para impedir.
           if (!id || !ehDuplicata(e)) throw e;
+          // A anotação é uma escrita separada; edições fundidas após o
+          // insert também precisam chegar. Não reenvia o snapshot todo:
+          // outro aparelho pode ter atualizado campos não editados aqui.
+          const campos = {
+            ...("notes" in op.obra
+              ? { notes: op.obra.notes, notes_publica: op.obra.notes_publica }
+              : {}),
+            ...op.fieldsDepois,
+          };
+          if (Object.keys(campos).length) {
+            if (!ativa()) {
+              restantes.push(op);
+              continue;
+            }
+            await atualizar(id, campos);
+          }
           remapeados[op.tmp] = id;
         }
+        confirmadas.add(op.n);
         enviados++;
       } else if (op.t === "update") {
         if (ehTemporario(alvo)) {
@@ -535,6 +605,7 @@ async function despachar(f, { criar, atualizar, remover, leitura, atividade }, d
           continue;
         }
         await atualizar(alvo, op.fields);
+        confirmadas.add(op.n);
         enviados++;
       } else if (op.t === "delete") {
         if (ehTemporario(alvo)) {
@@ -575,7 +646,15 @@ async function despachar(f, { criar, atualizar, remover, leitura, atividade }, d
         }
         // `atividades.obra_id` tem FK; o insert da obra vem primeiro.
         const alvoObra = op.obra_id ? remapeados[op.obra_id] || op.obra_id : null;
-        if (alvoObra && ehTemporario(alvoObra)) {
+        const dependeDeGravacao = todas.some(
+          (anterior) =>
+            anterior.n < op.n &&
+            !confirmadas.has(anterior.n) &&
+            ((anterior.t === "insert" &&
+              (anterior.tmp === op.obra_id || idRealDe(anterior.tmp) === alvoObra)) ||
+              (anterior.t === "update" && (remapeados[anterior.id] || anterior.id) === alvoObra))
+        );
+        if (alvoObra && (ehTemporario(alvoObra) || dependeDeGravacao)) {
           restantes.push(op);
           continue;
         }

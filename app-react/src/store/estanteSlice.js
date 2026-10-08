@@ -25,9 +25,15 @@
 import * as estanteService from "../services/estanteService";
 import { guardaDeConta } from "../lib/conta";
 
-// Devolvido por `salvarOpcional` quando a obra gravou e a anotação não:
-// quem chamou precisa saber para não dar um "salvo!" por cima do aviso.
-const NOTA_NAO_SALVA = "nota-nao-salva";
+import {
+  CONFIRMADO,
+  PENDENTE,
+  NOTA_NAO_SALVA,
+  RECUSADO,
+  TEMPORARIO,
+  podePublicarResultado,
+  resumoGravacoes,
+} from "../lib/resultado-gravacao";
 import { NotaNaoSalva } from "../services/estanteService";
 import * as capaService from "../services/capaService";
 import { lerMeta, ajustarLeitura, gravarMeta, semanaAtual } from "../lib/meta";
@@ -67,7 +73,14 @@ import {
 import { eventosDe, eventoDeCriacao, podePublicar, vaiParaOBanco } from "../lib/feed";
 import { lerCache, gravarCache, gravarObrasNoCache } from "../lib/cache";
 import { avisarNovidades, jaConferiuHoje, marcarConferidaHoje } from "../lib/notificacao";
-import { estaOffline, erroDeRede, idTemporario, ehTemporario } from "../lib/fila";
+import {
+  estaOffline,
+  erroDeRede,
+  idTemporario,
+  idRealDe,
+  idOperacao,
+  ehTemporario,
+} from "../lib/fila";
 import { escrever, ler } from "../lib/armazenamento";
 
 // O banco não conhece a coluna: quem não rodou `releituras.sql` ou
@@ -106,8 +119,14 @@ function avisarObraExistente(get, midia) {
 // capturada ANTES do vínculo; não inicia uma nova identidade de sessão.
 async function adicionarMidia(get, { midia, nome, user, minha }) {
   const tipo = midia.tipo || "manga";
+  const tmp = idTemporario();
+  let tentado = false;
+  const agora = new Date().toISOString();
 
   const obra = {
+    id: idRealDe(tmp),
+    created_at: agora,
+    updated_at: agora,
     user_id: user.id,
     name: nome,
     tipo,
@@ -125,11 +144,10 @@ async function adicionarMidia(get, { midia, nome, user, minha }) {
   // obra — e o app inteiro é construído para não perder o que a
   // pessoa fez offline.
   const guardarNaFila = () => {
-    const tmp = idTemporario();
-    get().enfileirar({ t: "insert", tmp, obra });
-    const agora = new Date().toISOString();
+    if (!get().enfileirar({ t: "insert", tmp, obra, tentado }, user.id)) return;
+    if (!minha()) return;
     const local = { ...obra, id: tmp, created_at: agora, updated_at: agora };
-    get().definirObras([local, ...get().obras]);
+    get().definirObras(inserirObra(get().obras, local));
     // ---------- o aviso do aparelho não é o aviso do servidor ----------
     // Os dois textos são diferentes de propósito: "Adicionado na Fila"
     // afirma que está guardado LÁ, e aqui ainda não está. A
@@ -153,6 +171,7 @@ async function adicionarMidia(get, { midia, nome, user, minha }) {
   // na estante de quem entrou, e o cache guardaria a mistura. Ver
   // lib/conta.js.
   try {
+    tentado = true;
     const nova = await estanteService.criarObra(obra);
     if (!minha()) return;
     get().definirObras(inserirObra(get().obras, nova));
@@ -172,11 +191,10 @@ async function adicionarMidia(get, { midia, nome, user, minha }) {
     // que faz a tira alimentar o "Em alta esta semana" de volta.
     get().publicarNoFeed(eventoDeCriacao(nova));
   } catch (e) {
-    if (!minha()) return;
     // Rede que caiu no meio é a mesma história do offline: a obra vai
     // para a fila em vez de virar um aviso e sumir.
     if (erroDeRede(e)) guardarNaFila();
-    else get().mostrarToast("Não foi possível adicionar a obra.");
+    else if (minha()) get().mostrarToast("Não foi possível adicionar a obra.");
   }
 }
 
@@ -544,12 +562,13 @@ export const criarEstanteSlice = (set, get) => ({
 
       // grava no banco e no estado o que mudou: o total e/ou a situação
       // da publicação (uma obra pode ter só um dos dois para atualizar)
+      let gravacoes = [];
       if (atualizar.length) {
         // um índice em vez de um find() por obra: com a estante grande
         // isto era uma varredura da lista de atualizações para cada obra
         const porId = new Map(atualizar.map(({ id, ...campos }) => [id, campos]));
         get().definirObras(trocarVarias(get().obras, porId));
-        await Promise.all(
+        gravacoes = await Promise.all(
           atualizar.map(({ id, ...campos }) => get().salvarCampos(id, campos, "dados da obra"))
         );
       }
@@ -559,12 +578,14 @@ export const criarEstanteSlice = (set, get) => ({
       marcarConferidaHoje();
       avisarNovidades(novidades, get().obras); // notificação do sistema
       const n = Object.keys(novidades).length;
-      get().mostrarToast(
+      const aviso =
         n === 0
           ? "Nenhum capítulo novo por enquanto."
           : n === 1
             ? "1 obra com capítulo novo!"
-            : `${n} obras com capítulos novos!`
+            : `${n} obras com capítulos novos!`;
+      get().mostrarToast(
+        gravacoes.some((r) => r !== CONFIRMADO) ? `${aviso} ${resumoGravacoes(gravacoes)}` : aviso
       );
     } catch (e) {
       if (minha()) get().mostrarToast("Não foi possível conferir agora.");
@@ -634,6 +655,7 @@ export const criarEstanteSlice = (set, get) => ({
       // guarda que impede a busca antiga de sobrescrever essa escolha.
       const atualizar = aplicarCapas(get().obras, capas, origens);
 
+      let gravacoes = [];
       if (atualizar.length) {
         const porId = new Map(atualizar.map(({ id, ...campos }) => [id, campos]));
         get().definirObras(trocarVarias(get().obras, porId));
@@ -649,13 +671,17 @@ export const criarEstanteSlice = (set, get) => ({
           ),
         });
 
-        await Promise.all(
+        gravacoes = await Promise.all(
           atualizar.map(({ id, ...campos }) => get().salvarCampos(id, campos, "capa"))
         );
       }
 
       if (minha())
-        get().mostrarToast(resumoDasCapas({ achadas: atualizar.length, tentadas, parou }));
+        get().mostrarToast(
+          gravacoes.some((r) => r !== CONFIRMADO)
+            ? resumoGravacoes(gravacoes)
+            : resumoDasCapas({ achadas: atualizar.length, tentadas, parou })
+        );
     } catch (e) {
       if (minha()) get().mostrarToast("Não foi possível procurar as capas agora.");
     } finally {
@@ -673,6 +699,7 @@ export const criarEstanteSlice = (set, get) => ({
 
   // Aplica a mesma mudança em todas as obras marcadas.
   aplicarEmLote: async (campos, descricao) => {
+    const minha = guardaDeConta(get);
     const { selecionadas, obras } = get();
     if (!selecionadas.length) return;
 
@@ -722,12 +749,26 @@ export const criarEstanteSlice = (set, get) => ({
 
     // as gravações não dependem umas das outras: vão juntas em vez de
     // uma de cada vez (10 obras eram 10 esperas em fila)
-    await Promise.all(alvos.map((id) => get().salvarOpcional(id, mapa[id], descricao)));
-    // Uma leva só: dez obras marcadas viram um insert, não dez.
-    const eventos = alvos.flatMap((id) => eventosDe(porId.get(id), mapa[id]));
-
-    const feitas = alvos.length === 1 ? "1 obra atualizada" : `${alvos.length} obras atualizadas`;
-    const aviso = barradas ? `${feitas} — ${barradas} já no fim ficaram de fora.` : `${feitas}.`;
+    const resultados = await Promise.all(
+      alvos.map((id) => get().salvarOpcional(id, mapa[id], descricao))
+    );
+    if (!minha()) return;
+    const resultadoPorId = new Map(alvos.map((id, i) => [id, resultados[i]]));
+    const aceitas = alvos.filter((id) => podePublicarResultado(resultadoPorId.get(id)));
+    // Pendências não anunciam um fato remoto antes da própria alteração.
+    const publicar = () => {
+      if (!minha()) return;
+      for (const resultado of [CONFIRMADO, PENDENTE]) {
+        const eventos = aceitas
+          .filter((id) => resultadoPorId.get(id) === resultado)
+          .flatMap((id) => eventosDe(porId.get(id), mapa[id]));
+        get().publicarNoFeed(eventos, resultado === PENDENTE);
+      }
+    };
+    const feitas = resumoGravacoes(resultados);
+    const aviso = barradas
+      ? `${feitas.slice(0, -1)} — ${barradas} já no fim ficaram de fora.`
+      : feitas;
 
     // ---------- o Desfazer, quando o lote SALTOU o progresso ----------
     // Mesmo motivo do `mudarStatus`: o salto leva o capítulo ao total e
@@ -738,12 +779,12 @@ export const criarEstanteSlice = (set, get) => ({
     // A volta é o objeto ORIGINAL de cada obra, guardado em `porId`
     // antes de qualquer gravação. Não é "tira o carimbo": é "volta a ser
     // o que era", que é a única forma de não deixar rastro.
-    const saltaram = alvos.filter((id) => {
+    const saltaram = aceitas.filter((id) => {
       const antes = porId.get(id);
       return mapa[id].chapter != null && mapa[id].chapter !== antes.chapter;
     });
     if (!saltaram.length) {
-      get().publicarNoFeed(eventos);
+      publicar();
       get().mostrarToast(aviso);
       return;
     }
@@ -751,7 +792,7 @@ export const criarEstanteSlice = (set, get) => ({
     // O post espera a janela do Desfazer fechar, como no
     // `finalizarSozinha`: publicar na hora e tentar voltar atrás depois
     // não dá — uma vez no ar, o post não tem como sumir.
-    const timer = setTimeout(() => get().publicarNoFeed(eventos), 5200);
+    const timer = setTimeout(publicar, 5200);
 
     const voltas = {};
     for (const id of saltaram) {
@@ -759,6 +800,7 @@ export const criarEstanteSlice = (set, get) => ({
       voltas[id] = { ...semCarimbo(antes, antes.status), chapter: antes.chapter };
     }
     get().mostrarToast(aviso, () => {
+      if (!minha()) return;
       clearTimeout(timer);
       get().fecharToast();
       get().definirObras(trocarVarias(get().obras, voltas));
@@ -768,19 +810,26 @@ export const criarEstanteSlice = (set, get) => ({
 
   // Arquivar/desarquivar (usa uma tag reservada, sem coluna nova no banco).
   alternarArquivo: async (id) => {
+    const minha = guardaDeConta(get);
     const obra = get().obras.find((o) => o.id === id);
     if (!obra) return;
     const tags = calcularTagsArquivo(obra); // função da lib, não esta ação
     const arquivando = !estaArquivada(obra);
     get().definirObras(trocarObra(get().obras, id, { tags }));
-    await get().salvarCampos(id, { tags }, "arquivamento");
-    get().mostrarToast(
-      arquivando ? `"${obra.name}" foi arquivada.` : `"${obra.name}" voltou para a estante.`
-    );
+    const resultado = await get().salvarCampos(id, { tags }, "arquivamento");
+    if (!minha()) return resultado;
+    if (resultado === CONFIRMADO)
+      get().mostrarToast(
+        arquivando ? `"${obra.name}" foi arquivada.` : `"${obra.name}" voltou para a estante.`
+      );
+    else if (resultado === PENDENTE)
+      get().mostrarToast("Sem conexão — alteração guardada no aparelho, aguardando envio.");
+    return resultado;
   },
 
   // Arquiva tudo que estiver marcado.
   arquivarSelecionadas: async () => {
+    const minha = guardaDeConta(get);
     const { selecionadas, obras } = get();
     if (!selecionadas.length) return;
     set({ selecionadas: [] });
@@ -803,12 +852,11 @@ export const criarEstanteSlice = (set, get) => ({
     // sobre a obra, e um array espalhado viraria `{ 0: "_arquivada" }`.
     const mapa = Object.fromEntries(paraArquivar.map((x) => [x.id, { tags: x.tags }]));
     get().definirObras(trocarVarias(get().obras, mapa));
-    await Promise.all(
+    const resultados = await Promise.all(
       paraArquivar.map((x) => get().salvarCampos(x.id, { tags: x.tags }, "arquivamento"))
     );
-    // conta o que realmente foi arquivado: as já arquivadas ficam de fora
-    const n = paraArquivar.length;
-    get().mostrarToast(n === 1 ? "1 obra arquivada." : `${n} obras arquivadas.`);
+    if (minha()) get().mostrarToast(resumoGravacoes(resultados, "arquivada"));
+    return resultados;
   },
 
   verNovidade: (id) => {
@@ -927,6 +975,7 @@ export const criarEstanteSlice = (set, get) => ({
   registrarNoHistorico: (id, delta, apenasFila = false) => {
     if (!(delta > 0)) return;
     const quando = new Date().toISOString();
+    const opId = idOperacao();
 
     // ---------- a sequência tem de subir NA HORA ----------
     // O capítulo já subia na hora, porque `mudarCap` faz um
@@ -970,16 +1019,16 @@ export const criarEstanteSlice = (set, get) => ({
 
     // obra ainda sem id real, ou sem rede: direto para a fila
     if (apenasFila || estaOffline() || ehTemporario(id)) {
-      get().enfileirar({ t: "leitura", id, delta, quando });
+      get().enfileirar({ t: "leitura", id, delta, quando, opId });
       return;
     }
     try {
-      registrarLeituraNoBanco(id, delta, quando).catch((e) => {
+      registrarLeituraNoBanco(id, delta, quando, opId).catch((e) => {
         // rede caiu no meio: a fila tenta de novo, com o horário certo
-        if (erroDeRede(e)) get().enfileirar({ t: "leitura", id, delta, quando }, dono?.id);
+        if (erroDeRede(e)) get().enfileirar({ t: "leitura", id, delta, quando, opId }, dono?.id);
       });
     } catch (e) {
-      get().enfileirar({ t: "leitura", id, delta, quando }, dono?.id);
+      get().enfileirar({ t: "leitura", id, delta, quando, opId }, dono?.id);
     }
   },
 
@@ -991,21 +1040,24 @@ export const criarEstanteSlice = (set, get) => ({
   // O filtro por preferência acontece AQUI e não no banco: o que a
   // pessoa não quer publicar não deve nem virar linha, e uma política
   // que recusasse o insert faria o app tentar e apanhar toda vez.
-  publicarNoFeed: (eventos) => {
+  publicarNoFeed: (eventos, apenasFila = false) => {
     const dono = get().user?.id || null;
     // `vaiParaOBanco` antes da preferência: um tipo que ninguém lê não
     // vira linha nem entra na fila offline, esteja o interruptor como
     // estiver (ver TIPOS_GRAVADOS em lib/feed.js).
-    const lista = (eventos || []).filter(
-      (e) => vaiParaOBanco(e.tipo) && podePublicar(e.tipo, get().perfil && get().perfil.feed_tipos)
-    );
+    const quando = new Date().toISOString();
+    const lista = (eventos || [])
+      .filter(
+        (e) =>
+          vaiParaOBanco(e.tipo) && podePublicar(e.tipo, get().perfil && get().perfil.feed_tipos)
+      )
+      .map((e) => ({ ...e, id: idOperacao(), quando }));
     if (!lista.length) return;
 
-    const quando = new Date().toISOString();
     const enfileirar = () =>
-      lista.forEach((e) => get().enfileirar({ t: "atividade", ...e, quando }, dono));
+      lista.forEach((e) => get().enfileirar({ t: "atividade", ...e, opId: e.id }, dono));
 
-    if (estaOffline() || lista.some((e) => e.obra_id && ehTemporario(e.obra_id))) {
+    if (apenasFila || estaOffline() || lista.some((e) => e.obra_id && ehTemporario(e.obra_id))) {
       enfileirar();
       return;
     }
@@ -1038,6 +1090,7 @@ export const criarEstanteSlice = (set, get) => ({
   // alguns segundos; se ninguém tocar, o post sai puro, exatamente como
   // saía antes deste recurso existir.
   publicarComLegenda: (eventos) => {
+    const minha = guardaDeConta(get);
     const feedTipos = get().perfil && get().perfil.feed_tipos;
     const podeCapturar = (e) =>
       (e.tipo === "iniciou" || e.tipo === "finalizou") &&
@@ -1062,16 +1115,17 @@ export const criarEstanteSlice = (set, get) => ({
     // duas portas para o mesmo post, e só a primeira a chegar vale
     let decidido = false;
     const publicar = (legenda) => {
-      if (decidido) return;
+      if (decidido || !minha()) return;
       decidido = true;
       const evento = legenda ? { ...alvo, dados: { ...alvo.dados, legenda } } : alvo;
       get().publicarNoFeed([evento]);
     };
 
     const timer = setTimeout(() => publicar(null), 6000);
-    get().mostrarToast(`📣 ${frase} — publicado no feed.`, null, 6000, {
+    get().mostrarToast(`📣 ${frase} — compartilhe uma legenda.`, null, 6000, {
       label: "Adicionar legenda",
       onClick: () => {
+        if (!minha()) return;
         clearTimeout(timer);
         get().fecharToast();
         get().abrirLegenda({ frase, onPublicar: publicar });
@@ -1101,6 +1155,7 @@ export const criarEstanteSlice = (set, get) => ({
 
   // Define o capítulo digitado direto no card (grava na hora, sem esperar).
   definirCap: async (id, valor) => {
+    const minha = guardaDeConta(get);
     const obra = get().obras.find((o) => o.id === id);
     if (!obra) return;
     if (capTravado(obra)) return; // mesma trava do +/−
@@ -1141,8 +1196,10 @@ export const criarEstanteSlice = (set, get) => ({
     // o que interessa é a leitura inteira, numa linha só.
     get().mexerNaMeta(id, novo - naTela);
     if (delta > 0) get().registrarNoHistorico(id, delta);
-    await get().salvarCampos(id, { chapter: novo }, "capítulo");
-    if (chegouAoFim(obra, novo)) get().finalizarSozinha(id);
+    const resultado = await get().salvarCampos(id, { chapter: novo }, "capítulo");
+    if (minha() && podePublicarResultado(resultado) && chegouAoFim(obra, novo))
+      await get().finalizarSozinha(id);
+    return resultado;
   },
 
   // ---------- Chegou no fim: finaliza sozinha ----------
@@ -1151,7 +1208,8 @@ export const criarEstanteSlice = (set, get) => ({
   // capítulos enquanto a obra continuava saindo. Sem o desfazer, marcar
   // o capítulo 618 jogaria a obra em "Finalizado" e travaria o +, e a
   // saída seria mexer no status à mão sem entender o que houve.
-  finalizarSozinha: (id) => {
+  finalizarSozinha: async (id) => {
+    const minha = guardaDeConta(get);
     const obra = get().obras.find((o) => o.id === id);
     if (!obra || obra.status === "finalizado") return;
     const anterior = obra.status;
@@ -1163,6 +1221,8 @@ export const criarEstanteSlice = (set, get) => ({
     const volta = semCarimbo(obra, anterior);
 
     get().definirObras(trocarObra(get().obras, id, fim));
+    const resultado = await get().salvarOpcional(id, fim, "status");
+    if (!minha() || !podePublicarResultado(resultado)) return resultado;
     // O post só sai depois que a janela do Desfazer (5s — é o `ms`
     // padrão de `mostrarToast` quando há `desfazer`) passa. Publicar na
     // hora e tentar voltar atrás se a pessoa desfizer não dava: uma vez
@@ -1171,22 +1231,31 @@ export const criarEstanteSlice = (set, get) => ({
     // apagar (pode até ter ido para a fila offline, sem id nenhum
     // ainda). Então ele simplesmente não nasce até a janela fechar —
     // mesma ideia do convite de legenda em `publicarComLegenda`.
-    const timer = setTimeout(() => get().publicarNoFeed(eventosDe(obra, fim)), 5200);
+    const timer = setTimeout(() => {
+      if (minha()) get().publicarNoFeed(eventosDe(obra, fim), resultado === PENDENTE);
+    }, 5200);
     // "Chegou ao fim" serve para mangá, série e filme igualmente —
     // "finalizada" pediria concordância diferente em cada tipo.
-    get().mostrarToast(`🏁 Chegou ao fim de "${obra.name}"!`, () => {
-      clearTimeout(timer);
-      get().fecharToast();
-      get().definirObras(trocarObra(get().obras, id, volta));
-      get().salvarOpcional(id, volta, "status");
-    });
-    get().salvarOpcional(id, fim, "status");
+    get().mostrarToast(
+      resultado === PENDENTE
+        ? `🏁 Chegou ao fim de "${obra.name}" — guardado no aparelho, aguardando envio.`
+        : `🏁 Chegou ao fim de "${obra.name}"!`,
+      () => {
+        if (!minha()) return;
+        clearTimeout(timer);
+        get().fecharToast();
+        get().definirObras(trocarObra(get().obras, id, volta));
+        get().salvarOpcional(id, volta, "status");
+      }
+    );
+    return resultado;
   },
 
   // ---------- Reler ----------
   // A saída da trava, e o que faz a contagem existir. Zera o capítulo,
   // devolve a obra para "Lendo" e guarda a data desta releitura.
   reler: async (id) => {
+    const minha = guardaDeConta(get);
     const obra = get().obras.find((o) => o.id === id);
     if (!obra) return;
 
@@ -1203,9 +1272,15 @@ export const criarEstanteSlice = (set, get) => ({
     // O Reler zera o capítulo, e o eco do valor antigo desfaria o
     // recomeço na tela de quem acabou de pedir.
     anotarCapEmVoo(id, mudanca.chapter);
-    get().mostrarToast(`"${obra.name}" — ${leituraAtual(mudanca)}ª vez começando agora.`);
-    await get().salvarReleitura(id, mudanca);
-    get().publicarNoFeed(eventosDe(obra, mudanca));
+    const resultado = await get().salvarReleitura(id, mudanca);
+    if (!minha() || !podePublicarResultado(resultado)) return resultado;
+    get().mostrarToast(
+      resultado === PENDENTE
+        ? "Sem conexão — releitura guardada no aparelho, aguardando envio."
+        : `"${obra.name}" — ${leituraAtual(mudanca)}ª vez começando agora.`
+    );
+    get().publicarNoFeed(eventosDe(obra, mudanca), resultado === PENDENTE);
+    return resultado;
   },
 
   // ---------- Gravar com colunas que talvez não existam ----------
@@ -1220,58 +1295,46 @@ export const criarEstanteSlice = (set, get) => ({
   salvarOpcional: async (id, mudanca, oque) => {
     const dono = get().user?.id || null;
     const minha = guardaDeConta(get);
-    // as duas opcionais saem, o resto fica (`ignoreRestSiblings` no
-    // eslint.config.js é o que deixa este descarte ser explícito)
     const { releituras, finalizacoes, ...essencial } = mudanca;
-
-    // A mesma guarda de `salvarCampos`, e ela não é otimização: obra
-    // criada offline tem id TEMPORÁRIO, que não existe no banco. Mandar
-    // assim mesmo não dá erro de rede — dá recusa do servidor, e a
-    // recusa cai no ramo que reverte a obra na tela. O status voltava
-    // atrás sozinho na frente de quem acabou de mudá-lo.
-    if (estaOffline() || ehTemporario(id)) {
-      get().enfileirar({ t: "update", id, fields: mudanca });
-      return;
-    }
+    const guardar = () =>
+      get().enfileirar({ t: "update", id, fields: mudanca }, dono) ? PENDENTE : TEMPORARIO;
+    if (estaOffline() || ehTemporario(id)) return guardar();
     try {
       await estanteService.atualizarObra(id, mudanca);
+      return CONFIRMADO;
     } catch (e) {
-      if (erroDeRede(e) || estaOffline() || ehTemporario(id)) {
-        // A fila guarda a mudança COMPLETA: quando ela sair, a coluna
-        // pode já existir. Descartar aqui apagaria uma data que o banco
-        // aceitaria daqui a cinco minutos.
-        get().enfileirar({ t: "update", id, fields: mudanca }, dono);
-        if (!minha()) return;
-        get().mostrarToast("Sem conexão — alteração guardada no aparelho.");
-      } else if (!minha()) {
-        return;
-      } else if (colunaDesconhecida(e)) {
-        await get().salvarCampos(id, essencial, oque);
-      } else if (e instanceof NotaNaoSalva) {
-        // A obra GRAVOU. Reverter aqui desfaria na tela uma mudança que
-        // está no banco, e a pessoa veria o status voltar sozinho.
-        //
-        // Devolve o aviso além de mostrá-lo: quem chamou pode ter um
-        // "Obra atualizada." logo em seguida, e ele apagaria este da
-        // tela — dizendo à pessoa justamente o contrário do que houve.
-        get().mostrarToast("A obra foi salva, mas a anotação não. Tente de novo.");
+      // A obra já foi persistida: não a reenfileira nem reverte só porque
+      // a segunda escrita (anotação) falhou, inclusive por falta de rede.
+      if (e instanceof NotaNaoSalva) {
+        if (minha()) get().mostrarToast("A obra foi salva, mas a anotação não. Tente de novo.");
         return NOTA_NAO_SALVA;
-      } else {
-        get().mostrarToast(`Não foi possível salvar o ${oque}.`);
-        get().reverterObra(id);
       }
+      if (erroDeRede(e) || estaOffline() || ehTemporario(id)) {
+        const resultado = guardar();
+        if (minha() && resultado === PENDENTE)
+          get().mostrarToast("Sem conexão — alteração guardada no aparelho.");
+        return resultado;
+      }
+      if (!minha()) return RECUSADO;
+      if (colunaDesconhecida(e)) return get().salvarCampos(id, essencial, oque);
+      get().mostrarToast(`Não foi possível salvar o ${oque}.`);
+      await get().reverterObra(id);
+      return RECUSADO;
     }
   },
 
   salvarReleitura: async (id, mudanca) => get().salvarOpcional(id, mudanca, "releitura"),
 
   toggleFavorito: async (id) => {
+    const minha = guardaDeConta(get);
     const obra = get().obras.find((o) => o.id === id);
     if (!obra) return;
     const favorite = !obra.favorite;
     get().definirObras(trocarObra(get().obras, id, { favorite }));
-    await get().salvarCampos(id, { favorite }, "favorito");
-    get().publicarNoFeed(eventosDe(obra, { favorite }));
+    const resultado = await get().salvarCampos(id, { favorite }, "favorito");
+    if (minha() && podePublicarResultado(resultado))
+      get().publicarNoFeed(eventosDe(obra, { favorite }), resultado === PENDENTE);
+    return resultado;
   },
 
   // Mesma forma do favorito: aplica na tela, grava, e só publica se
@@ -1280,11 +1343,15 @@ export const criarEstanteSlice = (set, get) => ({
   // segundo post — é a mesma chamada tanto para escrever quanto para
   // corrigir depois.
   salvarResenha: async (id, campos) => {
+    const minha = guardaDeConta(get);
     const obra = get().obras.find((o) => o.id === id);
     if (!obra) return;
     get().definirObras(trocarObra(get().obras, id, campos));
-    await get().salvarCampos(id, campos, "resenha");
-    get().publicarNoFeed(eventosDe(obra, campos));
+    const resultado = await get().salvarCampos(id, campos, "resenha");
+    if (!minha()) return RECUSADO;
+    if (podePublicarResultado(resultado))
+      get().publicarNoFeed(eventosDe(obra, campos), resultado === PENDENTE);
+    return resultado;
   },
 
   // O <select> do card. Passa pelo carimbo como todo mundo: terminar
@@ -1297,6 +1364,7 @@ export const criarEstanteSlice = (set, get) => ({
   // esperava ver. O quadro saiu; a distinção fica, porque o lote e o
   // formulário continuam chamando sem ela.
   mudarStatus: async (id, status, { legenda: podeLegenda = false } = {}) => {
+    const minha = guardaDeConta(get);
     const obra = get().obras.find((o) => o.id === id);
 
     // ---------- a trava mora AQUI, não só nas telas ----------
@@ -1326,8 +1394,12 @@ export const criarEstanteSlice = (set, get) => ({
     // ver o cabeçalho da função na `lib/releitura.js`.
     const mudanca = completarProgresso(obra, carimbarFim(obra, { status }));
     get().definirObras(trocarObra(get().obras, id, mudanca));
-    await get().salvarOpcional(id, mudanca, "status");
+    const resultado = await get().salvarOpcional(id, mudanca, "status");
+    if (!minha() || !podePublicarResultado(resultado)) return resultado;
     const eventos = eventosDe(obra, mudanca);
+    const publicar = () => {
+      if (minha()) get().publicarNoFeed(eventos, resultado === PENDENTE);
+    };
 
     // ---------- quando o salto acontece, o Desfazer vem junto ----------
     // E ele não é enfeite, pelo mesmo motivo do `finalizarSozinha`. O
@@ -1348,19 +1420,22 @@ export const criarEstanteSlice = (set, get) => ({
     // muda — o convite continua como sempre foi.
     const saltou = mudanca.chapter != null && mudanca.chapter !== obra.chapter;
     if (!saltou) {
-      if (podeLegenda) get().publicarComLegenda(eventos);
-      else get().publicarNoFeed(eventos);
-      return;
+      if (podeLegenda && resultado === CONFIRMADO) get().publicarComLegenda(eventos);
+      else publicar();
+      return resultado;
     }
 
     const volta = { ...semCarimbo(obra, obra.status), chapter: obra.chapter };
-    const timer = setTimeout(() => get().publicarNoFeed(eventos), 5200);
+    const timer = setTimeout(publicar, 5200);
     // Sem unidade na frase, pelo mesmo motivo do `finalizarSozinha`
     // logo acima: ela serve a mangá, série e filme igualmente, e a
     // unidade certa de cada um já está no card ao lado do número.
     get().mostrarToast(
-      `🏁 Chegou ao fim de "${obra.name}" — progresso em ${mudanca.chapter}.`,
+      resultado === PENDENTE
+        ? `🏁 Chegou ao fim de "${obra.name}" — guardado no aparelho, aguardando envio.`
+        : `🏁 Chegou ao fim de "${obra.name}" — progresso em ${mudanca.chapter}.`,
       () => {
+        if (!minha()) return;
         clearTimeout(timer);
         get().fecharToast();
         get().definirObras(trocarObra(get().obras, id, volta));
@@ -1373,27 +1448,27 @@ export const criarEstanteSlice = (set, get) => ({
   salvarCampos: async (id, campos, oque) => {
     const dono = get().user?.id || null;
     const minha = guardaDeConta(get);
-    if (estaOffline() || ehTemporario(id)) {
-      get().enfileirar({ t: "update", id, fields: campos });
-      return;
-    }
+    const guardar = () =>
+      get().enfileirar({ t: "update", id, fields: campos }, dono) ? PENDENTE : TEMPORARIO;
+    if (estaOffline() || ehTemporario(id)) return guardar();
     try {
       await estanteService.atualizarObra(id, campos);
+      return CONFIRMADO;
     } catch (e) {
-      if (erroDeRede(e)) {
-        get().enfileirar({ t: "update", id, fields: campos }, dono);
-        if (!minha()) return;
-        get().mostrarToast("Sem conexão — alteração guardada no aparelho.");
-      } else {
-        // Recusa do banco (regra violada, permissão, campo fora de
-        // faixa): a tela já mostrava o valor novo, porque a alteração é
-        // aplicada antes de sair. Sem desfazer, o app AVISA que falhou e
-        // continua exibindo o que o servidor não tem — e o valor some
-        // sozinho no próximo carregamento, parecendo perda de dado.
-        if (!minha()) return;
-        get().mostrarToast(`Não foi possível salvar o ${oque}.`);
-        get().reverterObra(id);
+      if (e instanceof NotaNaoSalva) {
+        if (minha()) get().mostrarToast("A obra foi salva, mas a anotação não. Tente de novo.");
+        return NOTA_NAO_SALVA;
       }
+      if (erroDeRede(e)) {
+        const resultado = guardar();
+        if (minha() && resultado === PENDENTE)
+          get().mostrarToast("Sem conexão — alteração guardada no aparelho.");
+        return resultado;
+      }
+      if (!minha()) return RECUSADO;
+      get().mostrarToast(`Não foi possível salvar o ${oque}.`);
+      await get().reverterObra(id);
+      return RECUSADO;
     }
   },
 
@@ -1425,6 +1500,12 @@ export const criarEstanteSlice = (set, get) => ({
     const { user, formAberto } = get();
     const minha = guardaDeConta(get);
     const editando = formAberto && formAberto.id;
+    // A identidade nasce antes do primeiro envio e acompanha qualquer fallback.
+    const tmp = editando ? null : idTemporario();
+    const agora = new Date().toISOString();
+    const obra = editando
+      ? null
+      : { ...dados, user_id: user.id, id: idRealDe(tmp), created_at: agora, updated_at: agora };
 
     // ---------- o formulário é a última porta ----------
     // As outras (o + do card, o <select> e o lote) já
@@ -1436,20 +1517,17 @@ export const criarEstanteSlice = (set, get) => ({
     const antes = editando ? get().obras.find((o) => o.id === formAberto.id) : null;
 
     const campos = editando ? carimbarFim(antes, dados) : dados;
-    const publicar = () => editando && get().publicarNoFeed(eventosDe(antes, campos));
 
     // Editar sem rede tem de virar UPDATE na fila. Enfileirar um insert
     // (o que acontecia) criava uma cópia da obra quando a conexão
     // voltava, e a edição sumia da original.
     const guardarEdicao = (id) => {
-      get().enfileirar({ t: "update", id, fields: campos }, user.id);
-      if (!minha()) return false;
+      const guardou = get().enfileirar({ t: "update", id, fields: campos }, user.id);
+      if (!minha() || !guardou) return false;
       set({ formAberto: null });
       get().definirObras(trocarObra(get().obras, id, campos));
-      get().mostrarToast(
-        estaOffline() ? "Sem conexão — alteração guardada no aparelho." : "Obra atualizada."
-      );
-      publicar();
+      get().mostrarToast("Sem conexão — alteração guardada no aparelho, aguardando envio.");
+      get().publicarNoFeed(eventosDe(antes, campos), true);
       return true;
     };
 
@@ -1464,24 +1542,22 @@ export const criarEstanteSlice = (set, get) => ({
         // `salvarOpcional` e não `atualizarObra` direto: `campos` pode
         // levar `finalizacoes`, e quem não rodou o SQL teria a gravação
         // INTEIRA recusada — a obra nem mudaria de status.
-        const semNota =
-          (await get().salvarOpcional(formAberto.id, campos, "obra")) === NOTA_NAO_SALVA;
-        if (!minha()) return false;
+        const resultado = await get().salvarOpcional(formAberto.id, campos, "obra");
+        if (!minha() || resultado === RECUSADO || resultado === TEMPORARIO) return false;
+        const semNota = resultado === NOTA_NAO_SALVA;
         set({ formAberto: null });
         // A tela não pode mostrar uma anotação que o banco não tem: ela
         // pareceria guardada, e some no próximo carregamento.
         get().definirObras(
           trocarObra(get().obras, formAberto.id, semNota ? { ...campos, notes: null } : campos)
         );
-        if (!semNota) get().mostrarToast("Obra atualizada.");
-        publicar();
+        if (resultado === CONFIRMADO) get().mostrarToast("Obra atualizada.");
+        if (podePublicarResultado(resultado))
+          get().publicarNoFeed(eventosDe(antes, campos), resultado === PENDENTE);
         return true;
       } else {
-        const obra = { ...dados, user_id: user.id };
         if (estaOffline()) {
-          const tmp = idTemporario();
-          get().enfileirar({ t: "insert", tmp, obra });
-          const agora = new Date().toISOString();
+          if (!get().enfileirar({ t: "insert", tmp, obra }, user.id)) return false;
           set({ formAberto: null });
           get().definirObras([
             { ...obra, id: tmp, created_at: agora, updated_at: agora },
@@ -1526,19 +1602,15 @@ export const criarEstanteSlice = (set, get) => ({
       } else if (editando) {
         return guardarEdicao(formAberto.id);
       } else {
-        const tmp = idTemporario();
-        const obra = { ...dados, user_id: user.id };
         // Uma falha tardia ainda pertence a quem começou a gravação.
         // Guarda a pendência lá, sem fechar o formulário da conta nova
         // nem repor na tela/cache dela a obra da conta anterior.
-        get().enfileirar({ t: "insert", tmp, obra }, user.id);
+        if (!get().enfileirar({ t: "insert", tmp, obra, tentado: true }, user.id)) return false;
         if (!minha()) return false;
-        const agora = new Date().toISOString();
         set({ formAberto: null });
-        get().definirObras([
-          { ...obra, id: tmp, created_at: agora, updated_at: agora },
-          ...get().obras,
-        ]);
+        get().definirObras(
+          inserirObra(get().obras, { ...obra, id: tmp, created_at: agora, updated_at: agora })
+        );
         get().mostrarToast("Sem conexão — salvo no aparelho, envio quando voltar.");
         return true;
       }

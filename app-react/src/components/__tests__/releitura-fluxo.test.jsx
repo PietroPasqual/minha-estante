@@ -2,7 +2,8 @@ import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, act, waitFor } from "@testing-library/react";
 
 const atualizarObra = vi.hoisted(() => vi.fn(async (id, campos) => ({ id, ...campos })));
-vi.mock("../../services/estanteService", () => ({
+vi.mock("../../services/estanteService", async (importOriginal) => ({
+  ...(await importOriginal()),
   listarObras: vi.fn(async () => []),
   atualizarObra: (...a) => atualizarObra(...a),
   criarObra: vi.fn(async (o) => ({ ...o, id: "novo" })),

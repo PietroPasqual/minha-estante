@@ -2,7 +2,8 @@ import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
 
 const atualizarObra = vi.fn(async () => ({}));
 const criarObra = vi.fn(async (o) => ({ ...o, id: "criada" }));
-vi.mock("../services/estanteService", () => ({
+vi.mock("../services/estanteService", async (importOriginal) => ({
+  ...(await importOriginal()),
   listarObras: vi.fn(async () => []),
   atualizarObra: (...a) => atualizarObra(...a),
   criarObra: (...a) => criarObra(...a),

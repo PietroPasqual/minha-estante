@@ -5,7 +5,8 @@ const { atualizarObra, lerObra, publicarAtividades } = vi.hoisted(() => ({
   lerObra: vi.fn(async () => null),
   publicarAtividades: vi.fn(async () => {}),
 }));
-vi.mock("../services/estanteService", () => ({
+vi.mock("../services/estanteService", async (importOriginal) => ({
+  ...(await importOriginal()),
   atualizarObra: (...a) => atualizarObra(...a),
   lerObra: (...a) => lerObra(...a),
   listarObras: vi.fn(async () => []),

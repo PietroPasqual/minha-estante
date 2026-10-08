@@ -233,16 +233,16 @@ describe("+/− em obra dropada", () => {
     expect(acharObra("1")).toMatchObject({ status: "dropado", chapter: 11 });
   });
 
-  it("chegar ao total vale o `chegouAoFim`, como hoje", () => {
+  it("chegar ao total vale o `chegouAoFim`, como hoje", async () => {
     montar([obra("1", { status: "dropado", chapter: 49, last_chapter: 50 })]);
-    act(() => useStore.getState().mudarCap("1", 1));
+    await act(async () => useStore.getState().mudarCap("1", 1));
     expect(acharObra("1")).toMatchObject({ status: "finalizado", chapter: 50 });
     expect(toast()).toMatch(/Chegou ao fim/);
   });
 
   it("e o Desfazer do fim devolve para Dropado", async () => {
     montar([obra("1", { status: "dropado", chapter: 49, last_chapter: 50 })]);
-    act(() => useStore.getState().mudarCap("1", 1));
+    await act(async () => useStore.getState().mudarCap("1", 1));
     await act(async () => useStore.getState().toast.desfazer());
     expect(acharObra("1").status).toBe("dropado");
   });

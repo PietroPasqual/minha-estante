@@ -74,7 +74,9 @@ describe("cada caminho publica o que deve", () => {
   it("o <select> do card e os outros caminhos de status", async () => {
     montar([obra("1", { status: "comecar" })]);
     await act(async () => useStore.getState().mudarStatus("1", "lendo"));
-    expect(publicados()).toEqual([{ tipo: "iniciou", obra_id: "1", dados: {} }]);
+    expect(publicados()).toEqual([
+      expect.objectContaining({ tipo: "iniciou", obra_id: "1", dados: {} }),
+    ]);
   });
 
   it("bater no último capítulo", async () => {
@@ -134,7 +136,9 @@ describe("cada caminho publica o que deve", () => {
     await act(async () =>
       useStore.getState().salvarObra({ name: "Nova", status: "comecar", tipo: "manga" })
     );
-    expect(publicados()).toEqual([{ tipo: "adicionou", obra_id: "real-1", dados: {} }]);
+    expect(publicados()).toEqual([
+      expect.objectContaining({ tipo: "adicionou", obra_id: "real-1", dados: {} }),
+    ]);
   });
 
   // ---------- a quinta porta ----------

@@ -176,3 +176,11 @@ describe("inserirObra", () => {
     expect(inserirObra([a], { name: "sem id" })).toEqual([a]);
   });
 });
+
+it("reconcilia Realtime antes e depois do fallback temporário sem perder edições pendentes", () => {
+  const id = "12345678-1234-4123-8123-123456789012";
+  const remota = { id, name: "Synthetic work", chapter: 0 };
+  const local = { id: `tmp_${id}`, name: "Synthetic work", chapter: 4 };
+  expect(inserirObra([remota], local)).toEqual([local]);
+  expect(inserirObra([local], remota)).toEqual([local]);
+});

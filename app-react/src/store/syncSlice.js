@@ -100,7 +100,15 @@ export const criarSyncSlice = (set, get) => ({
       // que `trocarVarias` espera, só que o valor é o id cru
       const paraId = {};
       for (const antigo in remapeados) paraId[antigo] = { id: remapeados[antigo] };
-      get().definirObras(trocarVarias(get().obras, paraId));
+      const temporarias = new Set(
+        get()
+          .obras.filter((o) => paraId[o.id])
+          .map((o) => paraId[o.id].id)
+      );
+      // Se o Realtime trouxe a mesma linha durante o envio, conserva a
+      // cópia local pendente e remapeia uma única ocorrência.
+      const unicas = get().obras.filter((o) => !temporarias.has(o.id));
+      get().definirObras(trocarVarias(unicas, paraId));
     }
     set({ pendentes: filaTamanho() });
 

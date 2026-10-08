@@ -1,3 +1,4 @@
+import { podePublicarResultado } from "../../lib/resultado-gravacao";
 import { useEffect, useState } from "react";
 import { useCampos } from "../../store/useCampos";
 import { useStore } from "../../store/useStore";
@@ -58,11 +59,11 @@ export default function HistoricoModal() {
       mostrarToast(`Revise o texto: "${censurar(palavrao)}" não é permitido.`);
       return;
     }
-    await salvarResenha(obra.id, {
+    const resultado = await salvarResenha(obra.id, {
       resenha: limpo,
       resenha_spoiler: comSpoiler,
     });
-    setEditandoResenha(false);
+    if (podePublicarResultado(resultado)) setEditandoResenha(false);
   };
 
   useEffect(() => {
