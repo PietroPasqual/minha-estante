@@ -90,6 +90,9 @@
   box-shadow: 3px 3px 0 var(--ink);
 }
 .sessao-progresso strong { min-width: 42px; text-align: center; font-size: 24px; line-height: 1; }
+@media (pointer: coarse) {
+  .sessao-progresso .stepper, .sessao-progresso .btn-reler { min-width: 44px; min-height: 44px; }
+}
 .sessao-progresso-rotulo,
 .sessao-progresso-total { color: var(--muted); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
 

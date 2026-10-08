@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, cleanup, screen, fireEvent } from "@testing-library/react";
+import { render, cleanup, screen, fireEvent, waitFor } from "@testing-library/react";
 
 vi.mock("../../../services/estanteService", () => ({
   listarObras: vi.fn(async () => []),
@@ -46,7 +46,7 @@ const obra = (id, p = {}) => ({
   ...p,
 });
 
-const montar = (p = {}) => {
+const montar = async (p = {}) => {
   useStore.setState({
     obras: [obra("1", { name: "Berserk" }), obra("2", { name: "Vinland", favorite: true })],
     carregando: false,
@@ -65,7 +65,10 @@ const montar = (p = {}) => {
     confirmarId: null,
     ...p,
   });
-  return render(<Estante />);
+  const tela = render(<Estante />);
+  if (useStore.getState().viewMode === "compacto" && useStore.getState().obras.length)
+    await waitFor(() => expect(tela.container.querySelector(".lc-row")).not.toBeNull());
+  return tela;
 };
 
 beforeEach(() => cleanup());
@@ -74,26 +77,26 @@ afterEach(cleanup);
 describe("favoritar direto da linha compacta", () => {
   // O selo antigo não existia na obra comum: quem não era favorita não
   // tinha ★ nenhuma, e por isso não tinha onde tocar.
-  it("toda linha tem a estrela, favorita ou não", () => {
-    montar();
+  it("toda linha tem a estrela, favorita ou não", async () => {
+    await montar();
     expect(document.querySelectorAll(".lc-fav")).toHaveLength(2);
   });
 
-  it("apagada, ela convida a favoritar", () => {
-    montar();
+  it("apagada, ela convida a favoritar", async () => {
+    await montar();
     expect(screen.getAllByRole("button", { name: "Favoritar" })).toHaveLength(1);
   });
 
-  it("tocar nela acende o favorito da obra certa", () => {
-    montar();
+  it("tocar nela acende o favorito da obra certa", async () => {
+    await montar();
     fireEvent.click(screen.getByRole("button", { name: "Favoritar" }));
     const obras = useStore.getState().obras;
     expect(obras.find((o) => o.id === "1").favorite).toBe(true);
     expect(obras.find((o) => o.id === "2").favorite, "a vizinha não foi junto").toBe(true);
   });
 
-  it("e tocar na acesa apaga", () => {
-    montar();
+  it("e tocar na acesa apaga", async () => {
+    await montar();
     fireEvent.click(screen.getByRole("button", { name: "Remover dos favoritos" }));
     expect(useStore.getState().obras.find((o) => o.id === "2").favorite).toBe(false);
   });
@@ -102,8 +105,8 @@ describe("favoritar direto da linha compacta", () => {
   // No PC a linha é uma grade de seis colunas casadas com o cabeçalho.
   // O botão entrou DENTRO do nome justamente por isso: um sétimo filho
   // desalinharia a tabela inteira sem que nada mais acusasse.
-  it("a linha continua com seis colunas, e a ★ mora dentro do nome", () => {
-    montar();
+  it("a linha continua com seis colunas, e a ★ mora dentro do nome", async () => {
+    await montar();
     const linha = document.querySelector(".lc-row");
     const classes = [...linha.children].map((e) => e.className.split(" ")[0]);
     expect(classes).toEqual(["lc-status", "lc-nome", "lc-tipo", "lc-cap", "lc-nota", "lc-quando"]);
@@ -113,8 +116,8 @@ describe("favoritar direto da linha compacta", () => {
   // O nome precisa continuar sendo cortado com reticência, e quem corta
   // passou a ser o texto — o `overflow: hidden` saiu do `.lc-nome`
   // porque ali ele recortava o expansor do alvo de toque do botão.
-  it("o nome tem um envelope só dele para ser cortado", () => {
-    montar();
+  it("o nome tem um envelope só dele para ser cortado", async () => {
+    await montar();
     // A favorita vem primeiro na ordem padrão da estante, então a lista
     // é conferida inteira em vez de pela primeira linha.
     const nomes = [...document.querySelectorAll(".lc-nome-txt")].map((e) => e.textContent);

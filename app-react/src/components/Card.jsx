@@ -27,6 +27,7 @@ import { seloDaComunidade } from "../lib/comunidade";
 import { vibrar } from "../lib/navegador";
 import { linkDeCompra } from "../lib/afiliado";
 import Capa from "./Capa";
+import { focarAbaAposProgresso } from "../lib/foco-estante";
 
 // ---------- Selos do card (tipo, nota, atraso, tags) ----------
 function Badges({ obra, alternarTag, nota }) {
@@ -188,17 +189,7 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
         definirCap: async (id, valor) => {
           const cartao = document.activeElement?.closest(".card");
           await definirCap(id, valor);
-          // Ao finalizar na aba Lendo, o cartão sai da lista.
-          setTimeout(() => {
-            const { aba, obras } = useStore.getState();
-            if (
-              aba !== "todos" &&
-              aba !== "favoritos" &&
-              obras.find((o) => o.id === id)?.status !== aba &&
-              (document.activeElement === document.body || cartao?.contains(document.activeElement))
-            )
-              document.getElementById(`aba-${aba}`)?.focus();
-          }, 0);
+          focarAbaAposProgresso(id, cartao);
         },
         reler,
         recomendar,
