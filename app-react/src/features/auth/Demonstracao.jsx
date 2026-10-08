@@ -312,6 +312,7 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
         >
           <span className="spacer" />
           <BotaoFiltrosEstante
+            id="demo-filtros"
             referencia={botaoFiltros}
             aberto={filtrosAbertos}
             quantidade={contarFiltros({ tipo, tags: tagsAtivas, notaMin, busca })}
@@ -410,29 +411,7 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
         <p className="sr-only" role="status" aria-live="polite">
           {anuncio}
         </p>
-        <FiltrosAtivos
-          modelo={{
-            ...modeloFiltros,
-            limparFiltros,
-            setBusca: (valor) => {
-              setBusca(valor);
-              botaoFiltros.current?.focus();
-            },
-            setFiltroTipo: (valor) => {
-              setTipo(valor);
-              botaoFiltros.current?.focus();
-            },
-            alternarTag: (tag) => {
-              alternarTag(tag);
-              botaoFiltros.current?.focus();
-            },
-            setNotaMin: (valor) => {
-              setNotaMin(valor);
-              botaoFiltros.current?.focus();
-            },
-          }}
-          id="demo-tagbar"
-        />
+        <FiltrosAtivos modelo={modeloFiltros} id="demo-tagbar" idBotaoFiltros="demo-filtros" />
         <div
           className="cards demo-cards"
           id="demo-lista"

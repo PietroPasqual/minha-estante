@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import Demonstracao from "../Demonstracao";
 import { useStore } from "../../../store/useStore";
 
@@ -217,11 +217,16 @@ describe("experimentar uma estante sem conta", () => {
     fireEvent.change(screen.getByLabelText("Buscar obra pelo nome"), {
       target: { value: "Berserk" },
     });
-    fireEvent.click(screen.getByRole("button", { name: 'Remover o filtro "Berserk"' }));
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Filtros/ }));
+    const busca = screen.getByRole("button", { name: 'Remover o filtro "Berserk"' });
+    act(() => busca.focus());
+    fireEvent.click(busca);
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Remover o filtro Filme" })
+    );
     expect(screen.getByRole("button", { name: "Remover o filtro Filme" })).toBeTruthy();
     expect(screen.getAllByRole("article")).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Remover o filtro Filme" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Filtros/ }));
     expect(screen.getByRole("tab", { name: /Em pausa/ }).getAttribute("aria-selected")).toBe(
       "true"
     );

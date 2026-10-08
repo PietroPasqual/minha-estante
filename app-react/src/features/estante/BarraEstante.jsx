@@ -28,10 +28,17 @@ export default function BarraEstante({ busca, aoBuscar, aoAdicionar, campo, resu
   );
 }
 
-export function BotaoFiltrosEstante({ referencia, aberto, quantidade = 0, aoAbrir }) {
+export function BotaoFiltrosEstante({
+  referencia,
+  aberto,
+  quantidade = 0,
+  aoAbrir,
+  id = "filtros-estante",
+}) {
   return (
     <button
       type="button"
+      id={id}
       ref={referencia}
       className={`stats-btn ${quantidade ? "on" : ""}`}
       onClick={aoAbrir}
