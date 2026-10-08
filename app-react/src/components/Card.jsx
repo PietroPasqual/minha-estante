@@ -171,6 +171,14 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
     obra.midia_id ? s.notasComunidade[obra.midia_id] : undefined
   );
   const alternarTag = useStore((s) => s.alternarTag);
+  const acompanharProgresso =
+    (acao) =>
+    (...args) => {
+      const cartao = document.activeElement?.closest(".card");
+      const resultado = acao(...args);
+      focarAbaAposProgresso(args[0], cartao);
+      return resultado;
+    };
   return (
     <CardConteudo
       obra={obra}
@@ -181,9 +189,9 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
       mostrarNotas={mostrarNotas}
       notaComunidade={notaComunidade}
       acoes={{
-        mudarCap,
+        mudarCap: acompanharProgresso(mudarCap),
         toggleFavorito,
-        mudarStatus,
+        mudarStatus: acompanharProgresso(mudarStatus),
         abrirForm,
         pedirExclusao,
         definirCap: async (id, valor) => {
@@ -191,7 +199,7 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
           await definirCap(id, valor);
           focarAbaAposProgresso(id, cartao);
         },
-        reler,
+        reler: acompanharProgresso(reler),
         recomendar,
         abrirHistorico,
         alternarArquivo: (id) => {
@@ -229,6 +237,7 @@ export function CardConteudo({
 }) {
   const botaoMenu = useRef(null);
   const botaoCap = useRef(null);
+  const botaoAvancar = useRef(null);
   const focoCap = useRef(false);
   const listaMenu = useRef(null);
   const entradaMenu = useRef(0);
@@ -305,7 +314,7 @@ export function CardConteudo({
   useEffect(() => {
     if (!editandoCap && focoCap.current) {
       focoCap.current = false;
-      botaoCap.current?.focus();
+      (botaoCap.current || botaoAvancar.current)?.focus();
     }
   }, [editandoCap]);
 
@@ -318,7 +327,8 @@ export function CardConteudo({
     // A finalização pode trocar o número por Reler após a gravação.
     if (devolverFoco)
       setTimeout(() => {
-        if (document.activeElement === document.body) botaoCap.current?.focus();
+        if (document.activeElement === document.body)
+          (botaoCap.current || botaoAvancar.current)?.focus();
       }, 0);
   };
 
@@ -406,6 +416,9 @@ export function CardConteudo({
   const compra = linkDeCompra(obra);
   const pct = progressoDe(obra);
   const travado = capTravado(obra);
+  const totalProgresso = obra.last_chapter != null && (
+    <span className="cap-total mono">/ {fmtChap(obra.last_chapter)}</span>
+  );
   // As duas travas são diferentes: `travado` é a do capítulo (todo
   // finalizado), `statusPreso` é a do status (só quem chegou ao fim de
   // um total conhecido). Ver lib/releitura.js.
@@ -584,19 +597,21 @@ export function CardConteudo({
             {obra.temporada ? `T${obra.temporada} · ` : ""}
             {t.unidade.toUpperCase()}
           </span>
+          {!travado && (
+            <button
+              className="stepper"
+              onClick={() => mudarCap(obra.id, -1)}
+              aria-label={`Diminuir ${unidade}`}
+            >
+              −
+            </button>
+          )}
           {travado ? (
             <span className="cap-num-static display" title={avisoDeStatusTravado(obra)}>
               {fmtChap(obra.chapter)}
             </span>
           ) : (
             <>
-              <button
-                className="stepper"
-                onClick={() => mudarCap(obra.id, -1)}
-                aria-label={`Diminuir ${unidade}`}
-              >
-                −
-              </button>
               {editandoCap ? (
                 <input
                   className="cap-input"
@@ -628,29 +643,20 @@ export function CardConteudo({
                   {fmtChap(obra.chapter)}
                 </button>
               )}
-              <button
-                className="stepper"
-                onClick={() => mudarCap(obra.id, +1)}
-                aria-label={`Aumentar ${unidade}`}
-              >
-                +
-              </button>
             </>
           )}
-          {obra.last_chapter !== null && obra.last_chapter !== undefined && (
-            <span className="cap-total mono">/ {fmtChap(obra.last_chapter)}</span>
-          )}
-          {/* O verbo acompanha a mídia: Reler para leitura, Rever para vídeo. */}
-          {travado && (
-            <button
-              className="btn-reler"
-              ref={botaoCap}
-              onClick={() => reler(obra.id)}
-              title={`${t.reVerbo} ${obra.name} do começo`}
-            >
-              ↺ {t.reVerbo}
-            </button>
-          )}
+          {travado && totalProgresso}
+          {/* O mesmo botão acompanha a conclusão e o recomeço, sem perder o foco. */}
+          <button
+            className={travado ? "btn-reler" : "stepper"}
+            ref={botaoAvancar}
+            onClick={() => (travado ? reler(obra.id) : mudarCap(obra.id, 1))}
+            aria-label={travado ? undefined : `Aumentar ${unidade}`}
+            title={travado ? `${t.reVerbo} ${obra.name} do começo` : undefined}
+          >
+            {travado ? `↺ ${t.reVerbo}` : "+"}
+          </button>
+          {!travado && totalProgresso}
         </span>
         <span className="card-tools">
           <button

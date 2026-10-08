@@ -46,6 +46,7 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
   const campoBusca = useRef(null);
   const botaoFiltros = useRef(null);
   const formulario = useRef(null);
+  const origemMudanca = useRef(null);
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [buscaAberta, setBuscaAberta] = useState(false);
   const [tagsAtivas, setTagsAtivas] = useState([]);
@@ -66,10 +67,23 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
     return () => clearTimeout(prazo);
   }, [confirmandoId]);
 
-  const editar = (id, alteracoes) =>
+  useEffect(() => {
+    const cartao = origemMudanca.current;
+    origemMudanca.current = null;
+    if (
+      cartao &&
+      (!cartao.isConnected || getComputedStyle(cartao).display === "none") &&
+      (document.activeElement === document.body || cartao.contains(document.activeElement))
+    )
+      document.getElementById(`demo-aba-${aba}`)?.focus();
+  }, [obras, aba]);
+
+  const editar = (id, alteracoes) => {
+    origemMudanca.current = document.activeElement?.closest(".demo-card");
     setObras((atuais) =>
       atuais.map((obra) => (obra.id === id ? { ...obra, ...alteracoes } : obra))
     );
+  };
   const definirProgresso = (obra, valor) => {
     if (capTravado(obra)) return;
     if (String(valor).trim() === "" || !Number.isFinite(Number(valor))) return;
