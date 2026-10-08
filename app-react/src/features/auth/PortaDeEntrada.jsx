@@ -1,12 +1,12 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import AuthScreen from "./AuthScreen";
 import Apresentacao from "./Apresentacao";
+import AjudaPublica from "./AjudaPublica";
 import { jaEntrouNesteAparelho } from "../../lib/apresentacao";
 import { erroDoLink } from "../../lib/erroAuth";
 import { adiar } from "../../lib/adiado";
 
 const Demonstracao = lazy(() => adiar(() => import("./Demonstracao")));
-const AjudaPublica = lazy(() => adiar(() => import("./AjudaPublica")));
 
 // ---------- Apresentação ou formulário, dependendo de quem chegou ----------
 // Visitante que nunca entrou neste aparelho vê a apresentação — é a
@@ -50,8 +50,7 @@ export default function PortaDeEntrada() {
   const [ajuda, setAjuda] = useState(null);
   const retornoAjuda = useRef(null);
   const abrirAjuda = (evento, secao = "ajuda") => {
-    // O inert pode tirar o foco antes de a ajuda carregada sob demanda
-    // montar. Capture o botão aqui, enquanto ele ainda está ativo.
+    // Capture o botão antes de inert tirar o foco do fundo.
     retornoAjuda.current = evento?.currentTarget || document.activeElement;
     setAjuda(secao);
   };
@@ -94,17 +93,7 @@ export default function PortaDeEntrada() {
           />
         )}
       </div>
-      {ajuda && (
-        <Suspense
-          fallback={
-            <p className="loading mono" role="status">
-              Carregando ajuda…
-            </p>
-          }
-        >
-          <AjudaPublica secaoInicial={ajuda} aoFechar={() => setAjuda(null)} />
-        </Suspense>
-      )}
+      {ajuda && <AjudaPublica secaoInicial={ajuda} aoFechar={() => setAjuda(null)} />}
     </>
   );
 }

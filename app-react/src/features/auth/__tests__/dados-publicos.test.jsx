@@ -40,6 +40,7 @@ describe("informações públicas antes do cadastro", () => {
     abrir.focus();
     fireEvent.click(abrir);
     const dialogo = await screen.findByRole("dialog", { name: "Ajuda do Estanty" });
+    await waitFor(() => expect(within(dialogo).queryByText("Carregando ajuda…")).toBeNull());
     const titulo = within(dialogo).getByRole("heading", { name: "Seus dados no Estanty" });
     expect(document.activeElement).toBe(titulo);
     expect(
@@ -81,6 +82,7 @@ describe("informações públicas antes do cadastro", () => {
     abrir.focus();
     fireEvent.click(abrir);
     const dialogo = await screen.findByRole("dialog");
+    await waitFor(() => expect(within(dialogo).queryByText("Carregando ajuda…")).toBeNull());
     expect(within(dialogo).getByRole("heading", { name: "Seus dados no Estanty" })).toBeTruthy();
     expect(within(dialogo).getByRole("link", { name: EMAIL_SUPORTE }).getAttribute("href")).toBe(
       `mailto:${EMAIL_SUPORTE}`
@@ -97,6 +99,7 @@ describe("informações públicas antes do cadastro", () => {
     render(<PortaDeEntrada />);
     fireEvent.click(screen.getByRole("button", { name: "Sobre seus dados" }));
     const dialogo = await screen.findByRole("dialog");
+    await waitFor(() => expect(within(dialogo).queryByText("Carregando ajuda…")).toBeNull());
     const conteudo = dialogo.querySelector(".ajuda-publica-conteudo");
     conteudo.scrollTop = 500;
     fireEvent.click(within(dialogo).getByRole("button", { name: "Cópias" }));
@@ -116,6 +119,7 @@ describe("informações públicas antes do cadastro", () => {
     render(<PortaDeEntrada />);
     fireEvent.click(screen.getByRole("button", { name: "Sobre seus dados" }));
     const dialogo = await screen.findByRole("dialog");
+    await waitFor(() => expect(within(dialogo).queryByText("Carregando ajuda…")).toBeNull());
     const opcoes = within(dialogo).getByRole("list", { name: "Opções de visibilidade da estante" });
     expect(within(opcoes).getAllByRole("listitem")).toHaveLength(3);
     expect(within(opcoes).getByText("Amigos")).toBeTruthy();

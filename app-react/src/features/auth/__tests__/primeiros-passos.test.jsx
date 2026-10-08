@@ -19,6 +19,7 @@ describe("primeiros passos na ajuda pública", () => {
     render(<PortaDeEntrada />);
     fireEvent.click(screen.getByRole("button", { name: "Ajuda", exact: true }));
     const dialogo = await screen.findByRole("dialog");
+    await waitFor(() => expect(within(dialogo).queryByText("Carregando ajuda…")).toBeNull());
     fireEvent.click(within(dialogo).getByRole("button", { name: "Dúvidas comuns", exact: true }));
     expect(document.activeElement).toBe(
       within(dialogo).getByRole("heading", { name: "Dúvidas comuns", exact: true })
@@ -65,6 +66,7 @@ describe("primeiros passos na ajuda pública", () => {
     abrir.focus();
     fireEvent.click(abrir);
     const dialogo = await screen.findByRole("dialog");
+    await waitFor(() => expect(within(dialogo).queryByText("Carregando ajuda…")).toBeNull());
     expect(within(dialogo).getByText(/Email, senha, nome e @nick são obrigatórios/)).toBeTruthy();
     dialogo.querySelector(".ajuda-publica-conteudo").scrollTop = 500;
     fireEvent.click(
@@ -99,6 +101,7 @@ describe("primeiros passos na ajuda pública", () => {
     abrir.focus();
     fireEvent.click(abrir);
     const dialogo = await screen.findByRole("dialog");
+    await waitFor(() => expect(within(dialogo).queryByText("Carregando ajuda…")).toBeNull());
     fireEvent.click(within(dialogo).getByRole("button", { name: /Os exemplos da demonstração/ }));
     expect(
       within(dialogo).getByRole("region", {

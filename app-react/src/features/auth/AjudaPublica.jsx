@@ -1,16 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import Modal from "../../components/Modal";
-import { GUIA } from "../../lib/guia";
-import DadosPublicos from "./DadosPublicos";
-import PrimeirosPassos from "./PrimeirosPassos";
-import "./publico.css";
+import { adiar } from "../../lib/adiado";
+import "./ajuda-publica.css";
 
-const quemPodeVer = {
-  titulo: "Quem pode ver minha estante?",
-  resposta: GUIA.find((item) => item.nome === "Quem vê sua estante").desc,
-  extra:
-    "Se você ativar a estante pública ou compartilhar uma lista por link, quem receber esse link poderá ver o conteúdo sem entrar. O link da estante pública pode ser desativado ou renovado em Perfil › Configurações › Privacidade.",
-};
+const Conteudo = lazy(() => adiar(() => import("./AjudaPublicaConteudo")));
+
+// A janela e seus controles abrem juntos, inclusive em uma conexão lenta.
+// Só os textos são adiados; fechar e trocar de assunto continuam disponíveis.
 export default function AjudaPublica({ aoFechar, secaoInicial = "ajuda" }) {
   const [secao, setSecao] = useState(secaoInicial);
   const titulo = useRef(null);
@@ -70,11 +66,9 @@ export default function AjudaPublica({ aoFechar, secaoInicial = "ajuda" }) {
         </div>
       </header>
       <div className="ajuda-publica-conteudo" ref={conteudo}>
-        {dados ? (
-          <DadosPublicos visibilidade={quemPodeVer} />
-        ) : (
-          <PrimeirosPassos visibilidade={quemPodeVer} aoVerDados={() => setSecao("dados")} />
-        )}
+        <Suspense fallback={<p role="status">Carregando ajuda…</p>}>
+          <Conteudo secao={secao} aoVerDados={() => setSecao("dados")} />
+        </Suspense>
       </div>
     </Modal>
   );
