@@ -831,6 +831,10 @@
   .card-menu svg { width: 12px; height: 12px; flex: 0 0 auto; }
   @media (pointer: coarse) {
     .card-menu .con-btn { min-height: 44px; }
+    .cap-controls .stepper, .cap-controls .cap-num, .cap-controls .btn-reler {
+      min-width: 44px;
+      min-height: 44px;
+    }
   }
   .icon-btn.on { background: var(--ink); color: var(--paper); }
 
@@ -2140,6 +2144,7 @@
 
   .cap-input {
     width: 74px;
+    min-height: 44px;
     font-size: 1.2rem;
     font-weight: 700;
     text-align: center;
@@ -4454,14 +4459,10 @@
     .cards { gap: 13px; }
     .card::before { width: 8px; }
     .card-link { padding: 5px 9px; font-size: 10.5px; }
-    /* Tudo numa linha só pra ocupar menos espaço vertical — mas com
-       flex-wrap: wrap, não nowrap. Com nowrap o conteúdo não quebra:
-       ele TRANSBORDA. Numa obra de capítulo alto ("612 / 630") isso
-       jogava o total por baixo dos botões de menu num aparelho de
-       360px, e o número aparecia cortado pela metade.
-       Com wrap continua numa linha sempre que couber, e nos casos em
-       que não cabe o total desce em vez de sumir. */
-    .card-bottom { flex-wrap: nowrap; }
+    /* As ferramentas descem juntas quando a edição precisa de espaço.
+       Assim −, número e + ficam próximos, inclusive no celular. O total
+       ainda pode quebrar linha para acomodar capítulos maiores. */
+    .card-bottom { flex-wrap: wrap; }
     .cap-controls { gap: 5px; flex-wrap: wrap; flex-shrink: 1; min-width: 0; }
     /* steppers e ícones mais compactos no celular pra caber tudo */
     .stepper, .icon-btn { width: 38px; font-size: 15px; }

@@ -16,7 +16,7 @@ const obra = {
 };
 const abrir = (valor) => {
   fireEvent.click(screen.getByRole("button", { name: "12" }));
-  const campo = screen.getByRole("spinbutton", { name: "Digite o capítulo" });
+  const campo = screen.getByRole("spinbutton", { name: "Capítulo atual de Berserk" });
   if (valor !== undefined) fireEvent.change(campo, { target: { value: valor } });
   return campo;
 };
@@ -28,6 +28,28 @@ const montar = () => {
 afterEach(cleanup);
 
 describe("edição do progresso no cartão compartilhado", () => {
+  it.each([
+    ["manga", "Capítulo"],
+    ["serie", "Episódio"],
+    ["anime", "Episódio"],
+    ["dorama", "Episódio"],
+    ["livro", "Página"],
+    ["filme", "Minuto"],
+  ])("identifica os controles de %s pela unidade %s e pelo nome da obra", (tipo, unidade) => {
+    const mudarCap = vi.fn();
+    render(<CardConteudo obra={{ ...obra, tipo }} acoes={{ mudarCap }} />);
+    fireEvent.click(screen.getByRole("button", { name: `Aumentar ${unidade.toLowerCase()}` }));
+    fireEvent.click(screen.getByRole("button", { name: `Diminuir ${unidade.toLowerCase()}` }));
+    expect(mudarCap.mock.calls).toEqual([
+      [obra.id, 1],
+      [obra.id, -1],
+    ]);
+    fireEvent.click(screen.getByTitle(`Editar ${unidade.toLowerCase()} de Berserk`));
+    const campo = screen.getByRole("spinbutton", { name: `${unidade} atual de Berserk` });
+    expect(document.activeElement).toBe(campo);
+    fireEvent.keyDown(campo, { key: "Escape" });
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "12" }));
+  });
   it("abre com foco e permite capítulos fracionados", async () => {
     const salvar = montar();
     const campo = abrir("12.5");

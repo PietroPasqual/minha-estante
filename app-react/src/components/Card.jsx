@@ -409,6 +409,7 @@ export function CardConteudo({
     itens[proximo]?.focus();
   };
   const t = tipoDe(obra);
+  const unidade = t.unidadeLonga.toLowerCase();
   // `null` quando não há etiqueta de afiliado configurada, ou quando o
   // tipo da obra não é dos que se compram — ver lib/afiliado.js.
   const compra = linkDeCompra(obra);
@@ -587,20 +588,69 @@ export function CardConteudo({
             capítulos, o seletor acima também está travado e resta o
             Reler (ou sair capítulo novo). Se alguém só marcou como
             finalizada, o seletor continua livre e destrava tudo. */}
-        {travado ? (
-          <span className="cap-controls travado">
-            <span className="cap-label">
-              {obra.temporada ? `T${obra.temporada} · ` : ""}
-              {t.unidade.toUpperCase()}
-            </span>
+        <span className={`cap-controls${travado ? " travado" : ""}`}>
+          <span className="cap-label">
+            {obra.temporada ? `T${obra.temporada} · ` : ""}
+            {t.unidade.toUpperCase()}
+          </span>
+          {travado ? (
             <span className="cap-num-static display" title={avisoDeStatusTravado(obra)}>
               {fmtChap(obra.chapter)}
             </span>
-            {obra.last_chapter !== null && obra.last_chapter !== undefined && (
-              <span className="cap-total mono">/ {fmtChap(obra.last_chapter)}</span>
-            )}
-            {/* "Reler" num dorama está errado — o verbo vem do tipo,
-                como o do status já vem. Ver TIPOS em helpers. */}
+          ) : (
+            <>
+              <button
+                className="stepper"
+                onClick={() => mudarCap(obra.id, -1)}
+                aria-label={`Diminuir ${unidade}`}
+              >
+                −
+              </button>
+              {editandoCap ? (
+                <input
+                  className="cap-input"
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="any"
+                  required
+                  autoFocus
+                  defaultValue={obra.chapter}
+                  onFocus={(e) => e.target.select()}
+                  onBlur={(e) => fecharEdicaoCap(e.currentTarget, true)}
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter" && e.key !== "Escape") return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (e.key === "Enter" && !e.currentTarget.reportValidity()) return;
+                    fecharEdicaoCap(e.currentTarget, e.key === "Enter", true);
+                  }}
+                  aria-label={`${t.unidadeLonga} atual de ${obra.name}`}
+                />
+              ) : (
+                <button
+                  className="cap-num display"
+                  ref={botaoCap}
+                  onClick={() => setEditandoCap(true)}
+                  title={`Editar ${unidade} de ${obra.name}`}
+                >
+                  {fmtChap(obra.chapter)}
+                </button>
+              )}
+              <button
+                className="stepper"
+                onClick={() => mudarCap(obra.id, +1)}
+                aria-label={`Aumentar ${unidade}`}
+              >
+                +
+              </button>
+            </>
+          )}
+          {obra.last_chapter !== null && obra.last_chapter !== undefined && (
+            <span className="cap-total mono">/ {fmtChap(obra.last_chapter)}</span>
+          )}
+          {/* O verbo acompanha a mídia: Reler para leitura, Rever para vídeo. */}
+          {travado && (
             <button
               className="btn-reler"
               ref={botaoCap}
@@ -609,63 +659,8 @@ export function CardConteudo({
             >
               ↺ {t.reVerbo}
             </button>
-          </span>
-        ) : (
-          <span className="cap-controls">
-            <span className="cap-label">
-              {obra.temporada ? `T${obra.temporada} · ` : ""}
-              {t.unidade.toUpperCase()}
-            </span>
-            <button
-              className="stepper"
-              onClick={() => mudarCap(obra.id, -1)}
-              aria-label="Diminuir capítulo"
-            >
-              −
-            </button>
-            {editandoCap ? (
-              <input
-                className="cap-input"
-                type="number"
-                inputMode="decimal"
-                min="0"
-                step="any"
-                required
-                autoFocus
-                defaultValue={obra.chapter}
-                onFocus={(e) => e.target.select()}
-                onBlur={(e) => fecharEdicaoCap(e.currentTarget, true)}
-                onKeyDown={(e) => {
-                  if (e.key !== "Enter" && e.key !== "Escape") return;
-                  e.preventDefault();
-                  e.stopPropagation();
-                  if (e.key === "Enter" && !e.currentTarget.reportValidity()) return;
-                  fecharEdicaoCap(e.currentTarget, e.key === "Enter", true);
-                }}
-                aria-label="Digite o capítulo"
-              />
-            ) : (
-              <button
-                className="cap-num display"
-                ref={botaoCap}
-                onClick={() => setEditandoCap(true)}
-                title="Toque para digitar o capítulo"
-              >
-                {fmtChap(obra.chapter)}
-              </button>
-            )}
-            <button
-              className="stepper"
-              onClick={() => mudarCap(obra.id, +1)}
-              aria-label="Aumentar capítulo"
-            >
-              +
-            </button>
-            {obra.last_chapter !== null && obra.last_chapter !== undefined && (
-              <span className="cap-total mono">/ {fmtChap(obra.last_chapter)}</span>
-            )}
-          </span>
-        )}
+          )}
+        </span>
         <span className="card-tools">
           <button
             type="button"

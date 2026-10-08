@@ -106,8 +106,8 @@ describe("renderização dos componentes", () => {
 
   it("clicar no número abre o campo para digitar", () => {
     render(<Card obra={obra()} confirmando={false} />);
-    fireEvent.click(screen.getByTitle("Toque para digitar o capítulo"));
-    expect(screen.getByLabelText("Digite o capítulo")).toBeTruthy();
+    fireEvent.click(screen.getByTitle("Editar capítulo de Solo Leveling"));
+    expect(screen.getByLabelText("Capítulo atual de Solo Leveling")).toBeTruthy();
   });
 
   it("Modal monta com o conteúdo e o rótulo de acessibilidade", () => {

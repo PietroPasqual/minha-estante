@@ -48,12 +48,14 @@ describe("experimentar uma estante sem conta", () => {
   it("usa a mesma trava de finalização e recomeça pelo Rever", () => {
     montar();
     expect(screen.getByLabelText("Status de Arcane").disabled).toBe(true);
-    expect(card("Arcane").queryByRole("button", { name: "Diminuir capítulo" })).toBeNull();
+    expect(card("Arcane").queryByRole("button", { name: "Diminuir episódio" })).toBeNull();
     fireEvent.click(card("Arcane").getByRole("button", { name: /Rever/ }));
     expect(screen.getByLabelText("Status de Arcane").value).toBe("lendo");
     fireEvent.click(card("Arcane").getByRole("button", { name: "0" }));
-    fireEvent.change(screen.getByLabelText("Digite o capítulo"), { target: { value: "999" } });
-    fireEvent.blur(screen.getByLabelText("Digite o capítulo"));
+    fireEvent.change(screen.getByRole("spinbutton", { name: /^(Capítulo|Episódio) atual de / }), {
+      target: { value: "999" },
+    });
+    fireEvent.blur(screen.getByRole("spinbutton", { name: /^(Capítulo|Episódio) atual de / }));
     expect(screen.getByLabelText("Status de Arcane").disabled).toBe(true);
     expect(card("Arcane").getByRole("progressbar").getAttribute("aria-valuenow")).toBe("100");
   });
@@ -63,23 +65,37 @@ describe("experimentar uma estante sem conta", () => {
     const armazenamento = { ...localStorage };
     montar();
     fireEvent.click(card("Berserk").getByRole("button", { name: "212" }));
-    fireEvent.change(screen.getByLabelText("Digite o capítulo"), { target: { value: "212.5" } });
-    fireEvent.keyDown(screen.getByLabelText("Digite o capítulo"), { key: "Enter" });
+    fireEvent.change(screen.getByRole("spinbutton", { name: /^(Capítulo|Episódio) atual de / }), {
+      target: { value: "212.5" },
+    });
+    fireEvent.keyDown(screen.getByRole("spinbutton", { name: /^(Capítulo|Episódio) atual de / }), {
+      key: "Enter",
+    });
     await waitFor(() =>
       expect(document.activeElement).toBe(card("Berserk").getByRole("button", { name: "212.5" }))
     );
     fireEvent.click(card("Berserk").getByRole("button", { name: "212.5" }));
-    fireEvent.change(screen.getByLabelText("Digite o capítulo"), { target: { value: "0" } });
-    fireEvent.keyDown(screen.getByLabelText("Digite o capítulo"), { key: "Escape" });
+    fireEvent.change(screen.getByRole("spinbutton", { name: /^(Capítulo|Episódio) atual de / }), {
+      target: { value: "0" },
+    });
+    fireEvent.keyDown(screen.getByRole("spinbutton", { name: /^(Capítulo|Episódio) atual de / }), {
+      key: "Escape",
+    });
     expect(card("Berserk").getByRole("button", { name: "212.5" })).toBe(document.activeElement);
     fireEvent.click(card("Berserk").getByRole("button", { name: "212.5" }));
-    fireEvent.change(screen.getByLabelText("Digite o capítulo"), { target: { value: "" } });
-    fireEvent.blur(screen.getByLabelText("Digite o capítulo"));
+    fireEvent.change(screen.getByRole("spinbutton", { name: /^(Capítulo|Episódio) atual de / }), {
+      target: { value: "" },
+    });
+    fireEvent.blur(screen.getByRole("spinbutton", { name: /^(Capítulo|Episódio) atual de / }));
     expect(card("Berserk").getByRole("button", { name: "212.5" })).toBeTruthy();
     fireEvent.click(card("Arcane").getByRole("button", { name: /Rever/ }));
     fireEvent.click(card("Arcane").getByRole("button", { name: "0" }));
-    fireEvent.change(screen.getByLabelText("Digite o capítulo"), { target: { value: "999" } });
-    fireEvent.keyDown(screen.getByLabelText("Digite o capítulo"), { key: "Enter" });
+    fireEvent.change(screen.getByRole("spinbutton", { name: /^(Capítulo|Episódio) atual de / }), {
+      target: { value: "999" },
+    });
+    fireEvent.keyDown(screen.getByRole("spinbutton", { name: /^(Capítulo|Episódio) atual de / }), {
+      key: "Enter",
+    });
     await waitFor(() =>
       expect(document.activeElement).toBe(card("Arcane").getByRole("button", { name: /Rever/ }))
     );
