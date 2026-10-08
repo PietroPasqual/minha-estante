@@ -2,7 +2,7 @@ import { useStore } from "../../store/useStore";
 import { IconeTipo, IconEstrela } from "../../components/Icons";
 import { fmtChap, tipoDe, tempoRel } from "../../lib/helpers";
 import { capTravado } from "../../lib/releitura";
-import { focarAbaAposProgresso } from "../../lib/foco-estante";
+import { focarAbaAposMudanca } from "../../lib/foco-estante";
 import "./estante.css";
 
 // Uma linha do modo compacto.
@@ -29,7 +29,11 @@ function LinhaCompacta({ obra }) {
       <span className="lc-nome">
         <button
           className={`lc-fav ${obra.favorite ? "on" : ""}`}
-          onClick={() => toggleFavorito(obra.id)}
+          onClick={(e) => {
+            const linha = e.currentTarget.closest(".lc-row");
+            toggleFavorito(obra.id);
+            focarAbaAposMudanca(obra.id, linha);
+          }}
           aria-pressed={!!obra.favorite}
           aria-label={obra.favorite ? "Remover dos favoritos" : "Favoritar"}
           title={obra.favorite ? "Remover dos favoritos" : "Favoritar"}
@@ -65,7 +69,7 @@ function LinhaCompacta({ obra }) {
             const linha = e.currentTarget.closest(".lc-row");
             if (travado) reler(obra.id);
             else mudarCap(obra.id, 1);
-            focarAbaAposProgresso(obra.id, linha);
+            focarAbaAposMudanca(obra.id, linha);
           }}
           aria-label={
             travado

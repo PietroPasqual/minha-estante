@@ -27,7 +27,7 @@ import { seloDaComunidade } from "../lib/comunidade";
 import { vibrar } from "../lib/navegador";
 import { linkDeCompra } from "../lib/afiliado";
 import Capa from "./Capa";
-import { focarAbaAposProgresso } from "../lib/foco-estante";
+import { focarAbaAposMudanca } from "../lib/foco-estante";
 
 // ---------- Selos do card (tipo, nota, atraso, tags) ----------
 function Badges({ obra, alternarTag, nota }) {
@@ -171,12 +171,12 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
     obra.midia_id ? s.notasComunidade[obra.midia_id] : undefined
   );
   const alternarTag = useStore((s) => s.alternarTag);
-  const acompanharProgresso =
+  const acompanharMudanca =
     (acao) =>
     (...args) => {
       const cartao = document.activeElement?.closest(".card");
       const resultado = acao(...args);
-      focarAbaAposProgresso(args[0], cartao);
+      focarAbaAposMudanca(args[0], cartao);
       return resultado;
     };
   return (
@@ -189,17 +189,17 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
       mostrarNotas={mostrarNotas}
       notaComunidade={notaComunidade}
       acoes={{
-        mudarCap: acompanharProgresso(mudarCap),
-        toggleFavorito,
-        mudarStatus: acompanharProgresso(mudarStatus),
+        mudarCap: acompanharMudanca(mudarCap),
+        toggleFavorito: acompanharMudanca(toggleFavorito),
+        mudarStatus: acompanharMudanca(mudarStatus),
         abrirForm,
         pedirExclusao,
         definirCap: async (id, valor) => {
           const cartao = document.activeElement?.closest(".card");
           await definirCap(id, valor);
-          focarAbaAposProgresso(id, cartao);
+          focarAbaAposMudanca(id, cartao);
         },
-        reler: acompanharProgresso(reler),
+        reler: acompanharMudanca(reler),
         recomendar,
         abrirHistorico,
         alternarArquivo: (id) => {

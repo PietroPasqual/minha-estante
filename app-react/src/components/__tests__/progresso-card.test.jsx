@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import Card, { CardConteudo } from "../Card";
+import { CardConteudo } from "../Card";
 import Tabs from "../Tabs";
 import Estante from "../../features/estante/Estante";
 import { useStore } from "../../store/useStore";
@@ -13,6 +13,7 @@ const obra = {
   last_chapter: 364,
   status: "lendo",
   tags: [],
+  favorite: true,
 };
 const abrir = (valor) => {
   fireEvent.click(screen.getByRole("button", { name: "12" }));
@@ -162,23 +163,13 @@ describe("edição do progresso no cartão compartilhado", () => {
         viewMode: "lista",
         mostrarArquivadas: false,
       });
-      const Lista = () => {
-        const obras = useStore((s) => s.obras);
-        return (
+      try {
+        render(
           <>
             <Tabs />
-            {aba === "lendo" ? (
-              <Estante />
-            ) : (
-              obras
-                .filter((o) => aba !== "lendo" || o.status === "lendo")
-                .map((o) => <Card key={o.id} obra={o} />)
-            )}
+            <Estante />
           </>
         );
-      };
-      try {
-        render(<Lista />);
         fireEvent.keyDown(abrir("364"), { key: "Enter" });
         await act(async () => {
           useStore.setState({ obras: [{ ...obra, chapter: 364, status: "finalizado" }] });

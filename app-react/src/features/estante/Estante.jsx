@@ -8,6 +8,7 @@ import { useObrasFiltradas } from "../../hooks/useObrasFiltradas";
 import { agruparEmPastas } from "../../lib/pastas";
 import { contarFiltros } from "../../lib/filtros";
 import { estaArquivada } from "../../lib/arquivo";
+import { focarAbaAposMudanca } from "../../lib/foco-estante";
 import { descreverEstanteVazia } from "../../lib/estado-estante-vazia";
 import { esquecerOrdem } from "../../lib/ordem-estavel";
 import Skeleton from "../../components/Skeleton";
@@ -60,6 +61,7 @@ function Tile({ obra }) {
       // O `SpoilerBlur` e o `Escolha` já chamavam `preventDefault` no
       // mesmo lugar; eram estes dois que tinham ficado para trás.
       onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
         if (e.key !== "Enter" && e.key !== " ") return;
         e.preventDefault();
         abrirForm(obra);
@@ -80,7 +82,9 @@ function Tile({ obra }) {
           className={`tile-fav ${obra.favorite ? "on" : ""}`}
           onClick={(e) => {
             e.stopPropagation();
+            const tile = e.currentTarget.closest(".tile");
             toggleFavorito(obra.id);
+            focarAbaAposMudanca(obra.id, tile);
           }}
           aria-pressed={!!obra.favorite}
           aria-label={obra.favorite ? "Remover dos favoritos" : "Favoritar"}
