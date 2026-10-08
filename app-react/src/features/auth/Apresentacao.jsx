@@ -12,6 +12,7 @@ import Card from "../../components/Card";
 import { ICONE_GUIA } from "../../components/IconesGuia";
 import Marca from "../../components/Marca";
 import RodapePublico from "./RodapePublico";
+import { USO_ATUAL } from "../../lib/informacoesPublicas";
 
 // ---------- Página de apresentação ----------
 // A tela que quem NUNCA usou o app vê primeiro. Existe porque a única
@@ -90,6 +91,7 @@ export default function Apresentacao({ aoEntrar, aoExperimentar, aoAjuda }) {
               Já tenho conta
             </button>
           </div>
+          <p className="apresenta-gratuidade">{USO_ATUAL}</p>
           <p className="apresenta-importacao">
             <strong>{IMPORTACAO.titulo}</strong>
             {IMPORTACAO.desc}

@@ -1,0 +1,21 @@
+/* A janela permanece disponível enquanto os textos são carregados. */
+.ajuda-publica.modal { width: 100%; max-width: 860px; max-height: 90dvh; padding: 0; display: flex; flex-direction: column; overflow: hidden; }
+.ajuda-publica-cabecalho { flex: 0 0 auto; padding: 22px 26px 18px; border-bottom: 2px solid var(--ink); background: var(--paper); }
+.ajuda-publica-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.ajuda-publica-topo h2 { font-size: clamp(26px, 3vw, 36px); line-height: 1.1; margin: 0; padding-bottom: 14px; }
+.ajuda-publica-fechar.btn-ghost { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border-radius: 8px; }
+.ajuda-publica-fechar svg { width: 22px; height: 22px; }
+.ajuda-publica-abas { display: flex; gap: 4px; width: fit-content; max-width: 100%; padding: 4px; margin-top: 16px; border: 2px solid var(--ink); border-radius: 9px; background: var(--surface-2); }
+.ajuda-publica-abas button { min-height: 44px; font-size: 12px; border: 0; border-radius: 5px; padding: 10px 14px; box-shadow: none; background: transparent; }
+.ajuda-publica-abas button[aria-pressed="true"] { background: var(--ink); color: var(--paper); box-shadow: inset 0 -3px 0 var(--acento); }
+.ajuda-publica-conteudo { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 22px 26px calc(26px + env(safe-area-inset-bottom, 0px)); scroll-padding-top: 20px; }
+@media (max-width: 559px) {
+  .ajuda-publica.modal { max-height: 94dvh; }
+  .ajuda-publica .modal-alca { flex: 0 0 40px; height: 40px; margin: 0; }
+  .ajuda-publica .modal-alca::before { content: "Puxe para fechar"; position: relative; top: 7px; font-size: 10px; line-height: 1.4; color: var(--muted); }
+  .ajuda-publica .modal-alca::after { position: absolute; top: 8px; width: 56px; height: 4px; }
+  .ajuda-publica-cabecalho { padding: 8px 16px 16px; }
+  .ajuda-publica-conteudo { padding: 18px 16px calc(24px + env(safe-area-inset-bottom, 0px)); }
+  .ajuda-publica-abas { margin-top: 14px; width: 100%; }
+  .ajuda-publica-abas button { flex: 1; padding: 10px 8px; }
+}

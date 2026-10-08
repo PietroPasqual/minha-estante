@@ -13,9 +13,10 @@ const setView = vi.fn();
 const setSecao = vi.fn();
 const abrirPerfil = vi.fn();
 
-const abrir = (obras = [obra("Berserk"), obra("Arcane", "a1", "serie")]) => {
+const abrir = async (obras = [obra("Berserk"), obra("Arcane", "a1", "serie")]) => {
   useStore.setState({ obras, abrirForm, abrirStats, abrirRoleta, setView, setSecao, abrirPerfil });
   render(<PaletaComandos onClose={onClose} />);
+  await screen.findByRole("combobox", { name: "Buscar obra ou comando" });
 };
 
 const campo = () => screen.getByLabelText(/Buscar obra ou comando/i);
@@ -32,29 +33,29 @@ beforeEach(() => {
 describe("a paleta abre sabendo o que sabe fazer", () => {
   // Abrir e ver oito obras quaisquer ensina menos do que ver os comandos:
   // é a única chance de alguém descobrir "Sortear" sem ir ao menu "⋯".
-  it("com o campo vazio, mostra comandos e nenhuma obra", () => {
-    abrir();
+  it("com o campo vazio, mostra comandos e nenhuma obra", async () => {
+    await abrir();
     expect(screen.getByText("Nova obra")).toBeTruthy();
     expect(screen.getByText("Sortear o que ler")).toBeTruthy();
     expect(screen.queryByText("Berserk")).toBeNull();
   });
 
-  it("o campo já vem focado: dá para digitar sem clicar", () => {
-    abrir();
+  it("o campo já vem focado: dá para digitar sem clicar", async () => {
+    await abrir();
     expect(document.activeElement).toBe(campo());
   });
 });
 
 describe("digitar acha", () => {
-  it("obra por pedaço do nome", () => {
-    abrir();
+  it("obra por pedaço do nome", async () => {
+    await abrir();
     digitar("serk");
     expect(screen.getByText("Berserk")).toBeTruthy();
     expect(screen.queryByText("Nova obra")).toBeNull();
   });
 
-  it("comando por pedaço do rótulo", () => {
-    abrir();
+  it("comando por pedaço do rótulo", async () => {
+    await abrir();
     digitar("sorte");
     expect(screen.getByText("Sortear o que ler")).toBeTruthy();
   });
@@ -63,8 +64,8 @@ describe("digitar acha", () => {
   // entre duas obras de nome parecido. Comando não tem etiqueta — a
   // ausência já diz o que ele é, e escrever "comando" em todas era a
   // mesma palavra nove vezes na tela de campo vazio.
-  it("a obra mostra o tipo; o comando não mostra etiqueta", () => {
-    abrir();
+  it("a obra mostra o tipo; o comando não mostra etiqueta", async () => {
+    await abrir();
     digitar("arcane");
     expect(screen.getByText("Série/TV")).toBeTruthy();
 
@@ -72,16 +73,16 @@ describe("digitar acha", () => {
     expect(document.querySelector(".paleta-tag")).toBeNull();
   });
 
-  it("nada que bate diz isso, em vez de lista vazia muda", () => {
-    abrir();
+  it("nada que bate diz isso, em vez de lista vazia muda", async () => {
+    await abrir();
     digitar("zzzzz");
     expect(screen.getByText(/Nada com esse nome/i)).toBeTruthy();
   });
 });
 
 describe("o teclado", () => {
-  it("as setas andam e dão a volta", () => {
-    abrir();
+  it("as setas andam e dão a volta", async () => {
+    await abrir();
     expect(escolhido()).toBe("Nova obra");
     tecla("ArrowDown");
     expect(escolhido()).toBe("Estatísticas");
@@ -92,16 +93,16 @@ describe("o teclado", () => {
     expect(escolhido()).toBe("Ir para o perfil");
   });
 
-  it("Enter executa o comando escolhido e fecha", () => {
-    abrir();
+  it("Enter executa o comando escolhido e fecha", async () => {
+    await abrir();
     tecla("ArrowDown");
     tecla("Enter");
     expect(abrirStats).toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("Enter numa obra abre a ficha dela", () => {
-    abrir();
+  it("Enter numa obra abre a ficha dela", async () => {
+    await abrir();
     digitar("berserk");
     tecla("Enter");
     expect(abrirForm).toHaveBeenCalledWith(expect.objectContaining({ name: "Berserk" }));
@@ -110,8 +111,8 @@ describe("o teclado", () => {
 
   // A lista encolhe a cada tecla. Sem prender o índice ao tamanho novo,
   // o Enter dispararia o item de uma lista que não está mais na tela.
-  it("o índice não sobra da lista anterior", () => {
-    abrir();
+  it("o índice não sobra da lista anterior", async () => {
+    await abrir();
     tecla("ArrowDown");
     tecla("ArrowDown");
     tecla("ArrowDown"); // 4º comando
@@ -121,8 +122,8 @@ describe("o teclado", () => {
     expect(abrirForm).toHaveBeenCalledWith(expect.objectContaining({ name: "Berserk" }));
   });
 
-  it("Enter com a lista vazia não faz nada", () => {
-    abrir();
+  it("Enter com a lista vazia não faz nada", async () => {
+    await abrir();
     digitar("zzzzz");
     tecla("Enter");
     expect(abrirForm).not.toHaveBeenCalled();
@@ -133,15 +134,15 @@ describe("o teclado", () => {
 describe("o mouse e o teclado apontam para o mesmo item", () => {
   // Dois destaques ao mesmo tempo — um sob o mouse, outro sob as setas —
   // é o defeito clássico deste componente.
-  it("passar o mouse move a escolha", () => {
-    abrir();
+  it("passar o mouse move a escolha", async () => {
+    await abrir();
     fireEvent.mouseEnter(screen.getByText("Sortear o que ler").closest("button"));
     expect(escolhido()).toBe("Sortear o que ler");
     expect(document.querySelectorAll(".paleta-item.on")).toHaveLength(1);
   });
 
-  it("clicar executa", () => {
-    abrir();
+  it("clicar executa", async () => {
+    await abrir();
     fireEvent.click(screen.getByText("Ver em grade").closest("button"));
     expect(setView).toHaveBeenCalledWith("grade");
     expect(onClose).toHaveBeenCalled();
@@ -155,8 +156,8 @@ describe("estante grande", () => {
   // obra é a linha que tem etiqueta de tipo; comando não tem nenhuma
   const obrasDesenhadas = () => desenhadas().filter((li) => li.querySelector(".paleta-tag"));
 
-  it("desenha no máximo o teto de OBRAS", () => {
-    abrir(Array.from({ length: 5000 }, (_, i) => obra(`Obra ${i}`, `id-${i}`)));
+  it("desenha no máximo o teto de OBRAS", async () => {
+    await abrir(Array.from({ length: 5000 }, (_, i) => obra(`Obra ${i}`, `id-${i}`)));
     digitar("obra");
     expect(obrasDesenhadas()).toHaveLength(8);
     // "Nova obra" casa com o termo e vem junto — é comando, e comando não

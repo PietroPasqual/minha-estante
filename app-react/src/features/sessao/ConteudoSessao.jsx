@@ -1,4 +1,6 @@
 import Capa from "../../components/Capa";
+import { tipoDe } from "../../lib/helpers";
+import { capTravado } from "../../lib/releitura";
 import { formatarDuracao, restanteDoTimer } from "../../lib/sessaoLeitura";
 import { useStore } from "../../store/useStore";
 import BotaoJanelinha from "./BotaoJanelinha";
@@ -12,15 +14,18 @@ import "./sessao.css";
 //
 // Manter um só é o que garante que o tempo restante no painel e no foco
 // nunca discordem: eles leem a mesma linha de código.
-const rotuloCapitulo = (obra) =>
-  `Capítulo ${obra.chapter || 0}${obra.last_chapter != null ? ` de ${obra.last_chapter}` : ""}`;
+const rotuloProgresso = (obra) =>
+  `${tipoDe(obra).unidadeLonga} ${obra.chapter || 0}${obra.last_chapter != null ? ` de ${obra.last_chapter}` : ""}`;
 
-const rotuloEstado = (estado) =>
-  ({ lendo: "Lendo", pausado: "Pausado", intervalo: "Pausa" })[estado] || "Sessão";
+const rotuloEstado = (estado, obra) =>
+  ({ lendo: obra ? tipoDe(obra).verbo : "Lendo", pausado: "Pausado", intervalo: "Pausa" })[
+    estado
+  ] || "Sessão";
 
 function ConteudoSessao({ obra, agora, compacto = false }) {
   const sessao = useStore((s) => s.sessaoLeitura);
   const mudarCap = useStore((s) => s.mudarCap);
+  const reler = useStore((s) => s.reler);
   const alternarPausa = useStore((s) => s.alternarPausaSessao);
   const voltarParaLeitura = useStore((s) => s.voltarParaLeitura);
   const som = useStore((s) => s.somSessaoPermitido);
@@ -28,6 +33,8 @@ function ConteudoSessao({ obra, agora, compacto = false }) {
   const abrirEscolha = useStore((s) => s.abrirEscolhaFoco);
 
   if (!sessao) return null;
+  const tipo = obra && tipoDe(obra);
+  const travado = obra && capTravado(obra);
   const timerRelevante =
     sessao.estado === "intervalo" ? sessao.cronometroPausa : sessao.limiteLeitura;
   const restante = restanteDoTimer(timerRelevante, agora);
@@ -48,7 +55,7 @@ function ConteudoSessao({ obra, agora, compacto = false }) {
           )}
           <span>
             <strong>{obra ? obra.name : "Sessão de leitura"}</strong>
-            <small>{rotuloEstado(sessao.estado)}</small>
+            <small>{rotuloEstado(sessao.estado, obra)}</small>
           </span>
         </div>
         {timerRelevante.estado === "em_andamento" || timerRelevante.estado === "pausado" ? (
@@ -77,7 +84,7 @@ function ConteudoSessao({ obra, agora, compacto = false }) {
           />
           <div className="sessao-foco-obra">
             <span className={`sessao-estado mono ${sessao.estado}`}>
-              {rotuloEstado(sessao.estado)}
+              {rotuloEstado(sessao.estado, obra)}
             </span>
             <h2>{obra.name}</h2>
             <button type="button" className="link-btn sessao-trocar" onClick={abrirEscolha}>
@@ -100,24 +107,30 @@ function ConteudoSessao({ obra, agora, compacto = false }) {
             `role="group"` não é enfeite: `aria-label` em `div` pelado não
             chega a leitor de tela nenhum, então o rótulo antigo
             ("Controles de progresso") não existia para ninguém. */}
-          <div className="sessao-progresso" role="group" aria-label={rotuloCapitulo(obra)}>
-            <span className="sessao-progresso-rotulo">Capítulo</span>
-            <button
-              type="button"
-              className="stepper"
-              onClick={() => mudarCap(obra.id, -1)}
-              aria-label="Diminuir capítulo"
-            >
-              −
-            </button>
+          <div className="sessao-progresso" role="group" aria-label={rotuloProgresso(obra)}>
+            <span className="sessao-progresso-rotulo">{tipo.unidadeLonga}</span>
+            {!travado && (
+              <button
+                type="button"
+                className="stepper"
+                onClick={() => mudarCap(obra.id, -1)}
+                aria-label={`Diminuir ${tipo.unidadeLonga.toLowerCase()}`}
+              >
+                −
+              </button>
+            )}
             <strong className="display">{obra.chapter || 0}</strong>
             <button
               type="button"
-              className="stepper"
-              onClick={() => mudarCap(obra.id, 1)}
-              aria-label="Aumentar capítulo"
+              className={travado ? "btn-reler" : "stepper"}
+              onClick={() => (travado ? reler(obra.id) : mudarCap(obra.id, 1))}
+              aria-label={
+                travado
+                  ? `${tipo.reVerbo} ${obra.name}`
+                  : `Aumentar ${tipo.unidadeLonga.toLowerCase()}`
+              }
             >
-              +
+              {travado ? `↺ ${tipo.reVerbo}` : "+"}
             </button>
             {obra.last_chapter != null && (
               <span className="sessao-progresso-total">de {obra.last_chapter}</span>

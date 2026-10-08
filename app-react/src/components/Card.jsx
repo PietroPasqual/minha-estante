@@ -1,4 +1,4 @@
-import { memo, useRef, useState } from "react";
+import { memo, useEffect, useId, useRef, useState } from "react";
 import { useStore } from "../store/useStore";
 import {
   STATUS,
@@ -27,22 +27,10 @@ import { seloDaComunidade } from "../lib/comunidade";
 import { vibrar } from "../lib/navegador";
 import { linkDeCompra } from "../lib/afiliado";
 import Capa from "./Capa";
+import { focarAbaAposMudanca } from "../lib/foco-estante";
 
 // ---------- Selos do card (tipo, nota, atraso, tags) ----------
-function Badges({ obra }) {
-  const alternarTag = useStore((s) => s.alternarTag);
-  // ---------- a média dos outros, lida do estado e não recebida ----------
-  // Por seletor, e não como prop vinda da lista, porque ela chega TARDE:
-  // a estante aparece na hora (cache) e as notas vêm de uma ida ao banco
-  // depois. Como prop, ela teria de atravessar Estante → Card → Badges e
-  // furar o `memo` do Card obra por obra.
-  //
-  // O seletor devolve a MESMA referência enquanto o mapa não é trocado,
-  // e `undefined` para quem não está nele — que é o caso comum (obra
-  // cadastrada à mão não tem `midia_id`, obra com menos de três notas
-  // não vem do banco). Zustand compara por `Object.is`, então isso não
-  // redesenha nada sozinho.
-  const nota = useStore((s) => (obra.midia_id ? s.notasComunidade[obra.midia_id] : undefined));
+function Badges({ obra, alternarTag, nota }) {
   const t = tipoDe(obra);
   const partes = [];
 
@@ -153,7 +141,6 @@ function Badges({ obra }) {
 // dependia de delegação de evento. Aqui cada botão carrega sua própria
 // ação, e o React redesenha só o pedaço que mudou.
 function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
-  const botaoMenu = useRef(null);
   // Seletores um a um de propósito: `useStore()` sem seletor assina o
   // estado inteiro, então QUALQUER mudança (um toast, o progresso da
   // conferência) redesenhava todos os cards da estante — o memo() lá
@@ -180,6 +167,99 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
   // mudar. Ver `mostrarNotasNoCard` no uiSlice.
   const mostrarNotas = useStore((s) => s.mostrarNotasNoCard);
 
+  const notaComunidade = useStore((s) =>
+    obra.midia_id ? s.notasComunidade[obra.midia_id] : undefined
+  );
+  const alternarTag = useStore((s) => s.alternarTag);
+  const acompanharMudanca =
+    (acao) =>
+    (...args) => {
+      const cartao = document.activeElement?.closest(".card");
+      const resultado = acao(...args);
+      focarAbaAposMudanca(args[0], cartao);
+      return resultado;
+    };
+  return (
+    <CardConteudo
+      obra={obra}
+      confirmando={confirmando}
+      novos={novos}
+      selecionada={selecionada}
+      modoSelecao={modoSelecao}
+      mostrarNotas={mostrarNotas}
+      notaComunidade={notaComunidade}
+      acoes={{
+        mudarCap: acompanharMudanca(mudarCap),
+        toggleFavorito: acompanharMudanca(toggleFavorito),
+        mudarStatus: acompanharMudanca(mudarStatus),
+        abrirForm,
+        pedirExclusao,
+        definirCap: async (id, valor) => {
+          const cartao = document.activeElement?.closest(".card");
+          await definirCap(id, valor);
+          focarAbaAposMudanca(id, cartao);
+        },
+        reler: acompanharMudanca(reler),
+        recomendar,
+        abrirHistorico,
+        alternarArquivo: (id) => {
+          const resultado = alternarArquivo(id);
+          // O cartão sai da lista ao arquivar: a aba é uma âncora que
+          // permanece disponível depois da ação.
+          document.getElementById(`aba-${useStore.getState().aba}`)?.focus();
+          return resultado;
+        },
+        iniciarSessaoLeitura,
+        alternarSelecao,
+        registrarCapaQuebrada,
+        confirmarCapaFuncionando,
+        alternarTag,
+      }}
+    />
+  );
+}
+
+// A estante e a demo compartilham o mesmo cartão. Só a estante conecta
+// as ações à loja; a demo recebe callbacks que alteram seus exemplos.
+export function CardConteudo({
+  obra,
+  confirmando = false,
+  novos = 0,
+  selecionada = false,
+  modoSelecao = false,
+  mostrarNotas = true,
+  notaComunidade,
+  acoes,
+  atualizacao,
+  className = "",
+  permitirSelecao = true,
+  capaAlt,
+}) {
+  const botaoMenu = useRef(null);
+  const botaoCap = useRef(null);
+  const botaoAvancar = useRef(null);
+  const focoCap = useRef(false);
+  const listaMenu = useRef(null);
+  const entradaMenu = useRef(0);
+  const idMenu = useId();
+  const {
+    mudarCap,
+    toggleFavorito,
+    mudarStatus,
+    abrirForm,
+    pedirExclusao,
+    definirCap,
+    reler,
+    recomendar,
+    abrirHistorico,
+    alternarArquivo,
+    iniciarSessaoLeitura,
+    alternarSelecao,
+    registrarCapaQuebrada,
+    confirmarCapaFuncionando,
+    alternarTag,
+  } = acoes;
+
   // Pressionar e segurar começa a seleção múltipla (padrão de app de
   // celular). Três cuidados aprendidos na prática:
   //  - segurar um BOTÃO do card (+, ★, editar…) não deve selecionar;
@@ -194,7 +274,7 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
   const inicio = useRef({ x: 0, y: 0 });
 
   const iniciarSegurar = (e) => {
-    if (modoSelecao) return;
+    if (modoSelecao || !permitirSelecao) return;
     if (e.target.closest("button, a, select, input, textarea")) return;
     inicio.current = { x: e.clientX, y: e.clientY };
     segurar.current = setTimeout(() => {
@@ -230,12 +310,115 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
   const [editandoCap, setEditandoCap] = useState(false);
   const [notasAbertas, setNotasAbertas] = useState(false);
   const [menuAberto, setMenuAberto] = useState(false);
+
+  useEffect(() => {
+    if (!editandoCap && focoCap.current) {
+      focoCap.current = false;
+      (botaoCap.current || botaoAvancar.current)?.focus();
+    }
+  }, [editandoCap]);
+
+  const fecharEdicaoCap = async (campo, salvar, devolverFoco = false) => {
+    focoCap.current = devolverFoco;
+    setEditandoCap(false);
+    // Apagar ou deixar um número inválido nunca deve zerar a leitura.
+    if (!salvar || !campo.checkValidity()) return;
+    await definirCap(obra.id, campo.value);
+    // A finalização pode trocar o número por Reler após a gravação.
+    if (devolverFoco)
+      setTimeout(() => {
+        if (document.activeElement === document.body)
+          (botaoCap.current || botaoAvancar.current)?.focus();
+      }, 0);
+  };
+
+  // O foco entra no menu ao abrir. Clique fora ou foco em outro controle
+  // fecha sem desviar a ação da pessoa; Escape volta ao botão abridor.
+  useEffect(() => {
+    if (!menuAberto) return;
+    let ponteiroAtivo = false;
+    const itens = listaMenu.current?.querySelectorAll('[role="menuitem"]');
+    const indice = entradaMenu.current === -1 ? itens.length - 1 : 0;
+    itens[indice]?.focus();
+    const fora = (e) => {
+      if (!listaMenu.current?.contains(e.target) && !botaoMenu.current?.contains(e.target))
+        setMenuAberto(false);
+    };
+    // A lista ocupa espaço no cartão. Fechar no pointerdown moveria o
+    // botão de outro cartão antes de a pessoa completar o clique.
+    const iniciarPonteiro = () => {
+      ponteiroAtivo = true;
+    };
+    const terminarPonteiro = () => {
+      ponteiroAtivo = false;
+    };
+    const clicar = (e) => {
+      terminarPonteiro();
+      fora(e);
+    };
+    const mudarFoco = (e) => {
+      if (!ponteiroAtivo) fora(e);
+    };
+    document.addEventListener("pointerdown", iniciarPonteiro, true);
+    document.addEventListener("pointercancel", terminarPonteiro, true);
+    document.addEventListener("keydown", terminarPonteiro, true);
+    document.addEventListener("click", clicar);
+    document.addEventListener("focusin", mudarFoco);
+    return () => {
+      document.removeEventListener("pointerdown", iniciarPonteiro, true);
+      document.removeEventListener("pointercancel", terminarPonteiro, true);
+      document.removeEventListener("keydown", terminarPonteiro, true);
+      document.removeEventListener("click", clicar);
+      document.removeEventListener("focusin", mudarFoco);
+    };
+  }, [menuAberto]);
+
+  const fecharMenu = () => {
+    setMenuAberto(false);
+    botaoMenu.current?.focus();
+  };
+  const abrirMenu = (ultimo = false) => {
+    entradaMenu.current = ultimo ? -1 : 0;
+    if (menuAberto) {
+      const itens = listaMenu.current.querySelectorAll('[role="menuitem"]');
+      itens[ultimo ? itens.length - 1 : 0]?.focus();
+    } else setMenuAberto(true);
+  };
+  const noTecladoDoMenu = (e) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      fecharMenu();
+      return;
+    }
+    if (e.key === "Tab") {
+      // Deixa o Tab seguir a ordem dos controles a partir do abridor.
+      fecharMenu();
+      return;
+    }
+    const itens = [...listaMenu.current.querySelectorAll('[role="menuitem"]')];
+    const atual = itens.indexOf(document.activeElement);
+    let proximo;
+    if (e.key === "ArrowDown" || e.key === "ArrowRight") proximo = (atual + 1) % itens.length;
+    else if (e.key === "ArrowUp" || e.key === "ArrowLeft")
+      proximo = (atual - 1 + itens.length) % itens.length;
+    else if (e.key === "Home") proximo = 0;
+    else if (e.key === "End") proximo = itens.length - 1;
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+    itens[proximo]?.focus();
+  };
   const t = tipoDe(obra);
+  const unidade = t.unidadeLonga.toLowerCase();
   // `null` quando não há etiqueta de afiliado configurada, ou quando o
   // tipo da obra não é dos que se compram — ver lib/afiliado.js.
   const compra = linkDeCompra(obra);
   const pct = progressoDe(obra);
   const travado = capTravado(obra);
+  const totalProgresso = obra.last_chapter != null && (
+    <span className="cap-total mono">/ {fmtChap(obra.last_chapter)}</span>
+  );
   // As duas travas são diferentes: `travado` é a do capítulo (todo
   // finalizado), `statusPreso` é a do status (só quem chegou ao fim de
   // um total conhecido). Ver lib/releitura.js.
@@ -261,7 +444,8 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
     // algum lugar, e é o rail-nav.test.jsx que prende essa ponta.
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <article
-      className={`card st-${obra.status} ${modoSelecao ? "modo-selecao" : ""} ${selecionada ? "selecionada" : ""} ${estaArquivada(obra) ? "arquivada" : ""}`}
+      aria-labelledby={`card-titulo-${obra.id}`}
+      className={`card ${className} st-${obra.status} ${modoSelecao ? "modo-selecao" : ""} ${selecionada ? "selecionada" : ""} ${estaArquivada(obra) ? "arquivada" : ""}`}
       data-id={obra.id}
       onClick={aoClicar}
       onPointerDown={iniciarSegurar}
@@ -334,14 +518,17 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
 
       <div className="card-main">
         <Capa
+          alt={capaAlt}
           url={obra.cover_url}
           nome={obra.name}
           onFalha={(url) => registrarCapaQuebrada(obra.id, url)}
           onCarregou={(url) => confirmarCapaFuncionando(obra.id, url)}
         />
         <div className="card-content">
-          <h3 className="card-title display">{obra.name}</h3>
-          <Badges obra={{ ...obra, novos }} />
+          <h3 className="card-title display" id={`card-titulo-${obra.id}`}>
+            {obra.name}
+          </h3>
+          <Badges obra={{ ...obra, novos }} alternarTag={alternarTag} nota={notaComunidade} />
           <div className="card-meta">
             {obra.link && (
               <a className="card-link" href={obra.link} target="_blank" rel="noopener noreferrer">
@@ -366,7 +553,7 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
                 Comprar ↗
               </a>
             )}
-            <span className="card-updated mono">{tempoRel(obra.updated_at)}</span>
+            <span className="card-updated mono">{atualizacao ?? tempoRel(obra.updated_at)}</span>
           </div>
         </div>
       </div>
@@ -405,88 +592,93 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
             capítulos, o seletor acima também está travado e resta o
             Reler (ou sair capítulo novo). Se alguém só marcou como
             finalizada, o seletor continua livre e destrava tudo. */}
-        {travado ? (
-          <span className="cap-controls travado">
-            <span className="cap-label">
-              {obra.temporada ? `T${obra.temporada} · ` : ""}
-              {t.unidade.toUpperCase()}
-            </span>
-            <span className="cap-num-static display" title={avisoDeStatusTravado(obra)}>
-              {fmtChap(obra.chapter)}
-            </span>
-            {obra.last_chapter !== null && obra.last_chapter !== undefined && (
-              <span className="cap-total mono">/ {fmtChap(obra.last_chapter)}</span>
-            )}
-            {/* "Reler" num dorama está errado — o verbo vem do tipo,
-                como o do status já vem. Ver TIPOS em helpers. */}
-            <button
-              className="btn-reler"
-              onClick={() => reler(obra.id)}
-              title={`${t.reVerbo} ${obra.name} do começo`}
-            >
-              ↺ {t.reVerbo}
-            </button>
+        <span className={`cap-controls${travado ? " travado" : ""}`}>
+          <span className="cap-label">
+            {obra.temporada ? `T${obra.temporada} · ` : ""}
+            {t.unidade.toUpperCase()}
           </span>
-        ) : (
-          <span className="cap-controls">
-            <span className="cap-label">
-              {obra.temporada ? `T${obra.temporada} · ` : ""}
-              {t.unidade.toUpperCase()}
-            </span>
+          {!travado && (
             <button
               className="stepper"
               onClick={() => mudarCap(obra.id, -1)}
-              aria-label="Diminuir capítulo"
+              aria-label={`Diminuir ${unidade}`}
             >
               −
             </button>
-            {editandoCap ? (
-              <input
-                className="cap-input"
-                type="number"
-                inputMode="numeric"
-                min="0"
-                autoFocus
-                defaultValue={obra.chapter}
-                onBlur={(e) => {
-                  definirCap(obra.id, e.target.value);
-                  setEditandoCap(false);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") e.target.blur();
-                  if (e.key === "Escape") setEditandoCap(false);
-                }}
-                aria-label="Digite o capítulo"
-              />
-            ) : (
-              <button
-                className="cap-num display"
-                onClick={() => setEditandoCap(true)}
-                title="Toque para digitar o capítulo"
-              >
-                {fmtChap(obra.chapter)}
-              </button>
-            )}
-            <button
-              className="stepper"
-              onClick={() => mudarCap(obra.id, +1)}
-              aria-label="Aumentar capítulo"
-            >
-              +
-            </button>
-            {obra.last_chapter !== null && obra.last_chapter !== undefined && (
-              <span className="cap-total mono">/ {fmtChap(obra.last_chapter)}</span>
-            )}
-          </span>
-        )}
+          )}
+          {travado ? (
+            <span className="cap-num-static display" title={avisoDeStatusTravado(obra)}>
+              {fmtChap(obra.chapter)}
+            </span>
+          ) : (
+            <>
+              {editandoCap ? (
+                <input
+                  className="cap-input"
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="any"
+                  required
+                  autoFocus
+                  defaultValue={obra.chapter}
+                  onFocus={(e) => e.target.select()}
+                  onBlur={(e) => fecharEdicaoCap(e.currentTarget, true)}
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter" && e.key !== "Escape") return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (e.key === "Enter" && !e.currentTarget.reportValidity()) return;
+                    fecharEdicaoCap(e.currentTarget, e.key === "Enter", true);
+                  }}
+                  aria-label={`${t.unidadeLonga} atual de ${obra.name}`}
+                />
+              ) : (
+                <button
+                  className="cap-num display"
+                  ref={botaoCap}
+                  onClick={() => setEditandoCap(true)}
+                  title={`Editar ${unidade} de ${obra.name}`}
+                >
+                  {fmtChap(obra.chapter)}
+                </button>
+              )}
+            </>
+          )}
+          {travado && totalProgresso}
+          {/* O mesmo botão acompanha a conclusão e o recomeço, sem perder o foco. */}
+          <button
+            className={travado ? "btn-reler" : "stepper"}
+            ref={botaoAvancar}
+            onClick={() => (travado ? reler(obra.id) : mudarCap(obra.id, 1))}
+            aria-label={travado ? undefined : `Aumentar ${unidade}`}
+            title={travado ? `${t.reVerbo} ${obra.name} do começo` : undefined}
+          >
+            {travado ? `↺ ${t.reVerbo}` : "+"}
+          </button>
+          {!travado && totalProgresso}
+        </span>
         <span className="card-tools">
           <button
+            type="button"
             ref={botaoMenu}
             className={`icon-btn ${menuAberto ? "on" : ""}`}
-            onClick={() => setMenuAberto(!menuAberto)}
+            onClick={() => (menuAberto ? fecharMenu() : abrirMenu())}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                e.preventDefault();
+                abrirMenu(e.key === "ArrowUp");
+              } else if (e.key === "Escape" && menuAberto) {
+                e.preventDefault();
+                e.stopPropagation();
+                fecharMenu();
+              }
+            }}
             title="Mais ações"
             aria-label={`Mais ações para ${obra.name}`}
             aria-expanded={menuAberto}
+            aria-haspopup="menu"
+            aria-controls={menuAberto ? idMenu : undefined}
           >
             ⋯
           </button>
@@ -510,43 +702,62 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
       </div>
 
       {menuAberto && (
-        <div className="card-menu">
+        <div
+          className="card-menu"
+          id={idMenu}
+          ref={listaMenu}
+          role="menu"
+          tabIndex={-1}
+          aria-label={`Ações para ${obra.name}`}
+          onKeyDown={noTecladoDoMenu}
+        >
           <button
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
             className="con-btn"
             onClick={() => {
-              botaoMenu.current?.focus();
-              setMenuAberto(false);
+              fecharMenu();
               iniciarSessaoLeitura(obra);
             }}
           >
-            <IconLivroAberto /> Modo Foco
+            <IconLivroAberto aria-hidden="true" /> Modo Foco
           </button>
           <button
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
             className="con-btn"
             onClick={() => {
-              setMenuAberto(false);
+              fecharMenu();
               abrirHistorico(obra);
             }}
           >
-            <IconRelogio /> Histórico
+            <IconRelogio aria-hidden="true" /> Histórico
           </button>
           <button
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
             className="con-btn"
             onClick={() => {
-              setMenuAberto(false);
+              fecharMenu();
               recomendar(obra);
             }}
           >
-            <IconCompartilhar /> Recomendar
+            <IconCompartilhar aria-hidden="true" /> Recomendar
           </button>
           <button
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
             className="con-btn"
             onClick={() => {
-              setMenuAberto(false);
+              fecharMenu();
               alternarArquivo(obra.id);
             }}
           >
-            <IconCaixa /> {estaArquivada(obra) ? "Desarquivar" : "Arquivar"}
+            <IconCaixa aria-hidden="true" /> {estaArquivada(obra) ? "Desarquivar" : "Arquivar"}
           </button>
         </div>
       )}
@@ -555,6 +766,7 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
         <div
           className="progress"
           role="progressbar"
+          aria-label={`Progresso de ${obra.name}`}
           aria-valuenow={Math.round(pct)}
           aria-valuemin={0}
           aria-valuemax={100}

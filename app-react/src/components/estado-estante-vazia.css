@@ -1,0 +1,41 @@
+/* Papel, faixa de status e sombra do mesmo peso dos cartões da estante. */
+.estante-vazio {
+  display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: center;
+  gap: 24px; grid-column: 1 / -1; min-width: 0; padding: 26px 28px;
+  background: var(--surface); border: 2.5px solid var(--ink); border-radius: 10px;
+  box-shadow: 4px 4px 0 var(--ink); position: relative; overflow: hidden;
+}
+.estante-vazio::before {
+  content: ""; position: absolute; inset: 0 auto 0 0; width: 6px; background: var(--acento);
+}
+.estante-vazio-ilustracao {
+  position: relative; display: flex; align-items: flex-end; justify-content: center;
+  gap: 4px; height: 94px; width: 80px; padding-bottom: 3px; border-bottom: 2.5px solid var(--ink);
+}
+.estante-vazio-ilustracao > span {
+  position: absolute; top: 0; left: 20px; display: grid; place-items: center;
+  width: 42px; height: 42px; border: 2px solid var(--ink); border-radius: 7px;
+  background: var(--paper); box-shadow: 2px 2px 0 var(--ink); transform: rotate(-7deg);
+  color: var(--acento);
+}
+.estante-vazio-ilustracao svg { width: 23px; height: 23px; }
+.estante-vazio-ilustracao i { width: 16px; height: 29px; border: 2px solid var(--ink); border-radius: 3px 3px 0 0; background: var(--acento); }
+.estante-vazio-ilustracao i:nth-of-type(2) { height: 24px; background: var(--paper); }
+.estante-vazio-ilustracao i:nth-of-type(3) { height: 32px; background: var(--ink); transform: rotate(9deg); transform-origin: bottom; }
+.estante-vazio-conteudo { min-width: 0; }
+.estante-vazio-etiqueta { margin: 0; color: var(--muted); font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; }
+.estante-vazio h3 { font-size: clamp(24px, 2.4vw, 30px); line-height: 1.15; margin: 7px 0 0; }
+.estante-vazio-linha { font-size: 13px; line-height: 1.6; margin: 10px 0 0; max-width: 58ch; }
+.estante-vazio .vazio-acao { max-width: 100%; min-height: 44px; margin-top: 16px; white-space: normal; }
+.estante-vazio-nota { margin: 12px 0 0; font-size: 11px; line-height: 1.5; color: var(--muted); max-width: 60ch; }
+@media (max-width: 600px) {
+  .estante-vazio { grid-template-columns: 64px minmax(0, 1fr); align-items: start; gap: 16px; padding: 22px 18px 22px 22px; }
+  .estante-vazio-ilustracao { width: 62px; height: 84px; }
+  .estante-vazio-ilustracao > span { left: 11px; width: 36px; height: 36px; }
+  .estante-vazio-ilustracao svg { width: 21px; height: 21px; }
+  .estante-vazio-ilustracao i { width: 14px; }
+  .estante-vazio h3 { font-size: 24px; }
+}
+@media (max-width: 360px) {
+  .estante-vazio { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+}

@@ -90,6 +90,8 @@ describe("a ordem da recepção", () => {
       "Já tenho conta",
       "Criar conta",
       "Ajuda",
+      "Contato",
+      "Sobre seus dados",
     ]);
   });
 });

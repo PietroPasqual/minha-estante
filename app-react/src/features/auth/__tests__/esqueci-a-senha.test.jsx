@@ -70,9 +70,7 @@ describe("o caminho até a recuperação de senha", () => {
     });
     expect(recuperarSenha).not.toHaveBeenCalled();
     expect(document.activeElement.id).toBe("auth-email");
-    expect(document.querySelector('.auth-msg-slot [role="alert"]').textContent).toMatch(
-      /preencha o email/i
-    );
+    expect(document.getElementById("auth-email-aviso").textContent).toMatch(/preencha o email/i);
   });
 
   // A primeira versão deste caso cobrava o texto padrão ("Não foi
@@ -92,7 +90,7 @@ describe("o caminho até a recuperação de senha", () => {
       fireEvent.click(botao());
     });
     await waitFor(() =>
-      expect(document.querySelector('.auth-msg-slot [role="alert"]').textContent).toBe(
+      expect(document.getElementById("auth-email-aviso")?.textContent).toBe(
         mensagemDeAuth(erro, "Não foi possível enviar o link.")
       )
     );
