@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo } from "react";
+import { adiar } from "../../lib/adiado";
 import { useStore } from "../../store/useStore";
 import Card from "../../components/Card";
 import Capa from "../../components/Capa";
@@ -28,7 +29,7 @@ import "./estante.css";
 
 import { motion, AnimatePresence } from "motion/react";
 
-const Compacto = lazy(() => import("./Compacto"));
+const Compacto = lazy(() => adiar(() => import("./Compacto")));
 
 // Um tile do modo grade.
 function Tile({ obra }) {

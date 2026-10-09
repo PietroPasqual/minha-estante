@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Modal from "../../components/Modal";
 import { useStore } from "../../store/useStore";
+import { guardaDeConta } from "../../lib/conta";
 import "./social.css";
 
 // ---------- Bloquear alguém ----------
@@ -38,8 +39,10 @@ export default function BloquearModal() {
   };
 
   const confirmar = async () => {
+    const minha = guardaDeConta(useStore.getState);
     setEnviando(true);
     const deu = await bloquearPessoa(alvo.id);
+    if (!minha()) return;
     if (deu) {
       mostrarToast(`${nome} foi bloqueado.`);
       fecharBloqueio();

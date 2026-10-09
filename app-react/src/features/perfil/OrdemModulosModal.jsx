@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { useStore } from "../../store/useStore";
+import { guardaDeConta } from "../../lib/conta";
 import * as perfilService from "../../services/perfilService";
 import Modal from "../../components/Modal";
 import { IconChevronBaixo, IconChevronCima } from "../../components/Icons";
@@ -106,6 +107,7 @@ export default function OrdemModulosModal() {
   };
 
   const salvar = async () => {
+    const minha = guardaDeConta(useStore.getState);
     setSalvando(true);
     // Uma família de cada vez, encadeadas: `definirOrdem` preserva o que
     // não é da família que recebe, então a segunda chamada tem de ver o
@@ -122,9 +124,12 @@ export default function OrdemModulosModal() {
     // A tela vira antes da rede, como o resto do perfil.
     setPerfil({ ...(perfil || { user_id: user.id }), ordem_modulos: ordem });
     try {
-      setPerfil(await perfilService.salvarPerfil(user.id, { ordem_modulos: ordem }));
+      const salvo = await perfilService.salvarPerfil(user.id, { ordem_modulos: ordem });
+      if (!minha()) return;
+      setPerfil(salvo);
       fechar();
     } catch (e) {
+      if (!minha()) return;
       setPerfil({ ...(perfil || { user_id: user.id }), ordem_modulos: perfil?.ordem_modulos });
       mostrarToast("Não deu para salvar a ordem agora.");
       setSalvando(false);

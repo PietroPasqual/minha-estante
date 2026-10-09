@@ -846,9 +846,10 @@ create policy "so voce segue por voce" on public.seguidores for insert
   );
 
 drop policy if exists "usuario pode convidar" on public.amizades;
-create policy "usuario pode convidar" on public.amizades for insert
+create policy "usuario pode convidar" on public.amizades for insert to authenticated
   with check (
     (select auth.uid()) = amizades.de
+    and amizades.status = 'pendente'
     and not public.ha_bloqueio(amizades.de, amizades.para)
   );
 

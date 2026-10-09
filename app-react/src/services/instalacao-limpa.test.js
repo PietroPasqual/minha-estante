@@ -176,6 +176,21 @@ describe("todo SQL do repositório está classificado", () => {
   it("o prelúdio não entra na ordem: ele é só do teste", () => {
     expect(ordem.some((a) => a.includes("preludio"))).toBe(false);
   });
+
+  it("consentimento e autoria entram depois das políticas antigas e antes da otimização", () => {
+    for (const arquivo of ["amizades-consentimento.sql", "notas-vinculo-dono.sql"]) {
+      expect(ordem).toContain(arquivo);
+      expect(ordem.indexOf(arquivo)).toBeGreaterThan(ordem.indexOf("bloqueio.sql"));
+      expect(ordem.indexOf(arquivo)).toBeGreaterThan(ordem.indexOf("notas-no-perfil.sql"));
+      expect(ordem.indexOf(arquivo)).toBeLessThan(ordem.indexOf("rls-uma-vez-por-consulta.sql"));
+    }
+  });
+
+  it("reaplicar o bloqueio não volta a permitir convite já aceito", () => {
+    const bloqueio = readFileSync(join(SQL, "bloqueio.sql"), "utf8");
+    const convite = bloqueio.match(/create policy "usuario pode convidar"[\s\S]*?;/)?.[0];
+    expect(convite).toContain("amizades.status = 'pendente'");
+  });
 });
 
 // ---------- a instalação de verdade ----------
@@ -241,5 +256,78 @@ describe.runIf(URL)("montar o banco do zero", () => {
       join(INST, "provas-seguranca.sql"),
     ]);
     expect(deNovo).toMatch(/todas as provas de segurança passaram/);
+
+    // INSERT/UPSERT adversariais, campos imutáveis, bloqueio, notas de
+    // outra conta, aceite/desfazer e salvar/apagar legítimos. Reaplica
+    // os DOIS patches para provar idempotência, e repete as provas.
+    const sql = (texto) => rodar("psql", [URL, "-v", "ON_ERROR_STOP=1", "-q", "-c", texto]);
+    const arquivoSql = (arquivo) =>
+      rodar("psql", [URL, "-v", "ON_ERROR_STOP=1", "-q", "-f", join(SQL, arquivo)]);
+    for (let passagem = 0; passagem < 2; passagem++) {
+      if (passagem > 0) {
+        arquivoSql("amizades-consentimento.sql");
+        arquivoSql("notas-vinculo-dono.sql");
+      }
+      const consentimento = arquivoSql("instalacao/provas-consentimento-autoria.sql");
+      expect(consentimento).toMatch(/todas as provas de consentimento e autoria passaram/);
+      expect(
+        sql(`select case when not exists (
+        select 1 from auth.users where id = 'd1000000-0000-0000-0000-000000000001'
+      ) then 'provas-reverteram' else 'FALHOU' end;`)
+      ).toContain("provas-reverteram");
+    }
+
+    // Simula um banco antigo com uma nota de autoria divergente. Só no
+    // banco DESCARTÁVEL: retira a FK nova, prepara duas contas sintéticas
+    // e confirma que o arquivo real ABORTA sem apagar/transferir nada.
+    // A limpeza é explícita no finally, inclusive se a prova falhar.
+    try {
+      sql(`begin;
+        insert into auth.users (id) values
+          ('d3000000-0000-0000-0000-000000000001'),
+          ('d3000000-0000-0000-0000-000000000002');
+        insert into public.amizades (de, para, status) values (
+          'd3000000-0000-0000-0000-000000000001',
+          'd3000000-0000-0000-0000-000000000002', 'aceita');
+        insert into public.obras (id, user_id, name) values (
+          'd4000000-0000-0000-0000-000000000001',
+          'd3000000-0000-0000-0000-000000000001', 'Obra do prevoo');
+        insert into public.obras_notas (obra_id, user_id, texto) values (
+          'd4000000-0000-0000-0000-000000000001',
+          'd3000000-0000-0000-0000-000000000001', 'preservar esta nota');
+        commit;`);
+      const retrato = () =>
+        sql(`select jsonb_build_object(
+        'amizades', (select jsonb_agg(to_jsonb(a)) from public.amizades a
+          where de = 'd3000000-0000-0000-0000-000000000001'),
+        'notas', (select jsonb_agg(to_jsonb(n)) from public.obras_notas n
+          where obra_id = 'd4000000-0000-0000-0000-000000000001')
+      );`);
+      const antes = retrato();
+      arquivoSql("amizades-consentimento.sql");
+      arquivoSql("notas-vinculo-dono.sql");
+      expect(retrato()).toBe(antes); // inclusive id, created_at e texto
+      sql(`begin;
+        alter table public.obras_notas drop constraint obras_notas_obra_dono_fkey;
+        update public.obras_notas set user_id = 'd3000000-0000-0000-0000-000000000002'
+          where obra_id = 'd4000000-0000-0000-0000-000000000001';
+        commit;`);
+      expect(() => arquivoSql("notas-vinculo-dono.sql")).toThrow(/DB-2: 1 anotacao/);
+      expect(
+        sql(`select case when exists (
+        select 1 from public.obras_notas
+        where obra_id = 'd4000000-0000-0000-0000-000000000001'
+          and user_id = 'd3000000-0000-0000-0000-000000000002'
+          and texto = 'preservar esta nota'
+      ) and not exists (
+        select 1 from pg_constraint where conrelid = 'public.obras_notas'::regclass
+          and conname = 'obras_notas_obra_dono_fkey'
+      ) then 'prevoo-preservou-dados-e-esquema' else 'FALHOU' end;`)
+      ).toContain("prevoo-preservou-dados-e-esquema");
+    } finally {
+      sql(`delete from auth.users where id in (
+        'd3000000-0000-0000-0000-000000000001', 'd3000000-0000-0000-0000-000000000002');`);
+      arquivoSql("notas-vinculo-dono.sql");
+    }
   }, 180_000);
 });

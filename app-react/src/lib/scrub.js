@@ -7,11 +7,19 @@
 // pessoas e um token de acesso na URL; nada disso ajuda a consertar um
 // bug e todo mundo custa caro se vazar.
 
-// O `?share=` NÃO é identificador, é credencial: quem tem o link abre a
-// estante inteira sem login. Num log de erro ele viraria uma chave de
-// acesso guardada em texto, lida por quem der suporte e mantida em
-// retenção fora do nosso controle. É o pior item desta lista.
-const PARAMS_PROIBIDOS = ["share", "access_token", "refresh_token", "token", "code", "apikey"];
+// `?share=` e `?lista=` NÃO são identificadores, são credenciais: quem
+// tem o link abre a estante ou a coleção sem login. Num log de erro,
+// virariam chaves de acesso guardadas em texto, lidas por quem der
+// suporte e mantidas em retenção fora do nosso controle.
+const PARAMS_PROIBIDOS = [
+  "share",
+  "lista",
+  "access_token",
+  "refresh_token",
+  "token",
+  "code",
+  "apikey",
+];
 
 // O PostgREST põe o filtro na query string: `?user_id=eq.<uuid>` e
 // `?para=eq.<uuid>` viajam em toda leitura. Numa migalha de rede isso
@@ -119,7 +127,7 @@ export function limparEvento(evento) {
 
 // URL solta no meio de um texto de erro passa despercebida pelas regras
 // acima, que só olham campos estruturados.
-const URL_NO_TEXTO = /https?:\/\/[^\s"')]+/g;
+const URL_NO_TEXTO = /https?:\/\/[^\s"')]+/gi;
 
 export function limparTexto(texto) {
   if (!texto || typeof texto !== "string") return texto;

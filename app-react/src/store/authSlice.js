@@ -104,8 +104,9 @@ export const criarAuthSlice = (set, get) => ({
     // guardado na chave de quem saiu, esperando essa pessoa voltar.
     filaConta(user?.id || null);
 
-    if (anterior && anterior.id !== user?.id) {
-      set({
+    let limpar = {};
+    if (anterior && mudou) {
+      limpar = {
         obras: [],
         novidades: {},
         notasComunidade: {},
@@ -130,8 +131,34 @@ export const criarAuthSlice = (set, get) => ({
         confirmarId: null,
         pastaAberta: null,
         amigoAberto: null,
+        amigoPerfilAberto: null,
         chatAberto: null,
         formAberto: null,
+        // Os modais também guardam fotografias de obras, posts e pessoas,
+        // além de callbacks da conta anterior. Limpar só a estante não
+        // retira essas cópias da tela. Os que têm estado local por conta
+        // (estatísticas, roleta, ordem do perfil) fecham pelo mesmo motivo.
+        historicoObra: null,
+        recomendando: null,
+        legendaAberto: null,
+        novoPostAberto: false,
+        repostarAberto: null,
+        denunciaAberta: null,
+        bloqueioAberto: null,
+        depoimentoAberto: null,
+        miniPerfil: null,
+        statsAberto: false,
+        roletaAberta: false,
+        ordemModulosAberta: false,
+        retrospectivaAberta: null,
+        fichaAberta: null,
+        painelConfig: null,
+        trocaSessaoPendente: null,
+        escolhaFocoAberta: false,
+        confirmarEncerrarSessao: false,
+        // Guia, recuperação de senha e preferências do aparelho não são
+        // rascunhos da conta. A sessão de leitura persistida tem sua
+        // própria verificação de dono em SessaoLeituraGlobal.
         carregando: true,
         // O feed ficou de fora da primeira leva desta limpeza: sem
         // isto, o feed de quem saiu continuava na tela até
@@ -164,7 +191,7 @@ export const criarAuthSlice = (set, get) => ({
         // quem saiu.
         colecoes: null,
         colecaoOcupada: new Set(),
-      });
+      };
     }
 
     // ---------- a contagem é lida SEMPRE, e não só na troca ----------
@@ -173,7 +200,11 @@ export const criarAuthSlice = (set, get) => ({
     // nasceu na criação do store — zero, porque ali ainda não existia
     // conta para ler gaveta nenhuma. Com zero, `sincronizar` desiste na
     // primeira linha e a fila de quem acabou de entrar não sobe.
+    // Identidade e limpeza chegam juntas aos assinantes: ninguém observa
+    // a conta nova com os modais antigos, nem aceita uma resposta antiga
+    // entre a limpeza e o avanço da versão da sessão.
     set({
+      ...limpar,
       user,
       pendentes: filaTamanho(),
       versaoDaSessao: get().versaoDaSessao + (mudou ? 1 : 0),

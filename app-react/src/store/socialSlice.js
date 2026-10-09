@@ -459,15 +459,19 @@ export const criarSocialSlice = (set, get) => ({
   bloquearPessoa: async (quem) => {
     const { user } = get();
     if (!user || !quem || quem === user.id) return false;
+    const minha = guardaDeConta(get);
     try {
       await bloqueioService.bloquear(quem);
+      if (!minha()) return false;
     } catch (e) {
+      if (!minha()) return false;
       get().mostrarToast(e?.message || "Não foi possível bloquear.");
       return false;
     }
     const atuais = get().bloqueados instanceof Set ? get().bloqueados : new Set();
     set({ bloqueados: new Set([...atuais, quem]) });
     await get().carregarSocial(true);
+    if (!minha()) return false;
     get().carregarFeed(false);
     return true;
   },
@@ -653,21 +657,29 @@ export const criarSocialSlice = (set, get) => ({
   // Os TEXTOS só são buscados na primeira vez que o post abre; abrir de
   // novo reaproveita o que já veio.
   abrirComentarios: (info) => {
+    const minha = guardaDeConta(get);
     set({ comentandoEm: info });
     const { atividadeId } = info;
     if (get().feedComentarios[atividadeId]) return;
     comentariosDe(atividadeId)
-      .then((lista) => set({ feedComentarios: { ...get().feedComentarios, [atividadeId]: lista } }))
-      .catch(() => get().mostrarToast("Não foi possível carregar os comentários."));
+      .then((lista) => {
+        if (!minha()) return;
+        set({ feedComentarios: { ...get().feedComentarios, [atividadeId]: lista } });
+      })
+      .catch(() => {
+        if (minha()) get().mostrarToast("Não foi possível carregar os comentários.");
+      });
   },
 
   fecharComentarios: () => set({ comentandoEm: null }),
 
   enviarComentario: async (atividadeId, texto) => {
+    const minha = guardaDeConta(get);
     const limpo = (texto || "").trim();
     if (!limpo) return;
     try {
       const criado = await comentar(atividadeId, limpo);
+      if (!minha()) return;
       const atuais = get().feedComentarios[atividadeId] || [];
       set({
         feedComentarios: { ...get().feedComentarios, [atividadeId]: [...atuais, criado] },
@@ -677,6 +689,7 @@ export const criarSocialSlice = (set, get) => ({
         },
       });
     } catch (e) {
+      if (!minha()) return;
       get().mostrarToast("Não foi possível comentar.");
     }
   },
@@ -717,15 +730,18 @@ export const criarSocialSlice = (set, get) => ({
 
   // Envia a recomendação como mensagem no chat com o amigo.
   enviarRecomendacao: async (amigoId, obra, nomeAmigo) => {
+    const minha = guardaDeConta(get);
     const texto =
       `📚 Recomendo: ${obra.name}` +
       (obra.rating ? ` (dei ${obra.rating}/10)` : "") +
       (obra.link ? `\n${obra.link}` : "");
     try {
       await chatService.enviarMensagem(amigoId, texto);
+      if (!minha()) return;
       set({ recomendando: null });
       get().mostrarToast(`Recomendação enviada para ${nomeAmigo}.`);
     } catch (e) {
+      if (!minha()) return;
       get().mostrarToast(e.message || "Não foi possível enviar.");
     }
   },

@@ -38,6 +38,23 @@ describe("relatar", () => {
     window.history.replaceState({}, "", "/");
   });
 
+  it("a capability de lista não sai na URL, mensagem ou pilha", async () => {
+    iniciarObservador();
+    window.history.replaceState({}, "", "/?lista=token-privado-da-lista&secao=lib");
+    try {
+      const url = window.location.href;
+      const recurso = "https://app.exemplo/assets/index.js?v=1";
+      const erro = new Error(`Falhou ao abrir ${url}`);
+      erro.stack = `Error: ${url}\n    at abrir (${recurso}:1:2)`;
+      expect(await relatar(erro)).toBe(true);
+      expect(JSON.stringify(linha())).not.toContain("token-privado-da-lista");
+      expect(linha().url).toContain("secao=lib");
+      expect(linha().pilha).toContain(recurso);
+    } finally {
+      window.history.replaceState({}, "", "/");
+    }
+  });
+
   it("e-mail dentro da mensagem também é limpo", async () => {
     iniciarObservador();
     await relatar(new Error("falha para pessoa@exemplo.com"));
