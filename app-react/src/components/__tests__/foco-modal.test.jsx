@@ -66,6 +66,24 @@ describe("modal e o teclado", () => {
     expect(document.activeElement).toBe(getByText("último"));
   });
 
+  it.each([
+    ["caixa", false, "primeiro"],
+    ["caixa", true, "último"],
+    ["título", false, "primeiro"],
+    ["título", true, "último"],
+  ])("Tab a partir de %s, invertido=%s, vai para %s", (origem, invertido, destino) => {
+    const { getByRole, getByText } = render(
+      <Modal onClose={() => {}} rotulo="Leitura">
+        <h2 tabIndex={-1}>Título para leitura</h2>
+        <button>primeiro</button>
+        <button>último</button>
+      </Modal>
+    );
+    (origem === "caixa" ? getByRole("dialog") : getByRole("heading")).focus();
+    fireEvent.keyDown(window, { key: "Tab", shiftKey: invertido });
+    expect(document.activeElement).toBe(getByText(destino));
+  });
+
   it("foco que escapou é trazido de volta", () => {
     const fora = document.createElement("button");
     document.body.appendChild(fora);

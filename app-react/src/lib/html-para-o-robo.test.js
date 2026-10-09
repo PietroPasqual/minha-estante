@@ -10,6 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import apresentacaoNoHtml, { escapar } from "../../plugins/apresentacao-no-html";
 import { BORDAO, TAGLINE, SUBTITULO, destaquesDaApresentacao } from "./apresentacao";
+import { EMAIL_SUPORTE, USO_ATUAL } from "./informacoesPublicas";
 
 // ---------- o que o rastreador lê sem rodar JavaScript ----------
 // O `<body>` entregue tinha só `<h1>Estanty</h1>` e três retângulos de
@@ -90,8 +91,15 @@ describe("a apresentação vai para o HTML", () => {
     const bloco = noscriptDe(await transformar());
     const tags = [...bloco.matchAll(/<(\/?[a-z0-9]+)/gi)].map((m) => m[1].toLowerCase());
     expect(new Set(tags)).toEqual(
-      new Set(["h2", "/h2", "p", "/p", "ul", "/ul", "li", "/li", "strong", "/strong"])
+      new Set(["h2", "/h2", "p", "/p", "ul", "/ul", "li", "/li", "strong", "/strong", "a", "/a"])
     );
+  });
+
+  it("informa gratuidade e suporte também sem JavaScript", async () => {
+    const bloco = noscriptDe(await transformar());
+    expect(bloco).toContain(USO_ATUAL);
+    expect(bloco).toContain(`href="mailto:${EMAIL_SUPORTE}"`);
+    expect(bloco).toContain(`>${EMAIL_SUPORTE}</a>`);
   });
 
   // ---------- este teste existe por causa de um mutante ----------

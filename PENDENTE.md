@@ -5,7 +5,7 @@ por mim: publicação de Edge Function, segredo, rotação de chave e as
 decisões de produto. Cada item diz o que trava, o comando exato quando há
 um, e o que acontece se ficar como está.
 
-Atualizado em 2026-09-30.
+Atualizado em 2026-10-07 (itens 13 e 26).
 
 **Duas regras deste arquivo, e a segunda é nova.** A primeira é antiga e
 está no que ele guarda: o raciocínio DESCARTADO fica, marcado com a data
@@ -26,14 +26,13 @@ trinta e três seções para descobrir o que sobrou.
 
 | o que | quem faz | onde |
 |---|---|---|
-| **Seis segredos da sonda de RLS** | você (painel + GitHub) | [13](#13-a-sonda-de-rls-está-ligada-no-ci-e-espera-seis-segredos) — conferido em 10/09: os seis continuam faltando |
+| **Seis segredos da sonda de RLS** | você (painel + GitHub) | [13](#13-a-sonda-de-rls-está-ligada-no-ci-e-espera-seis-segredos) — conferido em 07/10: os seis continuam faltando |
 | **Proteção contra senha vazada** | você (decisão de plano) | [7](#7-ligar-a-proteção-contra-senha-vazada) — um botão, mas só do plano Pro em diante; em 24/09 a organização está no Free |
 | **Versionar os depoimentos no repositório** | quem escreveu a funcionalidade | existem em produção (tabela `depoimentos`, 4 gatilhos, `depoimentos_ocultar_entre`, `pode_ver_perfil`, 5 políticas) e em nenhuma branch — achado do pré-voo de 24/09 ([checklist, seção 1](docs/SECURITY-PRODUCTION-CHECKLIST.md)) |
 | **Apagar a conta de teste do relatório externo de 15–16/09** | você (painel → Authentication → Users) | [checklist, seção 8](docs/SECURITY-PRODUCTION-CHECKLIST.md) — e NÃO aplicar a seção 7.1 daquele relatório (`user_id` + `truncate` em `buscas`) |
 | **React 18: a fixação é deliberada?** | você (escrever o motivo) | [16](#16-react-1831--nada-bloqueia-o-19-e-a-decisão-não-está-escrita) |
 | **Rodar o `erros-retencao.sql`** | você (editor do painel) | [19](#19-a-retenção-da-tabela-erros-está-escrita-e-espera-uma-execução) — a seção 0 mede, a 1 agenda a faxina |
 | **Rodar o `finalizadas-no-fim.sql`** | você (editor do painel) | [21](#21-as-obras-já-marcadas-como-finalizado-que-ficaram-no-meio) — o passo 1 mostra a amostra antes de gravar |
-| **O CI não aloca runner desde 13/09** | você (faturamento do GitHub) | [26](#26-o-ci-não-roda-há-três-dias-e-ninguém-fora-das-mensagens-de-merge-sabe-disso) — nem a `main` é verificada; tudo passa por conferência local |
 | **A resenha da "Obra da vez" desce para quem visita?** | você (decisão de produto) | [32](#32-a-obra-da-vez-mostra-a-resenha-só-para-o-dono-e-isso-é-uma-pergunta) |
 | **Publicar o app com o status Dropado e o ranking de mangás** | você (deploy) | [42](#42-o-status-dropado-e-o-ranking-mangásmanhwas-esperam-o-status-dropadosql--rodado-em-30092026-falta-publicar-o-app) — o `status-dropado.sql` já rodou em 30/09 e a conferência bateu; o app deste branch pode subir |
 | **Rodar o `depoimentos.sql`** | você (editor do painel) | [39](#39-a-etapa-10-depoimentos-espera-o-depoimentossql) — sem ele o bloco não aparece e escrever avisa que falta a migração |
@@ -93,12 +92,12 @@ fato que precisa de dono.
 | quantas tabelas há em `public` | **26 — e não fecha**, ver o item 10 | 02/09/2026 | `select count(*) from information_schema.tables where table_schema='public';` | 10, 13.1 |
 | obras ligadas ao catálogo | 130 de 886, em 87 mídias | 03/09/2026 | `select count(*) from public.obras where midia_id is not null;` | 6, 12.1, 12.3 |
 | `denunciante_id` aceita nulo | **não** — é `not null` | 03/09/2026 | `\d public.denuncias` | 5 |
-| os seis segredos da sonda | **faltam os seis** | 10/09/2026 | o passo "Sondar a RLS" da última execução do CI na `main` | 13 |
+| os seis segredos da sonda | **faltam os seis** — aviso explícito no CI da `main`, run 37646695828 | 07/10/2026 | o passo "Sondar a RLS" da última execução do CI na `main` | 13 |
 | nada impede o React 19 | nenhuma dependência direta exige o 18 | 10/09/2026 | `npm ls react` e os `peerDependencies` de `motion`, `zustand` e `@testing-library/react` | 16 |
 | quantas linhas há em `erros`, e de quantos erros | **desconhecido** | nunca medido | a seção 0 do `supabase/erros-retencao.sql` | 19 |
 | a ENTRADA cabe no teto do `orcamento.json` | **sim** — 239,1 kB contra um teto de 246,1, com 7,0 de folga. Desde 16/09 é ela que o teto cobra, e não a pasta | 16/09/2026 | `cd app-react && npm run build && npm run orcamento` — é a primeira linha do relatório | 25, 28 |
 | quanto código existe ao todo | 334,5 kB em 53 arquivos. **Não é cobrado por teto nenhum** — a diferença para a entrada é pedaço adiado, e isso foi escolha registrada no `orcamento.json` | 16/09/2026 | `cd app-react && npm run build && npm run orcamento` — é a segunda linha do relatório | 28 |
-| o CI consegue alugar runner | **não** — `runner_id: 0`, 0 steps, 3 s, desde 13/09/2026 | 16/09/2026 | abrir a última execução em Actions e olhar se algum step aparece | 26, e toda linha deste arquivo que diga "verificado no CI" |
+| o CI consegue alugar runner | **sim** — `Testes e build` e `Tipos das Edge Functions` concluídos com sucesso na `main`, run 37646695828 | 07/10/2026 | abrir a última execução em Actions e olhar os steps e a conclusão de cada job | 26, e toda linha deste arquivo que diga "verificado no CI" |
 
 **Três dessas oito são conferíveis sem o banco** (as duas últimas e a
 contagem de tabelas do repositório), e foram reconferidas em 10/09. As
@@ -814,6 +813,14 @@ empurrado a porta nenhuma vez** — o relatório e as 16 provas do
 `provar-bloqueio.sql` rodaram, e são outra coisa: rodam DENTRO do banco,
 como superusuário do script, e não de fora com a chave `anon` que
 qualquer pessoa tem.
+
+**Reconferido em 07/10/2026.** O CI voltou a executar, conforme a
+[atualização do item 26](#atualização-de-07102026--resolvido).
+Na [execução da `main` após o merge do #334](https://github.com/PietroPasqual/minha-estante/actions/runs/37646695828),
+o job `Sonda de RLS` terminou com sucesso, mas a anotação
+**"A sonda de RLS NÃO rodou"** lista os mesmos seis segredos ausentes.
+O impedimento continua sendo o cadastro dos segredos; o resultado verde
+desse job não confirma as permissões do banco.
 
 ### 13.1 ~~O que a sonda NÃO cobre~~ — AMPLIADA em 09/09/2026
 
@@ -1848,6 +1855,10 @@ uma trava dizendo sempre sim.
 
 ## 26. O CI não roda há três dias, e ninguém fora das mensagens de merge sabe disso
 
+**Resolvido na conferência de 07/10/2026; o relato de 16/09 abaixo fica
+como histórico.** A atualização ao fim do item registra a execução que
+substitui a premissa antiga.
+
 **O sintoma, medido em 16/09/2026.** Toda execução do `ci.yml` falha em
 2 a 3 segundos, com `runner_id: 0`, **zero steps executados** e os logs
 devolvendo 404. Nas últimas 30 execuções do repositório, **nenhuma** teve
@@ -1899,6 +1910,24 @@ isso que o CI existe. Em particular ficam sem cobertura:
 vermelho deixa de significar alguma coisa. Quando os minutos voltarem,
 a primeira execução verde vai ser a primeira verificação real desde
 13/09, sobre tudo o que entrou no meio.
+
+### Atualização de 07/10/2026 — RESOLVIDO
+
+A premissa de 16/09 deixou de valer. A
+[execução 37646695828](https://github.com/PietroPasqual/minha-estante/actions/runs/37646695828)
+verificou a `main` no commit `4be4759b10d91cf5a6e3d04951636d2b6bab21ad`,
+após o merge do #334. `Testes e build` e `Tipos das Edge Functions`
+alocaram runners, executaram seus passos e terminaram com sucesso.
+O [CI do próprio PR #334](https://github.com/PietroPasqual/minha-estante/actions/runs/37644510144)
+também terminou com sucesso antes do merge.
+
+Não foi necessário alterar o workflow. Não foi conferido o faturamento
+nem quando os minutos voltaram; os resultados acima confirmam que o CI
+está executando novamente. A ressalva do
+[item 13](#13-a-sonda-de-rls-está-ligada-no-ci-e-espera-seis-segredos)
+permanece: a sonda recebeu runner, mas não executou as medições por falta
+dos seis segredos. A linha da premissa foi atualizada e esse impedimento
+foi retirado do índice de pendências.
 
 
 ---

@@ -78,7 +78,7 @@ const montar = (o) => {
 };
 
 const atual = () => useStore.getState().obras[0];
-const mais = () => screen.getByLabelText("Aumentar capítulo");
+const mais = () => screen.getByRole("button", { name: /^Aumentar / });
 // A obra padrão destes testes é uma SÉRIE, então o botão diz "Rever".
 // Em mangá ele diz "Reler" — o describe do fim prende os dois.
 const botaoReler = () => screen.getByRole("button", { name: /Re(ler|ver)/i });
@@ -136,8 +136,8 @@ describe("bater no último episódio finaliza a obra", () => {
 describe("obra finalizada não mexe mais no capítulo", () => {
   it("os steppers somem", () => {
     montar(obra({ status: "finalizado", chapter: 228 }));
-    expect(screen.queryByLabelText("Aumentar capítulo")).toBeNull();
-    expect(screen.queryByLabelText("Diminuir capítulo")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Aumentar / })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Diminuir / })).toBeNull();
   });
 
   it("e o número deixa de ser um botão de digitar", () => {
@@ -172,7 +172,7 @@ describe("obra finalizada não mexe mais no capítulo", () => {
     });
     expect(atual().status).toBe("finalizado");
     // e o capítulo continua travado, porque nada mudou
-    expect(screen.queryByLabelText("Diminuir capítulo")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Diminuir / })).toBeNull();
   });
 
   // O outro lado, e é o que impede a trava de prender quem não deveria:
@@ -183,7 +183,7 @@ describe("obra finalizada não mexe mais no capítulo", () => {
       await useStore.getState().mudarStatus("1", "lendo");
     });
     expect(atual().status).toBe("lendo");
-    expect(screen.getByLabelText("Diminuir capítulo")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Diminuir / })).toBeTruthy();
   });
 
   // A segunda saída: saiu capítulo novo, e o status abre sozinho.
@@ -218,7 +218,7 @@ describe("o botão Reler", () => {
   it("depois de reler, os steppers voltam", async () => {
     montar(obra({ status: "finalizado", chapter: 228 }));
     fireEvent.click(botaoReler());
-    await waitFor(() => expect(screen.getByLabelText("Aumentar capítulo")).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Aumentar / })).toBeTruthy());
   });
 
   it("grava a releitura no banco", async () => {

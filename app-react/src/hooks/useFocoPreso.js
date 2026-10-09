@@ -96,7 +96,10 @@ export function useFocoPreso(caixa, aoFechar) {
       const ultimo = focaveis[focaveis.length - 1];
       const atual = document.activeElement;
 
-      if (!caixa.current.contains(atual)) {
+      // O título ou a própria caixa podem receber foco programático
+      // com tabindex=-1. Eles não pertencem à sequência do Tab: ao voltar
+      // deles, leve ao último controle em vez de sair do diálogo.
+      if (!caixa.current.contains(atual) || !focaveis.includes(atual)) {
         e.preventDefault();
         (e.shiftKey ? ultimo : primeiro).focus();
       } else if (e.shiftKey && atual === primeiro) {

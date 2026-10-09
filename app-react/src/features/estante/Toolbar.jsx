@@ -9,7 +9,6 @@ import {
   IconMarcar,
   IconCaixa,
   IconEnviar,
-  IconEtiqueta,
   IconGrade,
   IconOrdenar,
   IconLivroFechado,
@@ -17,6 +16,7 @@ import {
 import { useObrasAtivas } from "../../hooks/useObrasAtivas";
 import { useObrasFiltradas } from "../../hooks/useObrasFiltradas";
 import "./estante.css";
+import BarraEstante, { BotaoFiltrosEstante } from "./BarraEstante";
 
 // ---------- os filtros só são baixados quando alguém os abre ----------
 // A camada traz junto o `Camada`, o `CabecalhoSecao`, a lista de tipos e
@@ -215,35 +215,13 @@ export default function Toolbar() {
     // Um `<div>` que só ganha forma numa largura é mais barato que dois
     // ramos de JSX.
     <>
-      <div className="barra-trabalho">
-        <div className="toolbar">
-          <input
-            className="search"
-            type="search"
-            placeholder="Buscar nome, #tag ou pasta…"
-            aria-label="Buscar obra pelo nome"
-            autoComplete="off"
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-          />
-          <button className="add-btn" onClick={() => abrirForm(null)}>
-            + Nova obra
-          </button>
-        </div>
-
-        <div className="subbar">
-          {/* O total de capítulos/episódios/minutos lidos saiu daqui: já
-            mora no Perfil, e repeti-lo na estante era a mesma conta
-            duas vezes na tela. A contagem de obras fica — ela descreve
-            ESTE filtro, não a leitura acumulada, e o Perfil não tem
-            como saber "3 de 142" de um filtro que só existe aqui. */}
-          <span className="mono">
-            {lista.length === todas.length
-              ? `${lista.length} obras`
-              : `${lista.length} de ${todas.length} obras`}
-            {mostrarArquivadas && " · vendo o arquivo"}
-          </span>
-          {/* ---------- "pendente" não dizia pendente de quê ----------
+      <BarraEstante
+        busca={busca}
+        aoBuscar={setBusca}
+        aoAdicionar={() => abrirForm(null)}
+        resumo={`${lista.length === todas.length ? `${lista.length} obras` : `${lista.length} de ${todas.length} obras`}${mostrarArquivadas ? " · vendo o arquivo" : ""}`}
+      >
+        {/* ---------- "pendente" não dizia pendente de quê ----------
             Esta caixa mora numa fileira de FILTROS. "1 pendente", ali,
             lê-se como "1 obra pendente" — mais um filtro —, e não como
             "1 alteração ainda não enviada", que é o que ela significa. A
@@ -256,25 +234,25 @@ export default function Toolbar() {
             presa. O nome acessível é o próprio texto visível — por isso
             não há `aria-label` aqui: um rótulo escondido diferente do
             que está escrito quebra o comando de voz. */}
-          {pendentes > 0 && (
-            <span className="fila-badge" role="status" title="Alterações aguardando conexão">
-              <IconEnviar aria-hidden="true" />
-              {pendentes === 1 ? "1 alteração a enviar" : `${pendentes} alterações a enviar`}
-            </span>
-          )}
-          <span className="spacer" />
+        {pendentes > 0 && (
+          <span className="fila-badge" role="status" title="Alterações aguardando conexão">
+            <IconEnviar aria-hidden="true" />
+            {pendentes === 1 ? "1 alteração a enviar" : `${pendentes} alterações a enviar`}
+          </span>
+        )}
+        <span className="spacer" />
 
-          <Segmentado
-            className="subbar-modos"
-            opcoes={MODOS}
-            valor={viewMode}
-            onChange={setView}
-            rotulo="Modo de visualização"
-            como="tablist"
-            idPainel="lista-obras"
-          />
+        <Segmentado
+          className="subbar-modos"
+          opcoes={MODOS}
+          valor={viewMode}
+          onChange={setView}
+          rotulo="Modo de visualização"
+          como="tablist"
+          idPainel="lista-obras"
+        />
 
-          {/* ---------- uma porta só para todos os filtros ----------
+        {/* ---------- uma porta só para todos os filtros ----------
             Tipo, ordenação, tags, modo E/OU e nota mínima moravam em
             três lugares e duas gramáticas: dois `<select>` aqui e um
             painel dentro da `Tagbar`. Agora são uma `Camada` — folha no
@@ -283,40 +261,35 @@ export default function Toolbar() {
             O número no botão é o que a `Tagbar` mostra em chips logo
             abaixo. Os dois de propósito: o botão diz QUANTOS antes de
             abrir, os chips dizem QUAIS e desligam com um toque. */}
+        <BotaoFiltrosEstante
+          referencia={botaoFiltros}
+          aberto={filtros}
+          quantidade={quantosFiltros}
+          aoAbrir={() => setFiltros(true)}
+        />
+        {/* menos usados ficam agrupados para a barra não estourar */}
+        <span className="menu-wrap" ref={caixa}>
           <button
-            ref={botaoFiltros}
-            className={`stats-btn ${quantosFiltros ? "on" : ""}`}
-            onClick={() => setFiltros(true)}
-            aria-expanded={filtros}
+            className={`stats-btn ${menu ? "on" : ""}`}
+            onClick={() => setMenu(!menu)}
+            aria-expanded={menu}
+            title="Mais opções"
           >
-            <IconEtiqueta aria-hidden="true" />
-            <span className="btn-txt">Filtros</span>
-            {quantosFiltros > 0 && <span className="con-badge">{quantosFiltros}</span>}
+            {/* mesmo caso do glifo acima: sem o `aria-hidden`, o nome do
+                botão no celular virava "⋯" em vez de "Mais opções" */}
+            <span aria-hidden="true">⋯</span>
+            <span className="btn-txt"> Mais</span>
           </button>
 
-          {/* menos usados ficam agrupados para a barra não estourar */}
-          <span className="menu-wrap" ref={caixa}>
-            <button
-              className={`stats-btn ${menu ? "on" : ""}`}
-              onClick={() => setMenu(!menu)}
-              aria-expanded={menu}
-              title="Mais opções"
-            >
-              {/* mesmo caso do glifo acima: sem o `aria-hidden`, o nome do
-                botão no celular virava "⋯" em vez de "Mais opções" */}
-              <span aria-hidden="true">⋯</span>
-              <span className="btn-txt"> Mais</span>
-            </button>
-
-            {menu && (
-              <div className="menu-lista" role="menu" ref={caixaDoMenu} aria-label="Mais opções">
-                <button role="menuitem" onClick={noMenu(abrirStats)}>
-                  <IconGrafico /> Estatísticas
-                </button>
-                <button role="menuitem" onClick={noMenu(abrirRoleta)}>
-                  <IconDado /> Sortear o que ler
-                </button>
-                {/* ---------- o gesto precisa ser dito em algum lugar ----------
+          {menu && (
+            <div className="menu-lista" role="menu" ref={caixaDoMenu} aria-label="Mais opções">
+              <button role="menuitem" onClick={noMenu(abrirStats)}>
+                <IconGrafico /> Estatísticas
+              </button>
+              <button role="menuitem" onClick={noMenu(abrirRoleta)}>
+                <IconDado /> Sortear o que ler
+              </button>
+              {/* ---------- o gesto precisa ser dito em algum lugar ----------
                   No celular a seleção nasce SEGURANDO um card, e nada na
                   tela anunciava isso: quem não descobrisse por acidente
                   nunca saberia que existe.
@@ -326,24 +299,24 @@ export default function Toolbar() {
                   aparece toda vez, não só na primeira. O verbete do guia
                   cobre quem procura antes; esta linha cobre quem procura
                   na hora. */}
-                <button role="menuitem" onClick={noMenu(selecionarPrimeira)}>
-                  <IconMarcar />{" "}
-                  {selecionadas.length ? (
-                    "Cancelar seleção"
-                  ) : (
-                    <>
-                      Selecionar várias <span className="menu-dica">ou segure um card</span>
-                    </>
-                  )}
-                </button>
-                <button role="menuitem" onClick={noMenu(alternarArquivadas)}>
-                  <IconCaixa /> {mostrarArquivadas ? "Voltar à estante" : "Ver arquivadas"}
-                </button>
-              </div>
-            )}
-          </span>
+              <button role="menuitem" onClick={noMenu(selecionarPrimeira)}>
+                <IconMarcar />{" "}
+                {selecionadas.length ? (
+                  "Cancelar seleção"
+                ) : (
+                  <>
+                    Selecionar várias <span className="menu-dica">ou segure um card</span>
+                  </>
+                )}
+              </button>
+              <button role="menuitem" onClick={noMenu(alternarArquivadas)}>
+                <IconCaixa /> {mostrarArquivadas ? "Voltar à estante" : "Ver arquivadas"}
+              </button>
+            </div>
+          )}
+        </span>
 
-          {/* ---------- os dois `<select>` saíram daqui ----------
+        {/* ---------- os dois `<select>` saíram daqui ----------
             Eram "Todos os tipos" e "Ordenar:", e os dois foram para a
             `FiltrosCamada`. O que se ganha não é só espaço na barra: o
             rótulo "Ordenar:" precisava sair da tela no celular (com uma
@@ -352,8 +325,7 @@ export default function Toolbar() {
             largura. A ordenação também ganhou a quarta opção — "Nota" —,
             que o `lib/filtros.js` sempre soube fazer e o `<select>`
             nunca ofereceu. */}
-        </div>
-      </div>
+      </BarraEstante>
 
       {filtros && (
         <Suspense fallback={null}>

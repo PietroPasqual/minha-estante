@@ -16,15 +16,17 @@ import ToTop from "./components/ToTop";
 import Toast from "./components/Toast";
 import ErrorBoundary from "./components/ErrorBoundary";
 
-// Telas que aparecem sempre continuam no bundle principal.
+// A tela de entrada continua no bundle principal.
 import PortaDeEntrada from "./features/auth/PortaDeEntrada";
-import ObraForm from "./features/estante/ObraForm";
 import { adiar } from "./lib/adiado";
 import { chaveRascunhoObra } from "./lib/rascunhoObra";
 import { onboardingIniciado } from "./lib/onboarding";
 
 // Modais raros e a estante pública viram "pedaços" carregados só quando
 // abertos — quem faz login não baixa o código do Guia, da roleta, etc.
+// O formulário só é necessário ao adicionar ou editar uma obra. O mesmo
+// retry dos outros modais cobre pedaços antigos após um deploy.
+const ObraForm = lazy(() => adiar(() => import("./features/estante/ObraForm")));
 const StatsModal = lazy(() => adiar(() => import("./features/stats/StatsModal")));
 // Etapa 8: adiado porque só quem vai ARRUMAR o perfil o baixa, e isso
 // é um gesto raro — ele não pode pesar na entrada de quem só abre o app.

@@ -42,7 +42,7 @@
 // culpa de campo nenhum.
 export const ID_DO_ERRO = "auth-erro";
 
-export default function MensagemDaEntrada({ mensagem }) {
+export default function MensagemDaEntrada({ mensagem, erroNoCampo = false }) {
   const ehErro = mensagem?.tipo === "err";
   const calma = ehErro ? null : mensagem;
   const urgente = ehErro ? mensagem : null;
@@ -65,7 +65,7 @@ export default function MensagemDaEntrada({ mensagem }) {
         {calma?.texto}
       </p>
       <p className="auth-msg err" id={ID_DO_ERRO} role="alert" aria-live="assertive">
-        {urgente?.texto}
+        {urgente && (erroNoCampo ? "Revise o campo indicado para continuar." : urgente.texto)}
       </p>
     </div>
   );

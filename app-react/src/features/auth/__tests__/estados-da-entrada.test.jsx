@@ -177,7 +177,9 @@ describe("deu errado", () => {
     expect(marcado("auth-pass")).toBe(false);
     // E o campo aponta para a frase que já está na tela: quem chega nele
     // pelo teclado ouve ali o motivo, sem procurar embaixo do botão.
-    expect(campo("auth-email").getAttribute("aria-describedby")).toContain(urgente().id);
+    const aviso = document.getElementById("auth-email-aviso");
+    expect(campo("auth-email").getAttribute("aria-describedby")).toContain(aviso.id);
+    expect(aviso.textContent).toBe(mensagemDeAuth(new Error("User already registered")));
   });
 
   it("a senha recusada pelo servidor marca o campo de senha, e só ele", async () => {

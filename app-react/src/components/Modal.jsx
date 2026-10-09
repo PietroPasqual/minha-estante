@@ -48,13 +48,20 @@ export default function Modal({
       // selecionar/arrastar dentro do formulário e solta no fundo, o
       // `click` do navegador pode ter o overlay como alvo comum e fechar
       // o modal por engano — levando junto tudo que ainda não foi salvo.
-      onPointerDown={(e) =>
-        fecharAoClicarFora &&
-        e.target === e.currentTarget &&
-        e.button === 0 &&
-        e.isPrimary !== false &&
-        onClose()
-      }
+      onPointerDown={(e) => {
+        if (
+          !fecharAoClicarFora ||
+          e.target !== e.currentTarget ||
+          e.button !== 0 ||
+          e.isPrimary === false
+        )
+          return;
+        // O mousedown que vem depois do pointerdown pode tirar o foco
+        // já devolvido ao abridor. Cancele esse comportamento do fundo,
+        // sem interferir nos campos e controles de dentro do diálogo.
+        e.preventDefault();
+        onClose();
+      }}
     >
       <motion.div
         ref={caixa}
