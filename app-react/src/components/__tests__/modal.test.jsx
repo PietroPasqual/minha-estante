@@ -14,9 +14,10 @@ import Modal from "../Modal";
 // O jsdom não implementa PointerEvent. MouseEvent com o mesmo nome leva
 // `button` ao SyntheticEvent do React e deixa este comportamento testável.
 const pressionar = (elemento, { button = 0, isPrimary = true } = {}) => {
-  const evento = new MouseEvent("pointerdown", { bubbles: true, button });
+  const evento = new MouseEvent("pointerdown", { bubbles: true, cancelable: true, button });
   Object.defineProperty(evento, "isPrimary", { value: isPrimary });
   fireEvent(elemento, evento);
+  return evento;
 };
 
 // No celular o modal vira bottom sheet e fecha arrastando para baixo.
@@ -70,11 +71,13 @@ describe("modal no celular: arraste vem da alça, não da folha inteira", () => 
       </Modal>
     );
 
-    pressionar(container.querySelector(".modal"));
+    const dentro = pressionar(container.querySelector(".modal"));
     expect(fechar).not.toHaveBeenCalled();
+    expect(dentro.defaultPrevented).toBe(false);
 
-    pressionar(container.querySelector(".overlay"));
+    const fora = pressionar(container.querySelector(".overlay"));
     expect(fechar).toHaveBeenCalled();
+    expect(fora.defaultPrevented).toBe(true);
   });
 
   it("botão direito, botão do meio e ponteiro secundário não fecham", () => {

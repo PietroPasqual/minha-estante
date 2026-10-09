@@ -25,6 +25,7 @@ const obra = (id, cover_url = null) => ({
 
 const montar = (obras) => {
   useStore.setState({
+    user: { id: "u1" },
     obras,
     preenchendoCapas: null,
     pararCapas: false,

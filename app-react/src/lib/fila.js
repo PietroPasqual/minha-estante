@@ -322,7 +322,7 @@ const chaveNoAr = (dono, numero) => JSON.stringify([dono, numero]);
 // atividades_pkey). Mandando um id gerado aqui, a própria chave primária
 // vira a trava — e o caminho do 23505 já existe e já está testado.
 const idDaLinha = (op) =>
-  op.t === "leitura" || op.t === "atividade" ? { opId: op.opId || idOperacao() } : {};
+  ["leitura", "atividade", "update"].includes(op.t) ? { opId: op.opId || idOperacao() } : {};
 
 // Adiciona uma operação resolvendo conflitos:
 // - update de obra ainda não criada → funde no próprio insert pendente
@@ -350,22 +350,54 @@ export function filaAdd(op, dono = conta) {
   // silêncio, continua em silêncio.
   if (!dono) return false;
   let f = filaLer(dono);
-  op = { ...op, userId: dono, n: proximoNumero(f), ...idDaLinha(op) };
-  const parado = (x) => !noAr.has(chaveNoAr(dono, x.n));
+  op = { ...op, userId: dono, n: proximoNumero(f), rev: idOperacao(), ...idDaLinha(op) };
+  const parado = (x) => (!x.userId || x.userId === dono) && !noAr.has(chaveNoAr(dono, x.n));
 
   if (op.t === "update") {
     const ins = f.find((x) => x.t === "insert" && x.tmp === op.id && parado(x));
     if (ins) {
       Object.assign(ins.obra, op.fields);
+      ins.rev = op.rev;
       // Se o insert já chegou e perdeu a resposta, só estas edições
       // posteriores devem ser repetidas, sem repor o snapshot antigo.
       ins.fieldsDepois = { ...ins.fieldsDepois, ...op.fields };
       return filaGravar(f, dono);
     }
 
-    const ja = f.find((x) => x.t === "update" && x.id === op.id && parado(x));
+    // Uma recusa permanente é diagnóstico, não parte da edição seguinte.
+    // Mantê-la separada evita reenviar campos inválidos ou prender toda a obra.
+    const ja = f.find((x) => x.t === "update" && x.id === op.id && parado(x) && !emQuarentena(x));
     if (ja) {
       Object.assign(ja.fields, op.fields);
+      ja.rev = op.rev;
+      if (op.opId) ja.opId = op.opId;
+      ja.prontoEm = op.prontoEm;
+      ja.opcional = ja.opcional || op.opcional;
+      return filaGravar(f, dono);
+    }
+  }
+
+  // Histórico/feed guardam a identidade da escrita que os originou. Uma
+  // edição posterior válida não confirma o evento de uma edição recusada.
+  if (op.t === "leitura" || op.t === "atividade") {
+    const anteriores = f.filter(
+      (x) =>
+        (!x.userId || x.userId === dono) && escrita(x) && alvoDaOperacao(x) === alvoDaOperacao(op)
+    );
+    const ativas = anteriores.filter((x) => x.t !== "update" || !emQuarentena(x));
+    op.dependeDe = (ativas.length ? ativas : anteriores.slice(-1)).map((x) => x.n);
+  }
+
+  if (op.t === "leitura" && op.opId) {
+    const mesma = f.find((x) => x.t === "leitura" && x.opId === op.opId && parado(x));
+    if (mesma) {
+      Object.assign(mesma, {
+        delta: op.delta,
+        quando: op.quando,
+        prontoEm: op.prontoEm,
+        dependeDe: op.dependeDe,
+        rev: op.rev,
+      });
       return filaGravar(f, dono);
     }
   }
@@ -455,11 +487,30 @@ const comTrava = (nome, tarefa) => {
   return locks.request(nome, tarefa);
 };
 
-export function filaEnviar(fns) {
-  const dono = conta;
-  const versao = versaoDaConta;
-  const ativa = () => conta === dono && versaoDaConta === versao;
-  const rodar = () => comTrava(`sync:fila:${dono}`, () => enviarAgora(fns, dono, ativa));
+const alvoDaOperacao = (o) => {
+  const id = o.t === "insert" ? o.tmp : o.t === "atividade" ? o.obra_id : o.id;
+  return id ? idRealDe(id) || id : null;
+};
+const escrita = (o) => ["insert", "update", "delete"].includes(o.t);
+const mesmaRevisao = (a, b) => a.n === b.n && a.rev === b.rev && a.userId === b.userId;
+const dependeAntes = (op, todas, confirmadas = new Set()) => {
+  const alvo = alvoDaOperacao(op);
+  return (
+    alvo &&
+    todas.some(
+      (o) =>
+        o.n < op.n &&
+        escrita(o) &&
+        alvoDaOperacao(o) === alvo &&
+        !confirmadas.has(o.n) &&
+        (Array.isArray(op.dependeDe)
+          ? op.dependeDe.includes(o.n)
+          : !(escrita(op) && o.t === "update" && emQuarentena(o)))
+    )
+  );
+};
+const ordenarEnvio = (tarefa, dono, ativa) => {
+  const rodar = () => comTrava(`sync:fila:${dono}`, () => tarefa(ativa));
   const meu = emVoo ? emVoo.then(rodar, rodar) : rodar();
   emVoo = meu;
   const soltar = () => {
@@ -467,6 +518,123 @@ export function filaEnviar(fns) {
   };
   meu.then(soltar, soltar);
   return meu;
+};
+
+export function filaEnviar(fns) {
+  const dono = conta;
+  const versao = versaoDaConta;
+  const ativa = () => conta === dono && versaoDaConta === versao;
+  return ordenarEnvio(() => enviarAgora(fns, dono, ativa), dono, ativa);
+}
+
+// A primeira tentativa online usa o MESMO journal e a mesma trava dos
+// reenvios. O resultado pertence a esta operação; quantidade enviada não
+// é confirmação. Uma resposta antiga só remove a revisão que ela enviou.
+export function filaExecutar(opId, enviar, dono = conta, volatil) {
+  const versao = versaoDaConta;
+  const ativa = () => conta === dono && versaoDaConta === versao;
+  return ordenarEnvio(
+    async () => {
+      if (!dono || !ativa()) return "pendente";
+      const todas = filaLer(dono).filter((o) => !o.userId || o.userId === dono);
+      const op =
+        todas.find((o) => o.opId === opId) ||
+        (volatil
+          ? {
+              ...volatil,
+              opId,
+              userId: dono,
+              n: proximoNumero(todas),
+              rev: idOperacao(),
+            }
+          : null);
+      if (!op) return "substituido";
+      if (
+        emQuarentena(op) ||
+        op.proximaTentativa > Date.now() ||
+        op.prontoEm > Date.now() ||
+        dependeAntes(op, todas)
+      )
+        return "pendente";
+      noAr.add(chaveNoAr(dono, op.n));
+      try {
+        const { resultado, erro } = await enviar(op);
+        if (resultado === "confirmado") confirmarOperacao(op, dono);
+        else if (resultado === "nota-nao-salva") {
+          const { notes, notes_publica, ...fields } = op.fields;
+          confirmarOperacao({ ...op, fields }, dono);
+        }
+        const restante = filaLer(dono).flatMap((atual) => {
+          if (!mesmaRevisao(atual, op)) return [atual];
+          return resultado === "pendente"
+            ? [erro ? marcarFalha(atual, erro, Date.now()) : atual]
+            : [];
+        });
+        filaGravar(restante, dono);
+        return resultado;
+      } finally {
+        noAr.delete(chaveNoAr(dono, op.n));
+      }
+    },
+    dono,
+    ativa
+  );
+}
+
+export function filaRemoverOperacao(opId, dono = conta) {
+  return filaGravar(
+    filaLer(dono).filter((o) => o.opId !== opId || noAr.has(chaveNoAr(dono, o.n))),
+    dono
+  );
+}
+
+export function filaProximoEnvio(dono = conta) {
+  const minhas = filaLer(dono).filter((o) => !o.userId || o.userId === dono);
+  const datas = minhas
+    .filter((o) => !emQuarentena(o) && !dependeAntes(o, minhas))
+    .map((o) => Math.max(o.proximaTentativa || 0, o.prontoEm || 0));
+  return datas.length ? Math.min(...datas) : null;
+}
+
+const observadores = new Set();
+const confirmarOperacao = (op, dono) => {
+  for (const o of observadores) if (o.dono === dono) o.operacoes.push(op);
+};
+
+// A consulta pode ter capturado um snapshot antigo ANTES de uma escrita
+// confirmar e sair da fila. Captura só ACKs durante esta consulta; a
+// assinatura termina no finally, sem histórico ilimitado nem cache fixo.
+export function observarConfirmacoes(dono) {
+  const observador = { dono, operacoes: [] };
+  observadores.add(observador);
+  return {
+    aplicar: (obras) => aplicarOperacoes(obras, observador.operacoes, true),
+    encerrar: () => observadores.delete(observador),
+  };
+}
+
+function aplicarOperacoes(obras, operacoes, confirmadas = false) {
+  let locais = obras;
+  for (const op of operacoes) {
+    if (op.t === "update")
+      locais = locais.map((o) => (o.id === op.id ? { ...o, ...op.fields } : o));
+    else if (op.t === "insert") {
+      const local = { ...op.obra, id: confirmadas ? idRealDe(op.tmp) || op.obra.id : op.tmp };
+      locais = [local, ...locais.filter((o) => o.id !== op.tmp && o.id !== idRealDe(op.tmp))];
+    } else if (op.t === "delete")
+      locais = locais.filter((o) => o.id !== op.id && idRealDe(o.id) !== op.id);
+  }
+  return locais;
+}
+
+export function filaAplicar(obras, dono = conta, ignorarOp) {
+  return aplicarOperacoes(
+    obras,
+    filaLer(dono).filter(
+      (o) =>
+        (!o.userId || o.userId === dono) && !emQuarentena(o) && (!ignorarOp || o.opId !== ignorarOp)
+    )
+  );
 }
 
 // Envia a fila na ordem, usando as funções de banco recebidas.
@@ -523,7 +691,10 @@ async function enviarAgora({ criar, atualizar, remover, leitura, atividade }, do
   // resultado.
   const agora = Date.now();
   const f = minhas.filter(
-    (o) => !emQuarentena(o) && (!o.proximaTentativa || o.proximaTentativa <= agora)
+    (o) =>
+      !emQuarentena(o) &&
+      (!o.proximaTentativa || o.proximaTentativa <= agora) &&
+      (!o.prontoEm || o.prontoEm <= agora)
   );
   const presas = minhas.filter(emQuarentena).length;
   if (!f.length) {
@@ -557,6 +728,10 @@ async function despachar(f, { criar, atualizar, remover, leitura, atividade }, d
       continue;
     }
     const alvo = remapeados[op.id] || op.id;
+    if (dependeAntes(op, todas, confirmadas)) {
+      restantes.push(op);
+      continue;
+    }
     try {
       if (op.t === "insert") {
         const id = idRealDe(op.tmp);
@@ -598,6 +773,15 @@ async function despachar(f, { criar, atualizar, remover, leitura, atividade }, d
           remapeados[op.tmp] = id;
         }
         confirmadas.add(op.n);
+        confirmarOperacao(
+          {
+            ...op,
+            ...(op.t === "insert"
+              ? { obra: { ...op.obra, id: remapeados[op.tmp] } }
+              : { id: alvo }),
+          },
+          dono
+        );
         enviados++;
       } else if (op.t === "update") {
         if (ehTemporario(alvo)) {
@@ -606,6 +790,15 @@ async function despachar(f, { criar, atualizar, remover, leitura, atividade }, d
         }
         await atualizar(alvo, op.fields);
         confirmadas.add(op.n);
+        confirmarOperacao(
+          {
+            ...op,
+            ...(op.t === "insert"
+              ? { obra: { ...op.obra, id: remapeados[op.tmp] } }
+              : { id: alvo }),
+          },
+          dono
+        );
         enviados++;
       } else if (op.t === "delete") {
         if (ehTemporario(alvo)) {
@@ -613,6 +806,16 @@ async function despachar(f, { criar, atualizar, remover, leitura, atividade }, d
           continue;
         }
         await remover(alvo);
+        confirmadas.add(op.n);
+        confirmarOperacao(
+          {
+            ...op,
+            ...(op.t === "insert"
+              ? { obra: { ...op.obra, id: remapeados[op.tmp] } }
+              : { id: alvo }),
+          },
+          dono
+        );
         enviados++;
       } else if (op.t === "leitura") {
         // Sem `leitura` nas funções recebidas, a operação FICA na fila em
@@ -646,15 +849,7 @@ async function despachar(f, { criar, atualizar, remover, leitura, atividade }, d
         }
         // `atividades.obra_id` tem FK; o insert da obra vem primeiro.
         const alvoObra = op.obra_id ? remapeados[op.obra_id] || op.obra_id : null;
-        const dependeDeGravacao = todas.some(
-          (anterior) =>
-            anterior.n < op.n &&
-            !confirmadas.has(anterior.n) &&
-            ((anterior.t === "insert" &&
-              (anterior.tmp === op.obra_id || idRealDe(anterior.tmp) === alvoObra)) ||
-              (anterior.t === "update" && (remapeados[anterior.id] || anterior.id) === alvoObra))
-        );
-        if (alvoObra && (ehTemporario(alvoObra) || dependeDeGravacao)) {
+        if (alvoObra && ehTemporario(alvoObra)) {
           restantes.push(op);
           continue;
         }
@@ -728,8 +923,11 @@ async function despachar(f, { criar, atualizar, remover, leitura, atividade }, d
   const marcadas = new Map(restantes.map((o) => [o.n, o]));
   filaGravar(
     filaLer(dono)
-      .filter((o) => !despachadas.has(o.n))
-      .map((o) => marcadas.get(o.n) || o)
+      .filter((o) => !despachadas.has(o.n) || !f.some((x) => mesmaRevisao(o, x)))
+      .map((o) => {
+        const antiga = f.find((x) => mesmaRevisao(o, x));
+        return antiga ? marcadas.get(o.n) || o : o;
+      })
       .map(comIdReal),
     dono
   );

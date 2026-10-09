@@ -1,4 +1,5 @@
 import { build } from "esbuild";
+import { EMAIL_SUPORTE, USO_ATUAL } from "../src/lib/informacoesPublicas.js";
 
 // ---------- O que o rastreador lê quando não roda JavaScript ----------
 // O `<body>` entregue tinha só `<h1>Estanty</h1>` e três retângulos de
@@ -129,11 +130,13 @@ ${JSON.stringify(
     <h2>${escapar(BORDAO)}</h2>
     <p>${escapar(TAGLINE)}</p>
     <p>${escapar(SUBTITULO)}</p>
+    <p>${escapar(USO_ATUAL)}</p>
     <p><strong>${escapar(IMPORTACAO.titulo)}</strong> ${escapar(IMPORTACAO.desc)}</p>
     <ul>
 ${itens}
     </ul>
     <p>O Estanty precisa de JavaScript para funcionar.</p>
+    <p>Contato: <a href="mailto:${escapar(EMAIL_SUPORTE)}">${escapar(EMAIL_SUPORTE)}</a></p>
   </noscript>`;
 
       // Logo depois da abertura do body: o `<noscript>` é a primeira coisa

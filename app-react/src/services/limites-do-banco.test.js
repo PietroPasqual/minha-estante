@@ -101,7 +101,7 @@ describe("o que o app escreve cabe no que o banco vai aceitar", () => {
   it("o app nunca registra leitura com delta zero ou negativo", () => {
     const slice = readFileSync(join(import.meta.dirname, "..", "store", "estanteSlice.js"), "utf8");
     expect(slice).toMatch(
-      /registrarNoHistorico:\s*\(id,\s*delta,\s*apenasFila\s*=\s*false\)\s*=>\s*\{\s*\n\s*if\s*\(!\(delta > 0\)\)\s*return;/
+      /registrarNoHistorico:\s*\(id,\s*delta,\s*apenasFila\s*=\s*false(?:,\s*identidade\s*=\s*\{\})?\)\s*=>\s*\{\s*\n\s*if\s*\(!\(delta > 0\)\)\s*return;/
     );
     expect(SQL).toMatch(/delta > 0/);
   });

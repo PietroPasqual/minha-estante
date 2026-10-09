@@ -61,6 +61,9 @@ it("reenvia uma leitura aceita com a mesma identidade e instante após recarga e
     id: pendente.opId,
     created_at: pendente.quando,
   });
+  await vi.waitFor(() => expect(filaLer()[0].proximaTentativa).toBeTruthy());
+  const depoisDoBackoff = Date.now() + 31000;
+  vi.spyOn(Date, "now").mockReturnValue(depoisDoBackoff);
   // Outro módulo simula recarga/outra aba usando o mesmo localStorage.
   vi.resetModules();
   const outraAba = await import("../lib/fila");

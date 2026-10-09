@@ -1,17 +1,19 @@
-import { useEffect, useMemo } from "react";
+import { lazy, Suspense, useEffect, useMemo } from "react";
+import { adiar } from "../../lib/adiado";
 import { useStore } from "../../store/useStore";
 import Card from "../../components/Card";
 import Capa from "../../components/Capa";
-import { IconeTipo, IconPasta, IconEstrela } from "../../components/Icons";
-import { VAZIO, fmtChap, tipoDe, progressoDe, totalLido, tempoRel } from "../../lib/helpers";
+import { IconPasta, IconEstrela } from "../../components/Icons";
+import { fmtChap, tipoDe, progressoDe, totalLido } from "../../lib/helpers";
 import { useObrasFiltradas } from "../../hooks/useObrasFiltradas";
 import { agruparEmPastas } from "../../lib/pastas";
 import { contarFiltros } from "../../lib/filtros";
 import { estaArquivada } from "../../lib/arquivo";
-import { capTravado } from "../../lib/releitura";
+import { focarAbaAposMudanca } from "../../lib/foco-estante";
+import { descreverEstanteVazia } from "../../lib/estado-estante-vazia";
 import { esquecerOrdem } from "../../lib/ordem-estavel";
 import Skeleton from "../../components/Skeleton";
-import Vazio from "../../components/Vazio";
+import EstadoEstanteVazia from "../../components/EstadoEstanteVazia";
 import CardEditorial from "../../components/CardEditorial";
 import PublicarPasta from "./PublicarPasta";
 import "./estante.css";
@@ -27,137 +29,7 @@ import "./estante.css";
 
 import { motion, AnimatePresence } from "motion/react";
 
-// Uma linha do modo compacto.
-function LinhaCompacta({ obra }) {
-  const mudarCap = useStore((s) => s.mudarCap);
-  const reler = useStore((s) => s.reler);
-  const toggleFavorito = useStore((s) => s.toggleFavorito);
-  const total =
-    obra.last_chapter !== null && obra.last_chapter !== undefined
-      ? ` / ${fmtChap(obra.last_chapter)}`
-      : "";
-  return (
-    <div className="lc-row" data-id={obra.id}>
-      <span className={`lc-status ${obra.status}`} />
-      {/* ---------- aqui dá para favoritar, e não só ver ----------
-          "Não tem como dar favorito nesse que fica menor." A ★ existia,
-          mas só aparecia quando a obra JÁ era favorita — era um selo, e
-          o único jeito de acender ou apagar era sair do compacto.
-
-          Ela mora DENTRO do nome de propósito. No PC a linha é uma
-          grade de seis colunas casadas com o cabeçalho (ver o
-          `grid-template-columns` da folha), e um sétimo filho
-          desalinharia a tabela inteira. O nome, que já era quem
-          carregava a ★, vira uma dupla: botão e texto. */}
-      <span className="lc-nome">
-        <button
-          className={`lc-fav ${obra.favorite ? "on" : ""}`}
-          onClick={() => toggleFavorito(obra.id)}
-          aria-pressed={!!obra.favorite}
-          aria-label={obra.favorite ? "Remover dos favoritos" : "Favoritar"}
-          title={obra.favorite ? "Remover dos favoritos" : "Favoritar"}
-        >
-          <IconEstrela className="lc-fav-ico" aria-hidden="true" />
-        </button>
-        <span className="lc-nome-txt">{obra.name}</span>
-      </span>
-      <span className="lc-tipo">
-        <IconeTipo tipo={obra.tipo} />
-      </span>
-      {/* Obra finalizada trava o capítulo aqui também. O store já recusa
-          a mudança, mas botão que não faz nada é pior que botão que não
-          existe: some, e no lugar entra o ↺ que leva ao mesmo Reler do
-          card. Ver lib/releitura.js. */}
-      <span className="lc-cap">
-        {capTravado(obra) ? (
-          <>
-            <span className="lc-num">
-              {fmtChap(obra.chapter)}
-              {total}
-            </span>
-            <button
-              className="lc-btn"
-              onClick={() => reler(obra.id)}
-              aria-label={`${tipoDe(obra).reVerbo} ${obra.name}`}
-              title={tipoDe(obra).reVerbo}
-            >
-              ↺
-            </button>
-          </>
-        ) : (
-          <>
-            <button className="lc-btn" onClick={() => mudarCap(obra.id, -1)} aria-label="Diminuir">
-              −
-            </button>
-            <span className="lc-num">
-              {fmtChap(obra.chapter)}
-              {total}
-            </span>
-            <button className="lc-btn" onClick={() => mudarCap(obra.id, +1)} aria-label="Aumentar">
-              +
-            </button>
-          </>
-        )}
-      </span>
-      {/* ---------- as duas colunas que só o PC vê ----------
-          Nota e "atualizado em" existem no card e faltavam aqui. Numa
-          linha de 1288px sobra vão para elas de sobra, e sem elas a
-          tabela não teria por que ser ordenável por nota nem por data —
-          que são duas das quatro ordens que o `filtrarObras` já sabe
-          fazer.
-          Ficam escondidas por CSS abaixo de 1200px (`display: none` na
-          regra base): no celular a linha continua sendo status, nome,
-          tipo e o contador, exatamente como era.
-          Nenhuma das duas puxa dado novo — `rating` e `updated_at` já
-          vêm na obra, e é o mesmo `tempoRel` que o card usa. */}
-      <span className="lc-nota mono">
-        {obra.rating !== null && obra.rating !== undefined ? `★ ${fmtChap(obra.rating)}` : "—"}
-      </span>
-      <span className="lc-quando mono">{tempoRel(obra.updated_at)}</span>
-    </div>
-  );
-}
-
-// ---------- o cabeçalho da tabela do PC ----------
-// A ordenação já existia, num `<select>` no fim da barra de ferramentas.
-// Numa tabela ela mora no cabeçalho da coluna, que é onde a pessoa
-// procura — e os dois continuam valendo ao mesmo tempo, porque ambos
-// escrevem no mesmo `ordem` da loja. Mexer aqui move o select, e vice
-// versa.
-//
-// As quatro ordens são as que o `lib/filtros.js` já implementa. Uma
-// delas, `nota`, nunca teve como ser escolhida: o select oferece só
-// recent, behind e az. A coluna de Nota é a primeira porta para ela.
-//
-// Não é `<table>`, então também não é `aria-sort`: são botões de
-// alternância, e o que o leitor de tela anuncia é `aria-pressed`.
-// O elemento inteiro é escondido abaixo de 1200px pelo CSS.
-function CabecalhoCompacto() {
-  const ordem = useStore((s) => s.ordem);
-  const setOrdem = useStore((s) => s.setOrdem);
-
-  const coluna = (chave, rotulo) => (
-    <button
-      type="button"
-      className={`lc-ord ${ordem === chave ? "ativo" : ""}`}
-      aria-pressed={ordem === chave}
-      onClick={() => setOrdem(chave)}
-    >
-      {rotulo}
-    </button>
-  );
-
-  return (
-    <div className="lc-head">
-      <span />
-      {coluna("az", "Nome")}
-      <span className="lc-head-fixo">Tipo</span>
-      {coluna("behind", "Progresso")}
-      {coluna("nota", "Nota")}
-      {coluna("recent", "Atualizado")}
-    </div>
-  );
-}
+const Compacto = lazy(() => adiar(() => import("./Compacto")));
 
 // Um tile do modo grade.
 function Tile({ obra }) {
@@ -190,6 +62,7 @@ function Tile({ obra }) {
       // O `SpoilerBlur` e o `Escolha` já chamavam `preventDefault` no
       // mesmo lugar; eram estes dois que tinham ficado para trás.
       onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
         if (e.key !== "Enter" && e.key !== " ") return;
         e.preventDefault();
         abrirForm(obra);
@@ -210,7 +83,9 @@ function Tile({ obra }) {
           className={`tile-fav ${obra.favorite ? "on" : ""}`}
           onClick={(e) => {
             e.stopPropagation();
+            const tile = e.currentTarget.closest(".tile");
             toggleFavorito(obra.id);
+            focarAbaAposMudanca(obra.id, tile);
           }}
           aria-pressed={!!obra.favorite}
           aria-label={obra.favorite ? "Remover dos favoritos" : "Favoritar"}
@@ -326,6 +201,7 @@ export default function Estante() {
   const abrirForm = useStore((s) => s.abrirForm);
   const limparFiltros = useStore((s) => s.limparFiltros);
   const alternarArquivadas = useStore((s) => s.alternarArquivadas);
+  const setAba = useStore((s) => s.setAba);
   const filtroTipo = useStore((s) => s.filtroTipo);
   const tagsAtivas = useStore((s) => s.tagsAtivas);
   const notaMin = useStore((s) => s.notaMin);
@@ -394,35 +270,45 @@ export default function Estante() {
   }
 
   if (!lista.length) {
-    // ---------- o vazio diz o PRÓXIMO PASSO, e ele é um botão ----------
-    // Os textos já eram bons: "Adicione a obra que você está acompanhando
-    // agora", "Toque na ★ de qualquer obra". O que faltava era o
-    // controle — a frase mandava tocar em algo que não estava ali, e no
-    // PC o `+` nem existe (ele é o FAB do celular; no PC o botão mora na
-    // barra, que fica acima e fora do campo de visão de quem acabou de
-    // ler a frase).
-    //
-    // Cada estado tem a ação que DESFAZ o que levou até ele: filtro
-    // ligado limpa o filtro, arquivo aberto volta à estante, e o resto
-    // adiciona obra.
-    const filtrando = temFiltro || busca.trim();
-    const [titulo, sub, kao] = mostrarArquivadas
-      ? VAZIO.arquivo
-      : filtrando
-        ? VAZIO.busca
-        : VAZIO[aba] || VAZIO.todos;
-
-    const acao = mostrarArquivadas
-      ? { rotulo: "Voltar à estante", onClick: alternarArquivadas }
-      : filtrando
-        ? { rotulo: "Limpar os filtros", onClick: limparFiltros }
-        : { rotulo: "Adicionar a primeira obra", onClick: () => abrirForm(null) };
+    const filtrando = Boolean(temFiltro || busca.trim());
+    const vazio = descreverEstanteVazia({ obras, aba, filtrando, mostrarArquivadas });
+    const focarAba = (alvo) => document.getElementById(`aba-${alvo}`)?.focus();
+    const verTodas = () => {
+      setAba("todos");
+      focarAba("todos");
+    };
+    const acoes = {
+      limpar: {
+        rotulo: "Limpar os filtros",
+        onClick: () => {
+          limparFiltros();
+          focarAba(aba);
+        },
+      },
+      adicionar: { rotulo: "Adicionar a primeira obra", onClick: () => abrirForm(null) },
+      todos: { rotulo: "Ver todas as obras", onClick: verTodas },
+      estante: {
+        rotulo: "Voltar à estante",
+        onClick: () => {
+          alternarArquivadas();
+          verTodas();
+        },
+      },
+      arquivo: {
+        rotulo: "Ver obras arquivadas",
+        onClick: () => {
+          alternarArquivadas();
+          verTodas();
+        },
+      },
+    };
+    const acao = acoes[vazio.acao];
 
     // ---------- a estante nunca usada ganha o cartão editorial ----------
     // É o único momento em que o vazio não é um estado passageiro de uma
     // aba: é a primeira tela que a pessoa vê do produto, e ela decide se
     // a pessoa volta. Aqui o convite vale a altura que ele custa — nos
-    // outros casos não, e por isso os outros usam o `Vazio`, que é curto.
+    // outros casos não, e por isso os outros usam o estado vazio compacto.
     const nuncaUsada = !obras.length && !mostrarArquivadas && !filtrando;
     if (nuncaUsada)
       return (
@@ -435,7 +321,13 @@ export default function Estante() {
       );
 
     return (
-      <Vazio className="estante-vazia" titulo={titulo} linha={sub} enfeite={kao} acao={acao} />
+      <EstadoEstanteVazia
+        className="estante-vazia"
+        titulo={vazio.titulo}
+        linha={vazio.linha}
+        variante={vazio.variante}
+        acao={acao}
+      />
     );
   }
 
@@ -454,17 +346,9 @@ export default function Estante() {
   }
   if (viewMode === "compacto") {
     return (
-      <div
-        className="lista-compacta"
-        id="lista-obras"
-        role="tabpanel"
-        aria-labelledby={`aba-${aba}`}
-      >
-        <CabecalhoCompacto />
-        {lista.map((o) => (
-          <LinhaCompacta obra={o} key={o.id} />
-        ))}
-      </div>
+      <Suspense fallback={<Skeleton n={3} modo="compacto" />}>
+        <Compacto obras={lista} aba={aba} />
+      </Suspense>
     );
   }
   return (

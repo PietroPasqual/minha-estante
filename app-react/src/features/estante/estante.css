@@ -547,6 +547,11 @@
     paint-order: stroke fill;
   }
   .lc-tipo { flex-shrink: 0; font-size: 14px; }
+  @media (max-width: 400px) {
+    .lc-row { flex-wrap: wrap; gap: 8px; }
+    .lc-nome { flex-basis: calc(100% - 48px); }
+    .lc-cap { margin-left: auto; }
+  }
   .lc-cap { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
   .lc-btn {
     width: 32px; height: 32px;
@@ -560,6 +565,9 @@
     color: var(--ink);
   }
   .lc-btn:active { transform: scale(0.92); }
+  @media (pointer: coarse) {
+    .lc-btn { min-width: 44px; min-height: 44px; }
+  }
   .lc-num { font-size: 13px; font-weight: 800; min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
   /* ---------- o compacto é a visualização de PC, e não era tabela ----------
      `.lc-row` é um flex com quatro coisas e um `flex: 1` no nome. Medido
@@ -582,7 +590,7 @@
        dançariam de uma para a outra. */
     .lc-head, .lc-row {
       display: grid;
-      grid-template-columns: 8px minmax(0, 1fr) 20px 128px 62px 104px;
+      grid-template-columns: 8px minmax(0, 1fr) 20px 184px 62px 104px;
       align-items: center;
       gap: 12px;
     }
