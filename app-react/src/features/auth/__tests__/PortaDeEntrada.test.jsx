@@ -148,6 +148,9 @@ describe("demonstração e ajuda antes de entrar", () => {
         .textContent
     ).toBe("213");
     fireEvent.click(screen.getByRole("button", { name: /voltar/i }));
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Experimentar uma estante" })
+    );
     fireEvent.click(screen.getByRole("button", { name: "Experimentar uma estante" }));
     await screen.findByRole("heading", { name: "Sua estante de exemplo." });
     expect(

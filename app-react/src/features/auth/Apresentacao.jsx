@@ -41,7 +41,14 @@ const partesDoBordao = () => {
   return [BORDAO.slice(0, corte + 1), BORDAO.slice(corte + 1)];
 };
 
-export default function Apresentacao({ aoEntrar, aoExperimentar, aoAjuda }) {
+export default function Apresentacao({
+  aoEntrar,
+  aoExperimentar,
+  carregandoDemo = false,
+  aoCancelarDemo,
+  referenciaDemo,
+  aoAjuda,
+}) {
   const destaques = destaquesDaApresentacao();
   const [inicio, acento] = partesDoBordao();
 
@@ -83,14 +90,24 @@ export default function Apresentacao({ aoEntrar, aoExperimentar, aoAjuda }) {
               Criar conta
             </button>
             {aoExperimentar && (
-              <button type="button" className="btn-ghost" onClick={aoExperimentar}>
-                Experimentar uma estante
+              <button
+                type="button"
+                className="btn-ghost"
+                ref={referenciaDemo}
+                onClick={carregandoDemo ? aoCancelarDemo : aoExperimentar}
+              >
+                {carregandoDemo ? "Cancelar abertura" : "Experimentar uma estante"}
               </button>
             )}
             <button type="button" className="link-btn" onClick={() => aoEntrar("login")}>
               Já tenho conta
             </button>
           </div>
+          {carregandoDemo && (
+            <p className="apresenta-gratuidade" role="status">
+              Carregando demonstração…
+            </p>
+          )}
           <p className="apresenta-gratuidade">{USO_ATUAL}</p>
           <p className="apresenta-importacao">
             <strong>{IMPORTACAO.titulo}</strong>
