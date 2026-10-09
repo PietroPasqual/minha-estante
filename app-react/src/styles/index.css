@@ -2694,7 +2694,7 @@
   .publico-rodape .link-btn { min-height: 44px; }
   .publico-rodape a { display: inline-flex; align-items: center; }
   .publico-condicao { flex-basis: 100%; margin: 0; font-size: 12px; line-height: 1.6; color: var(--muted); }
-  .apresenta-gratuidade, .auth-gratuidade { margin-top: 12px; font-size: 12px; line-height: 1.6; font-weight: 700; }
+  .auth-gratuidade { margin-top: 12px; font-size: 12px; line-height: 1.6; font-weight: 700; }
   .auth-dados { margin: 14px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
   .auth-dados .link-btn { font-size: inherit; line-height: inherit; }
   .auth-actions { display: flex; gap: 10px; margin-top: 18px; }
@@ -7083,10 +7083,8 @@
     font-size: 14px;
     color: var(--muted);
   }
-  /* `.btn-primary` nasceu para viver ao lado de outro botão (`flex: 1`
-     dentro de uma barra) — aqui está sozinho, então precisa da própria
-     largura. `max-width` em vez de `width` fixo: em 360px ele ocupa quase
-     tudo, num monitor ele não vira uma barra esticada sem sentido. */
+  /* A largura vem do grupo de ações: cadastro e demonstração têm a
+     mesma medida, sem esticar pela coluna inteira no desktop. */
   /* ---------- e os dois caminhos deixam de ter o mesmo peso ----------
      Eles eram 14px e 13,5px — meio pixel de diferença. Quem chega aqui é
      justamente quem NÃO tem conta (é o que a `PortaDeEntrada` decide, e
@@ -7098,8 +7096,7 @@
   .apresenta-hero .btn-primary {
     display: block;
     width: 100%;
-    max-width: 280px;
-    margin: 0 auto;
+    margin: 0;
     font-size: 1.05rem;
     padding-top: 13px;
     padding-bottom: 13px;
@@ -7116,23 +7113,57 @@
   .apresenta-portas {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 10px;
+    align-items: stretch;
+    gap: 12px;
+    width: 100%;
+    max-width: 360px;
+    margin: 0 auto;
   }
+  .apresenta-gratuidade {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .apresenta-gratuidade svg { width: 16px; height: 16px; flex-shrink: 0; }
+  .apresenta-demo .btn-ghost { width: 100%; min-height: 48px; }
+  .apresenta-demo-aviso {
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+    text-align: center;
+  }
+  .apresenta-demo-aviso[role="status"] { color: var(--ink); }
   .apresenta-importacao {
-    margin: 20px auto 0;
-    max-width: 36ch;
-    padding-left: 12px;
-    border-left: 3px solid var(--acento);
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 0;
+    padding-top: 18px;
+    border-top: 1px solid var(--linha);
     color: var(--muted);
     font-size: 13px;
     line-height: 1.5;
     text-align: left;
   }
-  .apresenta-importacao strong { display: block; color: var(--ink); }
-  @media (min-width: 1000px) {
-    .apresenta-importacao { margin-left: 0; }
+  .apresenta-importacao p { margin: 0; }
+  .apresenta-importacao strong { display: block; margin-bottom: 3px; color: var(--ink); }
+  .apresenta-importacao-icone {
+    display: grid;
+    place-items: center;
+    flex: 0 0 34px;
+    height: 34px;
+    border: 1.5px solid var(--ink);
+    border-radius: 7px;
+    background: var(--surface);
+    color: var(--ink);
   }
+  .apresenta-importacao-icone svg { width: 20px; height: 20px; }
   /* ---------- o produto, mostrado e não descrito ----------
      São os componentes `Card` de verdade (ver VitrineEntrada.jsx). Aqui
      eles são amostra, não estante — e quem os torna inertes é o atributo
@@ -7382,11 +7413,7 @@
     .apresenta-bordao { font-size: 3.2rem; margin-bottom: 14px; }
     .apresenta-tagline { font-size: 1.25rem; margin-bottom: 10px; }
     .apresenta-sub { font-size: 15px; margin-bottom: 26px; }
-    .apresenta-hero .btn-primary { margin: 0; }
-    /* `flex-start` e não `stretch`: esticado, o botão principal continuava
-       com os seus 280px à esquerda e a segunda porta ia para o meio da
-       coluna — as duas desalinhadas uma da outra. */
-    .apresenta-portas { align-items: flex-start; }
+    .apresenta-portas { margin-left: 0; }
     /* Empilhados, e não lado a lado: numa coluna de meia tela dois cards
        na mesma linha dariam ~230px cada, e o card foi desenhado para bem
        mais que isso. Empilhar é o que a vitrine do PC já faz, e pelo

@@ -86,33 +86,66 @@ export default function Apresentacao({
               quem NÃO tem conta — tinha de entrar no formulário e achar
               o "criar conta" lá dentro. */}
           <div className="apresenta-portas">
+            <p className="apresenta-gratuidade">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path d="m8 12 3 3 5-6" />
+              </svg>
+              {USO_ATUAL}
+            </p>
             <button type="button" className="btn-primary" onClick={() => aoEntrar("cadastro")}>
               Criar conta
             </button>
             {aoExperimentar && (
-              <button
-                type="button"
-                className="btn-ghost"
-                ref={referenciaDemo}
-                onClick={carregandoDemo ? aoCancelarDemo : aoExperimentar}
-              >
-                {carregandoDemo ? "Cancelar abertura" : "Experimentar uma estante"}
-              </button>
+              <div className="apresenta-demo">
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  ref={referenciaDemo}
+                  aria-describedby="apresenta-demo-aviso"
+                  onClick={carregandoDemo ? aoCancelarDemo : aoExperimentar}
+                >
+                  {carregandoDemo ? "Cancelar abertura" : "Experimentar uma estante"}
+                </button>
+                <p
+                  id="apresenta-demo-aviso"
+                  className="apresenta-demo-aviso"
+                  role={carregandoDemo ? "status" : undefined}
+                >
+                  {carregandoDemo
+                    ? "Carregando demonstração…"
+                    : "Explore com exemplos, sem criar conta."}
+                </p>
+              </div>
             )}
             <button type="button" className="link-btn" onClick={() => aoEntrar("login")}>
               Já tenho conta
             </button>
+            <div className="apresenta-importacao">
+              <span className="apresenta-importacao-icone" aria-hidden="true">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M12 3v12m-4-4 4 4 4-4M4 15v5h16v-5" />
+                </svg>
+              </span>
+              <p>
+                <strong>{IMPORTACAO.titulo}</strong>
+                {IMPORTACAO.desc}
+              </p>
+            </div>
           </div>
-          {carregandoDemo && (
-            <p className="apresenta-gratuidade" role="status">
-              Carregando demonstração…
-            </p>
-          )}
-          <p className="apresenta-gratuidade">{USO_ATUAL}</p>
-          <p className="apresenta-importacao">
-            <strong>{IMPORTACAO.titulo}</strong>
-            {IMPORTACAO.desc}
-          </p>
         </section>
 
         {/* ---------- o produto, e não um desenho dele ----------
