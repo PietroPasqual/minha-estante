@@ -52,6 +52,19 @@ describe("sincronizar: a costura entre a fila e a estante", () => {
   });
   afterEach(() => online(true));
 
+  it("remapeia sem duplicar a confirmação que o Realtime trouxe durante o envio", async () => {
+    const tmp = "tmp_12345678-1234-4123-8123-123456789012";
+    const real = tmp.slice(4);
+    useStore.setState({ obras: [obra(tmp, { chapter: 4 })] });
+    useStore.getState().enfileirar({ t: "insert", tmp, obra: obra(real) });
+    criarObra.mockImplementationOnce(async (o) => {
+      useStore.setState({ obras: [...useStore.getState().obras, obra(real)] });
+      return o;
+    });
+    await useStore.getState().sincronizar();
+    expect(useStore.getState().obras).toEqual([obra(real, { chapter: 4 })]);
+  });
+
   it("sem internet, nem tenta enviar", async () => {
     online(false);
     useStore.getState().enfileirar({ t: "insert", tmp: "tmp_1", obra: obra("tmp_1") });

@@ -19,11 +19,21 @@ import { registrarLeituraNoBanco } from "../services/statsService";
 import { publicarAtividades } from "../services/feedService";
 import { trocarVarias } from "../lib/obras";
 import { guardaDeConta } from "../lib/conta";
-import { estaOffline, filaAdd, filaConta, filaEnviar, filaTamanho } from "../lib/fila";
+import {
+  estaOffline,
+  filaAdd,
+  filaConta,
+  filaEnviar,
+  filaTamanho,
+  filaProximoEnvio,
+} from "../lib/fila";
 
 export const criarSyncSlice = (set, get) => ({
   // --- fila offline (vai para syncSlice) ---
-  pendentes: filaTamanho(), // quantas escritas esperam a internet
+  pendentes: filaTamanho(),
+  proximoEnvio: null,
+  revisaoFila: 0,
+  atualizarFila: () => set({ pendentes: filaTamanho(), proximoEnvio: filaProximoEnvio() }),
 
   // ---------- a gravação local pode simplesmente não acontecer ----------
   // Com a cota estourada ou o armazenamento bloqueado, a fila vive só no
@@ -53,7 +63,10 @@ export const criarSyncSlice = (set, get) => ({
     filaConta(get().user?.id || null);
     const guardou = filaAdd(op, dono) !== false;
     if (dono !== (get().user?.id || null)) return guardou;
-    set({ pendentes: filaTamanho() });
+    get().atualizarFila();
+    // O mesmo prazo (inclusive 0) pode representar outra intenção. Só
+    // enfileirar rearma: concluir sem progresso não deve criar polling.
+    set((s) => ({ revisaoFila: s.revisaoFila + 1 }));
 
     // ---------- avisa na virada, e não a cada vez ----------
     // Marcar capítulo enfileira a cada toque; um aviso por operação
@@ -73,7 +86,7 @@ export const criarSyncSlice = (set, get) => ({
     return guardou;
   },
 
-  sincronizar: async () => {
+  sincronizar: async ({ silencioso = false } = {}) => {
     const { user, pendentes } = get();
     if (!user || estaOffline() || !pendentes) return;
     // Mesma razão do `enfileirar`: quem envia confirma de quem é a fila
@@ -100,11 +113,19 @@ export const criarSyncSlice = (set, get) => ({
       // que `trocarVarias` espera, só que o valor é o id cru
       const paraId = {};
       for (const antigo in remapeados) paraId[antigo] = { id: remapeados[antigo] };
-      get().definirObras(trocarVarias(get().obras, paraId));
+      const temporarias = new Set(
+        get()
+          .obras.filter((o) => paraId[o.id])
+          .map((o) => paraId[o.id].id)
+      );
+      // Se o Realtime trouxe a mesma linha durante o envio, conserva a
+      // cópia local pendente e remapeia uma única ocorrência.
+      const unicas = get().obras.filter((o) => !temporarias.has(o.id));
+      get().definirObras(trocarVarias(unicas, paraId));
     }
-    set({ pendentes: filaTamanho() });
+    get().atualizarFila();
 
-    if (enviados) {
+    if (enviados && !silencioso) {
       get().mostrarToast(
         enviados === 1
           ? "Sincronizado: 1 alteração enviada."

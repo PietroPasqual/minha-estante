@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { sb } from "../lib/supabase";
 import { useStore } from "../store/useStore";
+import { filaAplicar } from "../lib/fila";
+import { guardaDeConta } from "../lib/conta";
 import { inserirObra } from "../lib/obras";
 import { capDoEventoVale } from "../lib/capitulo-em-voo";
 
@@ -17,19 +19,22 @@ export function useRealtimeObras() {
   useEffect(() => {
     if (!user) return;
 
+    const minha = guardaDeConta(useStore.getState);
+    const aplicar = (obras) => setObras(filaAplicar(obras, user.id));
     const canal = sb
       .channel("obras-" + user.id)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "obras", filter: `user_id=eq.${user.id}` },
         (payload) => {
+          if (!minha()) return;
           const atuais = useStore.getState().obras;
           if (payload.eventType === "INSERT") {
             // a mesma porta que o `salvarObra` usa: os dois inserem a
             // MESMA obra quando o aviso e a resposta se cruzam, e o
             // guarda por `find` aqui não bastava — ele só via a lista
             // deste instante. Ver lib/obras.js.
-            setObras(inserirObra(atuais, payload.new));
+            aplicar(inserirObra(atuais, payload.new));
           } else if (payload.eventType === "UPDATE") {
             // ---------- funde, e não substitui ----------
             // `payload.new` é a linha da tabela `obras`, e a anotação
@@ -58,9 +63,9 @@ export function useRealtimeObras() {
             // da linha continua entrando.
             const vindo = { ...payload.new };
             if (!capDoEventoVale(vindo.id, vindo.chapter)) delete vindo.chapter;
-            setObras(atuais.map((o) => (o.id === vindo.id ? { ...o, ...vindo } : o)));
+            aplicar(atuais.map((o) => (o.id === vindo.id ? { ...o, ...vindo } : o)));
           } else if (payload.eventType === "DELETE") {
-            setObras(atuais.filter((o) => o.id !== payload.old.id));
+            aplicar(atuais.filter((o) => o.id !== payload.old.id));
           }
         }
       )

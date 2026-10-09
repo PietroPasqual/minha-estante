@@ -60,7 +60,13 @@ function mudaAlgo(obra, mudanca) {
 export function inserirObra(obras, nova) {
   const lista = Array.isArray(obras) ? obras : [];
   if (!nova || nova.id == null) return lista;
-  const i = lista.findIndex((o) => o && o.id === nova.id);
+  // O Realtime pode confirmar a criação antes ou depois de a resposta
+  // se perder. A cópia temporária mantém as edições locais e continua
+  // bloqueando writes diretos até a fila confirmar/remapear a identidade.
+  const pendente = lista.find((o) => o && o.id === `tmp_${nova.id}`);
+  if (pendente) nova = { ...nova, ...pendente };
+  const real = String(nova.id).startsWith("tmp_") ? String(nova.id).slice(4) : null;
+  const i = lista.findIndex((o) => o && (o.id === nova.id || (real && o.id === real)));
   if (i === -1) return [nova, ...lista];
   const copia = lista.slice();
   copia[i] = nova;

@@ -64,7 +64,7 @@ export const erroDeRede = (e) =>
 // O prefixo "tmp_" continua marcando "ainda não confirmada pelo banco",
 // que é o que o resto do app usa para não mandar update de uma linha
 // que talvez ainda não exista.
-const uuid = () => {
+export const idOperacao = () => {
   if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
   return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
     const r = (Math.random() * 16) | 0;
@@ -72,7 +72,7 @@ const uuid = () => {
   });
 };
 
-export const idTemporario = () => "tmp_" + uuid();
+export const idTemporario = () => "tmp_" + idOperacao();
 
 export const ehTemporario = (id) => String(id).startsWith("tmp_");
 
@@ -322,7 +322,7 @@ const chaveNoAr = (dono, numero) => JSON.stringify([dono, numero]);
 // atividades_pkey). Mandando um id gerado aqui, a própria chave primária
 // vira a trava — e o caminho do 23505 já existe e já está testado.
 const idDaLinha = (op) =>
-  op.t === "leitura" || op.t === "atividade" ? { opId: op.opId || uuid() } : {};
+  ["leitura", "atividade", "update"].includes(op.t) ? { opId: op.opId || idOperacao() } : {};
 
 // Adiciona uma operação resolvendo conflitos:
 // - update de obra ainda não criada → funde no próprio insert pendente
@@ -350,25 +350,62 @@ export function filaAdd(op, dono = conta) {
   // silêncio, continua em silêncio.
   if (!dono) return false;
   let f = filaLer(dono);
-  op = { ...op, userId: dono, n: proximoNumero(f), ...idDaLinha(op) };
-  const parado = (x) => !noAr.has(chaveNoAr(dono, x.n));
+  op = { ...op, userId: dono, n: proximoNumero(f), rev: idOperacao(), ...idDaLinha(op) };
+  const parado = (x) => (!x.userId || x.userId === dono) && !noAr.has(chaveNoAr(dono, x.n));
 
   if (op.t === "update") {
     const ins = f.find((x) => x.t === "insert" && x.tmp === op.id && parado(x));
     if (ins) {
       Object.assign(ins.obra, op.fields);
+      ins.rev = op.rev;
+      // Se o insert já chegou e perdeu a resposta, só estas edições
+      // posteriores devem ser repetidas, sem repor o snapshot antigo.
+      ins.fieldsDepois = { ...ins.fieldsDepois, ...op.fields };
       return filaGravar(f, dono);
     }
 
-    const ja = f.find((x) => x.t === "update" && x.id === op.id && parado(x));
+    // Uma recusa permanente é diagnóstico, não parte da edição seguinte.
+    // Mantê-la separada evita reenviar campos inválidos ou prender toda a obra.
+    const ja = f.find((x) => x.t === "update" && x.id === op.id && parado(x) && !emQuarentena(x));
     if (ja) {
       Object.assign(ja.fields, op.fields);
+      ja.rev = op.rev;
+      if (op.opId) ja.opId = op.opId;
+      ja.prontoEm = op.prontoEm;
+      ja.opcional = ja.opcional || op.opcional;
+      return filaGravar(f, dono);
+    }
+  }
+
+  // Histórico/feed guardam a identidade da escrita que os originou. Uma
+  // edição posterior válida não confirma o evento de uma edição recusada.
+  if (op.t === "leitura" || op.t === "atividade") {
+    const anteriores = f.filter(
+      (x) =>
+        (!x.userId || x.userId === dono) && escrita(x) && alvoDaOperacao(x) === alvoDaOperacao(op)
+    );
+    const ativas = anteriores.filter((x) => x.t !== "update" || !emQuarentena(x));
+    op.dependeDe = (ativas.length ? ativas : anteriores.slice(-1)).map((x) => x.n);
+  }
+
+  if (op.t === "leitura" && op.opId) {
+    const mesma = f.find((x) => x.t === "leitura" && x.opId === op.opId && parado(x));
+    if (mesma) {
+      Object.assign(mesma, {
+        delta: op.delta,
+        quando: op.quando,
+        prontoEm: op.prontoEm,
+        dependeDe: op.dependeDe,
+        rev: op.rev,
+      });
       return filaGravar(f, dono);
     }
   }
 
   if (op.t === "delete") {
-    const eraNova = f.some((x) => x.t === "insert" && x.tmp === op.id && parado(x));
+    const criacao = f.find((x) => x.t === "insert" && x.tmp === op.id && parado(x));
+    const eraNova = !!criacao;
+    const podeExistir = criacao && (criacao.tentado || criacao.tentativas > 0);
     f = f.filter(
       (x) =>
         !(x.t === "insert" && x.tmp === op.id && parado(x)) &&
@@ -384,7 +421,8 @@ export function filaAdd(op, dono = conta) {
         // de apagar é anunciar o que ela mandou sumir.
         !(x.t === "atividade" && x.obra_id === op.id && parado(x))
     );
-    if (eraNova) return filaGravar(f, dono); // nunca existiu no banco: some da fila
+    if (eraNova && !podeExistir) return filaGravar(f, dono);
+    if (podeExistir && idRealDe(op.id)) op.id = idRealDe(op.id);
   }
 
   // `leitura` NÃO se funde com outra igual, ao contrário do `update`.
@@ -449,11 +487,30 @@ const comTrava = (nome, tarefa) => {
   return locks.request(nome, tarefa);
 };
 
-export function filaEnviar(fns) {
-  const dono = conta;
-  const versao = versaoDaConta;
-  const ativa = () => conta === dono && versaoDaConta === versao;
-  const rodar = () => comTrava(`sync:fila:${dono}`, () => enviarAgora(fns, dono, ativa));
+const alvoDaOperacao = (o) => {
+  const id = o.t === "insert" ? o.tmp : o.t === "atividade" ? o.obra_id : o.id;
+  return id ? idRealDe(id) || id : null;
+};
+const escrita = (o) => ["insert", "update", "delete"].includes(o.t);
+const mesmaRevisao = (a, b) => a.n === b.n && a.rev === b.rev && a.userId === b.userId;
+const dependeAntes = (op, todas, confirmadas = new Set()) => {
+  const alvo = alvoDaOperacao(op);
+  return (
+    alvo &&
+    todas.some(
+      (o) =>
+        o.n < op.n &&
+        escrita(o) &&
+        alvoDaOperacao(o) === alvo &&
+        !confirmadas.has(o.n) &&
+        (Array.isArray(op.dependeDe)
+          ? op.dependeDe.includes(o.n)
+          : !(escrita(op) && o.t === "update" && emQuarentena(o)))
+    )
+  );
+};
+const ordenarEnvio = (tarefa, dono, ativa) => {
+  const rodar = () => comTrava(`sync:fila:${dono}`, () => tarefa(ativa));
   const meu = emVoo ? emVoo.then(rodar, rodar) : rodar();
   emVoo = meu;
   const soltar = () => {
@@ -461,6 +518,123 @@ export function filaEnviar(fns) {
   };
   meu.then(soltar, soltar);
   return meu;
+};
+
+export function filaEnviar(fns) {
+  const dono = conta;
+  const versao = versaoDaConta;
+  const ativa = () => conta === dono && versaoDaConta === versao;
+  return ordenarEnvio(() => enviarAgora(fns, dono, ativa), dono, ativa);
+}
+
+// A primeira tentativa online usa o MESMO journal e a mesma trava dos
+// reenvios. O resultado pertence a esta operação; quantidade enviada não
+// é confirmação. Uma resposta antiga só remove a revisão que ela enviou.
+export function filaExecutar(opId, enviar, dono = conta, volatil) {
+  const versao = versaoDaConta;
+  const ativa = () => conta === dono && versaoDaConta === versao;
+  return ordenarEnvio(
+    async () => {
+      if (!dono || !ativa()) return "pendente";
+      const todas = filaLer(dono).filter((o) => !o.userId || o.userId === dono);
+      const op =
+        todas.find((o) => o.opId === opId) ||
+        (volatil
+          ? {
+              ...volatil,
+              opId,
+              userId: dono,
+              n: proximoNumero(todas),
+              rev: idOperacao(),
+            }
+          : null);
+      if (!op) return "substituido";
+      if (
+        emQuarentena(op) ||
+        op.proximaTentativa > Date.now() ||
+        op.prontoEm > Date.now() ||
+        dependeAntes(op, todas)
+      )
+        return "pendente";
+      noAr.add(chaveNoAr(dono, op.n));
+      try {
+        const { resultado, erro } = await enviar(op);
+        if (resultado === "confirmado") confirmarOperacao(op, dono);
+        else if (resultado === "nota-nao-salva") {
+          const { notes, notes_publica, ...fields } = op.fields;
+          confirmarOperacao({ ...op, fields }, dono);
+        }
+        const restante = filaLer(dono).flatMap((atual) => {
+          if (!mesmaRevisao(atual, op)) return [atual];
+          return resultado === "pendente"
+            ? [erro ? marcarFalha(atual, erro, Date.now()) : atual]
+            : [];
+        });
+        filaGravar(restante, dono);
+        return resultado;
+      } finally {
+        noAr.delete(chaveNoAr(dono, op.n));
+      }
+    },
+    dono,
+    ativa
+  );
+}
+
+export function filaRemoverOperacao(opId, dono = conta) {
+  return filaGravar(
+    filaLer(dono).filter((o) => o.opId !== opId || noAr.has(chaveNoAr(dono, o.n))),
+    dono
+  );
+}
+
+export function filaProximoEnvio(dono = conta) {
+  const minhas = filaLer(dono).filter((o) => !o.userId || o.userId === dono);
+  const datas = minhas
+    .filter((o) => !emQuarentena(o) && !dependeAntes(o, minhas))
+    .map((o) => Math.max(o.proximaTentativa || 0, o.prontoEm || 0));
+  return datas.length ? Math.min(...datas) : null;
+}
+
+const observadores = new Set();
+const confirmarOperacao = (op, dono) => {
+  for (const o of observadores) if (o.dono === dono) o.operacoes.push(op);
+};
+
+// A consulta pode ter capturado um snapshot antigo ANTES de uma escrita
+// confirmar e sair da fila. Captura só ACKs durante esta consulta; a
+// assinatura termina no finally, sem histórico ilimitado nem cache fixo.
+export function observarConfirmacoes(dono) {
+  const observador = { dono, operacoes: [] };
+  observadores.add(observador);
+  return {
+    aplicar: (obras) => aplicarOperacoes(obras, observador.operacoes, true),
+    encerrar: () => observadores.delete(observador),
+  };
+}
+
+function aplicarOperacoes(obras, operacoes, confirmadas = false) {
+  let locais = obras;
+  for (const op of operacoes) {
+    if (op.t === "update")
+      locais = locais.map((o) => (o.id === op.id ? { ...o, ...op.fields } : o));
+    else if (op.t === "insert") {
+      const local = { ...op.obra, id: confirmadas ? idRealDe(op.tmp) || op.obra.id : op.tmp };
+      locais = [local, ...locais.filter((o) => o.id !== op.tmp && o.id !== idRealDe(op.tmp))];
+    } else if (op.t === "delete")
+      locais = locais.filter((o) => o.id !== op.id && idRealDe(o.id) !== op.id);
+  }
+  return locais;
+}
+
+export function filaAplicar(obras, dono = conta, ignorarOp) {
+  return aplicarOperacoes(
+    obras,
+    filaLer(dono).filter(
+      (o) =>
+        (!o.userId || o.userId === dono) && !emQuarentena(o) && (!ignorarOp || o.opId !== ignorarOp)
+    )
+  );
 }
 
 // Envia a fila na ordem, usando as funções de banco recebidas.
@@ -468,7 +642,36 @@ export function filaEnviar(fns) {
 // Devolve { enviados, remapeados } — remapeados liga id temporário → id real.
 async function enviarAgora({ criar, atualizar, remover, leitura, atividade }, dono, ativa) {
   if (!dono || !ativa()) return { enviados: 0, remapeados: {}, emQuarentena: 0 };
-  const todas = filaLer(dono);
+  let todas = filaLer(dono);
+  // Uma exclusão pedida durante um insert em voo aguardou sua resposta.
+  // Se ela falhou, o insert agora parado pode estar em backoff/quarentena:
+  // não o recria só para excluir, nem deixa o delete preso no tmp para sempre.
+  const canceladas = new Map();
+  for (const o of todas) {
+    if (o.t !== "delete" || (o.userId && o.userId !== dono)) continue;
+    const ins = todas.find(
+      (x) => x.t === "insert" && x.tmp === o.id && (!x.userId || x.userId === dono)
+    );
+    if (ins && (ins.tentado || ins.tentativas > 0) && idRealDe(ins.tmp)) {
+      canceladas.set(ins.tmp, idRealDe(ins.tmp));
+    }
+  }
+  if (canceladas.size) {
+    todas = todas
+      .filter(
+        (o) =>
+          (o.userId && o.userId !== dono) ||
+          (!(o.t === "insert" && canceladas.has(o.tmp)) &&
+            !(["update", "leitura"].includes(o.t) && canceladas.has(o.id)) &&
+            !(o.t === "atividade" && canceladas.has(o.obra_id)))
+      )
+      .map((o) =>
+        o.t === "delete" && (!o.userId || o.userId === dono) && canceladas.has(o.id)
+          ? { ...o, id: canceladas.get(o.id) }
+          : o
+      );
+    if (!filaGravar(todas, dono)) return { enviados: 0, remapeados: {}, emQuarentena: 0 };
+  }
 
   // ---------- a segunda tranca, e o motivo de ela existir ----------
   // A gaveta é por conta, então isto deveria estar sempre vazio. Deveria
@@ -488,7 +691,10 @@ async function enviarAgora({ criar, atualizar, remover, leitura, atividade }, do
   // resultado.
   const agora = Date.now();
   const f = minhas.filter(
-    (o) => !emQuarentena(o) && (!o.proximaTentativa || o.proximaTentativa <= agora)
+    (o) =>
+      !emQuarentena(o) &&
+      (!o.proximaTentativa || o.proximaTentativa <= agora) &&
+      (!o.prontoEm || o.prontoEm <= agora)
   );
   const presas = minhas.filter(emQuarentena).length;
   if (!f.length) {
@@ -496,14 +702,21 @@ async function enviarAgora({ criar, atualizar, remover, leitura, atividade }, do
   }
   f.forEach((o) => noAr.add(chaveNoAr(dono, o.n)));
   try {
-    const r = await despachar(f, { criar, atualizar, remover, leitura, atividade }, dono, ativa);
+    const r = await despachar(
+      f,
+      { criar, atualizar, remover, leitura, atividade },
+      dono,
+      ativa,
+      minhas
+    );
     return { ...r, emQuarentena: deOutraConta, presas: presas + r.novasPresas };
   } finally {
     f.forEach((o) => noAr.delete(chaveNoAr(dono, o.n)));
   }
 }
 
-async function despachar(f, { criar, atualizar, remover, leitura, atividade }, dono, ativa) {
+async function despachar(f, { criar, atualizar, remover, leitura, atividade }, dono, ativa, todas) {
+  const confirmadas = new Set();
   const remapeados = {};
   const restantes = [];
   let enviados = 0;
@@ -515,9 +728,24 @@ async function despachar(f, { criar, atualizar, remover, leitura, atividade }, d
       continue;
     }
     const alvo = remapeados[op.id] || op.id;
+    if (dependeAntes(op, todas, confirmadas)) {
+      restantes.push(op);
+      continue;
+    }
     try {
       if (op.t === "insert") {
         const id = idRealDe(op.tmp);
+        // Persistir ANTES da rede: após recarga, excluir não pode assumir
+        // que uma criação cuja resposta se perdeu nunca chegou.
+        op.tentado = true;
+        if (
+          !filaGravar(
+            filaLer(dono).map((o) => (o.n === op.n ? { ...o, tentado: true } : o)),
+            dono
+          )
+        ) {
+          throw new Error("Não foi possível guardar a tentativa de criação.");
+        }
         try {
           const nova = await criar(id ? { ...op.obra, id } : op.obra);
           remapeados[op.tmp] = nova.id;
@@ -526,8 +754,34 @@ async function despachar(f, { criar, atualizar, remover, leitura, atividade }, d
           // resposta se perdeu. Reenviar de novo criaria a cópia que
           // este id existe para impedir.
           if (!id || !ehDuplicata(e)) throw e;
+          // A anotação é uma escrita separada; edições fundidas após o
+          // insert também precisam chegar. Não reenvia o snapshot todo:
+          // outro aparelho pode ter atualizado campos não editados aqui.
+          const campos = {
+            ...("notes" in op.obra
+              ? { notes: op.obra.notes, notes_publica: op.obra.notes_publica }
+              : {}),
+            ...op.fieldsDepois,
+          };
+          if (Object.keys(campos).length) {
+            if (!ativa()) {
+              restantes.push(op);
+              continue;
+            }
+            await atualizar(id, campos);
+          }
           remapeados[op.tmp] = id;
         }
+        confirmadas.add(op.n);
+        confirmarOperacao(
+          {
+            ...op,
+            ...(op.t === "insert"
+              ? { obra: { ...op.obra, id: remapeados[op.tmp] } }
+              : { id: alvo }),
+          },
+          dono
+        );
         enviados++;
       } else if (op.t === "update") {
         if (ehTemporario(alvo)) {
@@ -535,6 +789,16 @@ async function despachar(f, { criar, atualizar, remover, leitura, atividade }, d
           continue;
         }
         await atualizar(alvo, op.fields);
+        confirmadas.add(op.n);
+        confirmarOperacao(
+          {
+            ...op,
+            ...(op.t === "insert"
+              ? { obra: { ...op.obra, id: remapeados[op.tmp] } }
+              : { id: alvo }),
+          },
+          dono
+        );
         enviados++;
       } else if (op.t === "delete") {
         if (ehTemporario(alvo)) {
@@ -542,6 +806,16 @@ async function despachar(f, { criar, atualizar, remover, leitura, atividade }, d
           continue;
         }
         await remover(alvo);
+        confirmadas.add(op.n);
+        confirmarOperacao(
+          {
+            ...op,
+            ...(op.t === "insert"
+              ? { obra: { ...op.obra, id: remapeados[op.tmp] } }
+              : { id: alvo }),
+          },
+          dono
+        );
         enviados++;
       } else if (op.t === "leitura") {
         // Sem `leitura` nas funções recebidas, a operação FICA na fila em
@@ -649,8 +923,11 @@ async function despachar(f, { criar, atualizar, remover, leitura, atividade }, d
   const marcadas = new Map(restantes.map((o) => [o.n, o]));
   filaGravar(
     filaLer(dono)
-      .filter((o) => !despachadas.has(o.n))
-      .map((o) => marcadas.get(o.n) || o)
+      .filter((o) => !despachadas.has(o.n) || !f.some((x) => mesmaRevisao(o, x)))
+      .map((o) => {
+        const antiga = f.find((x) => mesmaRevisao(o, x));
+        return antiga ? marcadas.get(o.n) || o : o;
+      })
       .map(comIdReal),
     dono
   );

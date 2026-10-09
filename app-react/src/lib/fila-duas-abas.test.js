@@ -103,10 +103,11 @@ describe("a chave de idempotência", () => {
 
   // `update` e `delete` não ganham chave: eles já são idempotentes por
   // natureza, e um id a mais na fila seria peso sem uso.
-  it("update e delete continuam sem chave", () => {
+  it("update usa identidade do journal; delete continua sem chave", () => {
     filaAdd({ t: "update", id: "o1", fields: { chapter: 2 } });
     filaAdd({ t: "delete", id: "o2" });
-    expect(filaLer().every((o) => !o.opId)).toBe(true);
+    expect(filaLer()[0].opId).toBeTruthy();
+    expect(filaLer()[1].opId).toBeUndefined();
   });
 });
 

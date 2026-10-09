@@ -86,7 +86,7 @@ describe("respostas de modal não atravessam a troca de conta", () => {
       expect.objectContaining({
         userId: "A",
         t: "insert",
-        obra: { name: "Privada de A", user_id: "A" },
+        obra: expect.objectContaining({ name: "Privada de A", user_id: "A" }),
       }),
     ]);
   });

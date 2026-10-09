@@ -51,10 +51,8 @@ export async function leiturasPorSemana() {
 // acontecia antes do await seguinte, a gravação do capítulo nem chegava
 // a sair. Com async, isto vira uma Promise normal.
 //
-// `quando` só é passado pela FILA OFFLINE, e é o que faz a leitura cair
-// no dia certo. Sem ele o banco carimba `now()`, que é a hora da
-// sincronização — quem leu no metrô na sexta apareceria no mapa de calor
-// na segunda, quando o celular voltou a ter rede.
+// A ação gera `quando` e `id` antes da primeira tentativa online.
+// A fila reutiliza ambos se a resposta se perder após a gravação.
 //
 // A RLS não impede mandar `created_at`: a política de insert só exige
 // `auth.uid() = user_id`. E como a tabela não tem update nem delete, o
@@ -62,21 +60,14 @@ export async function leiturasPorSemana() {
 /**
  * @param {string} obraId
  * @param {number} delta
- * @param {string} [quando] só a fila offline manda — ver o comentário acima
- * @param {string} [id] idem
+ * @param {string} [quando] instante original da ação
+ * @param {string} [id] identidade estável entre a tentativa online e os reenvios
  */
 export async function registrarLeituraNoBanco(obraId, delta, quando, id) {
   /** @type {{ obra_id: string, delta: number, created_at?: string, id?: string }} */
   const linha = { obra_id: obraId, delta };
   if (quando) linha.created_at = quando;
-  // ---------- o id vem da FILA quando vem da fila ----------
-  // Sem ele o banco sorteia, e duas abas enviando a mesma operação
-  // gravam duas leituras — 3 capítulos viram 6 na sequência, nas
-  // estatísticas e na meta. Com ele, a segunda esbarra na chave
-  // primária de `leituras`, e o 23505 é lido como "já chegou".
-  //
-  // Só quando vem da fila: a leitura online normal continua deixando o
-  // banco sortear, porque ali não há reenvio.
+  // A chave primária impede duplicação quando a fila repete a tentativa.
   if (id) linha.id = id;
   const { error } = await sb.from("leituras").insert(linha);
   if (error) throw error;
