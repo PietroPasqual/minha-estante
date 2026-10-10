@@ -2098,33 +2098,98 @@ const CABELO = {
 };
 
 /**
- * A asa direita de um morcego, com o ombro em (0, 0): o bordo de ataque
- * sobe até o punho, e de lá saem os dedos, com a membrana recortada em
- * arcos entre as pontas. A esquerda é a mesma, espelhada.
+ * A asa direita de um morcego, com o ombro em (0, 0) — desenhada como as
+ * da referência, e não como o morcego de clip-art: o braço sobe em dois
+ * ossos (cotovelo e punho), do punho sai a garra do polegar e os quatro
+ * dedos se abrem em leque, e a membrana entre eles é recortada em arcos
+ * FUNDOS. A esquerda é a mesma, espelhada.
  */
-const ASA = {
-  forma:
-    "M 0 -2 C 6 -9 14 -14 23 -12.5 L 37 -3.5 Q 30.5 -1.5 31 5.5 Q 25.5 2.5 21 9 Q 16.5 4.5 11 8 Q 6 4.2 0 5 Z",
-  // os ossos dos dedos, do punho a cada ponta
-  dedos: "M 23 -12.5 L 31 5.5 M 23 -12.5 L 21 9 M 23 -12.5 L 11 8 M 4 -5 Q 12 -6 23 -12.5",
-};
+const ASA = (() => {
+  const punho = [22, -14];
+  // as pontas dos dedos, de fora para dentro, e o pé (onde a membrana
+  // encosta no corpo)
+  const pontas = [
+    [38.5, -6],
+    [35, 4.5],
+    [26.5, 10],
+    [15.5, 9.5],
+  ];
+  const pe = [2, 6];
+  // o arco da membrana entre duas pontas: o meio do caminho, puxado para
+  // o punho — é o recorte que faz a asa ser de morcego
+  const arco = ([x0, y0], [x1, y1], fundo) => {
+    const mx = (x0 + x1) / 2;
+    const my = (y0 + y1) / 2;
+    return `Q ${r1(mx + (punho[0] - mx) * fundo)} ${r1(my + (punho[1] - my) * fundo)} ${x1} ${y1}`;
+  };
+  const borda = [...pontas, pe];
+  let forma =
+    "M 0 -2.6 C 3 -7.2 6 -10.2 10 -10.6 C 14 -11.2 18 -13.6 22 -14.2 Q 30.5 -12.4 38.5 -6";
+  for (let i = 1; i < borda.length; i++)
+    forma += ` ${arco(borda[i - 1], borda[i], i === borda.length - 1 ? 0.22 : 0.3)}`;
+  forma += " Q 0.4 2 0 -2.6 Z";
+  // os dedos, levemente curvos (o meio do osso cede para trás)
+  const dedos = pontas
+    .slice(1)
+    .map(([x, y]) => {
+      const mx = (punho[0] + x) / 2 + 1.2;
+      const my = (punho[1] + y) / 2 - 0.6;
+      return `M ${punho[0]} ${punho[1]} Q ${r1(mx)} ${r1(my)} ${x} ${y}`;
+    })
+    .join(" ");
+  // o osso do braço, um fio claro correndo no bordo de ataque
+  const braco = "M 0.6 -2.8 C 3.4 -7 6.2 -9.6 10 -10 C 14 -10.6 18 -13 22 -13.6";
+  // ---------- a hachura ----------
+  // As dobras da membrana, como o nanquim da referência: em cada vão
+  // entre dois dedos, três arcos de um dedo ao outro, cedendo para o
+  // punho. De perto dão a textura; a 36px somem no preto, que é o certo.
+  const naReta = ([x0, y0], [x1, y1], t) => [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t];
+  let dobras = "";
+  for (let i = 0; i < borda.length - 1; i++) {
+    const a = i === borda.length - 2 ? [6, -8] : punho;
+    for (const t of [0.42, 0.62, 0.8]) {
+      const p0 = naReta(punho, borda[i], t);
+      const p1 = naReta(a, borda[i + 1], t);
+      dobras += ` M ${r1(p0[0])} ${r1(p0[1])} ${arco(p0, p1.map(r1), 0.12)}`;
+    }
+  }
+  return {
+    forma,
+    dedos,
+    braco,
+    dobras: dobras.trim(),
+    // a garra do polegar, no punho, apontando para a frente (para cima,
+    // ela passava do alto da moldura e saía cortada)
+    garra: "M 21.4 -14 Q 24.2 -14.8 25.6 -16.6 Q 24.2 -14.2 22.6 -13.1 Z",
+  };
+})();
 
-// O morcego-demônio do alto, em coordenadas próprias (a cabeça em 0, 0).
-// Orelhas pontudas, maçãs largas, queixo fino; a boca aberta com as
-// presas, e uma gota pendendo de uma delas.
+// O morcego-demônio do alto, em coordenadas próprias (a cabeça em 0, 0):
+// orelhas grandes com o miolo vermelho, o pelo eriçado nas bochechas e
+// numa gola atrás da cabeça, o focinho achatado de morcego e a boca
+// rosnando — presas em cima e embaixo, e uma gota pendendo de uma delas.
 const DEMONIO = {
-  lugar: "translate(50 -9)",
-  asas: { ombro: 6.5, escala: 1.22 },
+  lugar: "translate(50 -6.5)",
+  asas: { ombro: 7.2, escala: 1.12 },
+  escala: 0.95,
+  gola: "M -11 1 L -9 3.8 L -11.8 5 L -8.2 6.4 L -9.8 9 L -5.8 8 L -4.2 10.6 L -1.6 8.6 L 0 11.2 L 1.6 8.6 L 4.2 10.6 L 5.8 8 L 9.8 9 L 8.2 6.4 L 11.8 5 L 9 3.8 L 11 1 Z",
   cabeca:
-    "M -6.6 -3.5 L -9.2 -15.5 L -3.4 -8.6 Q 0 -10 3.4 -8.6 L 9.2 -15.5 L 6.6 -3.5 Q 7.6 1.8 4.2 5.6 Q 2.1 8.4 0 9 Q -2.1 8.4 -4.2 5.6 Q -7.6 1.8 -6.6 -3.5 Z",
-  // o miolo das orelhas, para elas não serem só um triângulo chapado
-  orelhas: "M -7.6 -12.6 L -4.9 -7.9 L -6.2 -5.6 Z M 7.6 -12.6 L 4.9 -7.9 L 6.2 -5.6 Z",
-  sobrancelhas: "M -5.6 -4.6 L -1 -2.4 M 5.6 -4.6 L 1 -2.4",
+    "M -7 -4 L -10.6 -17 Q -6.6 -13 -3.6 -8.4 Q 0 -10.2 3.6 -8.4 Q 6.6 -13 10.6 -17 L 7 -4 L 8.8 -2.8 L 7.4 -1.6 L 9 0 L 7.3 0.9 L 8.2 2.7 L 6 3 Q 4 7.2 0 9 Q -4 7.2 -6 3 L -8.2 2.7 L -7.3 0.9 L -9 0 L -7.4 -1.6 L -8.8 -2.8 Z",
+  // o miolo das orelhas, e a dobra dentro dele
+  orelhas:
+    "M -9.3 -14.6 Q -6.6 -11 -5 -8.4 L -6.4 -5.6 Q -8.4 -8.6 -9.3 -14.6 Z M 9.3 -14.6 Q 6.6 -11 5 -8.4 L 6.4 -5.6 Q 8.4 -8.6 9.3 -14.6 Z",
+  dobrasDasOrelhas: "M -8.4 -12.4 Q -7.6 -9.6 -6.6 -7.6 M 8.4 -12.4 Q 7.6 -9.6 6.6 -7.6",
+  // o tufo de pelo no alto da testa, entre as orelhas
+  topete: "M -3.4 -8.2 L -2 -6.4 L -1 -8.8 L 0 -6.6 L 1 -8.8 L 2 -6.4 L 3.4 -8.2",
+  sobrancelhas: "M -6.6 -4.8 L -0.9 -2.2 M 6.6 -4.8 L 0.9 -2.2",
   olhos:
-    "M -5 -2.2 Q -3.2 -3 -1.2 -1.4 Q -3.3 -0.4 -5 -2.2 Z M 5 -2.2 Q 3.2 -3 1.2 -1.4 Q 3.3 -0.4 5 -2.2 Z",
-  boca: "M -3.4 2.6 Q 0 4.2 3.4 2.6 Q 2.6 6.6 0 7.2 Q -2.6 6.6 -3.4 2.6 Z",
-  presas: "M -2.7 3 L -1.75 7 L -1 3.5 Z M 2.7 3 L 1.75 7 L 1 3.5 Z",
-  gota: [-1.75, 7.9],
+    "M -5.7 -2.7 Q -3.4 -3.9 -1.1 -1.6 Q -3.5 -0.3 -5.7 -2.7 Z M 5.7 -2.7 Q 3.4 -3.9 1.1 -1.6 Q 3.5 -0.3 5.7 -2.7 Z",
+  focinho: "M -1.5 0.1 Q 0 -1.1 1.5 0.1 Q 0.7 1.2 0 0.9 Q -0.7 1.2 -1.5 0.1 Z",
+  boca: "M -4.1 2.5 Q -2 3.5 0 2.7 Q 2 3.5 4.1 2.5 Q 3.3 7.4 0 8 Q -3.3 7.4 -4.1 2.5 Z",
+  lingua: [0, 6.5, 1.8, 0.9],
+  presas:
+    "M -3.2 2.8 L -2.4 6.9 L -1.6 3.1 Z M 3.2 2.8 L 2.4 6.9 L 1.6 3.1 Z M -1.2 3 L -0.8 4.3 L -0.4 2.9 Z M 0.4 2.9 L 0.8 4.3 L 1.2 3 Z M -2.1 7.5 L -1.6 5.5 L -1.1 7.7 Z M 2.1 7.5 L 1.6 5.5 L 1.1 7.7 Z",
+  gota: [-2.4, 7.6],
 };
 
 /** "x y largura, x y largura, …" → [[x, y, largura], …]: um fio por linha. */
@@ -2157,16 +2222,21 @@ const ESPIOES = [
 ];
 // a caveira do canto esquerdo: [x, y, escala, giro]
 const CAVEIRA_DO_CANTO = [-10, 103.5, 6.8, -12];
-// o morcego de baixo, no meio
+// o morcego de baixo, no meio: corpo peludo, orelhas grandes com o miolo
+// vermelho, as presinhas e as garras dos pés
 const MORCEGO = {
   lugar: "translate(50 110.5)",
-  asas: { ombro: 2.2, escala: 0.74 },
-  corpo: "M 0 -4.6 Q 2.6 -3.8 2.4 0.6 Q 2 4.6 0 5.6 Q -2 4.6 -2.4 0.6 Q -2.6 -3.8 0 -4.6 Z",
+  asas: { ombro: 2.6, escala: 0.7 },
+  corpo:
+    "M 0 -4.2 L 1.4 -3.6 L 2.6 -2.2 L 2.2 -1 L 3 0.4 L 2.3 1.6 L 2.6 3 L 1.4 4.2 L 0.6 5.8 L 0 5 L -0.6 5.8 L -1.4 4.2 L -2.6 3 L -2.3 1.6 L -3 0.4 L -2.2 -1 L -2.6 -2.2 L -1.4 -3.6 Z",
   cabeca:
-    "M -2.1 -3.9 L -2.8 -7.6 L -1 -5.6 Q 0 -6 1 -5.6 L 2.8 -7.6 L 2.1 -3.9 Q 1.6 -2.2 0 -2 Q -1.6 -2.2 -2.1 -3.9 Z",
+    "M -2.2 -3.8 L -3.5 -8.8 L -1.1 -5.9 Q 0 -6.4 1.1 -5.9 L 3.5 -8.8 L 2.2 -3.8 Q 1.7 -1.9 0 -1.5 Q -1.7 -1.9 -2.2 -3.8 Z",
+  orelhas: "M -3 -7.6 L -1.6 -5.6 L -2.1 -4.6 Z M 3 -7.6 L 1.6 -5.6 L 2.1 -4.6 Z",
+  presas: "M -0.75 -2.1 L -0.5 -1 L -0.25 -2 Z M 0.75 -2.1 L 0.5 -1 L 0.25 -2 Z",
+  pes: "M -1 5.2 L -1.5 6.6 M -0.6 5.4 L -0.7 6.8 M 1 5.2 L 1.5 6.6 M 0.6 5.4 L 0.7 6.8",
   olhos: [
-    [-0.85, -4],
-    [0.85, -4],
+    [-0.9, -3.9],
+    [0.9, -3.9],
   ],
 };
 
@@ -3460,12 +3530,30 @@ const ARTE = {
             {bate}
             <use href={ref("asa")} {...NANQUIM} strokeWidth={NANQUIM.strokeWidth / escala} />
             <use
+              href={ref("dobras")}
+              fill="none"
+              stroke="#fff"
+              strokeOpacity="0.14"
+              strokeWidth={0.32 / escala}
+              strokeLinecap="round"
+            />
+            <use
               href={ref("dedos")}
               fill="none"
               stroke="#fff"
-              strokeOpacity="0.32"
+              strokeOpacity="0.4"
               strokeWidth={0.5 / escala}
+              strokeLinecap="round"
             />
+            <use
+              href={ref("braco")}
+              fill="none"
+              stroke="#fff"
+              strokeOpacity="0.5"
+              strokeWidth={0.7 / escala}
+              strokeLinecap="round"
+            />
+            <use href={ref("garra")} {...NANQUIM} strokeWidth={NANQUIM.strokeWidth / escala} />
           </g>
         </g>
       ));
@@ -3584,6 +3672,9 @@ const ARTE = {
         <defs>
           <path id={id("asa")} d={ASA.forma} />
           <path id={id("dedos")} d={ASA.dedos} />
+          <path id={id("braco")} d={ASA.braco} />
+          <path id={id("dobras")} d={ASA.dobras} />
+          <path id={id("garra")} d={ASA.garra} />
           <filter id={id("sombra")} x="-40%" y="-80%" width="180%" height="260%">
             <feGaussianBlur stdDeviation="0.8" />
           </filter>
@@ -3628,51 +3719,89 @@ const ARTE = {
               />
             )}
             {asas(MORCEGO.asas, girar("-14;22;-14", "0.45s"))}
+            <path
+              d={MORCEGO.pes}
+              fill="none"
+              stroke="var(--ink)"
+              strokeWidth="0.35"
+              strokeLinecap="round"
+            />
             <path d={MORCEGO.corpo} {...NANQUIM} />
             <path d={MORCEGO.cabeca} {...NANQUIM} />
-            {MORCEGO.olhos.map(([x, y]) => (
-              <circle key={x} cx={x} cy={y} r="0.5" fill={SANGUE.vivo} />
-            ))}
+            <path d={MORCEGO.orelhas} fill={SANGUE.escuro} />
+            <path d={MORCEGO.presas} fill="#fff" />
+            <g filter={`url(${ref("brasa")})`}>
+              {MORCEGO.olhos.map(([x, y]) => (
+                <circle key={x} cx={x} cy={y} r="0.55" fill={SANGUE.vivo} />
+              ))}
+            </g>
           </g>
         </g>
 
         {/* o demônio do alto */}
         <g transform={DEMONIO.lugar}>
           {asas(DEMONIO.asas, girar("0;-5;0", "3.2s"))}
-          <path d={DEMONIO.cabeca} {...NANQUIM} strokeWidth="0.55" />
-          <path d={DEMONIO.orelhas} fill={SANGUE.escuro} />
-          <path
-            d={DEMONIO.sobrancelhas}
-            fill="none"
-            stroke="var(--ink)"
-            strokeWidth="0.55"
-            strokeLinecap="round"
-          />
-          <g filter={`url(${ref("brasa")})`}>
-            {olho(DEMONIO.olhos, "o")}
-            {vivo && (
-              <animate
-                attributeName="opacity"
-                values="0.65;1;0.65"
-                dur="2.4s"
-                repeatCount="indefinite"
-              />
-            )}
+          <g transform={`scale(${DEMONIO.escala})`}>
+            <path d={DEMONIO.gola} {...NANQUIM} strokeWidth="0.5" />
+            <path d={DEMONIO.cabeca} {...NANQUIM} strokeWidth="0.55" />
+            <path d={DEMONIO.orelhas} fill={SANGUE.escuro} />
+            <path
+              d={DEMONIO.dobrasDasOrelhas}
+              fill="none"
+              stroke="#000"
+              strokeWidth="0.45"
+              strokeLinecap="round"
+            />
+            <path
+              d={DEMONIO.topete}
+              fill="none"
+              stroke="var(--ink)"
+              strokeWidth="0.35"
+              strokeLinejoin="round"
+              strokeOpacity="0.7"
+            />
+            <path
+              d={DEMONIO.sobrancelhas}
+              fill="none"
+              stroke="var(--ink)"
+              strokeWidth="0.7"
+              strokeLinecap="round"
+            />
+            <g filter={`url(${ref("brasa")})`}>
+              {olho(DEMONIO.olhos, "o")}
+              {vivo && (
+                <animate
+                  attributeName="opacity"
+                  values="0.65;1;0.65"
+                  dur="2.4s"
+                  repeatCount="indefinite"
+                />
+              )}
+            </g>
+            <circle cx="-3.3" cy="-2.15" r="0.38" fill="#fff" />
+            <circle cx="3.3" cy="-2.15" r="0.38" fill="#fff" />
+            <path d={DEMONIO.focinho} {...NANQUIM} strokeWidth="0.35" />
+            <path d={DEMONIO.boca} fill={SANGUE.escuro} stroke="#000" strokeWidth="0.4" />
+            <ellipse
+              cx={DEMONIO.lingua[0]}
+              cy={DEMONIO.lingua[1]}
+              rx={DEMONIO.lingua[2]}
+              ry={DEMONIO.lingua[3]}
+              fill={SANGUE.vivo}
+              opacity="0.7"
+            />
+            <path d={DEMONIO.presas} fill="#fff" />
+            <circle cx={DEMONIO.gota[0]} cy={DEMONIO.gota[1]} r="0.7" fill={SANGUE.vivo}>
+              {vivo && (
+                <animate
+                  attributeName="r"
+                  values="0.4;0.95;0.4"
+                  dur="2.6s"
+                  repeatCount="indefinite"
+                />
+              )}
+            </circle>
           </g>
-          <circle cx="-3.1" cy="-1.85" r="0.35" fill="#fff" />
-          <circle cx="3.1" cy="-1.85" r="0.35" fill="#fff" />
-          <path d={DEMONIO.boca} fill={SANGUE.escuro} stroke="#000" strokeWidth="0.4" />
-          <path d={DEMONIO.presas} fill="#fff" />
-          <circle cx={DEMONIO.gota[0]} cy={DEMONIO.gota[1]} r="0.7" fill={SANGUE.vivo}>
-            {vivo && (
-              <animate
-                attributeName="r"
-                values="0.4;0.95;0.4"
-                dur="2.6s"
-                repeatCount="indefinite"
-              />
-            )}
-          </circle>
         </g>
       </>
     );
