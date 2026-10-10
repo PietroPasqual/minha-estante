@@ -2092,10 +2092,32 @@ const OSSO = {
   sombra: "color-mix(in oklch, #000 32%, #fff)",
   linha: "color-mix(in oklch, #000 48%, #fff)",
 };
+// o metal dos broches: prata escurecida, sem cor escrita à mão
+const METAL = {
+  claro: "color-mix(in oklch, #000 12%, #fff)",
+  meio: "color-mix(in oklch, #000 45%, #fff)",
+  escuro: "color-mix(in oklch, #000 78%, #fff)",
+};
+// ---------- os broches ----------
+// No alto de cada lado, onde o cabelo nasce e a ponta da asa termina, um
+// broche de prata com uma pedra vermelha e uma gota pendurada: ele
+// "prende" o cabelo à asa. Sem ele, o alto das mechas terminava num toco
+// redondo solto no canto. Coordenadas do broche esquerdo; o direito é o
+// espelho.
+const BROCHE = {
+  lugar: "translate(-3.6 -9.6) scale(1.18)",
+  // a filigrana: seis lóbulos em volta do engaste
+  filigrana: `${tufos(0, 0, 3.6, 5.4, -90, 270, 8, 0)} Z`,
+  // a gota pendurada embaixo, numa correntinha
+  corrente: "M 0 3.4 Q 0.3 4.6 0 5.8",
+  gota: "M 0 5.6 C 1 6.8 1.3 8 0 9.2 C -1.3 8 -1 6.8 0 5.6 Z",
+};
 const NANQUIM = {
   fill: "#000",
   stroke: "var(--ink)",
-  strokeWidth: 0.45,
+  // fino: com 0,45 o contorno claro pesava no tema escuro e a moldura
+  // inteira lia como adesivo recortado
+  strokeWidth: 0.34,
   strokeLinejoin: "round",
 };
 // o cabelo: o preto, a cor da moldura e o fio de luz dela
@@ -2103,7 +2125,10 @@ const CABELO = {
   preto: "#000",
   cor: A,
   luz: `color-mix(in oklch, ${A} 72%, #fff)`,
-  escuro: `color-mix(in oklch, ${A} 55%, #000)`,
+  escuro: `color-mix(in oklch, ${A} 45%, #000)`,
+  // o meio-tom: no tema escuro o acento é mais claro, e sem ele o degradê
+  // ia do escuro direto para um vermelho quase rosa
+  fundo: `color-mix(in oklch, ${A} 72%, #000)`,
   contorno: `color-mix(in oklch, ${A} 40%, #000)`,
 };
 
@@ -2289,19 +2314,19 @@ function mecha(x0, y0, y1, larg, amp, fase) {
 const MECHAS = [
   // o fundo: as massas pretas
   ["preto", -5, -8, 98, 8.5, 4.5, 0],
-  ["preto", -10, -7, 92, 7, 5, 0.5],
+  ["preto", -7.5, -7, 92, 7, 5, 0.5],
   ["preto", -3, -6, 84, 5, 3.6, -0.3],
   // a cor: as mechas vermelhas, com volume
   ["cor", -7, -7.5, 94, 6, 5, 0.2],
   ["cor", -3.5, -6.5, 88, 4.6, 4.2, -0.15],
-  ["cor", -11, -6, 90, 4.2, 5.4, 0.7],
+  ["cor", -8, -6, 90, 4.2, 5.4, 0.7],
   // os fios pretos por cima, que separam as mechas
   ["preto", -6, -6, 90, 1.6, 4.6, 0.05],
-  ["preto", -9.5, -4, 86, 1.3, 5.2, 0.45],
+  ["preto", -7.5, -4, 86, 1.3, 5.2, 0.45],
   ["preto", -2.5, -2, 80, 1.1, 3.4, -0.4],
   // o brilho
   ["luz", -7, -3, 70, 0.8, 4.8, 0.15],
-  ["luz", -11.5, 2, 74, 0.6, 5.4, 0.62],
+  ["luz", -9, 2, 74, 0.6, 5.4, 0.62],
   ["luz", -3.6, 4, 62, 0.55, 3.8, -0.2],
 ].map(([cor, ...args]) => [cor, mecha(...args)]);
 
@@ -3942,9 +3967,10 @@ const ARTE = {
               acesas no meio, como um fio redondo */}
           <linearGradient id={id("mecha")} x1="0" y1="0" x2="1" y2="0">
             <stop offset="0" stopColor={CABELO.escuro} />
-            <stop offset="0.45" stopColor={CABELO.cor} />
-            <stop offset="0.78" stopColor={CABELO.luz} />
-            <stop offset="1" stopColor={CABELO.cor} />
+            <stop offset="0.3" stopColor={CABELO.fundo} />
+            <stop offset="0.58" stopColor={CABELO.cor} />
+            <stop offset="0.8" stopColor={CABELO.luz} />
+            <stop offset="1" stopColor={CABELO.fundo} />
           </linearGradient>
           {/* o osso: claro onde bate a luz (alto e esquerda), cinza nas
               bordas — é o que tira a caveira do recorte chapado */}
@@ -3959,6 +3985,26 @@ const ARTE = {
             <stop offset="0" stopColor={SANGUE.membrana} />
             <stop offset="0.55" stopColor={SANGUE.membranaFunda} />
             <stop offset="1" stopColor="#000" />
+          </radialGradient>
+          {/* ---------- a sombra projetada ----------
+              Morcegos, caveiras e broches soltam uma sombra curta para
+              baixo e para a direita (a luz vem do alto e da esquerda):
+              é ela que tira as peças do chapado e as põe POR CIMA da
+              foto e do fundo. */}
+          <filter id={id("relevo")} x="-20%" y="-20%" width="140%" height="150%">
+            <feDropShadow dx="0.5" dy="1" stdDeviation="0.7" floodColor="#000" floodOpacity="0.5" />
+          </filter>
+          {/* o metal do broche: prata velha, clara no alto */}
+          <linearGradient id={id("prata")} x1="0.2" y1="0" x2="0.8" y2="1">
+            <stop offset="0" stopColor={METAL.claro} />
+            <stop offset="0.5" stopColor={METAL.meio} />
+            <stop offset="1" stopColor={METAL.escuro} />
+          </linearGradient>
+          {/* a pedra: acesa no alto e à esquerda, funda embaixo */}
+          <radialGradient id={id("pedra")} cx="0.35" cy="0.3" r="0.75">
+            <stop offset="0" stopColor={SANGUE.brilho} />
+            <stop offset="0.45" stopColor={SANGUE.vivo} />
+            <stop offset="1" stopColor={SANGUE.escuro} />
           </radialGradient>
           {/* o halo: a aura dos cabelos e o contraluz atrás do demônio */}
           <filter id={id("aura")} x="-60%" y="-20%" width="220%" height="140%">
@@ -4006,11 +4052,15 @@ const ARTE = {
         </g>
 
         {/* os cantos de baixo */}
-        <g>{canto}</g>
-        <g transform="translate(100 0) scale(-1 1)">{canto}</g>
+        <g filter={`url(${ref("relevo")})`}>
+          <g>{canto}</g>
+          <g transform="translate(100 0) scale(-1 1)">{canto}</g>
+        </g>
 
         {/* o morcego de baixo: bate as asas e sobe e desce */}
-        <g transform={MORCEGO.lugar}>
+        <g transform={MORCEGO.lugar} filter={`url(${ref("relevo")})`}>
+          {/* o contraluz, como o do demônio, menor */}
+          <circle cy="-2" r="5.5" fill={SANGUE.vivo} opacity="0.4" filter={`url(${ref("aura")})`} />
           <g>
             {vivo && (
               <animateTransform
@@ -4053,7 +4103,7 @@ const ARTE = {
         </g>
 
         {/* o demônio do alto */}
-        <g transform={DEMONIO.lugar}>
+        <g transform={DEMONIO.lugar} filter={`url(${ref("relevo")})`}>
           {asas(DEMONIO.asas, girar("0;-5;0", "3.2s"))}
           <g transform={`scale(${DEMONIO.escala})`}>
             {/* o contraluz vermelho atrás da cabeça */}
@@ -4067,7 +4117,7 @@ const ARTE = {
                 />
               )}
             </circle>
-            <path d={DEMONIO.gola} {...NANQUIM} strokeWidth="0.5" />
+            <path d={DEMONIO.gola} {...NANQUIM} strokeOpacity="0.55" />
             <path d={DEMONIO.cabeca} {...NANQUIM} strokeWidth="0.55" />
             <path d={DEMONIO.orelhas} fill={SANGUE.escuro} />
             {/* o pelo: riscos curtos de tinta na testa e nas bochechas */}
@@ -4137,6 +4187,52 @@ const ARTE = {
             </circle>
           </g>
         </g>
+
+        {/* os broches, por cima da ponta das asas e do alto do cabelo */}
+        {[undefined, "translate(100 0) scale(-1 1)"].map((t, i) => (
+          <g key={i} transform={t}>
+            <g transform={BROCHE.lugar} filter={`url(${ref("relevo")})`}>
+              {/* a gota balança devagar na correntinha */}
+              <g>
+                {girar("-8;8;-8", "2.6s", i ? "-1.3s" : "0s", " 0 3.4")}
+                <path
+                  d={BROCHE.corrente}
+                  fill="none"
+                  stroke={METAL.meio}
+                  strokeWidth="0.45"
+                  strokeLinecap="round"
+                />
+                <path
+                  d={BROCHE.gota}
+                  fill={`url(${ref("pedra")})`}
+                  stroke="#000"
+                  strokeWidth="0.35"
+                />
+              </g>
+              <path d={BROCHE.filigrana} fill="#000" stroke={METAL.meio} strokeWidth="0.35" />
+              <circle r="3.3" fill={`url(${ref("prata")})`} stroke="#000" strokeWidth="0.35" />
+              <circle r="2.4" fill={`url(${ref("pedra")})`} stroke="#000" strokeWidth="0.3" />
+              {/* o reflexo da pedra, e o brilho que acende de vez em quando */}
+              <ellipse cx="-0.8" cy="-0.9" rx="0.75" ry="0.45" fill="#fff" opacity="0.75" />
+              {vivo && (
+                <path
+                  d="M 0.9 -1.6 L 1.15 -0.75 L 2 -0.5 L 1.15 -0.25 L 0.9 0.6 L 0.65 -0.25 L -0.2 -0.5 L 0.65 -0.75 Z"
+                  fill="#fff"
+                  opacity="0"
+                >
+                  <animate
+                    attributeName="opacity"
+                    values="0;0;1;0;0"
+                    keyTimes="0;0.7;0.78;0.86;1"
+                    dur="3.6s"
+                    begin={i ? "1.8s" : "0s"}
+                    repeatCount="indefinite"
+                  />
+                </path>
+              )}
+            </g>
+          </g>
+        ))}
       </>
     );
   },
