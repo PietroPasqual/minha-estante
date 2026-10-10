@@ -28,14 +28,14 @@ it("mantém a apresentação utilizável, cancela a espera e respeita o destino 
     const botao = experimentar();
     act(() => botao.focus());
     fireEvent.click(botao);
-    await screen.findByRole("button", { name: "Cancelar abertura" });
+    await screen.findByRole("button", { name: "Carregando… · Cancelar" });
     expect(screen.getByRole("status").textContent).toBe("Carregando demonstração…");
     return botao;
   };
   const abridor = await abrir();
   expect(document.getElementById("apresentacao-view")).not.toBeNull();
   expect(document.activeElement).toBe(abridor);
-  fireEvent.click(screen.getByRole("button", { name: "Cancelar abertura" }));
+  fireEvent.click(screen.getByRole("button", { name: "Carregando… · Cancelar" }));
   await waitFor(() => expect(experimentar()).toBe(abridor));
   expect(document.activeElement).toBe(abridor);
   expect(screen.queryByText("Carregando demonstração…")).toBeNull();

@@ -1,8 +1,6 @@
 import {
   BORDAO,
   TAGLINE,
-  SUBTITULO,
-  IMPORTACAO,
   LEGENDA_EXEMPLO,
   TITULO_DESTAQUES,
   EXEMPLOS,
@@ -12,7 +10,6 @@ import Card from "../../components/Card";
 import { ICONE_GUIA } from "../../components/IconesGuia";
 import Marca from "../../components/Marca";
 import RodapePublico from "./RodapePublico";
-import { USO_ATUAL } from "../../lib/informacoesPublicas";
 
 // ---------- Página de apresentação ----------
 // A tela que quem NUNCA usou o app vê primeiro. Existe porque a única
@@ -22,7 +19,7 @@ import { USO_ATUAL } from "../../lib/informacoesPublicas";
 // PortaDeEntrada.jsx.
 //
 // ---------- a ordem, de cima para baixo ----------
-// Bordão, tagline, subtítulo, as duas portas; depois a amostra (os dois
+// Bordão, tagline, as portas; depois a amostra (os dois
 // cards com uma legenda), os seis destaques com um título de grupo, e um
 // fechamento que repete o bordão e a porta principal. A primeira versão
 // abria pela tagline e terminava nos destaques: quem rolava até o fim
@@ -80,25 +77,11 @@ export default function Apresentacao({
             <span className="apresenta-bordao-acento">{acento}</span>
           </h2>
           <p className="apresenta-tagline">{TAGLINE}</p>
-          <p className="apresenta-sub">{SUBTITULO}</p>
           {/* Dois caminhos, e não um. O botão único levava sempre ao
               modo "Entrar", e quem chega pela apresentação é justamente
               quem NÃO tem conta — tinha de entrar no formulário e achar
               o "criar conta" lá dentro. */}
           <div className="apresenta-portas">
-            <p className="apresenta-gratuidade">
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <circle cx="12" cy="12" r="9" />
-                <path d="m8 12 3 3 5-6" />
-              </svg>
-              {USO_ATUAL}
-            </p>
             <button type="button" className="btn-primary" onClick={() => aoEntrar("cadastro")}>
               Criar conta
             </button>
@@ -108,43 +91,21 @@ export default function Apresentacao({
                   type="button"
                   className="btn-ghost"
                   ref={referenciaDemo}
-                  aria-describedby="apresenta-demo-aviso"
+                  aria-describedby={carregandoDemo ? "apresenta-demo-aviso" : undefined}
                   onClick={carregandoDemo ? aoCancelarDemo : aoExperimentar}
                 >
-                  {carregandoDemo ? "Cancelar abertura" : "Experimentar uma estante"}
+                  {carregandoDemo ? "Carregando… · Cancelar" : "Experimentar uma estante"}
                 </button>
-                <p
-                  id="apresenta-demo-aviso"
-                  className="apresenta-demo-aviso"
-                  role={carregandoDemo ? "status" : undefined}
-                >
-                  {carregandoDemo
-                    ? "Carregando demonstração…"
-                    : "Explore com exemplos, sem criar conta."}
-                </p>
+                {carregandoDemo && (
+                  <p id="apresenta-demo-aviso" className="sr-only" role="status">
+                    Carregando demonstração…
+                  </p>
+                )}
               </div>
             )}
             <button type="button" className="link-btn" onClick={() => aoEntrar("login")}>
               Já tenho conta
             </button>
-            <div className="apresenta-importacao">
-              <span className="apresenta-importacao-icone" aria-hidden="true">
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M12 3v12m-4-4 4 4 4-4M4 15v5h16v-5" />
-                </svg>
-              </span>
-              <p>
-                <strong>{IMPORTACAO.titulo}</strong>
-                {IMPORTACAO.desc}
-              </p>
-            </div>
           </div>
         </section>
 
