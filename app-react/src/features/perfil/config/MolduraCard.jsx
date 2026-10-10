@@ -30,11 +30,12 @@ import { PALETA_PERFIL, classeDeAcento, estiloDeAcento } from "../../../lib/pale
 // quem já viu o cadeado.
 
 // As molduras que chegaram depois da instalação, cada uma com o arquivo
-// pequeno que abre a lista do banco para ela. Os dois trazem a lista
+// pequeno que abre a lista do banco para ela. Todos trazem a lista
 // inteira, então qualquer um serve para quem não rodou nenhum.
 const MIGRACAO_DA_MOLDURA = {
   soneca: "moldura-soneca.sql",
   arvore: "moldura-arvore.sql",
+  vampiro: "moldura-vampiro.sql",
 };
 
 export default function MolduraCard() {
@@ -73,7 +74,7 @@ export default function MolduraCard() {
       // cor recusa (23514) — e a mensagem aponta o arquivo certo.
       const corNova =
         String(e && e.code) === "23514" && /_cor(_destaque)?_valida/.test(String(e && e.message));
-      // A Soneca e a Árvore chegaram depois das outras dez: sem a migração
+      // A Soneca, a Árvore e o Vampiro chegaram depois das outras dez: sem a migração
       // de cada uma, é o CHECK da própria moldura que recusa, e o aviso
       // aponta o arquivo pequeno dela — e não o perfil-fase-2.sql inteiro,
       // que é o de quem não tem moldura nenhuma.

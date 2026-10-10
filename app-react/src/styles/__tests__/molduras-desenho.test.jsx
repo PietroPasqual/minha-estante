@@ -126,7 +126,7 @@ describe("o filtro é de cada instância", () => {
 // Cantos as estrelas piscam e a faixa da onda atravessa o quadro; na
 // Grade, as peças voam pelas paredes do túnel; na Soneca, o desenho
 // inteiro troca de pose a cada 1,2 s — o céu, quem dorme e os Z; na
-// Árvore, as folhas caem. Nem
+// Árvore, as folhas caem; no Vampiro, o morcego bate as asas. Nem
 // canvas nem SMIL obedecem à regra global de `prefers-reduced-motion` do
 // CSS — quem garante que eles somem é o componente, e estes testes
 // guardam isso.
@@ -144,6 +144,7 @@ describe("a moldura viva", () => {
     "cantos",
     "soneca",
     "arvore",
+    "vampiro",
   ];
   const comMenosMovimento = (sim) =>
     vi.stubGlobal("matchMedia", (q) => ({ matches: sim && q.includes("reduce"), media: q }));
@@ -384,8 +385,8 @@ describe("a Soneca mostra a Kuromi só a quem tem a cortesia", () => {
 });
 
 describe("o catálogo e a arte não divergem em número", () => {
-  it("são doze", () => {
-    expect(MOLDURAS).toHaveLength(12);
+  it("são treze", () => {
+    expect(MOLDURAS).toHaveLength(13);
   });
 });
 

@@ -23,7 +23,8 @@
 --
 -- A lista traz também a Árvore (`moldura-arvore.sql`), que chegou ao
 -- mesmo tempo e troca a MESMA lista: com cada arquivo trazendo só a
--- sua, o que rodasse por último apagava a outra. Os dois trazem as doze.
+-- sua, o que rodasse por último apagava a outra. Os dois trazem as doze —
+-- e, desde o Vampiro (`moldura-vampiro.sql`), os três trazem as treze.
 
 
 -- ------------------------------------------------------------
@@ -46,7 +47,8 @@ as $$
     'orelhas',
     'sombra',
     'soneca',
-    'arvore'
+    'arvore',
+    'vampiro'
   )
 $$;
 
