@@ -2084,6 +2084,7 @@ const SANGUE = {
   escuro: "oklch(from var(--gold) 0.38 0.15 25)",
   brilho: "oklch(from var(--gold) 0.78 0.16 30)",
   membrana: "oklch(from var(--gold) 0.3 0.11 22)",
+  ouro: "oklch(from var(--gold) 0.9 0.17 88)",
   membranaFunda: "oklch(from var(--gold) 0.16 0.05 20)",
 };
 // o osso das caveiras: o branco, a sombra e as linhas do relevo
@@ -2091,6 +2092,11 @@ const OSSO = {
   claro: "color-mix(in oklch, #000 7%, #fff)",
   sombra: "color-mix(in oklch, #000 32%, #fff)",
   linha: "color-mix(in oklch, #000 48%, #fff)",
+};
+// o pelo dos morcegos: o chumbo do lado da luz
+const PELO = {
+  luz: "color-mix(in oklch, #000 66%, #fff)",
+  meio: "color-mix(in oklch, #000 86%, #fff)",
 };
 // o metal dos broches: prata escurecida, sem cor escrita à mão
 const METAL = {
@@ -2100,14 +2106,20 @@ const METAL = {
 };
 // ---------- os broches ----------
 // No alto de cada lado, onde o cabelo nasce e a ponta da asa termina, um
-// broche de prata com uma pedra vermelha e uma gota pendurada: ele
+// camafeu de prata com uma pedra vermelha e uma gota pendurada: ele
 // "prende" o cabelo à asa. Sem ele, o alto das mechas terminava num toco
 // redondo solto no canto. Coordenadas do broche esquerdo; o direito é o
 // espelho.
+//
+// A primeira versão tinha uma filigrana de lóbulos pontudos em volta, e
+// uma estrelinha que piscava na pedra: de longe, as duas liam como
+// ESTRELAS nas pontas da moldura, e não como joia. Agora é oval e liso,
+// com um aro de contas e dois arabescos de prata dos lados.
 const BROCHE = {
   lugar: "translate(-3.6 -9.6) scale(1.18)",
-  // a filigrana: seis lóbulos em volta do engaste
-  filigrana: `${tufos(0, 0, 3.6, 5.4, -90, 270, 8, 0)} Z`,
+  // os arabescos: um caracol de prata de cada lado do engaste
+  arabescos:
+    "M 2.4 -1.4 C 4.6 -2.2 5.8 0.2 4.6 1.6 C 3.8 2.5 2.6 1.8 3.2 0.9 M -2.4 -1.4 C -4.6 -2.2 -5.8 0.2 -4.6 1.6 C -3.8 2.5 -2.6 1.8 -3.2 0.9 M -1.2 -3.4 C -0.8 -4.8 0.8 -4.8 1.2 -3.4",
   // a gota pendurada embaixo, numa correntinha
   corrente: "M 0 3.4 Q 0.3 4.6 0 5.8",
   gota: "M 0 5.6 C 1 6.8 1.3 8 0 9.2 C -1.3 8 -1 6.8 0 5.6 Z",
@@ -2264,8 +2276,6 @@ const DEMONIO = {
   topete:
     "M -3.2 -8 Q -2.4 -7.6 -2 -6.5 Q -1.6 -7.8 -0.9 -8.6 Q -0.3 -7.6 0 -6.7 Q 0.3 -7.6 0.9 -8.6 Q 1.6 -7.8 2 -6.5 Q 2.4 -7.6 3.2 -8",
   sobrancelhas: "M -6.8 -5 Q -4 -4.5 -0.9 -2.2 M 6.8 -5 Q 4 -4.5 0.9 -2.2",
-  olhos:
-    "M -5.7 -2.7 Q -3.4 -3.9 -1.1 -1.6 Q -3.5 -0.3 -5.7 -2.7 Z M 5.7 -2.7 Q 3.4 -3.9 1.1 -1.6 Q 3.5 -0.3 5.7 -2.7 Z",
   focinho: "M -1.5 0.1 Q 0 -1.1 1.5 0.1 Q 0.7 1.2 0 0.9 Q -0.7 1.2 -1.5 0.1 Z",
   boca: "M -4.1 2.5 Q -2 3.5 0 2.7 Q 2 3.5 4.1 2.5 Q 3.3 7.4 0 8 Q -3.3 7.4 -4.1 2.5 Z",
   lingua: [0, 6.5, 1.8, 0.9],
@@ -2370,9 +2380,27 @@ const CRANIO = {
   // as maçãs e o arco das sobrancelhas, o relevo que dá volume ao osso
   relevo:
     "M -0.86 0.34 Q -0.58 0.5 -0.3 0.42 M 0.86 0.34 Q 0.58 0.5 0.3 0.42 M -0.66 -0.56 Q -0.38 -0.66 -0.12 -0.5 M 0.66 -0.56 Q 0.38 -0.66 0.12 -0.5",
-  dentes:
-    "M -0.27 0.8 V 0.99 M -0.13 0.8 V 0.99 M 0 0.8 V 0.99 M 0.13 0.8 V 0.99 M 0.27 0.8 V 0.99 M -0.36 0.8 H 0.36 M -0.2 1.12 V 1.3 M 0 1.14 V 1.32 M 0.2 1.12 V 1.3",
-  presas: "M -0.44 0.84 L -0.36 1.3 L -0.28 0.88 Z M 0.44 0.84 L 0.36 1.3 L 0.28 0.88 Z",
+  presas:
+    "M -0.44 0.84 Q -0.42 1.1 -0.36 1.32 Q -0.3 1.08 -0.27 0.88 Z M 0.44 0.84 Q 0.42 1.1 0.36 1.32 Q 0.3 1.08 0.27 0.88 Z",
+  // o vão escuro da boca, entre os dentes de cima e a mandíbula
+  boca: "M -0.44 0.97 L 0.44 0.97 L 0.54 1.1 Q 0 1.22 -0.54 1.1 Z",
+  // os dentes, um a um: quatro em cima, entre as presas, e quatro embaixo, cada um com a
+  // ponta arredondada
+  dentesDeCima: [-0.195, -0.065, 0.065, 0.195]
+    .map(
+      (x) => `M ${x - 0.06} 0.8 L ${x - 0.06} 0.95 Q ${x} 1.03 ${x + 0.06} 0.95 L ${x + 0.06} 0.8 Z`
+    )
+    .join(" "),
+  dentesDeBaixo: [-0.2, -0.07, 0.07, 0.2]
+    .map(
+      (x) =>
+        `M ${x - 0.055} 1.3 L ${x - 0.055} 1.17 Q ${x} 1.1 ${x + 0.055} 1.17 L ${x + 0.055} 1.3 Z`
+    )
+    .join(" "),
+  // onde a sombra cai: o lado longe da luz, o vão das têmporas, o fundo
+  // das maçãs e a base do crânio
+  sombra:
+    "M 0.25 -1.4 C 0.95 -1.2 1.2 -0.4 1.1 0.3 L 0.72 1.05 L 0.3 1.1 C 0.75 0.4 0.82 -0.6 0.25 -1.4 Z M -0.86 0.4 Q -0.56 0.62 -0.26 0.52 L -0.36 0.78 Q -0.7 0.74 -0.86 0.4 Z M 0.86 0.4 Q 0.56 0.62 0.26 0.52 L 0.36 0.78 Q 0.7 0.74 0.86 0.4 Z M -1.05 -0.15 Q -0.95 0.2 -0.82 0.42 L -0.7 0.2 Q -0.9 0 -1.05 -0.15 Z",
   rachadura: "M 0.16 -1.34 L 0.3 -1.04 L 0.16 -0.86 L 0.3 -0.64 M 0.3 -1.04 L 0.46 -1",
   // de onde as lágrimas escorrem, e onde a gota se solta
   lagrimas: "M -0.46 0.2 Q -0.5 0.5 -0.44 0.8 M 0.44 0.2 Q 0.47 0.42 0.42 0.62",
@@ -2395,10 +2423,6 @@ const MORCEGO = {
   presas:
     "M -0.75 -2.1 Q -0.6 -1.5 -0.5 -1 Q -0.4 -1.6 -0.25 -2 Z M 0.75 -2.1 Q 0.6 -1.5 0.5 -1 Q 0.4 -1.6 0.25 -2 Z",
   pes: "M -1 3.8 q -0.2 0.9 -0.7 1.6 M -0.5 4 q 0 0.9 -0.2 1.6 M 1 3.8 q 0.2 0.9 0.7 1.6 M 0.5 4 q 0 0.9 0.2 1.6",
-  olhos: [
-    [-0.9, -3.9],
-    [0.9, -3.9],
-  ],
 };
 
 const ARTE = {
@@ -3695,6 +3719,11 @@ const ARTE = {
               fill={`url(${ref("membrana")})`}
               strokeWidth={NANQUIM.strokeWidth / escala}
             />
+            {/* a trama clara na membrana, mais densa perto do corpo, onde
+                a asa dobra e escurece */}
+            <g clipPath={`url(${ref("recorte-asa")})`} opacity="0.2">
+              <ellipse cx="9" cy="0" rx="11" ry="9" fill={`url(${ref("trama-clara")})`} />
+            </g>
             <use
               href={ref("dobras")}
               fill="none"
@@ -3739,11 +3768,49 @@ const ARTE = {
           </g>
         </g>
       ));
-    const olho = (d, k) => (
-      <g key={k}>
-        <path d={d} fill={SANGUE.vivo} />
-      </g>
-    );
+    // ---------- o olho de fera ----------
+    // Era uma amêndoa vermelha chapada. Agora é olho: o brilho em volta,
+    // a íris em degradê de fogo (ouro no meio, sangue na borda), a pupila
+    // em fenda, o reflexo e a pálpebra de cima marcada a nanquim. A
+    // ponta de dentro do olho (o lado do nariz) fica no +x; o giro
+    // inclina para a cara de brava, e `espelho` desenha o par.
+    const olhoDeFera = (key, x, y, w, h, giro, espelho, pulsa = false) => {
+      const amendoa = `M ${-w} ${r2(0.1 * h)} C ${r2(-0.5 * w)} ${r2(-1.15 * h)} ${r2(0.45 * w)} ${r2(-1.2 * h)} ${w} ${r2(0.15 * h)} C ${r2(0.4 * w)} ${r2(0.95 * h)} ${r2(-0.5 * w)} ${r2(0.9 * h)} ${-w} ${r2(0.1 * h)} Z`;
+      const palpebra = `M ${r2(-1.08 * w)} ${r2(0.05 * h)} C ${r2(-0.5 * w)} ${r2(-1.28 * h)} ${r2(0.45 * w)} ${r2(-1.32 * h)} ${r2(1.08 * w)} ${r2(0.1 * h)}`;
+      return (
+        <g
+          key={key}
+          transform={`translate(${x} ${y})${espelho ? " scale(-1 1)" : ""} rotate(${giro})`}
+        >
+          <path d={amendoa} fill={SANGUE.vivo} filter={`url(${ref("brasa")})`} opacity="0.85">
+            {pulsa && vivo && (
+              <animate
+                attributeName="opacity"
+                values="0.5;1;0.5"
+                dur="2.4s"
+                repeatCount="indefinite"
+              />
+            )}
+          </path>
+          <path d={amendoa} fill={`url(${ref("iris")})`} />
+          <ellipse
+            cx={r2(0.12 * w)}
+            cy={r2(-0.05 * h)}
+            rx={r2(0.12 * w)}
+            ry={r2(0.66 * h)}
+            fill="#000"
+          />
+          <circle cx={r2(-0.2 * w)} cy={r2(-0.32 * h)} r={r2(0.2 * h)} fill="#fff" opacity="0.9" />
+          <path
+            d={palpebra}
+            fill="none"
+            stroke="#000"
+            strokeWidth={r2(0.34 * h)}
+            strokeLinecap="round"
+          />
+        </g>
+      );
+    };
     const lado = (
       <>
         {/* ---------- a aura ----------
@@ -3798,18 +3865,14 @@ const ARTE = {
                   repeatCount="indefinite"
                 />
               )}
-              <path
-                d="M -4.2 0 Q -2.8 -1.5 -1 -0.4 Q -2.6 0.9 -4.2 0 Z M 4.2 0 Q 2.8 -1.5 1 -0.4 Q 2.6 0.9 4.2 0 Z"
-                fill={SANGUE.vivo}
-                filter={`url(${ref("brasa")})`}
-              />
-              <circle cx="-2.4" cy="-0.35" r="0.32" fill="#fff" />
-              <circle cx="2.4" cy="-0.35" r="0.32" fill="#fff" />
+              {olhoDeFera("e", -2.55, -0.2, 1.65, 0.85, 12, false)}
+              {olhoDeFera("d", 2.55, -0.2, 1.65, 0.85, 12, true)}
             </g>
           </g>
         ))}
-        {/* as brasas: fagulhas que sobem da aura, por fora da foto.
-            Paradas, ficam três pontinhos acesos no lugar */}
+        {/* as brasas: fagulhas que sobem da aura, por fora da foto. Só
+            na moldura viva — paradas, eram pontinhos soltos que liam
+            como sujeira */}
         {BRASAS.map(([x, y, sobe, dur, atraso], i) =>
           vivo ? (
             <circle key={i} cx={x} cy={y} r="0.55" fill={SANGUE.brilho}>
@@ -3836,18 +3899,7 @@ const ARTE = {
                 repeatCount="indefinite"
               />
             </circle>
-          ) : (
-            i < 3 && (
-              <circle
-                key={i}
-                cx={x - 1}
-                cy={y - sobe / 2}
-                r="0.45"
-                fill={SANGUE.brilho}
-                opacity="0.75"
-              />
-            )
-          )
+          ) : null
         )}
       </>
     );
@@ -3865,19 +3917,28 @@ const ARTE = {
           />
         ))}
         <g transform={`translate(${cx} ${cy}) rotate(${giro}) scale(${esc})`}>
-          {/* a mandíbula fica atrás do crânio e um pouco caída */}
+          {/* o vão escuro da boca, por trás de tudo */}
+          <path d={CRANIO.boca} fill="#000" />
+          {/* a mandíbula fica atrás do crânio e um pouco caída, com a
+              fileira de dentes de baixo e a trama na sombra dela */}
           <path
             d={CRANIO.mandibula}
             fill={`url(${ref("osso")})`}
             stroke="#000"
             strokeWidth={0.6 / esc}
           />
+          <path d={CRANIO.mandibula} fill={`url(${ref("trama-osso")})`} opacity="0.4" />
+          <path d={CRANIO.dentesDeBaixo} fill="#fff" stroke="#000" strokeWidth={0.2 / esc} />
           <path
             d={CRANIO.cabeca}
             fill={`url(${ref("osso")})`}
             stroke="#000"
             strokeWidth={0.7 / esc}
           />
+          {/* a sombra em hachura, recortada no crânio */}
+          <g clipPath={`url(${ref("cranio")})`}>
+            <path d={CRANIO.sombra} fill={`url(${ref("trama-osso")})`} opacity="0.7" />
+          </g>
           <path
             d={CRANIO.relevo}
             fill="none"
@@ -3902,16 +3963,17 @@ const ARTE = {
           />
           <path d={CRANIO.orbitas} fill="#000" />
           <g filter={`url(${ref("brasa")})`}>
-            <circle cx="-0.46" cy="-0.06" r="0.1" fill={SANGUE.vivo} />
-            <circle cx="0.46" cy="-0.06" r="0.1" fill={SANGUE.vivo} />
+            <circle cx="-0.46" cy="-0.06" r="0.11" fill={`url(${ref("iris")})`} />
+            <circle cx="0.46" cy="-0.06" r="0.11" fill={`url(${ref("iris")})`} />
           </g>
           <path d={CRANIO.nariz} fill="#000" />
-          <path d={CRANIO.dentes} fill="none" stroke="#000" strokeWidth={0.28 / esc} />
+          {/* os dentes de cima, um a um, e as presas */}
+          <path d={CRANIO.dentesDeCima} fill="#fff" stroke="#000" strokeWidth={0.2 / esc} />
           <path
             d={CRANIO.presas}
             fill="#fff"
             stroke="#000"
-            strokeWidth={0.35 / esc}
+            strokeWidth={0.32 / esc}
             strokeLinejoin="round"
           />
           {/* as lágrimas de sangue: o rastro que escorre das órbitas */}
@@ -3994,6 +4056,53 @@ const ARTE = {
           <filter id={id("relevo")} x="-20%" y="-20%" width="140%" height="150%">
             <feDropShadow dx="0.5" dy="1" stdDeviation="0.7" floodColor="#000" floodOpacity="0.5" />
           </filter>
+          {/* a íris: ouro no meio, sangue na borda */}
+          <radialGradient id={id("iris")} cx="0.55" cy="0.5" r="0.62">
+            <stop offset="0" stopColor={SANGUE.ouro} />
+            <stop offset="0.35" stopColor={SANGUE.brilho} />
+            <stop offset="0.7" stopColor={SANGUE.vivo} />
+            <stop offset="1" stopColor={SANGUE.escuro} />
+          </radialGradient>
+          {/* ---------- a hachura ----------
+              O acabamento da referência, que é desenho a pena: a sombra
+              não é cinza chapado, é risco. Duas tramas — uma preta, para
+              o osso das caveiras (que vivem em escala 6, daí o passo
+              miúdo), e uma clara, para o pelo e a membrana dos morcegos,
+              onde o risco claro sobre o preto é o que dá o volume. */}
+          <pattern
+            id={id("trama-osso")}
+            width="0.13"
+            height="0.13"
+            patternUnits="userSpaceOnUse"
+            patternTransform="rotate(-38)"
+          >
+            <line x1="0" y1="0" x2="0" y2="0.13" stroke="#000" strokeWidth="0.04" />
+          </pattern>
+          <pattern
+            id={id("trama-clara")}
+            width="0.85"
+            height="0.85"
+            patternUnits="userSpaceOnUse"
+            patternTransform="rotate(40)"
+          >
+            <line x1="0" y1="0" x2="0" y2="0.85" stroke="#fff" strokeWidth="0.2" />
+          </pattern>
+          {/* o pelo dos morcegos: um cinza-chumbo onde bate a luz, sumindo
+              no preto — sem ele, a cabeça era um recorte chapado */}
+          <radialGradient id={id("pelagem")} cx="0.36" cy="0.3" r="0.75">
+            <stop offset="0" stopColor={PELO.luz} />
+            <stop offset="0.55" stopColor={PELO.meio} />
+            <stop offset="1" stopColor="#000" />
+          </radialGradient>
+          <clipPath id={id("cranio")}>
+            <path d={CRANIO.cabeca} />
+          </clipPath>
+          <clipPath id={id("cabeca-demonio")}>
+            <path d={DEMONIO.cabeca} />
+          </clipPath>
+          <clipPath id={id("recorte-asa")}>
+            <path d={ASA.forma} />
+          </clipPath>
           {/* o metal do broche: prata velha, clara no alto */}
           <linearGradient id={id("prata")} x1="0.2" y1="0" x2="0.8" y2="1">
             <stop offset="0" stopColor={METAL.claro} />
@@ -4080,7 +4189,7 @@ const ARTE = {
               strokeWidth="0.35"
               strokeLinecap="round"
             />
-            <path d={MORCEGO.corpo} {...NANQUIM} />
+            <path d={MORCEGO.corpo} {...NANQUIM} fill={`url(${ref("pelagem")})`} />
             {/* a barriga, um tom acima do preto, e o pelo dela */}
             <ellipse cy="1.2" rx="1.4" ry="2.8" fill={SANGUE.membranaFunda} />
             <path
@@ -4091,14 +4200,11 @@ const ARTE = {
               strokeWidth="0.22"
               strokeLinecap="round"
             />
-            <path d={MORCEGO.cabeca} {...NANQUIM} />
+            <path d={MORCEGO.cabeca} {...NANQUIM} fill={`url(${ref("pelagem")})`} />
             <path d={MORCEGO.orelhas} fill={SANGUE.escuro} />
             <path d={MORCEGO.presas} fill="#fff" />
-            <g filter={`url(${ref("brasa")})`}>
-              {MORCEGO.olhos.map(([x, y]) => (
-                <circle key={x} cx={x} cy={y} r="0.55" fill={SANGUE.vivo} />
-              ))}
-            </g>
+            {olhoDeFera("e", -0.9, -3.95, 0.62, 0.42, 14, false)}
+            {olhoDeFera("d", 0.9, -3.95, 0.62, 0.42, 14, true)}
           </g>
         </g>
 
@@ -4118,7 +4224,11 @@ const ARTE = {
               )}
             </circle>
             <path d={DEMONIO.gola} {...NANQUIM} strokeOpacity="0.55" />
-            <path d={DEMONIO.cabeca} {...NANQUIM} strokeWidth="0.55" />
+            <path d={DEMONIO.cabeca} {...NANQUIM} fill={`url(${ref("pelagem")})`} />
+            {/* a trama clara do lado da luz, recortada na cabeça */}
+            <g clipPath={`url(${ref("cabeca-demonio")})`} opacity="0.28">
+              <ellipse cx="-3.6" cy="-6" rx="5.5" ry="4.5" fill={`url(${ref("trama-clara")})`} />
+            </g>
             <path d={DEMONIO.orelhas} fill={SANGUE.escuro} />
             {/* o pelo: riscos curtos de tinta na testa e nas bochechas */}
             <path
@@ -4151,19 +4261,8 @@ const ARTE = {
               strokeWidth="0.7"
               strokeLinecap="round"
             />
-            <g filter={`url(${ref("brasa")})`}>
-              {olho(DEMONIO.olhos, "o")}
-              {vivo && (
-                <animate
-                  attributeName="opacity"
-                  values="0.65;1;0.65"
-                  dur="2.4s"
-                  repeatCount="indefinite"
-                />
-              )}
-            </g>
-            <circle cx="-3.3" cy="-2.15" r="0.38" fill="#fff" />
-            <circle cx="3.3" cy="-2.15" r="0.38" fill="#fff" />
+            {olhoDeFera("e", -3.35, -2.05, 2.3, 1.05, 16, false, true)}
+            {olhoDeFera("d", 3.35, -2.05, 2.3, 1.05, 16, true, true)}
             <path d={DEMONIO.focinho} {...NANQUIM} strokeWidth="0.35" />
             <path d={DEMONIO.boca} fill={SANGUE.escuro} stroke="#000" strokeWidth="0.4" />
             <ellipse
@@ -4209,27 +4308,53 @@ const ARTE = {
                   strokeWidth="0.35"
                 />
               </g>
-              <path d={BROCHE.filigrana} fill="#000" stroke={METAL.meio} strokeWidth="0.35" />
-              <circle r="3.3" fill={`url(${ref("prata")})`} stroke="#000" strokeWidth="0.35" />
-              <circle r="2.4" fill={`url(${ref("pedra")})`} stroke="#000" strokeWidth="0.3" />
-              {/* o reflexo da pedra, e o brilho que acende de vez em quando */}
-              <ellipse cx="-0.8" cy="-0.9" rx="0.75" ry="0.45" fill="#fff" opacity="0.75" />
-              {vivo && (
-                <path
-                  d="M 0.9 -1.6 L 1.15 -0.75 L 2 -0.5 L 1.15 -0.25 L 0.9 0.6 L 0.65 -0.25 L -0.2 -0.5 L 0.65 -0.75 Z"
-                  fill="#fff"
-                  opacity="0"
-                >
-                  <animate
-                    attributeName="opacity"
-                    values="0;0;1;0;0"
-                    keyTimes="0;0.7;0.78;0.86;1"
-                    dur="3.6s"
-                    begin={i ? "1.8s" : "0s"}
-                    repeatCount="indefinite"
-                  />
-                </path>
-              )}
+              {/* os arabescos: o preto por baixo e a prata por cima */}
+              <path
+                d={BROCHE.arabescos}
+                fill="none"
+                stroke="#000"
+                strokeWidth="1.3"
+                strokeLinecap="round"
+              />
+              <path
+                d={BROCHE.arabescos}
+                fill="none"
+                stroke={`url(${ref("prata")})`}
+                strokeWidth="0.6"
+                strokeLinecap="round"
+              />
+              <ellipse
+                rx="3"
+                ry="3.7"
+                fill={`url(${ref("prata")})`}
+                stroke="#000"
+                strokeWidth="0.35"
+              />
+              {/* o aro de contas: um tracejado de traço zero e ponta
+                  redonda vira uma fileira de bolinhas */}
+              <ellipse
+                rx="2.62"
+                ry="3.3"
+                fill="none"
+                stroke={METAL.escuro}
+                strokeWidth="0.42"
+                strokeDasharray="0 0.78"
+                strokeLinecap="round"
+              />
+              <ellipse
+                rx="2.1"
+                ry="2.75"
+                fill={`url(${ref("pedra")})`}
+                stroke="#000"
+                strokeWidth="0.3"
+              />
+              {/* o reflexo da pedra: uma faixa curva de janela, e um ponto */}
+              <path
+                d="M -1.3 -1.2 Q -1 -2.2 0 -2.3 Q -0.7 -1.9 -0.9 -1 Z"
+                fill="#fff"
+                opacity="0.8"
+              />
+              <circle cx="0.9" cy="1.3" r="0.25" fill="#fff" opacity="0.45" />
             </g>
           </g>
         ))}
