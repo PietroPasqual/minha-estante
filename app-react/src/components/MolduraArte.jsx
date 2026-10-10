@@ -2127,14 +2127,20 @@ const ASA = (() => {
   const pe = [2, 6];
   // o arco da membrana entre duas pontas: o meio do caminho, puxado para
   // o punho — é o recorte que faz a asa ser de morcego
+  //
+  // Cúbico, e não quadrático, e torto de propósito: o arco cede mais
+  // perto do dedo de fora do que do de dentro, como a membrana de
+  // verdade, que estica de um osso e folga no outro. Simétrico, cada
+  // vão lia como um "V" de régua.
   const arco = ([x0, y0], [x1, y1], fundo) => {
-    const mx = (x0 + x1) / 2;
-    const my = (y0 + y1) / 2;
-    return `Q ${r1(mx + (punho[0] - mx) * fundo)} ${r1(my + (punho[1] - my) * fundo)} ${x1} ${y1}`;
+    const puxa = ([x, y], f) => [r1(x + (punho[0] - x) * f), r1(y + (punho[1] - y) * f)];
+    const c1 = puxa([x0 + (x1 - x0) * 0.3, y0 + (y1 - y0) * 0.3], fundo * 1.25);
+    const c2 = puxa([x0 + (x1 - x0) * 0.72, y0 + (y1 - y0) * 0.72], fundo * 0.85);
+    return `C ${c1.join(" ")} ${c2.join(" ")} ${x1} ${y1}`;
   };
   const borda = [...pontas, pe];
   let forma =
-    "M 0 -2.6 C 3 -7.2 6 -10.2 10 -10.6 C 14 -11.2 18 -13.6 22 -14.2 Q 30.5 -12.4 38.5 -6";
+    "M 0 -2.6 C 2.6 -8.2 6.2 -11.6 10.6 -11.8 C 15 -12 18.6 -14 22 -14.2 C 27 -14 33.6 -10.4 38.5 -6";
   for (let i = 1; i < borda.length; i++)
     forma += ` ${arco(borda[i - 1], borda[i], i === borda.length - 1 ? 0.22 : 0.3)}`;
   forma += " Q 0.4 2 0 -2.6 Z";
@@ -2142,13 +2148,16 @@ const ASA = (() => {
   const dedos = pontas
     .slice(1)
     .map(([x, y]) => {
-      const mx = (punho[0] + x) / 2 + 1.2;
-      const my = (punho[1] + y) / 2 - 0.6;
+      // o meio do osso cede para trás, na perpendicular dele
+      const [dx, dy] = [x - punho[0], y - punho[1]];
+      const L = Math.hypot(dx, dy);
+      const mx = (punho[0] + x) / 2 + (dy / L) * 2.2;
+      const my = (punho[1] + y) / 2 - (dx / L) * 2.2;
       return `M ${punho[0]} ${punho[1]} Q ${r1(mx)} ${r1(my)} ${x} ${y}`;
     })
     .join(" ");
   // o osso do braço, um fio claro correndo no bordo de ataque
-  const braco = "M 0.6 -2.8 C 3.4 -7 6.2 -9.6 10 -10 C 14 -10.6 18 -13 22 -13.6";
+  const braco = "M 0.6 -2.8 C 3 -8 6.4 -11 10.6 -11.2 C 15 -11.4 18.6 -13.4 22 -13.6";
   // ---------- a hachura ----------
   // As dobras da membrana, como o nanquim da referência: em cada vão
   // entre dois dedos, três arcos de um dedo ao outro, cedendo para o
@@ -2185,6 +2194,29 @@ const ASA = (() => {
   };
 })();
 
+/**
+ * Pelo em tufos curvos, num arco em volta de (cx, cy): cada tufo sai do
+ * raio de dentro, enrola até a ponta no raio de fora e volta — sempre em
+ * curva, como uma pincelada de nanquim. O zigue-zague de retas que a
+ * primeira versão usava lia como serrote. Ângulos em graus, 0 à direita
+ * e 90 para baixo (o eixo y do SVG).
+ */
+function tufos(cx, cy, r1i, r2, a0, a1, n, enrola = 0.35) {
+  const p = (r, g) => {
+    const a = (g * Math.PI) / 180;
+    return `${r1(cx + r * Math.cos(a))} ${r1(cy + r * Math.sin(a))}`;
+  };
+  const passo = (a1 - a0) / n;
+  let d = `M ${p(r1i, a0)}`;
+  for (let i = 0; i < n; i++) {
+    const v = a0 + i * passo;
+    const ponta = v + passo * (0.5 + enrola * 0.5);
+    d += ` Q ${p((r1i + r2) * 0.56, v + passo * 0.05)} ${p(r2, ponta)}`;
+    d += ` Q ${p(r1i * 1.04, v + passo * 0.75)} ${p(r1i, v + passo)}`;
+  }
+  return d;
+}
+
 // O morcego-demônio do alto, em coordenadas próprias (a cabeça em 0, 0):
 // orelhas grandes com o miolo vermelho, o pelo eriçado nas bochechas e
 // numa gola atrás da cabeça, o focinho achatado de morcego e a boca
@@ -2193,25 +2225,30 @@ const DEMONIO = {
   lugar: "translate(50 -6.5)",
   asas: { ombro: 7.2, escala: 1.12 },
   escala: 0.95,
-  gola: "M -11 1 L -9 3.8 L -11.8 5 L -8.2 6.4 L -9.8 9 L -5.8 8 L -4.2 10.6 L -1.6 8.6 L 0 11.2 L 1.6 8.6 L 4.2 10.6 L 5.8 8 L 9.8 9 L 8.2 6.4 L 11.8 5 L 9 3.8 L 11 1 Z",
+  // a gola: tufos curvos enrolando para fora, por baixo da cabeça
+  gola: `${tufos(0, -0.5, 8, 12.2, 8, 172, 9)} Z`,
+  // a cabeça inteira em curva: as orelhas são folhas (incham por fora,
+  // afundam por dentro), as bochechas são tufos e o queixo afina em arco
   cabeca:
-    "M -7 -4 L -10.6 -17 Q -6.6 -13 -3.6 -8.4 Q 0 -10.2 3.6 -8.4 Q 6.6 -13 10.6 -17 L 7 -4 L 8.8 -2.8 L 7.4 -1.6 L 9 0 L 7.3 0.9 L 8.2 2.7 L 6 3 Q 4 7.2 0 9 Q -4 7.2 -6 3 L -8.2 2.7 L -7.3 0.9 L -9 0 L -7.4 -1.6 L -8.8 -2.8 Z",
-  // o miolo das orelhas, e a dobra dentro dele
+    "M 0 -9.6 Q 2.6 -10.3 4 -8.6 C 6 -11.4 8.6 -15 11 -17.6 C 10.7 -13.4 9.8 -8.6 7.4 -4.6 Q 9.6 -3.8 8.6 -2.2 Q 10 -0.8 8.4 0.3 Q 9.4 2 7.2 2.6 C 6 6.2 3 8.8 0 9.6 C -3 8.8 -6 6.2 -7.2 2.6 Q -9.4 2 -8.4 0.3 Q -10 -0.8 -8.6 -2.2 Q -9.6 -3.8 -7.4 -4.6 C -9.8 -8.6 -10.7 -13.4 -11 -17.6 C -8.6 -15 -6 -11.4 -4 -8.6 Q -2.6 -10.3 0 -9.6 Z",
+  // o miolo das orelhas, em folha, e a dobra dentro dele
   orelhas:
-    "M -9.3 -14.6 Q -6.6 -11 -5 -8.4 L -6.4 -5.6 Q -8.4 -8.6 -9.3 -14.6 Z M 9.3 -14.6 Q 6.6 -11 5 -8.4 L 6.4 -5.6 Q 8.4 -8.6 9.3 -14.6 Z",
-  dobrasDasOrelhas: "M -8.4 -12.4 Q -7.6 -9.6 -6.6 -7.6 M 8.4 -12.4 Q 7.6 -9.6 6.6 -7.6",
+    "M -9.7 -15.4 C -8.6 -12 -6.8 -9.6 -5.1 -8.1 Q -6.5 -7.1 -6.9 -5.5 C -8.6 -8.4 -9.6 -11.6 -9.7 -15.4 Z M 9.7 -15.4 C 8.6 -12 6.8 -9.6 5.1 -8.1 Q 6.5 -7.1 6.9 -5.5 C 8.6 -8.4 9.6 -11.6 9.7 -15.4 Z",
+  dobrasDasOrelhas: "M -8.8 -12.8 Q -8.2 -9.8 -6.9 -7.6 M 8.8 -12.8 Q 8.2 -9.8 6.9 -7.6",
   // o tufo de pelo no alto da testa, entre as orelhas
-  topete: "M -3.4 -8.2 L -2 -6.4 L -1 -8.8 L 0 -6.6 L 1 -8.8 L 2 -6.4 L 3.4 -8.2",
-  sobrancelhas: "M -6.6 -4.8 L -0.9 -2.2 M 6.6 -4.8 L 0.9 -2.2",
+  topete:
+    "M -3.2 -8 Q -2.4 -7.6 -2 -6.5 Q -1.6 -7.8 -0.9 -8.6 Q -0.3 -7.6 0 -6.7 Q 0.3 -7.6 0.9 -8.6 Q 1.6 -7.8 2 -6.5 Q 2.4 -7.6 3.2 -8",
+  sobrancelhas: "M -6.8 -5 Q -4 -4.5 -0.9 -2.2 M 6.8 -5 Q 4 -4.5 0.9 -2.2",
   olhos:
     "M -5.7 -2.7 Q -3.4 -3.9 -1.1 -1.6 Q -3.5 -0.3 -5.7 -2.7 Z M 5.7 -2.7 Q 3.4 -3.9 1.1 -1.6 Q 3.5 -0.3 5.7 -2.7 Z",
   focinho: "M -1.5 0.1 Q 0 -1.1 1.5 0.1 Q 0.7 1.2 0 0.9 Q -0.7 1.2 -1.5 0.1 Z",
   boca: "M -4.1 2.5 Q -2 3.5 0 2.7 Q 2 3.5 4.1 2.5 Q 3.3 7.4 0 8 Q -3.3 7.4 -4.1 2.5 Z",
   lingua: [0, 6.5, 1.8, 0.9],
+  // as presas em curva, levemente viradas para dentro
   presas:
-    "M -3.2 2.8 L -2.4 6.9 L -1.6 3.1 Z M 3.2 2.8 L 2.4 6.9 L 1.6 3.1 Z M -1.2 3 L -0.8 4.3 L -0.4 2.9 Z M 0.4 2.9 L 0.8 4.3 L 1.2 3 Z M -2.1 7.5 L -1.6 5.5 L -1.1 7.7 Z M 2.1 7.5 L 1.6 5.5 L 1.1 7.7 Z",
+    "M -3.2 2.8 Q -2.8 5 -2.3 6.9 Q -2 4.8 -1.6 3.1 Z M 3.2 2.8 Q 2.8 5 2.3 6.9 Q 2 4.8 1.6 3.1 Z M -1.2 3 Q -1 3.8 -0.8 4.3 Q -0.6 3.6 -0.4 2.9 Z M 0.4 2.9 Q 0.6 3.6 0.8 4.3 Q 1 3.8 1.2 3 Z M -2.1 7.5 Q -1.9 6.4 -1.6 5.5 Q -1.3 6.6 -1.1 7.7 Z M 2.1 7.5 Q 1.9 6.4 1.6 5.5 Q 1.3 6.6 1.1 7.7 Z",
   gota: [-2.4, 7.6],
-  pelo: "M -5.4 -6.2 l 0.6 1 M -4.4 -6.8 l 0.5 1.1 M 4.4 -6.8 l -0.5 1.1 M 5.4 -6.2 l -0.6 1 M -6.6 0.8 l 1 0.4 M -6.2 2.2 l 0.9 0.2 M 6.6 0.8 l -1 0.4 M 6.2 2.2 l -0.9 0.2 M -0.6 -6.2 l 0 0.9 M 0.6 -6.2 l 0 0.9 M -4.8 4.2 l 0.7 0.6 M 4.8 4.2 l -0.7 0.6",
+  pelo: "M -5.4 -6.2 q 0.5 0.4 0.6 1 M -4.4 -6.8 q 0.4 0.5 0.5 1.1 M 4.4 -6.8 q -0.4 0.5 -0.5 1.1 M 5.4 -6.2 q -0.5 0.4 -0.6 1 M -6.6 0.8 q 0.6 0 1 0.4 M -6.2 2.2 q 0.5 -0.1 0.9 0.2 M 6.6 0.8 q -0.6 0 -1 0.4 M 6.2 2.2 q -0.5 -0.1 -0.9 0.2 M -4.8 4.2 q 0.5 0.2 0.7 0.6 M 4.8 4.2 q -0.5 0.2 -0.7 0.6",
 };
 
 /** "x y largura, x y largura, …" → [[x, y, largura], …]: um fio por linha. */
@@ -2324,13 +2361,15 @@ const CRANIO = {
 const MORCEGO = {
   lugar: "translate(50 110.5) scale(1.12)",
   asas: { ombro: 2.6, escala: 0.7 },
-  corpo:
-    "M 0 -4.2 L 1.4 -3.6 L 2.6 -2.2 L 2.2 -1 L 3 0.4 L 2.3 1.6 L 2.6 3 L 1.4 4.2 L 0.6 5.8 L 0 5 L -0.6 5.8 L -1.4 4.2 L -2.6 3 L -2.3 1.6 L -3 0.4 L -2.2 -1 L -2.6 -2.2 L -1.4 -3.6 Z",
+  // o corpo redondo, com o pelo em tufos curvos em volta
+  corpo: `${tufos(0, 0.9, 2.4, 3.3, -62, 242, 10, 0.25)} Z`,
   cabeca:
-    "M -2.2 -3.8 L -3.5 -8.8 L -1.1 -5.9 Q 0 -6.4 1.1 -5.9 L 3.5 -8.8 L 2.2 -3.8 Q 1.7 -1.9 0 -1.5 Q -1.7 -1.9 -2.2 -3.8 Z",
-  orelhas: "M -3 -7.6 L -1.6 -5.6 L -2.1 -4.6 Z M 3 -7.6 L 1.6 -5.6 L 2.1 -4.6 Z",
-  presas: "M -0.75 -2.1 L -0.5 -1 L -0.25 -2 Z M 0.75 -2.1 L 0.5 -1 L 0.25 -2 Z",
-  pes: "M -1 5.2 L -1.5 6.6 M -0.6 5.4 L -0.7 6.8 M 1 5.2 L 1.5 6.6 M 0.6 5.4 L 0.7 6.8",
+    "M 0 -6 Q 0.8 -6.2 1.3 -5.6 C 2.2 -6.8 2.9 -8 3.5 -9.2 C 3.6 -7.4 3.2 -5.6 2.4 -4.2 C 2 -2.4 1 -1.6 0 -1.5 C -1 -1.6 -2 -2.4 -2.4 -4.2 C -3.2 -5.6 -3.6 -7.4 -3.5 -9.2 C -2.9 -8 -2.2 -6.8 -1.3 -5.6 Q -0.8 -6.2 0 -6 Z",
+  orelhas:
+    "M 3 -8 C 2.9 -6.8 2.5 -5.6 1.9 -4.6 Q 1.7 -5.1 1.4 -5.4 C 2 -6.2 2.6 -7 3 -8 Z M -3 -8 C -2.9 -6.8 -2.5 -5.6 -1.9 -4.6 Q -1.7 -5.1 -1.4 -5.4 C -2 -6.2 -2.6 -7 -3 -8 Z",
+  presas:
+    "M -0.75 -2.1 Q -0.6 -1.5 -0.5 -1 Q -0.4 -1.6 -0.25 -2 Z M 0.75 -2.1 Q 0.6 -1.5 0.5 -1 Q 0.4 -1.6 0.25 -2 Z",
+  pes: "M -1 3.8 q -0.2 0.9 -0.7 1.6 M -0.5 4 q 0 0.9 -0.2 1.6 M 1 3.8 q 0.2 0.9 0.7 1.6 M 0.5 4 q 0 0.9 0.2 1.6",
   olhos: [
     [-0.9, -3.9],
     [0.9, -3.9],
