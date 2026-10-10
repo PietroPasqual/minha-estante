@@ -2083,11 +2083,14 @@ const SANGUE = {
   vivo: "oklch(from var(--gold) 0.6 0.23 27)",
   escuro: "oklch(from var(--gold) 0.38 0.15 25)",
   brilho: "oklch(from var(--gold) 0.78 0.16 30)",
+  membrana: "oklch(from var(--gold) 0.3 0.11 22)",
+  membranaFunda: "oklch(from var(--gold) 0.16 0.05 20)",
 };
 // o osso das caveiras: o branco, a sombra e as linhas do relevo
 const OSSO = {
-  sombra: "color-mix(in oklch, #000 22%, #fff)",
-  linha: "color-mix(in oklch, #000 45%, #fff)",
+  claro: "color-mix(in oklch, #000 7%, #fff)",
+  sombra: "color-mix(in oklch, #000 32%, #fff)",
+  linha: "color-mix(in oklch, #000 48%, #fff)",
 };
 const NANQUIM = {
   fill: "#000",
@@ -2160,14 +2163,25 @@ const ASA = (() => {
       dobras += ` M ${r1(p0[0])} ${r1(p0[1])} ${arco(p0, p1.map(r1), 0.12)}`;
     }
   }
+  // os nós dos dedos (no meio de cada osso) e o do punho
+  const nos = [punho, ...pontas.slice(1).map((pt) => naReta(punho, pt, 0.55))]
+    .map(([x, y], i) => pingo(x, y, i === 0 ? 1 : 0.6))
+    .join(" ");
   return {
     forma,
     dedos,
+    nos,
     braco,
     dobras: dobras.trim(),
     // a garra do polegar, no punho, apontando para a frente (para cima,
     // ela passava do alto da moldura e saía cortada)
-    garra: "M 21.4 -14 Q 24.2 -14.8 25.6 -16.6 Q 24.2 -14.2 22.6 -13.1 Z",
+    garra:
+      "M 21.4 -14 Q 24.2 -14.8 25.6 -16.6 Q 24.2 -14.2 22.6 -13.1 Z" +
+      // e uma unha em cada ponta de dedo, virada para trás
+      pontas
+        .slice(1)
+        .map(([x, y]) => ` M ${x} ${y} q 0.9 0.6 0.5 1.8 q -0.3 -0.9 -1.1 -1.2 Z`)
+        .join(""),
   };
 })();
 
@@ -2197,6 +2211,7 @@ const DEMONIO = {
   presas:
     "M -3.2 2.8 L -2.4 6.9 L -1.6 3.1 Z M 3.2 2.8 L 2.4 6.9 L 1.6 3.1 Z M -1.2 3 L -0.8 4.3 L -0.4 2.9 Z M 0.4 2.9 L 0.8 4.3 L 1.2 3 Z M -2.1 7.5 L -1.6 5.5 L -1.1 7.7 Z M 2.1 7.5 L 1.6 5.5 L 1.1 7.7 Z",
   gota: [-2.4, 7.6],
+  pelo: "M -5.4 -6.2 l 0.6 1 M -4.4 -6.8 l 0.5 1.1 M 4.4 -6.8 l -0.5 1.1 M 5.4 -6.2 l -0.6 1 M -6.6 0.8 l 1 0.4 M -6.2 2.2 l 0.9 0.2 M 6.6 0.8 l -1 0.4 M 6.2 2.2 l -0.9 0.2 M -0.6 -6.2 l 0 0.9 M 0.6 -6.2 l 0 0.9 M -4.8 4.2 l 0.7 0.6 M 4.8 4.2 l -0.7 0.6",
 };
 
 /** "x y largura, x y largura, …" → [[x, y, largura], …]: um fio por linha. */
@@ -2259,17 +2274,55 @@ const CACHOS = [
   ["cor", "-20 88 1, -24 98 3.4, -19 110 4, -10 116 3.2, -2 113 2, -3 107 1.2, -7 106 0.5"],
   ["preto", "-15 92 0.8, -21 104 2.4, -15 114 2, -7 118 1.2, -1 117 0.4"],
 ].map(([cor, pts]) => [cor, pontos(pts)]);
+// as brasas que sobem da aura: [x, y de onde nasce, quanto sobe,
+// duração, atraso]. Todas por fora da foto (x de -22 a -6).
+const BRASAS = [
+  [-16, 84, 30, "3.4s", "0s"],
+  [-21, 62, 26, "4.1s", "1.2s"],
+  [-9, 50, 22, "3s", "2.3s"],
+  [-19, 36, 28, "3.8s", "0.6s"],
+  [-12, 74, 34, "4.6s", "1.9s"],
+];
 // os olhos que espiam do cabelo: [x, y, giro, atraso da piscada]
 const ESPIOES = [
   [-11.5, 40, -12, "0s"],
   [-12.5, 68, 10, "2.1s"],
 ];
 // a caveira do canto esquerdo: [x, y, escala, giro]
-const CAVEIRA_DO_CANTO = [-10, 103.5, 6.8, -12];
+const CAVEIRA_DO_CANTO = [-10, 103, 6.2, -12];
+// ---------- a caveirinha ----------
+// Desenhada para o canto, e não emprestada da testa da Kuromi (que é
+// redonda e fofa de propósito): crânio alto, têmporas fundas, maçãs
+// marcadas, órbitas de cara brava, o nariz em coração de ponta-cabeça,
+// a fileira de dentes com as presas, e a mandíbula SOLTA, entreaberta,
+// que é o que faz a caveira parecer estar rindo. Coordenadas de
+// tamanho 1, centradas no meio do crânio.
+const CRANIO = {
+  cabeca:
+    "M -1.05 -0.1 C -1.15 -0.9 -0.6 -1.35 0 -1.35 C 0.6 -1.35 1.15 -0.9 1.05 -0.1 C 1.02 0.25 0.9 0.4 0.8 0.5 L 0.66 0.8 Q 0.6 0.97 0.42 0.99 L -0.42 0.99 Q -0.6 0.97 -0.66 0.8 L -0.8 0.5 C -0.9 0.4 -1.02 0.25 -1.05 -0.1 Z",
+  mandibula:
+    "M -0.62 1.06 Q -0.66 1.5 -0.3 1.64 L 0.3 1.64 Q 0.66 1.5 0.62 1.06 Q 0 1.18 -0.62 1.06 Z",
+  orbitas:
+    "M -0.82 -0.14 Q -0.66 -0.44 -0.16 -0.3 Q -0.1 0.08 -0.38 0.22 Q -0.78 0.2 -0.82 -0.14 Z M 0.82 -0.14 Q 0.66 -0.44 0.16 -0.3 Q 0.1 0.08 0.38 0.22 Q 0.78 0.2 0.82 -0.14 Z",
+  nariz: "M 0 0.32 Q -0.18 0.4 -0.13 0.6 L 0 0.68 L 0.13 0.6 Q 0.18 0.4 0 0.32 Z",
+  // as maçãs e o arco das sobrancelhas, o relevo que dá volume ao osso
+  relevo:
+    "M -0.86 0.34 Q -0.58 0.5 -0.3 0.42 M 0.86 0.34 Q 0.58 0.5 0.3 0.42 M -0.66 -0.56 Q -0.38 -0.66 -0.12 -0.5 M 0.66 -0.56 Q 0.38 -0.66 0.12 -0.5",
+  dentes:
+    "M -0.27 0.8 V 0.99 M -0.13 0.8 V 0.99 M 0 0.8 V 0.99 M 0.13 0.8 V 0.99 M 0.27 0.8 V 0.99 M -0.36 0.8 H 0.36 M -0.2 1.12 V 1.3 M 0 1.14 V 1.32 M 0.2 1.12 V 1.3",
+  presas: "M -0.44 0.84 L -0.36 1.3 L -0.28 0.88 Z M 0.44 0.84 L 0.36 1.3 L 0.28 0.88 Z",
+  rachadura: "M 0.16 -1.34 L 0.3 -1.04 L 0.16 -0.86 L 0.3 -0.64 M 0.3 -1.04 L 0.46 -1",
+  // de onde as lágrimas escorrem, e onde a gota se solta
+  lagrimas: "M -0.46 0.2 Q -0.5 0.5 -0.44 0.8 M 0.44 0.2 Q 0.47 0.42 0.42 0.62",
+  pingos: [
+    [-0.44, 0.8, "0s"],
+    [0.42, 0.62, "1.4s"],
+  ],
+};
 // o morcego de baixo, no meio: corpo peludo, orelhas grandes com o miolo
 // vermelho, as presinhas e as garras dos pés
 const MORCEGO = {
-  lugar: "translate(50 110.5)",
+  lugar: "translate(50 110.5) scale(1.12)",
   asas: { ombro: 2.6, escala: 0.7 },
   corpo:
     "M 0 -4.2 L 1.4 -3.6 L 2.6 -2.2 L 2.2 -1 L 3 0.4 L 2.3 1.6 L 2.6 3 L 1.4 4.2 L 0.6 5.8 L 0 5 L -0.6 5.8 L -1.4 4.2 L -2.6 3 L -2.3 1.6 L -3 0.4 L -2.2 -1 L -2.6 -2.2 L -1.4 -3.6 Z",
@@ -3572,7 +3625,12 @@ const ARTE = {
         <g key={lado} transform={`scale(${lado} 1) translate(${ombro} 0) scale(${escala})`}>
           <g>
             {bate}
-            <use href={ref("asa")} {...NANQUIM} strokeWidth={NANQUIM.strokeWidth / escala} />
+            <use
+              href={ref("asa")}
+              {...NANQUIM}
+              fill={`url(${ref("membrana")})`}
+              strokeWidth={NANQUIM.strokeWidth / escala}
+            />
             <use
               href={ref("dobras")}
               fill="none"
@@ -3581,13 +3639,29 @@ const ARTE = {
               strokeWidth={0.32 / escala}
               strokeLinecap="round"
             />
+            {/* os ossos dos dedos: um traço preto grosso, com o fio claro
+                por cima, e os nós */}
+            <use
+              href={ref("dedos")}
+              fill="none"
+              stroke="#000"
+              strokeWidth={1.1 / escala}
+              strokeLinecap="round"
+            />
             <use
               href={ref("dedos")}
               fill="none"
               stroke="#fff"
-              strokeOpacity="0.4"
-              strokeWidth={0.5 / escala}
+              strokeOpacity="0.42"
+              strokeWidth={0.45 / escala}
               strokeLinecap="round"
+            />
+            <use
+              href={ref("nos")}
+              fill="#000"
+              stroke="#fff"
+              strokeOpacity="0.4"
+              strokeWidth={0.3 / escala}
             />
             <use
               href={ref("braco")}
@@ -3608,6 +3682,23 @@ const ARTE = {
     );
     const lado = (
       <>
+        {/* ---------- a aura ----------
+            As mechas vermelhas de novo, borradas e por trás: o brilho
+            que faz o cabelo parecer queimar em vez de estar só pintado.
+            Viva, ela pulsa devagar. */}
+        <g filter={`url(${ref("aura")})`} opacity="0.6">
+          {vivo && (
+            <animate
+              attributeName="opacity"
+              values="0.4;0.7;0.4"
+              dur="4s"
+              repeatCount="indefinite"
+            />
+          )}
+          {MECHAS.filter(([cor]) => cor === "cor").map(([, d], i) => (
+            <path key={i} d={d} fill={SANGUE.vivo} />
+          ))}
+        </g>
         {MECHAS.map(([cor, d], i) => (
           <path
             key={i}
@@ -3653,6 +3744,47 @@ const ARTE = {
             </g>
           </g>
         ))}
+        {/* as brasas: fagulhas que sobem da aura, por fora da foto.
+            Paradas, ficam três pontinhos acesos no lugar */}
+        {BRASAS.map(([x, y, sobe, dur, atraso], i) =>
+          vivo ? (
+            <circle key={i} cx={x} cy={y} r="0.55" fill={SANGUE.brilho}>
+              <animate
+                attributeName="cy"
+                values={`${y};${y - sobe}`}
+                dur={dur}
+                begin={atraso}
+                repeatCount="indefinite"
+              />
+              <animate
+                attributeName="cx"
+                values={`${x};${x - 2.5};${x + 0.5}`}
+                dur={dur}
+                begin={atraso}
+                repeatCount="indefinite"
+              />
+              <animate
+                attributeName="opacity"
+                values="0;1;0.8;0"
+                keyTimes="0;0.15;0.7;1"
+                dur={dur}
+                begin={atraso}
+                repeatCount="indefinite"
+              />
+            </circle>
+          ) : (
+            i < 3 && (
+              <circle
+                key={i}
+                cx={x - 1}
+                cy={y - sobe / 2}
+                r="0.45"
+                fill={SANGUE.brilho}
+                opacity="0.75"
+              />
+            )
+          )
+        )}
       </>
     );
     const [cx, cy, esc, giro] = CAVEIRA_DO_CANTO;
@@ -3669,60 +3801,70 @@ const ARTE = {
           />
         ))}
         <g transform={`translate(${cx} ${cy}) rotate(${giro}) scale(${esc})`}>
-          <path d={CAVEIRA.cabeca} fill="#fff" stroke="#000" strokeWidth={0.75 / esc} />
-          {/* a sombra do lado longe da luz (a luz vem do alto e da
-              esquerda, como na moldura inteira), e as maçãs do rosto */}
-          <g clipPath={`url(${ref("cranio")})`}>
-            <ellipse cx="0.75" cy="0.35" rx="0.75" ry="1.25" fill={OSSO.sombra} />
-            <path d="M -1.2 0.5 Q 0 0.75 1.2 0.5 L 1.2 1.2 L -1.2 1.2 Z" fill={OSSO.sombra} />
-          </g>
+          {/* a mandíbula fica atrás do crânio e um pouco caída */}
           <path
-            d="M -0.86 0.36 Q -0.62 0.5 -0.34 0.42 M 0.86 0.36 Q 0.62 0.5 0.34 0.42 M -0.72 -0.42 Q -0.4 -0.56 -0.1 -0.4 M 0.72 -0.42 Q 0.4 -0.56 0.1 -0.4"
+            d={CRANIO.mandibula}
+            fill={`url(${ref("osso")})`}
+            stroke="#000"
+            strokeWidth={0.6 / esc}
+          />
+          <path
+            d={CRANIO.cabeca}
+            fill={`url(${ref("osso")})`}
+            stroke="#000"
+            strokeWidth={0.7 / esc}
+          />
+          <path
+            d={CRANIO.relevo}
             fill="none"
             stroke={OSSO.linha}
-            strokeWidth={0.4 / esc}
+            strokeWidth={0.38 / esc}
             strokeLinecap="round"
           />
-          {/* uma rachadura no alto do crânio */}
           <path
-            d="M 0.12 -1.03 L 0.26 -0.78 L 0.14 -0.62 L 0.24 -0.44"
+            d={CRANIO.rachadura}
             fill="none"
             stroke="#000"
-            strokeWidth={0.32 / esc}
+            strokeWidth={0.3 / esc}
             strokeLinejoin="round"
+            strokeLinecap="round"
           />
-          <path d={CAVEIRA.cabeca} fill="none" stroke="#000" strokeWidth={0.75 / esc} />
-          <path d={CAVEIRA.olhos} fill="#000" />
-          <path d={CAVEIRA.dentes} stroke="#000" strokeWidth={0.5 / esc} />
-          {/* as presas, que fazem a caveira ser de vampiro */}
+          {/* órbitas fundas: a borda de sombra, o preto, e o brilho
+              vermelho lá no fundo */}
           <path
-            d="M -0.42 0.9 L -0.33 1.3 L -0.22 0.92 Z M 0.42 0.9 L 0.33 1.3 L 0.22 0.92 Z"
+            d={CRANIO.orbitas}
+            fill={OSSO.sombra}
+            transform="translate(0.03 0.04) scale(1.12)"
+          />
+          <path d={CRANIO.orbitas} fill="#000" />
+          <g filter={`url(${ref("brasa")})`}>
+            <circle cx="-0.46" cy="-0.06" r="0.1" fill={SANGUE.vivo} />
+            <circle cx="0.46" cy="-0.06" r="0.1" fill={SANGUE.vivo} />
+          </g>
+          <path d={CRANIO.nariz} fill="#000" />
+          <path d={CRANIO.dentes} fill="none" stroke="#000" strokeWidth={0.28 / esc} />
+          <path
+            d={CRANIO.presas}
             fill="#fff"
             stroke="#000"
-            strokeWidth={0.4 / esc}
+            strokeWidth={0.35 / esc}
             strokeLinejoin="round"
           />
-          {/* o brilho vermelho no fundo de cada órbita */}
-          <circle cx="-0.39" cy="0.02" r="0.09" fill={SANGUE.vivo} />
-          <circle cx="0.39" cy="0.02" r="0.09" fill={SANGUE.vivo} />
-          {/* as lágrimas de sangue, paradas: o rastro que escorre */}
+          {/* as lágrimas de sangue: o rastro que escorre das órbitas */}
           <path
-            d="M -0.42 0.28 Q -0.46 0.6 -0.4 0.92 M 0.4 0.28 Q 0.43 0.52 0.38 0.7"
+            d={CRANIO.lagrimas}
             fill="none"
             stroke={SANGUE.vivo}
-            strokeWidth={0.55 / esc}
+            strokeWidth={0.6 / esc}
             strokeLinecap="round"
           />
         </g>
         {vivo &&
-          [
-            [-0.4, "0s"],
-            [0.38, "1.4s"],
-          ].map(([ox, atraso]) => {
+          CRANIO.pingos.map(([ox, oy, atraso]) => {
             // a gota sai da ponta do rastro e cai PARA FORA, embaixo
             const rad = (giro * Math.PI) / 180;
-            const px = cx + esc * (ox * Math.cos(rad) - 0.9 * Math.sin(rad));
-            const py = cy + esc * (ox * Math.sin(rad) + 0.9 * Math.cos(rad));
+            const px = cx + esc * (ox * Math.cos(rad) - oy * Math.sin(rad));
+            const py = cy + esc * (ox * Math.sin(rad) + oy * Math.cos(rad));
             return (
               <circle key={ox} r="0.75" fill={SANGUE.vivo} cx={r1(px)} cy={r1(py)}>
                 <animate
@@ -3756,6 +3898,7 @@ const ARTE = {
           <path id={id("braco")} d={ASA.braco} />
           <path id={id("dobras")} d={ASA.dobras} />
           <path id={id("garra")} d={ASA.garra} />
+          <path id={id("nos")} d={ASA.nos} />
           {/* o volume das mechas vermelhas: escuras na borda de fora,
               acesas no meio, como um fio redondo */}
           <linearGradient id={id("mecha")} x1="0" y1="0" x2="1" y2="0">
@@ -3764,9 +3907,24 @@ const ARTE = {
             <stop offset="0.78" stopColor={CABELO.luz} />
             <stop offset="1" stopColor={CABELO.cor} />
           </linearGradient>
-          <clipPath id={id("cranio")}>
-            <path d={CAVEIRA.cabeca} />
-          </clipPath>
+          {/* o osso: claro onde bate a luz (alto e esquerda), cinza nas
+              bordas — é o que tira a caveira do recorte chapado */}
+          <radialGradient id={id("osso")} cx="0.36" cy="0.3" r="0.8">
+            <stop offset="0" stopColor="#fff" />
+            <stop offset="0.55" stopColor={OSSO.claro} />
+            <stop offset="1" stopColor={OSSO.sombra} />
+          </radialGradient>
+          {/* a membrana da asa: quase translúcida perto do punho, com o
+              vermelho do sangue passando por ela, e preta nas bordas */}
+          <radialGradient id={id("membrana")} gradientUnits="userSpaceOnUse" cx="20" cy="-6" r="24">
+            <stop offset="0" stopColor={SANGUE.membrana} />
+            <stop offset="0.55" stopColor={SANGUE.membranaFunda} />
+            <stop offset="1" stopColor="#000" />
+          </radialGradient>
+          {/* o halo: a aura dos cabelos e o contraluz atrás do demônio */}
+          <filter id={id("aura")} x="-60%" y="-20%" width="220%" height="140%">
+            <feGaussianBlur stdDeviation="2.4" />
+          </filter>
           <filter id={id("sombra")} x="-40%" y="-80%" width="180%" height="260%">
             <feGaussianBlur stdDeviation="0.8" />
           </filter>
@@ -3834,6 +3992,16 @@ const ARTE = {
               strokeLinecap="round"
             />
             <path d={MORCEGO.corpo} {...NANQUIM} />
+            {/* a barriga, um tom acima do preto, e o pelo dela */}
+            <ellipse cy="1.2" rx="1.4" ry="2.8" fill={SANGUE.membranaFunda} />
+            <path
+              d="M -0.8 -0.6 l 0.4 0.5 M 0.8 -0.6 l -0.4 0.5 M -0.9 1.2 l 0.4 0.4 M 0.9 1.2 l -0.4 0.4 M 0 2.4 l 0 0.6"
+              fill="none"
+              stroke="var(--ink)"
+              strokeOpacity="0.4"
+              strokeWidth="0.22"
+              strokeLinecap="round"
+            />
             <path d={MORCEGO.cabeca} {...NANQUIM} />
             <path d={MORCEGO.orelhas} fill={SANGUE.escuro} />
             <path d={MORCEGO.presas} fill="#fff" />
@@ -3849,9 +4017,29 @@ const ARTE = {
         <g transform={DEMONIO.lugar}>
           {asas(DEMONIO.asas, girar("0;-5;0", "3.2s"))}
           <g transform={`scale(${DEMONIO.escala})`}>
+            {/* o contraluz vermelho atrás da cabeça */}
+            <circle cy="-1" r="10" fill={SANGUE.vivo} opacity="0.55" filter={`url(${ref("aura")})`}>
+              {vivo && (
+                <animate
+                  attributeName="opacity"
+                  values="0.35;0.65;0.35"
+                  dur="3.2s"
+                  repeatCount="indefinite"
+                />
+              )}
+            </circle>
             <path d={DEMONIO.gola} {...NANQUIM} strokeWidth="0.5" />
             <path d={DEMONIO.cabeca} {...NANQUIM} strokeWidth="0.55" />
             <path d={DEMONIO.orelhas} fill={SANGUE.escuro} />
+            {/* o pelo: riscos curtos de tinta na testa e nas bochechas */}
+            <path
+              d={DEMONIO.pelo}
+              fill="none"
+              stroke="var(--ink)"
+              strokeOpacity="0.4"
+              strokeWidth="0.28"
+              strokeLinecap="round"
+            />
             <path
               d={DEMONIO.dobrasDasOrelhas}
               fill="none"
