@@ -2084,6 +2084,11 @@ const SANGUE = {
   escuro: "oklch(from var(--gold) 0.38 0.15 25)",
   brilho: "oklch(from var(--gold) 0.78 0.16 30)",
 };
+// o osso das caveiras: o branco, a sombra e as linhas do relevo
+const OSSO = {
+  sombra: "color-mix(in oklch, #000 22%, #fff)",
+  linha: "color-mix(in oklch, #000 45%, #fff)",
+};
 const NANQUIM = {
   fill: "#000",
   stroke: "var(--ink)",
@@ -2094,7 +2099,9 @@ const NANQUIM = {
 const CABELO = {
   preto: "#000",
   cor: A,
-  luz: `color-mix(in oklch, ${A} 62%, #fff)`,
+  luz: `color-mix(in oklch, ${A} 72%, #fff)`,
+  escuro: `color-mix(in oklch, ${A} 55%, #000)`,
+  contorno: `color-mix(in oklch, ${A} 40%, #000)`,
 };
 
 /**
@@ -2195,20 +2202,57 @@ const DEMONIO = {
 /** "x y largura, x y largura, …" → [[x, y, largura], …]: um fio por linha. */
 const pontos = (txt) => txt.split(",").map((p) => p.trim().split(/\s+/).map(Number));
 
-// Os fios de cabelo do lado ESQUERDO, de trás para a frente: [cor,
-// pontos [x, y, largura]]. O direito é o mesmo espelhado. Os fios
-// ondulam por fora da foto (o x nunca passa de 0 com a largura somada)
-// e engrossam no meio, como mecha.
-const FIOS = [
-  ["preto", "-3 -6 2, -12 6 6, -7 22 9, -16 38 9, -9 54 10, -17 70 8, -11 86 6, -17 100 2"],
-  ["preto", "-8 -2 1.2, -20 12 3, -15 28 3.6, -23 46 3, -17 62 3.4, -23 78 2.4, -19 92 1"],
-  ["cor", "-4 -1 1.5, -14 14 5.5, -8 30 6.5, -18 46 6, -11 62 7, -19 78 5.5, -13 92 2.5"],
-  ["cor", "-2 4 1, -7 18 3.4, -3.5 34 3.6, -10 50 3, -4.5 66 3.4, -9 82 2"],
-  ["luz", "-6 6 0.4, -12 18 1.1, -8.5 32 1.2, -15.5 46 1, -10 60 1.1, -16 74 0.6"],
-  ["preto", "-1.5 30 0.6, -5.5 42 2, -2 56 2.2, -6 72 1.6, -2.5 86 0.6"],
-  ["preto", "-10 20 0.4, -17.5 30 1.2, -13 44 1.4, -20 58 1.2, -15 72 0.8"],
-  ["luz", "-16 50 0.3, -20.5 62 0.9, -16 76 0.9, -20 88 0.4"],
-].map(([cor, pts]) => [cor, pontos(pts)]);
+// ---------- o cabelo ----------
+// Os fios da primeira versão eram desenhados um a um, cada qual com a
+// sua onda — e liam como labaredas soltas, não como cabelo. Cabelo é
+// MECHA: os fios nascem juntos debaixo da asa, descem ondulando no mesmo
+// compasso e se abrem para fora conforme descem, afinando nas pontas.
+// Por isso eles são gerados por uma regra só, cada fio com o seu
+// deslocamento, e a onda é a mesma para todos.
+//
+// Cada mecha: [cor, x da raiz, y da raiz, y da ponta, largura, amplitude,
+// fase]. Nenhum ponto passa para dentro da foto: o x é contido para a
+// borda de dentro do fio parar antes do 0.
+const ONDA = 34;
+/** Um fio de cabelo, já como forma fechada. */
+function mecha(x0, y0, y1, larg, amp, fase) {
+  const pts = [];
+  for (let y = y0; y <= y1; y += 1.5) {
+    const t = (y - y0) / (y1 - y0);
+    // a mecha abre para fora conforme desce, e a onda cresce com ela
+    const abre = 7 * t;
+    const onda = amp * (0.45 + 0.55 * t) * Math.sin((2 * Math.PI * (y - y0)) / ONDA + fase);
+    // cheia desde a raiz (afinada lá em cima, a ponta subia como chama),
+    // engrossando até o meio e afinando só para baixo
+    const corpo =
+      t < 0.4
+        ? 0.62 + 0.38 * (t / 0.4)
+        : Math.pow(Math.cos(((t - 0.4) / 0.6) * Math.PI * 0.5), 0.8);
+    const w = 0.3 + larg * corpo;
+    const x = Math.min(x0 - abre + onda, -0.7 - w / 2);
+    pts.push([r1(x), r1(y), r2(w)]);
+  }
+  return pincelada(pts);
+}
+const MECHAS = [
+  // o fundo: as massas pretas
+  ["preto", -5, -8, 98, 8.5, 4.5, 0],
+  ["preto", -10, -7, 92, 7, 5, 0.5],
+  ["preto", -3, -6, 84, 5, 3.6, -0.3],
+  // a cor: as mechas vermelhas, com volume
+  ["cor", -7, -7.5, 94, 6, 5, 0.2],
+  ["cor", -3.5, -6.5, 88, 4.6, 4.2, -0.15],
+  ["cor", -11, -6, 90, 4.2, 5.4, 0.7],
+  // os fios pretos por cima, que separam as mechas
+  ["preto", -6, -6, 90, 1.6, 4.6, 0.05],
+  ["preto", -9.5, -4, 86, 1.3, 5.2, 0.45],
+  ["preto", -2.5, -2, 80, 1.1, 3.4, -0.4],
+  // o brilho
+  ["luz", -7, -3, 70, 0.8, 4.8, 0.15],
+  ["luz", -11.5, 2, 74, 0.6, 5.4, 0.62],
+  ["luz", -3.6, 4, 62, 0.55, 3.8, -0.2],
+].map(([cor, ...args]) => [cor, mecha(...args)]);
+
 // os redemoinhos de cabelo em volta da caveira, como as labaredas
 // vermelhas da referência
 const CACHOS = [
@@ -3564,21 +3608,29 @@ const ARTE = {
     );
     const lado = (
       <>
-        {FIOS.map(([cor, pts], i) => (
+        {MECHAS.map(([cor, d], i) => (
           <path
             key={i}
-            d={galho(pts, 6)}
-            fill={CABELO[cor]}
-            stroke={cor === "preto" ? "var(--ink)" : "none"}
-            strokeWidth="0.35"
-            strokeOpacity="0.55"
+            d={d}
+            fill={cor === "cor" ? `url(${ref("mecha")})` : CABELO[cor]}
+            // o contorno dá acabamento: o preto ganha o fio da tinta do
+            // tema (senão some no fundo escuro), e o vermelho, um fio
+            // mais escuro dele mesmo
+            stroke={cor === "preto" ? "var(--ink)" : cor === "cor" ? CABELO.contorno : "none"}
+            strokeWidth="0.3"
+            strokeOpacity={cor === "preto" ? 0.45 : 1}
+            strokeLinejoin="round"
           />
         ))}
         {ESPIOES.map(([x, y, giro, atraso]) => (
           <g key={y} transform={`translate(${x} ${y}) rotate(${giro}) scale(1.25)`}>
             {/* o escuro do rosto escondido no cabelo: sem ele, o olho
                 vermelho sumia no fio vermelho que passa por baixo */}
-            <ellipse rx="5.6" ry="2.5" fill="#000" filter={`url(${ref("sombra")})`} />
+            <ellipse rx="5.2" ry="2.3" fill="#000" filter={`url(${ref("sombra")})`} />
+            <path
+              d="M -5.4 0 Q -2.6 -2.6 0 -0.8 Q 2.6 -2.6 5.4 0 Q 2.6 2 0 0.7 Q -2.6 2 -5.4 0 Z"
+              fill="#000"
+            />
             <g>
               {vivo && (
                 <animateTransform
@@ -3607,10 +3659,39 @@ const ARTE = {
     const canto = (
       <>
         {CACHOS.map(([cor, pts], i) => (
-          <path key={i} d={galho(pts, 6)} fill={CABELO[cor]} />
+          <path
+            key={i}
+            d={galho(pts, 8)}
+            fill={cor === "cor" ? `url(${ref("mecha")})` : CABELO[cor]}
+            stroke={cor === "preto" ? "var(--ink)" : CABELO.contorno}
+            strokeWidth="0.3"
+            strokeOpacity={cor === "preto" ? 0.45 : 1}
+          />
         ))}
         <g transform={`translate(${cx} ${cy}) rotate(${giro}) scale(${esc})`}>
           <path d={CAVEIRA.cabeca} fill="#fff" stroke="#000" strokeWidth={0.75 / esc} />
+          {/* a sombra do lado longe da luz (a luz vem do alto e da
+              esquerda, como na moldura inteira), e as maçãs do rosto */}
+          <g clipPath={`url(${ref("cranio")})`}>
+            <ellipse cx="0.75" cy="0.35" rx="0.75" ry="1.25" fill={OSSO.sombra} />
+            <path d="M -1.2 0.5 Q 0 0.75 1.2 0.5 L 1.2 1.2 L -1.2 1.2 Z" fill={OSSO.sombra} />
+          </g>
+          <path
+            d="M -0.86 0.36 Q -0.62 0.5 -0.34 0.42 M 0.86 0.36 Q 0.62 0.5 0.34 0.42 M -0.72 -0.42 Q -0.4 -0.56 -0.1 -0.4 M 0.72 -0.42 Q 0.4 -0.56 0.1 -0.4"
+            fill="none"
+            stroke={OSSO.linha}
+            strokeWidth={0.4 / esc}
+            strokeLinecap="round"
+          />
+          {/* uma rachadura no alto do crânio */}
+          <path
+            d="M 0.12 -1.03 L 0.26 -0.78 L 0.14 -0.62 L 0.24 -0.44"
+            fill="none"
+            stroke="#000"
+            strokeWidth={0.32 / esc}
+            strokeLinejoin="round"
+          />
+          <path d={CAVEIRA.cabeca} fill="none" stroke="#000" strokeWidth={0.75 / esc} />
           <path d={CAVEIRA.olhos} fill="#000" />
           <path d={CAVEIRA.dentes} stroke="#000" strokeWidth={0.5 / esc} />
           {/* as presas, que fazem a caveira ser de vampiro */}
@@ -3675,6 +3756,17 @@ const ARTE = {
           <path id={id("braco")} d={ASA.braco} />
           <path id={id("dobras")} d={ASA.dobras} />
           <path id={id("garra")} d={ASA.garra} />
+          {/* o volume das mechas vermelhas: escuras na borda de fora,
+              acesas no meio, como um fio redondo */}
+          <linearGradient id={id("mecha")} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor={CABELO.escuro} />
+            <stop offset="0.45" stopColor={CABELO.cor} />
+            <stop offset="0.78" stopColor={CABELO.luz} />
+            <stop offset="1" stopColor={CABELO.cor} />
+          </linearGradient>
+          <clipPath id={id("cranio")}>
+            <path d={CAVEIRA.cabeca} />
+          </clipPath>
           <filter id={id("sombra")} x="-40%" y="-80%" width="180%" height="260%">
             <feGaussianBlur stdDeviation="0.8" />
           </filter>
@@ -3687,6 +3779,21 @@ const ARTE = {
             </feMerge>
           </filter>
         </defs>
+
+        {/* ---------- o fio da moldura ----------
+            Uma borda fina em volta da foto, preta com um fio de sangue
+            por dentro: é ela que amarra as peças (os morcegos em cima e
+            embaixo, os cabelos e as caveiras dos lados) numa moldura só,
+            em vez de enfeites soltos em volta de um quadrado. */}
+        <path d={quadro(1.6)} fill="none" stroke="#000" strokeWidth="2.6" />
+        <path d={quadro(1.6)} fill="none" stroke={SANGUE.vivo} strokeWidth="0.7" />
+        <path
+          d={quadro(3.2)}
+          fill="none"
+          stroke="var(--ink)"
+          strokeWidth="0.35"
+          strokeOpacity="0.5"
+        />
 
         {/* os cabelos: o esquerdo, e o direito espelhado. Vivos, balançam
             devagar em volta do alto de cada lado */}
