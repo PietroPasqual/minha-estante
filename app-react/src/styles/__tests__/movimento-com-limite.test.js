@@ -225,7 +225,7 @@ describe("movimento reduzido desliga o caminho, não o estado", () => {
 describe("a abertura da apresentação é orquestrada, e não cinco animações soltas", () => {
   const global = arquivos[0].css;
   const DEGRAUS = [
-    ".apresenta-sub",
+    ".apresenta-tagline",
     ".apresenta-portas",
     ".apresenta-exemplo",
     ".apresenta-destaques",

@@ -2694,7 +2694,7 @@
   .publico-rodape .link-btn { min-height: 44px; }
   .publico-rodape a { display: inline-flex; align-items: center; }
   .publico-condicao { flex-basis: 100%; margin: 0; font-size: 12px; line-height: 1.6; color: var(--muted); }
-  .apresenta-gratuidade, .auth-gratuidade { margin-top: 12px; font-size: 12px; line-height: 1.6; font-weight: 700; }
+  .auth-gratuidade { margin-top: 12px; font-size: 12px; line-height: 1.6; font-weight: 700; }
   .auth-dados { margin: 14px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
   .auth-dados .link-btn { font-size: inherit; line-height: inherit; }
   .auth-actions { display: flex; gap: 10px; margin-top: 18px; }
@@ -6993,9 +6993,7 @@
      cima): a entrada de um campo que não existia, e não decoração do
      campo em uso. Foco animado, rótulo flutuante e borda que pulsa
      continuam fora — eles competem com o que a pessoa está digitando. */
-  /* 40ms e não 50: a escada ganhou dois degraus (o bordão no zero e a
-     tagline no um), e o tempo total não podia mudar — cinco degraus de
-     40 são os mesmos 200ms que quatro de 50. */
+  /* Um passo curto entre bordão, descrição, ações e amostra. */
   #apresentacao-view { --apres-passo: 40ms; }
   @keyframes apres-entra {
     from { opacity: 0; transform: translateY(10px); }
@@ -7003,7 +7001,6 @@
   }
   .apresenta-bordao,
   .apresenta-tagline,
-  .apresenta-sub,
   .apresenta-portas,
   .apresenta-exemplo,
   .apresenta-grupo,
@@ -7012,15 +7009,12 @@
     animation: apres-entra var(--dur-media) var(--ease) both;
   }
   .apresenta-tagline { animation-delay: calc(var(--apres-passo) * 1); }
-  .apresenta-sub { animation-delay: calc(var(--apres-passo) * 2); }
-  .apresenta-portas { animation-delay: calc(var(--apres-passo) * 3); }
-  .apresenta-exemplo { animation-delay: calc(var(--apres-passo) * 4); }
-  /* O título do grupo, os seis e o fechamento entram no mesmo degrau:
-     são o resto da página, abaixo da dobra, e um sexto tempo só para o
-     rodapé seria movimento que ninguém vê nascer. */
-  .apresenta-grupo { animation-delay: calc(var(--apres-passo) * 5); }
-  .apresenta-destaques { animation-delay: calc(var(--apres-passo) * 5); }
-  .apresenta-fecho { animation-delay: calc(var(--apres-passo) * 5); }
+  .apresenta-portas { animation-delay: calc(var(--apres-passo) * 2); }
+  .apresenta-exemplo { animation-delay: calc(var(--apres-passo) * 3); }
+  /* O título do grupo, os destaques e o fechamento entram juntos. */
+  .apresenta-grupo { animation-delay: calc(var(--apres-passo) * 4); }
+  .apresenta-destaques { animation-delay: calc(var(--apres-passo) * 4); }
+  .apresenta-fecho { animation-delay: calc(var(--apres-passo) * 4); }
   .apresenta-wrap {
     max-width: var(--apres-larg);
     margin: 0 auto;
@@ -7068,25 +7062,16 @@
      Apresentacao.jsx) — o leitor de tela lê a frase inteira. Sobre o
      papel claro e o escuro o `--red` do app passa de 4,5:1 nos dois. */
   .apresenta-bordao-acento { color: var(--acento); }
-  /* A tagline desceu de título a explicação: menor que o bordão, maior
-     que o subtítulo, e em peso 700 para ler como frase, não como
-     manchete. */
+  /* A descrição explica o bordão e dá espaço para as ações. */
   .apresenta-tagline {
-    margin: 0 0 8px;
+    margin: 0 0 24px;
     font-size: clamp(1.05rem, 4.2vw, 1.25rem);
     font-weight: 700;
     line-height: 1.3;
     text-wrap: balance;
   }
-  .apresenta-sub {
-    margin: 0 0 22px;
-    font-size: 14px;
-    color: var(--muted);
-  }
-  /* `.btn-primary` nasceu para viver ao lado de outro botão (`flex: 1`
-     dentro de uma barra) — aqui está sozinho, então precisa da própria
-     largura. `max-width` em vez de `width` fixo: em 360px ele ocupa quase
-     tudo, num monitor ele não vira uma barra esticada sem sentido. */
+  /* A largura vem do grupo de ações: cadastro e demonstração têm a
+     mesma medida, sem esticar pela coluna inteira no desktop. */
   /* ---------- e os dois caminhos deixam de ter o mesmo peso ----------
      Eles eram 14px e 13,5px — meio pixel de diferença. Quem chega aqui é
      justamente quem NÃO tem conta (é o que a `PortaDeEntrada` decide, e
@@ -7098,8 +7083,7 @@
   .apresenta-hero .btn-primary {
     display: block;
     width: 100%;
-    max-width: 280px;
-    margin: 0 auto;
+    margin: 0;
     font-size: 1.05rem;
     padding-top: 13px;
     padding-bottom: 13px;
@@ -7116,23 +7100,13 @@
   .apresenta-portas {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 10px;
+    align-items: stretch;
+    gap: 12px;
+    width: 100%;
+    max-width: 360px;
+    margin: 0 auto;
   }
-  .apresenta-importacao {
-    margin: 20px auto 0;
-    max-width: 36ch;
-    padding-left: 12px;
-    border-left: 3px solid var(--acento);
-    color: var(--muted);
-    font-size: 13px;
-    line-height: 1.5;
-    text-align: left;
-  }
-  .apresenta-importacao strong { display: block; color: var(--ink); }
-  @media (min-width: 1000px) {
-    .apresenta-importacao { margin-left: 0; }
-  }
+  .apresenta-demo .btn-ghost { width: 100%; min-height: 48px; }
   /* ---------- o produto, mostrado e não descrito ----------
      São os componentes `Card` de verdade (ver VitrineEntrada.jsx). Aqui
      eles são amostra, não estante — e quem os torna inertes é o atributo
@@ -7380,13 +7354,8 @@
        tamanho de antes ficava menor que o título de um card ao lado —
        o que punha o exemplo gritando mais alto que a promessa. */
     .apresenta-bordao { font-size: 3.2rem; margin-bottom: 14px; }
-    .apresenta-tagline { font-size: 1.25rem; margin-bottom: 10px; }
-    .apresenta-sub { font-size: 15px; margin-bottom: 26px; }
-    .apresenta-hero .btn-primary { margin: 0; }
-    /* `flex-start` e não `stretch`: esticado, o botão principal continuava
-       com os seus 280px à esquerda e a segunda porta ia para o meio da
-       coluna — as duas desalinhadas uma da outra. */
-    .apresenta-portas { align-items: flex-start; }
+    .apresenta-tagline { font-size: 1.25rem; margin-bottom: 26px; }
+    .apresenta-portas { margin-left: 0; }
     /* Empilhados, e não lado a lado: numa coluna de meia tela dois cards
        na mesma linha dariam ~230px cada, e o card foi desenhado para bem
        mais que isso. Empilhar é o que a vitrine do PC já faz, e pelo

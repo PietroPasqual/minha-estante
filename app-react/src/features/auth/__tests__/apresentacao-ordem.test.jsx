@@ -11,13 +11,7 @@ vi.mock("../../../services/authService", () => ({
 vi.mock("../../../lib/supabase", () => ({ sb: { auth: {} } }));
 
 import Apresentacao from "../Apresentacao";
-import {
-  BORDAO,
-  TAGLINE,
-  SUBTITULO,
-  LEGENDA_EXEMPLO,
-  TITULO_DESTAQUES,
-} from "../../../lib/apresentacao";
+import { BORDAO, TAGLINE, LEGENDA_EXEMPLO, TITULO_DESTAQUES } from "../../../lib/apresentacao";
 
 afterEach(cleanup);
 
@@ -56,11 +50,13 @@ describe("a ordem da recepção", () => {
     expect(h2.querySelector(".apresenta-bordao-acento").textContent).toBe("não.");
   });
 
-  it("a tagline vem logo abaixo do bordão, e o subtítulo depois dela", () => {
+  it("a tagline vem logo abaixo do bordão, seguida pelas ações", () => {
     const { container } = montar();
     const h2 = container.querySelector("h2");
     expect(h2.nextElementSibling.textContent).toBe(TAGLINE);
-    expect(h2.nextElementSibling.nextElementSibling.textContent).toBe(SUBTITULO);
+    expect(h2.nextElementSibling.nextElementSibling.querySelector("button").textContent).toBe(
+      "Criar conta"
+    );
   });
 
   it("existem dois Criar conta (hero e fechamento) e um Já tenho conta", () => {

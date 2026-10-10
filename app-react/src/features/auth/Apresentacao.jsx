@@ -1,8 +1,6 @@
 import {
   BORDAO,
   TAGLINE,
-  SUBTITULO,
-  IMPORTACAO,
   LEGENDA_EXEMPLO,
   TITULO_DESTAQUES,
   EXEMPLOS,
@@ -12,7 +10,6 @@ import Card from "../../components/Card";
 import { ICONE_GUIA } from "../../components/IconesGuia";
 import Marca from "../../components/Marca";
 import RodapePublico from "./RodapePublico";
-import { USO_ATUAL } from "../../lib/informacoesPublicas";
 
 // ---------- Página de apresentação ----------
 // A tela que quem NUNCA usou o app vê primeiro. Existe porque a única
@@ -22,7 +19,7 @@ import { USO_ATUAL } from "../../lib/informacoesPublicas";
 // PortaDeEntrada.jsx.
 //
 // ---------- a ordem, de cima para baixo ----------
-// Bordão, tagline, subtítulo, as duas portas; depois a amostra (os dois
+// Bordão, tagline, as portas; depois a amostra (os dois
 // cards com uma legenda), os seis destaques com um título de grupo, e um
 // fechamento que repete o bordão e a porta principal. A primeira versão
 // abria pela tagline e terminava nos destaques: quem rolava até o fim
@@ -41,7 +38,14 @@ const partesDoBordao = () => {
   return [BORDAO.slice(0, corte + 1), BORDAO.slice(corte + 1)];
 };
 
-export default function Apresentacao({ aoEntrar, aoExperimentar, aoAjuda }) {
+export default function Apresentacao({
+  aoEntrar,
+  aoExperimentar,
+  carregandoDemo = false,
+  aoCancelarDemo,
+  referenciaDemo,
+  aoAjuda,
+}) {
   const destaques = destaquesDaApresentacao();
   const [inicio, acento] = partesDoBordao();
 
@@ -73,7 +77,6 @@ export default function Apresentacao({ aoEntrar, aoExperimentar, aoAjuda }) {
             <span className="apresenta-bordao-acento">{acento}</span>
           </h2>
           <p className="apresenta-tagline">{TAGLINE}</p>
-          <p className="apresenta-sub">{SUBTITULO}</p>
           {/* Dois caminhos, e não um. O botão único levava sempre ao
               modo "Entrar", e quem chega pela apresentação é justamente
               quem NÃO tem conta — tinha de entrar no formulário e achar
@@ -83,19 +86,27 @@ export default function Apresentacao({ aoEntrar, aoExperimentar, aoAjuda }) {
               Criar conta
             </button>
             {aoExperimentar && (
-              <button type="button" className="btn-ghost" onClick={aoExperimentar}>
-                Experimentar uma estante
-              </button>
+              <div className="apresenta-demo">
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  ref={referenciaDemo}
+                  aria-describedby={carregandoDemo ? "apresenta-demo-aviso" : undefined}
+                  onClick={carregandoDemo ? aoCancelarDemo : aoExperimentar}
+                >
+                  {carregandoDemo ? "Carregando… · Cancelar" : "Experimentar uma estante"}
+                </button>
+                {carregandoDemo && (
+                  <p id="apresenta-demo-aviso" className="sr-only" role="status">
+                    Carregando demonstração…
+                  </p>
+                )}
+              </div>
             )}
             <button type="button" className="link-btn" onClick={() => aoEntrar("login")}>
               Já tenho conta
             </button>
           </div>
-          <p className="apresenta-gratuidade">{USO_ATUAL}</p>
-          <p className="apresenta-importacao">
-            <strong>{IMPORTACAO.titulo}</strong>
-            {IMPORTACAO.desc}
-          </p>
         </section>
 
         {/* ---------- o produto, e não um desenho dele ----------
