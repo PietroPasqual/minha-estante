@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useStore } from "../store/useStore";
-import { filtrarObras } from "../lib/filtros";
+import { filtrarObras, criteriosDaEstante } from "../lib/filtros";
 import { chaveDoContexto, ordemEstavel } from "../lib/ordem-estavel";
 
 // ---------- A lista que está na tela ----------
@@ -37,16 +37,16 @@ export function useObrasFiltradas() {
   const mostrarArquivadas = useStore((s) => s.mostrarArquivadas);
 
   return useMemo(() => {
-    const criterios = {
+    const criterios = criteriosDaEstante({
       aba,
       busca,
-      tipo: filtroTipo,
-      tags: tagsAtivas,
+      filtroTipo,
+      tagsAtivas,
       modoTag,
       notaMin,
       ordem,
       mostrarArquivadas,
-    };
+    });
     // ---------- e a ordem passa por um congelador ----------
     // `filtrarObras` responde "qual é a ordem certa AGORA". Marcar um
     // capítulo muda essa resposta na hora, e a obra saltava para o topo

@@ -25,6 +25,9 @@ import { anosDisponiveis } from "../lib/anosDaRetrospectiva";
 import { escrever, ler } from "../lib/armazenamento";
 import { ABAS } from "../lib/helpers";
 import { estaArquivada } from "../lib/arquivo";
+import { criteriosDaEstante, filtrarObras } from "../lib/filtros";
+import { obrasDaPasta } from "../lib/pastas";
+import { chaveDoContexto, ordemEstavel } from "../lib/ordem-estavel";
 import { IDIOMA_PADRAO } from "../lib/i18n";
 import { PAINEIS_CONFIG } from "../lib/rota";
 
@@ -755,11 +758,17 @@ export const criarUiSlice = (set, get) => ({
   // Entra no modo de seleção pelo botão da barra (no celular também dá
   // para começar segurando um card).
   selecionarPrimeira: () => {
-    const { selecionadas, obras } = get();
+    const estado = get();
+    const { selecionadas, obras, pastaAberta, mostrarArquivadas } = estado;
     if (selecionadas.length) {
       set({ selecionadas: [] });
       return;
     } // já ativo: cancela
-    if (obras.length) set({ selecionadas: [obras[0].id] });
+    // O menu do celular e o painel lateral escolhem na mesma lista da tela.
+    const criterios = criteriosDaEstante(estado);
+    const visiveis = pastaAberta
+      ? obrasDaPasta(obras, pastaAberta, mostrarArquivadas)
+      : ordemEstavel(filtrarObras(obras, criterios), chaveDoContexto(criterios));
+    if (visiveis.length) set({ selecionadas: [visiveis[0].id] });
   },
 });

@@ -6,9 +6,8 @@ import Capa from "../../components/Capa";
 import { IconPasta, IconEstrela } from "../../components/Icons";
 import { fmtChap, tipoDe, progressoDe, totalLido } from "../../lib/helpers";
 import { useObrasFiltradas } from "../../hooks/useObrasFiltradas";
-import { agruparEmPastas } from "../../lib/pastas";
+import { agruparEmPastas, obrasDaPasta } from "../../lib/pastas";
 import { contarFiltros } from "../../lib/filtros";
-import { estaArquivada } from "../../lib/arquivo";
 import { focarAbaAposMudanca } from "../../lib/foco-estante";
 import { descreverEstanteVazia } from "../../lib/estado-estante-vazia";
 import { esquecerOrdem } from "../../lib/ordem-estavel";
@@ -237,9 +236,7 @@ export default function Estante() {
   // a lista de fora respeita. Sem isto, abrir uma pasta era o jeito de
   // ver obra arquivada sem pedir para ver o arquivo.
   if (pastaAberta) {
-    const membros = obras.filter(
-      (o) => o.serie === pastaAberta && (mostrarArquivadas ? estaArquivada(o) : !estaArquivada(o))
-    );
+    const membros = obrasDaPasta(obras, pastaAberta, mostrarArquivadas);
     return (
       <>
         <div className="pasta-header">
@@ -253,17 +250,15 @@ export default function Estante() {
         </div>
         <PublicarPasta nome={pastaAberta} />
         <div className="cards">
-          {[...membros]
-            .sort((a, b) => a.name.localeCompare(b.name))
-            .map((o) => (
-              <Card
-                obra={o}
-                confirmando={confirmarId === o.id}
-                novos={novidades[o.id] || 0}
-                selecionada={selecionadas.includes(o.id)}
-                key={o.id}
-              />
-            ))}
+          {membros.map((o) => (
+            <Card
+              obra={o}
+              confirmando={confirmarId === o.id}
+              novos={novidades[o.id] || 0}
+              selecionada={selecionadas.includes(o.id)}
+              key={o.id}
+            />
+          ))}
         </div>
       </>
     );

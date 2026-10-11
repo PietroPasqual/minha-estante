@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { agruparEmPastas } from "./pastas";
+import { agruparEmPastas, obrasDaPasta } from "./pastas";
 
 const obra = (id, serie = null) => ({ id, name: "Obra " + id, serie });
 
@@ -28,6 +28,15 @@ describe("pilhas de coleção", () => {
     expect(r.map((e) => e.serie)).toEqual(["A", "B"]);
   });
 
+  it.each(["constructor", "toString", "__proto__"])(
+    "aceita %s como nome de coleção sem derrubar a estante",
+    (serie) => {
+      const membros = [obra("1", serie), obra("2", serie)];
+      expect(agruparEmPastas(membros)).toEqual([{ tipo: "pasta", serie, membros }]);
+      expect(agruparEmPastas([membros[0]])).toEqual([{ tipo: "obra", it: membros[0] }]);
+    }
+  );
+
   it("cada obra aparece uma vez só", () => {
     const r = agruparEmPastas([obra("1", "A"), obra("2", "A"), obra("3", "A")]);
     const ids = r.flatMap((e) => (e.tipo === "pasta" ? e.membros.map((m) => m.id) : [e.it.id]));
@@ -38,5 +47,17 @@ describe("pilhas de coleção", () => {
   it("lista vazia ou ausente não quebra", () => {
     expect(agruparEmPastas([])).toEqual([]);
     expect(agruparEmPastas(null)).toEqual([]);
+  });
+
+  it("abrir uma pasta preserva A–Z e a escolha entre obras ativas e arquivadas", () => {
+    const obras = [
+      { ...obra("z", "Coleção"), name: "Z", tags: [] },
+      { ...obra("outra", "Outra"), name: "Outra", tags: [] },
+      { ...obra("guardada", "Coleção"), name: "Guardada", tags: ["_arquivada"] },
+      { ...obra("a", "Coleção"), name: "A", tags: [] },
+    ];
+    expect(obrasDaPasta(obras, "Coleção").map((o) => o.id)).toEqual(["a", "z"]);
+    expect(obrasDaPasta(obras, "Coleção", true).map((o) => o.id)).toEqual(["guardada"]);
+    expect(obras.map((o) => o.id)).toEqual(["z", "outra", "guardada", "a"]);
   });
 });
