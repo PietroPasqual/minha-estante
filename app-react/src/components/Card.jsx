@@ -514,7 +514,116 @@ export function CardConteudo({
         >
           <IconEstrela className="fav-ico" aria-hidden="true" />
         </button>
+        <span className="card-tools">
+          <button
+            type="button"
+            ref={botaoMenu}
+            className={`icon-btn ${menuAberto ? "on" : ""}`}
+            onClick={() => (menuAberto ? fecharMenu() : abrirMenu())}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                e.preventDefault();
+                abrirMenu(e.key === "ArrowUp");
+              } else if (e.key === "Escape" && menuAberto) {
+                e.preventDefault();
+                e.stopPropagation();
+                fecharMenu();
+              }
+            }}
+            title="Mais ações"
+            aria-label={`Mais ações para ${obra.name}`}
+            aria-expanded={menuAberto}
+            aria-haspopup="menu"
+            aria-controls={menuAberto ? idMenu : undefined}
+          >
+            ⋯
+          </button>
+        </span>
       </div>
+
+      {menuAberto && (
+        <div
+          className="card-menu"
+          id={idMenu}
+          ref={listaMenu}
+          role="menu"
+          tabIndex={-1}
+          aria-label={`Ações para ${obra.name}`}
+          onKeyDown={noTecladoDoMenu}
+        >
+          <button
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
+            className="con-btn"
+            onClick={() => {
+              fecharMenu();
+              iniciarSessaoLeitura(obra);
+            }}
+          >
+            <IconLivroAberto aria-hidden="true" /> Modo Foco
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
+            className="con-btn"
+            onClick={() => {
+              fecharMenu();
+              abrirHistorico(obra);
+            }}
+          >
+            <IconRelogio aria-hidden="true" /> Histórico
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
+            className="con-btn"
+            onClick={() => {
+              fecharMenu();
+              recomendar(obra);
+            }}
+          >
+            <IconCompartilhar aria-hidden="true" /> Recomendar
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
+            className="con-btn"
+            onClick={() => {
+              fecharMenu();
+              alternarArquivo(obra.id);
+            }}
+          >
+            <IconCaixa aria-hidden="true" /> {estaArquivada(obra) ? "Desarquivar" : "Arquivar"}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
+            className="con-btn"
+            onClick={() => {
+              fecharMenu();
+              abrirForm(obra);
+            }}
+            aria-label={`Editar ${obra.name}`}
+          >
+            <IconLapis aria-hidden="true" /> Editar
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
+            className={`con-btn card-excluir ${confirmando ? "confirm" : ""}`}
+            onClick={() => pedirExclusao(obra.id)}
+            aria-label={confirmando ? `Confirmar exclusão de ${obra.name}` : `Excluir ${obra.name}`}
+          >
+            <IconLixeira aria-hidden="true" /> {confirmando ? "Confirmar?" : "Excluir"}
+          </button>
+        </div>
+      )}
 
       <div className="card-main">
         <Capa
@@ -658,109 +767,7 @@ export function CardConteudo({
           </button>
           {!travado && totalProgresso}
         </span>
-        <span className="card-tools">
-          <button
-            type="button"
-            ref={botaoMenu}
-            className={`icon-btn ${menuAberto ? "on" : ""}`}
-            onClick={() => (menuAberto ? fecharMenu() : abrirMenu())}
-            onKeyDown={(e) => {
-              if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-                e.preventDefault();
-                abrirMenu(e.key === "ArrowUp");
-              } else if (e.key === "Escape" && menuAberto) {
-                e.preventDefault();
-                e.stopPropagation();
-                fecharMenu();
-              }
-            }}
-            title="Mais ações"
-            aria-label={`Mais ações para ${obra.name}`}
-            aria-expanded={menuAberto}
-            aria-haspopup="menu"
-            aria-controls={menuAberto ? idMenu : undefined}
-          >
-            ⋯
-          </button>
-          <button
-            className="icon-btn"
-            onClick={() => abrirForm(obra)}
-            title="Editar"
-            aria-label={`Editar ${obra.name}`}
-          >
-            <IconLapis />
-          </button>
-          <button
-            className={`icon-btn danger ${confirmando ? "confirm" : ""}`}
-            onClick={() => pedirExclusao(obra.id)}
-            title="Excluir"
-            aria-label={`Excluir ${obra.name}`}
-          >
-            {confirmando ? "Confirmar?" : <IconLixeira />}
-          </button>
-        </span>
       </div>
-
-      {menuAberto && (
-        <div
-          className="card-menu"
-          id={idMenu}
-          ref={listaMenu}
-          role="menu"
-          tabIndex={-1}
-          aria-label={`Ações para ${obra.name}`}
-          onKeyDown={noTecladoDoMenu}
-        >
-          <button
-            type="button"
-            role="menuitem"
-            tabIndex={-1}
-            className="con-btn"
-            onClick={() => {
-              fecharMenu();
-              iniciarSessaoLeitura(obra);
-            }}
-          >
-            <IconLivroAberto aria-hidden="true" /> Modo Foco
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            tabIndex={-1}
-            className="con-btn"
-            onClick={() => {
-              fecharMenu();
-              abrirHistorico(obra);
-            }}
-          >
-            <IconRelogio aria-hidden="true" /> Histórico
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            tabIndex={-1}
-            className="con-btn"
-            onClick={() => {
-              fecharMenu();
-              recomendar(obra);
-            }}
-          >
-            <IconCompartilhar aria-hidden="true" /> Recomendar
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            tabIndex={-1}
-            className="con-btn"
-            onClick={() => {
-              fecharMenu();
-              alternarArquivo(obra.id);
-            }}
-          >
-            <IconCaixa aria-hidden="true" /> {estaArquivada(obra) ? "Desarquivar" : "Arquivar"}
-          </button>
-        </div>
-      )}
 
       {pct !== null && (
         <div

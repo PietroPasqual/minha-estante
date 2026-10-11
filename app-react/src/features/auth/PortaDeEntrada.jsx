@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, useTransition } from "react";
 import AuthScreen from "./AuthScreen";
 import Apresentacao from "./Apresentacao";
 import AjudaPublica from "./AjudaPublica";
@@ -47,9 +47,24 @@ export default function PortaDeEntrada() {
   const [porta, setPorta] = useState(
     () => inicio || (erroDoLink(window.location.hash, window.location.search) ? "login" : null)
   );
+  const [carregandoDemo, iniciarDemo] = useTransition();
+  const botaoDemo = useRef(null);
+  const devolverFocoDemo = useRef(false);
+  const voltarDaDemo = () => {
+    devolverFocoDemo.current = true;
+    setPorta(null);
+  };
+  useEffect(() => {
+    if (porta !== null || !devolverFocoDemo.current) return;
+    devolverFocoDemo.current = false;
+    botaoDemo.current?.focus();
+  }, [porta]);
   const [ajuda, setAjuda] = useState(null);
   const retornoAjuda = useRef(null);
   const abrirAjuda = (evento, secao = "ajuda") => {
+    // Consultar a ajuda cancela a abertura pendente: a demo não deve
+    // substituir o fundo e remover o abridor enquanto a ajuda está aberta.
+    if (carregandoDemo) setPorta(null);
     // Capture o botão antes de inert tirar o foco do fundo.
     retornoAjuda.current = evento?.currentTarget || document.activeElement;
     setAjuda(secao);
@@ -65,33 +80,32 @@ export default function PortaDeEntrada() {
       {/* A ajuda abre por cima: os campos e a demonstração permanecem
           montados, preservando o que a pessoa estava preenchendo. */}
       <div inert={ajuda ? "" : undefined} aria-hidden={ajuda ? true : undefined}>
-        {porta === "demo" ? (
-          <Suspense
-            fallback={
-              <p className="loading mono" role="status">
-                Carregando demonstração…
-              </p>
-            }
-          >
+        {/* A transição mantém a apresentação disponível até a demo chegar.
+            Cancelar, abrir a ajuda ou escolher o cadastro interrompe a espera. */}
+        <Suspense fallback={null}>
+          {porta === "demo" ? (
             <Demonstracao
-              aoVoltar={() => setPorta(null)}
+              aoVoltar={voltarDaDemo}
               aoCriarConta={() => setPorta("cadastro")}
               aoAjuda={abrirAjuda}
             />
-          </Suspense>
-        ) : porta ? (
-          <AuthScreen
-            modoInicial={porta}
-            aoVoltar={inicio ? undefined : () => setPorta(null)}
-            aoAjuda={abrirAjuda}
-          />
-        ) : (
-          <Apresentacao
-            aoEntrar={setPorta}
-            aoExperimentar={() => setPorta("demo")}
-            aoAjuda={abrirAjuda}
-          />
-        )}
+          ) : porta ? (
+            <AuthScreen
+              modoInicial={porta}
+              aoVoltar={inicio ? undefined : () => setPorta(null)}
+              aoAjuda={abrirAjuda}
+            />
+          ) : (
+            <Apresentacao
+              aoEntrar={setPorta}
+              aoExperimentar={() => iniciarDemo(() => setPorta("demo"))}
+              carregandoDemo={carregandoDemo}
+              aoCancelarDemo={() => setPorta(null)}
+              referenciaDemo={botaoDemo}
+              aoAjuda={abrirAjuda}
+            />
+          )}
+        </Suspense>
       </div>
       {ajuda && <AjudaPublica secaoInicial={ajuda} aoFechar={() => setAjuda(null)} />}
     </>
