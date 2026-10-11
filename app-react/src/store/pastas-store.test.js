@@ -4,6 +4,8 @@ const servico = vi.hoisted(() => ({
   listarColecoes: vi.fn(),
   garantirPastas: vi.fn(),
   definirVisibilidadeColecao: vi.fn(),
+  salvarOrganizacaoPasta: vi.fn(),
+  moverObrasParaPasta: vi.fn(),
 }));
 vi.mock("../services/colecaoService", () => servico);
 import { criarColecoesSlice } from "./colecoesSlice";
@@ -32,6 +34,10 @@ beforeEach(() => {
     user: { id: "u1" },
     versaoDaSessao: 1,
     obras: [],
+    selecionadas: [],
+    definirObras: (obras) => {
+      estado.obras = obras;
+    },
     mostrarToast: vi.fn(),
     publicarNoFeed: vi.fn(),
     ...criarColecoesSlice(
@@ -176,5 +182,101 @@ describe("pastas independentes das obras", () => {
     consulta.resolver([pasta("A")]);
     await carga;
     expect(estado.colecoes).toEqual([publicada, pasta("Nova")]);
+  });
+});
+
+describe("organização persistente das pastas", () => {
+  beforeEach(async () => {
+    servico.listarColecoes.mockResolvedValue([pasta("A", "link"), pasta("B")]);
+    estado.obras = [
+      { id: "1", serie: "A", chapter: 12 },
+      { id: "2", serie: "A", chapter: 5 },
+    ];
+    estado.selecionadas = ["1", "2"];
+    await estado.carregarPastas(true);
+  });
+
+  it("salva sequência e capas mantendo publicação e eliminando IDs que saíram da pasta", async () => {
+    const linha = {
+      ...pasta("A", "link"),
+      capas_obras: ["2"],
+      ordem_obras: ["2", "1"],
+    };
+    servico.salvarOrganizacaoPasta.mockResolvedValue(linha);
+    expect(
+      await estado.salvarOrganizacaoPasta("A", {
+        capas_obras: linha.capas_obras,
+        ordem_obras: ["2", "apagada", "1", "2"],
+      })
+    ).toEqual({ ok: true });
+    expect(servico.salvarOrganizacaoPasta).toHaveBeenCalledWith("u1", "A", {
+      capas_obras: linha.capas_obras,
+      ordem_obras: ["2", "1"],
+    });
+    expect(estado.colecoes).toContainEqual(linha);
+    expect(estado.colecaoOcupada.size).toBe(0);
+  });
+
+  it("falha ao salvar conserva a configuração anterior e permite tentar novamente", async () => {
+    servico.salvarOrganizacaoPasta.mockRejectedValueOnce(new Error("offline"));
+    expect((await estado.salvarOrganizacaoPasta("A", { ordem_obras: ["2", "1"] })).erro).toMatch(
+      /salvar/
+    );
+    expect(estado.colecoes).toContainEqual(pasta("A", "link"));
+    expect(estado.colecaoOcupada.size).toBe(0);
+  });
+
+  it("mover a última obra mantém a origem e não desfaz progresso alterado durante a requisição", async () => {
+    const gravacao = adiada();
+    servico.moverObrasParaPasta.mockReturnValueOnce(gravacao.promessa);
+    const movimento = estado.moverParaPasta(["1", "2", "alheia"], "B");
+    await vi.waitFor(() =>
+      expect(servico.moverObrasParaPasta).toHaveBeenCalledWith(["1", "2"], "B")
+    );
+    estado.obras[0] = { ...estado.obras[0], chapter: 13 };
+    gravacao.resolver([
+      { id: "1", serie: "B" },
+      { id: "2", serie: "B" },
+    ]);
+    expect((await movimento).erro).toBeUndefined();
+    expect(estado.obras.map((o) => o.serie)).toEqual(["B", "B"]);
+    expect(estado.obras[0].chapter).toBe(13);
+    expect(estado.colecoes).toContainEqual(pasta("A", "link"));
+    expect(estado.selecionadas).toEqual([]);
+  });
+
+  it("uma falha de movimentação mantém as obras e a seleção para repetir", async () => {
+    servico.moverObrasParaPasta.mockRejectedValueOnce(new Error("offline"));
+    expect((await estado.moverParaPasta(["1", "2"], "B")).erro).toBeTruthy();
+    expect(estado.obras.map((o) => o.serie)).toEqual(["A", "A"]);
+    expect(estado.selecionadas).toEqual(["1", "2"]);
+    servico.moverObrasParaPasta.mockResolvedValueOnce([{ id: "1", serie: null }]);
+    await estado.moverParaPasta(["1"], null);
+    expect(estado.obras[0].serie).toBeNull();
+    expect(estado.selecionadas).toEqual(["2"]);
+  });
+
+  it("retorno parcial só confirma as obras realmente movidas", async () => {
+    servico.moverObrasParaPasta.mockResolvedValueOnce([{ id: "1", serie: "B" }]);
+    await estado.moverParaPasta(["1", "2"], "B");
+    expect(estado.obras.map((o) => o.serie)).toEqual(["B", "A"]);
+    expect(estado.selecionadas).toEqual(["2"]);
+  });
+
+  it("não deixa resposta da conta anterior alterar a nova sessão", async () => {
+    const gravacao = adiada();
+    servico.moverObrasParaPasta.mockReturnValueOnce(gravacao.promessa);
+    const movimento = estado.moverParaPasta(["1"], "B");
+    await vi.waitFor(() => expect(servico.moverObrasParaPasta).toHaveBeenCalled());
+    Object.assign(estado, {
+      user: { id: "u2" },
+      versaoDaSessao: 2,
+      obras: [{ id: "nova", serie: "C" }],
+      selecionadas: ["nova"],
+    });
+    gravacao.resolver([{ id: "1", serie: "B" }]);
+    expect((await movimento).erro).toMatch(/sessão/);
+    expect(estado.obras).toEqual([{ id: "nova", serie: "C" }]);
+    expect(estado.selecionadas).toEqual(["nova"]);
   });
 });

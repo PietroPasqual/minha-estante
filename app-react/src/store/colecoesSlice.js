@@ -10,6 +10,7 @@ let colecoesBuscadasEm = 0;
 
 export const criarColecoesSlice = (set, get) => {
   let cargaDePastas = null;
+  let movimentoDePastas = null;
   return {
     // `null` é "ainda não busquei" e `[]` é "busquei e não há nenhuma".
     // A tela precisa separar os dois, como no feed: sem isso, o controle
@@ -134,6 +135,82 @@ export const criarColecoesSlice = (set, get) => {
           restante.delete(nome);
           set({ colecaoOcupada: restante });
         }
+      }
+    },
+
+    salvarOrganizacaoPasta: async (nome, mudanca) => {
+      const user = get().user;
+      if (!user) return { erro: "Entre na sua conta para organizar a pasta." };
+      const minha = guardaDeConta(get);
+      if (!(await get().carregarPastas()) || !minha())
+        return { erro: "Não foi possível carregar a pasta. Tente novamente." };
+      if (!get().colecoes?.some((c) => c.nome === nome)) return { erro: "Pasta não encontrada." };
+      if (get().colecaoOcupada.has(nome)) return { erro: "Aguarde a gravação desta pasta." };
+      const campos = {};
+      const membros = new Set(
+        get()
+          .obras.filter((o) => o.serie === nome)
+          .map((o) => o.id)
+      );
+      if (Array.isArray(mudanca.ordem_obras))
+        campos.ordem_obras = [...new Set(mudanca.ordem_obras)].filter((id) => membros.has(id));
+      if (Array.isArray(mudanca.capas_obras))
+        campos.capas_obras = [...new Set(mudanca.capas_obras)]
+          .filter((id) => membros.has(id))
+          .slice(0, 3);
+      set({ colecaoOcupada: new Set(get().colecaoOcupada).add(nome) });
+      try {
+        const linha = await colecaoService.salvarOrganizacaoPasta(user.id, nome, campos);
+        if (!minha()) return { erro: "A sessão mudou. Tente novamente." };
+        set({ colecoes: (get().colecoes || []).map((c) => (c.nome === nome ? linha : c)) });
+        return { ok: true };
+      } catch {
+        return { erro: "Não foi possível salvar a organização. Tente novamente." };
+      } finally {
+        if (minha()) {
+          const restantes = new Set(get().colecaoOcupada);
+          restantes.delete(nome);
+          set({ colecaoOcupada: restantes });
+        }
+      }
+    },
+
+    moverParaPasta: async (ids, destino) => {
+      if (!get().user) return { erro: "Entre na sua conta para mover as obras." };
+      if (movimentoDePastas?.()) return { erro: "Aguarde a movimentação em andamento." };
+      const minha = guardaDeConta(get);
+      movimentoDePastas = minha;
+      try {
+        // Consolida também a origem antes de tirar sua última obra.
+        if (!(await get().carregarPastas()) || !minha())
+          return { erro: "Não foi possível carregar as pastas. Tente novamente." };
+        if (destino && !get().colecoes?.some((c) => c.nome === destino))
+          return { erro: "A pasta de destino não foi encontrada." };
+        const escolhidas = new Set(ids);
+        const alvos = get().obras.filter(
+          (o) => escolhidas.has(o.id) && (o.serie || null) !== (destino || null)
+        );
+        if (!alvos.length) return { erro: "As obras selecionadas já estão neste destino." };
+        const movidas = await colecaoService.moverObrasParaPasta(
+          alvos.map((o) => o.id),
+          destino || null
+        );
+        if (!minha()) return { erro: "A sessão mudou. Tente novamente." };
+        const respostas = new Map(movidas.map((o) => [o.id, o]));
+        if (!respostas.size)
+          return { erro: "Nenhuma obra foi movida. Atualize a estante e tente novamente." };
+        get().definirObras(
+          get().obras.map((o) => (respostas.has(o.id) ? { ...o, ...respostas.get(o.id) } : o))
+        );
+        set({ selecionadas: get().selecionadas.filter((id) => !respostas.has(id)) });
+        get().mostrarToast(
+          `${respostas.size} ${respostas.size === 1 ? "obra movida" : "obras movidas"}${destino ? ` para ${destino}` : " para fora das pastas"}.`
+        );
+        return { ok: true, quantidade: respostas.size };
+      } catch {
+        return { erro: "Não foi possível mover as obras. Confira sua conexão e tente novamente." };
+      } finally {
+        if (movimentoDePastas === minha) movimentoDePastas = null;
       }
     },
 

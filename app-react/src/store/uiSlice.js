@@ -771,7 +771,12 @@ export const criarUiSlice = (set, get) => ({
     // O menu do celular e o painel lateral escolhem na mesma lista da tela.
     const criterios = criteriosDaEstante(estado);
     const visiveis = pastaAberta
-      ? obrasDaPasta(obras, pastaAberta, mostrarArquivadas)
+      ? obrasDaPasta(
+          obras,
+          pastaAberta,
+          mostrarArquivadas,
+          get().colecoes?.find((c) => c.nome === pastaAberta)?.ordem_obras
+        )
       : ordemEstavel(filtrarObras(obras, criterios), chaveDoContexto(criterios));
     if (visiveis.length) set({ selecionadas: [visiveis[0].id] });
   },

@@ -292,6 +292,10 @@ unaccent-fora-do-public.sql
 amizades-consentimento.sql
 notas-vinculo-dono.sql
 
+# Capa, ordem manual e movimentação de obras nas pastas existentes.
+migrations/20261011190524_organizar_pastas.sql
+migrations/20261011193156_capas_empilhadas_das_pastas.sql
+
 # ---------- 9. desempenho da RLS, e é o ÚLTIMO de propósito ----------
 # Ele reescreve as políticas trocando `auth.uid()` por
 # `(select auth.uid())`, para a função ser avaliada uma vez por consulta

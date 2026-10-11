@@ -1532,3 +1532,5 @@
     margin-top: 1px;
   }
   .linha-marca .label-hint { font-weight: 600; }
+
+  .pasta-header .pasta-organizar { margin-left: auto; min-height: 44px; padding: 8px 12px; }

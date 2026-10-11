@@ -338,7 +338,8 @@ begin
     'public.contagens_do_feed(uuid[])',
     'public.resumo_dos_amigos(uuid[])',
     'public.ultima_obra_de_cada(uuid[])',
-    'public.ranking_mangas_dos_amigos(uuid[])'
+    'public.ranking_mangas_dos_amigos(uuid[])',
+    'public.mover_obras_pasta(uuid[],text)'
   ] loop
     if to_regprocedure(f) is not null then
       execute format('revoke all on function %s from public', f);

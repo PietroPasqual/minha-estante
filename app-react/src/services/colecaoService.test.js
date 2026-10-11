@@ -47,6 +47,8 @@ import {
   listaPublica,
   listarColecoes,
   garantirPastas,
+  salvarOrganizacaoPasta,
+  moverObrasParaPasta,
   removerColecao,
 } from "./colecaoService";
 
@@ -59,6 +61,27 @@ beforeEach(() => {
 });
 
 describe("nada vaza para fora da conta", () => {
+  it("salva capas e sequência da própria pasta sem reescrever nome, publicação ou token", async () => {
+    resposta = { data: { nome: " Antiga " }, error: null };
+    await salvarOrganizacaoPasta(EU, " Antiga ", {
+      capas_obras: ["o2"],
+      ordem_obras: ["o2", "o1"],
+      share_id: "novo",
+      visibilidade: "link",
+      nome: "Outra",
+    });
+    expect(filtros()).toEqual([
+      ["user_id", EU],
+      ["nome", " Antiga "],
+    ]);
+    expect(chamadas).toContainEqual(["update", { capas_obras: ["o2"], ordem_obras: ["o2", "o1"] }]);
+  });
+
+  it("move pela função autenticada sem enviar identidade do dono", async () => {
+    resposta = { data: [{ id: "o1", serie: " A " }], error: null };
+    expect(await moverObrasParaPasta(["o1"], " A ")).toEqual(resposta.data);
+    expect(chamadas).toEqual([["rpc", "mover_obras_pasta", { obras_ids: ["o1"], destino: " A " }]]);
+  });
   it("incorpora pastas sem sobrescrever tokens ou visibilidade", async () => {
     resposta = { data: [{ nome: "A" }], error: null };
     await expect(garantirPastas(EU, ["A", " B "])).resolves.toEqual([{ nome: "A" }]);
@@ -158,6 +181,8 @@ describe("erro do banco não é engolido", () => {
   // `listas-publicas.sql`, e que quem chama trata. Isso só funciona se o
   // erro CHEGAR a quem chama.
   it.each([
+    ["salvarOrganizacaoPasta", () => salvarOrganizacaoPasta(EU, "x", { capas_obras: ["o2"] })],
+    ["moverObrasParaPasta", () => moverObrasParaPasta(["o1"], null)],
     ["listarColecoes", () => listarColecoes(EU)],
     ["definirVisibilidadeColecao (link)", () => definirVisibilidadeColecao(EU, "x", "link")],
     ["definirVisibilidadeColecao (privada)", () => definirVisibilidadeColecao(EU, "x", "privada")],

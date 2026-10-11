@@ -12,12 +12,39 @@ export function nomesDasPastas(obras, colecoes) {
   ].sort((a, b) => a.localeCompare(b));
 }
 
-// A pasta aberta mostra suas obras em A–Z e respeita o arquivo.
-// A seleção da barra precisa escolher dentro dessa mesma lista.
-export function obrasDaPasta(obras, serie, mostrarArquivadas = false) {
-  return obras
-    .filter((obra) => obra.serie === serie && estaArquivada(obra) === mostrarArquivadas)
-    .sort((a, b) => a.name.localeCompare(b.name));
+// IDs removidos são ignorados; obras que chegaram depois ficam no fim,
+// em A–Z. Sem ordem salva, conserva o comportamento das pastas antigas.
+export function ordenarObrasDaPasta(obras, ordem = []) {
+  const posicoes = new Map();
+  (Array.isArray(ordem) ? ordem : []).forEach((id, i) => {
+    if (!posicoes.has(id)) posicoes.set(id, i);
+  });
+  return [...obras].sort(
+    (a, b) =>
+      (posicoes.get(a.id) ?? Infinity) - (posicoes.get(b.id) ?? Infinity) ||
+      a.name.localeCompare(b.name) ||
+      String(a.id).localeCompare(String(b.id))
+  );
+}
+
+export function obrasDaPasta(obras, serie, mostrarArquivadas = false, ordem = []) {
+  return ordenarObrasDaPasta(
+    obras.filter((obra) => obra.serie === serie && estaArquivada(obra) === mostrarArquivadas),
+    ordem
+  );
+}
+
+// A preferência muda somente as capas visíveis; a ordem de leitura é independente.
+// Completa o leque com as demais obras e ignora IDs removidos ou filtrados.
+export function capasDaPasta(membros, preferidas = []) {
+  const porId = new Map(membros.map((o) => [o.id, o]));
+  const ids = [
+    ...new Set([...(Array.isArray(preferidas) ? preferidas : []), ...membros.map((o) => o.id)]),
+  ];
+  return ids
+    .filter((id) => porId.has(id))
+    .slice(0, 3)
+    .map((id) => porId.get(id));
 }
 
 // ---------- Pilhas de coleção ----------

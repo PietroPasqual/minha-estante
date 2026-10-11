@@ -1,9 +1,46 @@
 import { describe, it, expect } from "vitest";
-import { agruparEmPastas, obrasDaPasta, nomesDasPastas } from "./pastas";
+import { agruparEmPastas, obrasDaPasta, nomesDasPastas, capasDaPasta } from "./pastas";
 
 const obra = (id, serie = null) => ({ id, name: "Obra " + id, serie });
 
 describe("pilhas de coleção", () => {
+  it("respeita a sequência salva, ignora IDs antigos e acrescenta novas obras em A–Z", () => {
+    const obras = [obra("a", "A"), obra("z", "A"), obra("b", "A"), obra("c", "A")];
+    expect(obrasDaPasta(obras, "A", false, ["removida", "z", "a", "z"]).map((o) => o.id)).toEqual([
+      "z",
+      "a",
+      "b",
+      "c",
+    ]);
+    expect(obras.map((o) => o.id)).toEqual(["a", "z", "b", "c"]);
+  });
+
+  it("mantém a ordem do arquivo sem misturar obras ativas", () => {
+    const obras = [
+      obra("a", "A"),
+      ...["b", "c"].map((id) => ({ ...obra(id, "A"), tags: ["_arquivada"] })),
+    ];
+    expect(obrasDaPasta(obras, "A", true, ["c", "a", "b"]).map((o) => o.id)).toEqual(["c", "b"]);
+  });
+
+  it("mantém três capas empilhadas e completa a escolha com as outras obras", () => {
+    const membros = [obra("a", "A"), obra("b", "A"), obra("c", "A"), obra("d", "A")];
+    expect(capasDaPasta(membros).map((o) => o.id)).toEqual(["a", "b", "c"]);
+    expect(capasDaPasta(membros, ["d", "apagada", "d"]).map((o) => o.id)).toEqual(["d", "a", "b"]);
+    expect(membros.map((o) => o.id)).toEqual(["a", "b", "c", "d"]);
+  });
+
+  it("a escolha de capas é independente da sequência de leitura", () => {
+    const membros = [obra("a", "A"), obra("b", "A"), obra("c", "A"), obra("d", "A")];
+    expect(capasDaPasta(membros, ["d", "b", "c"]).map((o) => o.id)).toEqual(["d", "b", "c"]);
+    expect(obrasDaPasta(membros, "A", false, ["c", "a", "b", "d"]).map((o) => o.id)).toEqual([
+      "c",
+      "a",
+      "b",
+      "d",
+    ]);
+  });
+
   it("une pastas criadas, antigas e arquivadas sem mudar seus nomes", () => {
     const obras = [
       obra("1", " A "),

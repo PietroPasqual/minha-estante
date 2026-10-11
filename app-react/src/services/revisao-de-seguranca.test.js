@@ -37,6 +37,8 @@ const NOVOS = [
   "definer-privilegio-minimo.sql",
   "catalogo-corte.sql",
   "unaccent-fora-do-public.sql",
+  "migrations/20261011190524_organizar_pastas.sql",
+  "migrations/20261011193156_capas_empilhadas_das_pastas.sql",
 ];
 const MIGRACOES = [...NOVOS, "storage-sem-listagem.sql"];
 
@@ -73,6 +75,7 @@ const INVOKER = [
   "resumo_dos_amigos",
   "ultima_obra_de_cada",
   "ranking_mangas_dos_amigos",
+  "mover_obras_pasta",
 ];
 
 function arquivosJs(dir) {
