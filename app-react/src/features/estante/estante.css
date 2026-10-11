@@ -903,6 +903,16 @@
   }
   .tile-prog div { height: 100%; background: var(--acento); }
   /* ---------- pastas ---------- */
+  .pastas-criar { margin-top: 20px; }
+  .pastas-criar .btn-primary { width: 100%; }
+  .pastas-lista { list-style: none; padding: 0; margin: 24px 0 0; }
+  .pastas-lista li + li { border-top: 1px solid rgba(var(--ink-rgb), 0.15); }
+  .pastas-lista button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 12px 0; background: none; border: 0; color: var(--ink); text-align: left; cursor: pointer; }
+  .pastas-lista svg { width: 20px; height: 20px; flex-shrink: 0; }
+  .pastas-nome { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 800; }
+  .pastas-lista .mono { color: var(--muted); font-size: 12px; flex-shrink: 0; }
+  .pasta-vazia-icone { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; color: var(--muted); }
+  .pasta-vazia-icone svg { width: 40px; height: 40px; }
   .pasta {
     background: var(--surface);
     border: 2.5px solid var(--ink);
@@ -1436,7 +1446,18 @@
      três rótulos somem no celular (sobram os ícones), como já acontecia
      com o `.btn-txt` dos outros botões da barra. */
   @media (max-width: 559px) {
-    .subbar-modos .seg-txt { display: none; }
+    /* O texto sai do desenho, mas continua nomeando os ícones. */
+    .subbar-modos .seg-txt {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
     .subbar-modos { flex: 1; }
     .subbar-modos .seg-item { padding: 9px 4px; }
   }

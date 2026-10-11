@@ -7,7 +7,8 @@ const VALIDADE = 7 * 24 * 60 * 60 * 1000;
 // de outra pessoa que use o mesmo navegador. Na edição, cada obra tem a
 // sua própria gaveta. O cadastro em branco mantém a chave antiga, mas
 // cada obra trazida pela descoberta tem um contexto separado por tipo
-// e título. Não removemos pontuação ou ideogramas: isto identifica um
+// e título. Cadastrar dentro de uma pasta também tem sua própria gaveta.
+// Não removemos pontuação ou ideogramas: isto identifica um
 // preenchimento específico, não é uma busca aproximada por nome.
 export const chaveRascunhoObra = (userId, formAberto) => {
   if (!userId || !formAberto) return null;
@@ -17,9 +18,11 @@ export const chaveRascunhoObra = (userId, formAberto) => {
   const origem = nome ? JSON.stringify([formAberto.tipo || "manga", nome]) : null;
   const contexto = formAberto.id
     ? `editar:${formAberto.id}`
-    : origem
-      ? `descoberta:${origem}`
-      : "nova";
+    : formAberto.serie
+      ? `pasta:${JSON.stringify([formAberto.serie, origem])}`
+      : origem
+        ? `descoberta:${origem}`
+        : "nova";
   return `${PREFIXO}:${userId}:${contexto}`;
 };
 

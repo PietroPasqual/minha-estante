@@ -134,6 +134,7 @@ export const criarAuthSlice = (set, get) => ({
         amigoPerfilAberto: null,
         chatAberto: null,
         formAberto: null,
+        pastasAberto: false,
         // Os modais também guardam fotografias de obras, posts e pessoas,
         // além de callbacks da conta anterior. Limpar só a estante não
         // retira essas cópias da tela. Os que têm estado local por conta

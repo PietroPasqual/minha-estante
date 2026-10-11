@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCampos } from "../../store/useCampos";
+import { useStore } from "../../store/useStore";
+import { nomesDasPastas } from "../../lib/pastas";
+import { guardaDeConta } from "../../lib/conta";
 import { TIPOS, STATUS, statusLabel, tipoDe } from "../../lib/helpers";
 import { PUB, pubDe } from "../../lib/publicacao";
 import {
@@ -47,13 +50,26 @@ const FONTE_TMDB = ["serie", "dorama", "filme"];
 // Cada campo é um estado controlado: nada de ler valores do DOM na hora
 // de salvar, como o app antigo fazia com $("f-name").value.
 export default function ObraForm() {
-  const { formAberto, fecharForm, salvarObra, mostrarToast, fecharToast, user } = useCampos(
+  const {
+    formAberto,
+    fecharForm,
+    salvarObra,
+    mostrarToast,
+    fecharToast,
+    user,
+    obras,
+    colecoes,
+    carregarPastas,
+  } = useCampos(
     "formAberto",
     "fecharForm",
     "salvarObra",
     "mostrarToast",
     "fecharToast",
-    "user"
+    "user",
+    "obras",
+    "colecoes",
+    "carregarPastas"
   );
   const edit = formAberto && formAberto.id ? formAberto : null;
   // lido uma vez, como o próprio Modal faz: ver o clique fora, no JSX
@@ -68,7 +84,7 @@ export default function ObraForm() {
   // Só os campos que uma mídia do catálogo tem: capítulo, nota e o resto
   // continuam saindo do `edit`, porque são da SUA leitura, e uma obra que
   // ainda não existe não tem leitura nenhuma.
-  const inicial = formAberto || {};
+  const inicial = useMemo(() => formAberto || {}, [formAberto]);
   const chaveRascunho = chaveRascunhoObra(user?.id, formAberto);
   // ---------- obra nova que chega na Fila começa no 0 ----------
   // O padrão do campo é 1 porque quem cadastra à mão quase sempre está
@@ -87,7 +103,7 @@ export default function ObraForm() {
     capa: inicial.cover_url || "",
     nota: edit?.rating ?? "",
     tags: tagsVisiveis(edit || {}).join(", "),
-    pasta: edit?.serie || "",
+    pasta: inicial.serie || "",
     primeiro: edit?.first_chapter ?? "",
     ultimo: edit?.last_chapter ?? "",
     temporada: edit?.temporada ?? "",
@@ -118,6 +134,13 @@ export default function ObraForm() {
   // tags — e, ao mexer no campo, DESARQUIVAVA a obra sem querer.
   const [tags, setTags] = useState(() => valorInicial("tags"));
   const [pasta, setPasta] = useState(() => valorInicial("pasta"));
+  const pastas = useMemo(
+    () => nomesDasPastas([...obras, inicial], colecoes),
+    [obras, inicial, colecoes]
+  );
+  useEffect(() => {
+    carregarPastas();
+  }, [carregarPastas]);
   const [primeiro, setPrimeiro] = useState(() => valorInicial("primeiro"));
   const [ultimo, setUltimo] = useState(() => valorInicial("ultimo"));
   const [temporada, setTemporada] = useState(() => valorInicial("temporada"));
@@ -768,7 +791,25 @@ export default function ObraForm() {
       setErro("Dê um nome para a obra.");
       return;
     }
+    if (pasta && !pastas.includes(pasta)) {
+      setErro("Escolha uma pasta existente ou Sem pasta.");
+      return;
+    }
     setSalvando(true);
+    // Registra a pasta antiga antes de mover a última obra dela. Assim
+    // uma pasta legada não desaparece se a incorporação inicial falhar.
+    const minha = guardaDeConta(useStore.getState);
+    const precisaPreservar = [edit?.serie, pasta].some(
+      (nomePasta) => nomePasta && !(colecoes || []).some((c) => c.nome === nomePasta)
+    );
+    if (precisaPreservar && !(await carregarPastas())) {
+      if (minha()) {
+        setErro("Não foi possível carregar as pastas. Tente novamente.");
+        setSalvando(false);
+      }
+      return;
+    }
+    if (!minha()) return;
     const salvou = await salvarObra({
       name: nome.trim(),
       link: link.trim(),
@@ -782,7 +823,7 @@ export default function ObraForm() {
       // que se digita aqui: a reservada é tirada do texto e recolocada
       // só se a obra já estava arquivada.
       tags: tagsDigitadas(),
-      serie: pasta.trim() || null,
+      serie: pasta || null,
       first_chapter: primeiro === "" ? null : Number(primeiro),
       last_chapter: ultimo === "" ? null : Number(ultimo),
       temporada: temporada === "" ? null : Number(temporada),
@@ -1091,8 +1132,25 @@ export default function ObraForm() {
         </div>
       </div>
 
+      <div className="field campo-largo">
+        <label htmlFor="f-serie">Pasta</label>
+        <select id="f-serie" value={pasta} onChange={(e) => setPasta(e.target.value)}>
+          <option value="">Sem pasta</option>
+          {pasta && !pastas.includes(pasta) && (
+            <option value={pasta} disabled>
+              {pasta} (pasta indisponível)
+            </option>
+          )}
+          {pastas.map((nomePasta) => (
+            <option value={nomePasta} key={nomePasta}>
+              {nomePasta}
+            </option>
+          ))}
+        </select>
+      </div>
+
       <button type="button" className="btn-more" onClick={() => setMais(!mais)}>
-        {mais ? "▴" : "▾"} Mais detalhes (capa, nota, tags, pasta…)
+        {mais ? "▴" : "▾"} Mais detalhes (capa, nota, tags…)
       </button>
 
       {/* ---------- a gaveta deixou de ser um `if` ----------
@@ -1174,10 +1232,6 @@ export default function ObraForm() {
               ))}
             </div>
           )}
-        </div>
-        <div className="field">
-          <label htmlFor="f-serie">Pasta / coleção</label>
-          <input id="f-serie" value={pasta} onChange={(e) => setPasta(e.target.value)} />
         </div>
         <div className="field">
           <label htmlFor="f-first">

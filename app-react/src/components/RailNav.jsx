@@ -15,6 +15,7 @@ import {
   IconSair,
   IconGlobo,
   IconFeed,
+  IconPasta,
 } from "./Icons";
 import { traduzir } from "../lib/i18n";
 import { nivelDe } from "../lib/marcos";
@@ -68,6 +69,7 @@ export default function RailNav() {
     naoLidas,
     idioma,
     abrirStats,
+    abrirPastas,
     abrirRoleta,
     alternarArquivadas,
     mostrarArquivadas,
@@ -107,6 +109,7 @@ export default function RailNav() {
     // Nenhum muda com frequência: `mostrarArquivadas` só ao trocar de
     // vista, e os outros dois são ações.
     "abrirStats",
+    "abrirPastas",
     "abrirRoleta",
     "alternarArquivadas",
     "mostrarArquivadas",
@@ -396,6 +399,7 @@ export default function RailNav() {
             200px a frase inteira quebra em duas linhas e desalinha das
             vizinhas, que cabem numa. O dado ao lado já diz o resto. */}
           {extra(abrirRoleta, IconDado, t("Sortear"))}
+          {extra(abrirPastas, IconPasta, t("Pastas"))}
           {extra(
             alternarArquivadas,
             IconCaixa,

@@ -1,0 +1,122 @@
+import { useEffect, useMemo, useState } from "react";
+import { useCampos } from "../../store/useCampos";
+import { useStore } from "../../store/useStore";
+import { guardaDeConta } from "../../lib/conta";
+import { nomesDasPastas } from "../../lib/pastas";
+import { IconPasta, IconChevronDir } from "../../components/Icons";
+import Modal from "../../components/Modal";
+import "./estante.css";
+
+export default function PastasModal() {
+  const {
+    obras,
+    colecoes,
+    carregarPastas,
+    criarPasta,
+    fecharPastas,
+    abrirPasta,
+    setSecao,
+    mostrarToast,
+  } = useCampos(
+    "obras",
+    "colecoes",
+    "carregarPastas",
+    "criarPasta",
+    "fecharPastas",
+    "abrirPasta",
+    "setSecao",
+    "mostrarToast"
+  );
+  const [nome, setNome] = useState("");
+  const [erro, setErro] = useState("");
+  const [salvando, setSalvando] = useState(false);
+  const pastas = useMemo(() => nomesDasPastas(obras, colecoes), [obras, colecoes]);
+  const quantidades = useMemo(() => {
+    const contagem = new Map();
+    obras.forEach((obra) => {
+      if (obra.serie) contagem.set(obra.serie, (contagem.get(obra.serie) || 0) + 1);
+    });
+    return contagem;
+  }, [obras]);
+
+  useEffect(() => {
+    carregarPastas();
+  }, [carregarPastas]);
+
+  const criar = async (e) => {
+    e.preventDefault();
+    if (salvando) return;
+    setErro("");
+    setSalvando(true);
+    const minha = guardaDeConta(useStore.getState);
+    const resultado = await criarPasta(nome);
+    if (!minha()) return;
+    setSalvando(false);
+    if (resultado.erro) {
+      setErro(resultado.erro);
+      return;
+    }
+    setNome("");
+    mostrarToast("Pasta criada.");
+  };
+
+  return (
+    <Modal rotulo="Pastas" onClose={fecharPastas} className="pastas-modal">
+      <h2 className="display">Pastas</h2>
+      <form onSubmit={criar} className="pastas-criar">
+        <div className="field">
+          <label htmlFor="pasta-nome">Nome da nova pasta</label>
+          <input
+            id="pasta-nome"
+            value={nome}
+            onChange={(e) => {
+              setNome(e.target.value);
+              setErro("");
+            }}
+            disabled={salvando}
+            aria-invalid={!!erro}
+            aria-describedby={erro ? "pasta-erro" : undefined}
+          />
+        </div>
+        {erro && (
+          <p id="pasta-erro" className="field-error" role="alert">
+            {erro}
+          </p>
+        )}
+        <button className="btn-primary" type="submit" disabled={salvando}>
+          {salvando ? "Criando…" : "Criar pasta"}
+        </button>
+      </form>
+      {pastas.length > 0 && (
+        <ul className="pastas-lista" aria-label="Suas pastas">
+          {pastas.map((pasta) => {
+            const quantidade = quantidades.get(pasta) || 0;
+            return (
+              <li key={pasta}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    fecharPastas();
+                    setSecao("lib");
+                    abrirPasta(pasta);
+                  }}
+                >
+                  <IconPasta /> <span className="pastas-nome">{pasta}</span>
+                  <span className="mono">
+                    {quantidade} {quantidade === 1 ? "obra" : "obras"}
+                  </span>
+                  <IconChevronDir />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <div className="modal-actions">
+        <button type="button" className="btn-ghost" onClick={fecharPastas}>
+          Fechar
+        </button>
+      </div>
+    </Modal>
+  );
+}

@@ -28,6 +28,33 @@ describe("importar backup", () => {
     expect(r.criadas).toHaveLength(2);
   });
 
+  it("para antes de gravar se a sessão mudou durante a leitura do arquivo", async () => {
+    let ativa = true;
+    const file = arquivo([{ name: "A" }]);
+    file.text = async () => {
+      ativa = false;
+      return JSON.stringify({ versao: 1, obras: [{ name: "A" }] });
+    };
+    await expect(importarObras(file, [], "u1", undefined, () => ativa)).rejects.toThrow(
+      /sessão mudou/i
+    );
+    expect(criarObra).not.toHaveBeenCalled();
+  });
+
+  it("não inicia outro bloco após a troca de sessão", async () => {
+    let ativa = true;
+    let feitas = 0;
+    criarObra.mockImplementation(async (o) => {
+      if (++feitas === 10) ativa = false;
+      return { ...o, id: "id-" + o.name };
+    });
+    const file = arquivo(Array.from({ length: 25 }, (_, i) => ({ name: "Obra " + i })));
+    await expect(importarObras(file, [], "u1", undefined, () => ativa)).rejects.toThrow(
+      /sessão mudou/i
+    );
+    expect(criarObra).toHaveBeenCalledTimes(10);
+  });
+
   it("não duplica o que já existe na estante", async () => {
     const r = await importarObras(
       arquivo([{ name: "A" }, { name: "Nova" }]),

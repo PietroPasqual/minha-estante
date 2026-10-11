@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useStore } from "../../store/useStore";
 import * as backupService from "../../services/backupService";
 import { resumo } from "../../lib/backup";
+import { guardaDeConta } from "../../lib/conta";
 import { IconBaixar, IconEnviar } from "../../components/Icons";
 
 // ---------- Backup: exportar e importar a estante ----------
@@ -58,10 +59,20 @@ export default function BackupCard() {
     const file = e.target.files[0];
     e.target.value = "";
     if (!file) return;
+    const minha = guardaDeConta(useStore.getState);
     setNaoEntrou(null);
     setAndamento(null);
     try {
-      const r = await backupService.importarObras(file, obras, user.id, setAndamento);
+      const r = await backupService.importarObras(
+        file,
+        obras,
+        user.id,
+        (progresso) => {
+          if (minha()) setAndamento(progresso);
+        },
+        minha
+      );
+      if (!minha()) return;
 
       // `useStore.getState().obras` na hora de gravar, não a `obras` do
       // fecho: ler um arquivo grande e comparar contra a estante toda
@@ -88,9 +99,9 @@ export default function BackupCard() {
       // A mensagem do serviço diz QUAL é o problema (versão futura,
       // arquivo grande, JSON quebrado). "Inválido ou corrompido" para
       // todos os casos não dava a ninguém o que fazer a respeito.
-      mostrarToast(err.message || "Arquivo inválido ou corrompido.");
+      if (minha()) mostrarToast(err.message || "Arquivo inválido ou corrompido.");
     } finally {
-      setAndamento(null);
+      if (minha()) setAndamento(null);
     }
   };
 

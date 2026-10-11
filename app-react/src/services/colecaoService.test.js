@@ -46,6 +46,7 @@ import {
   definirVisibilidadeColecao,
   listaPublica,
   listarColecoes,
+  garantirPastas,
   removerColecao,
 } from "./colecaoService";
 
@@ -58,6 +59,23 @@ beforeEach(() => {
 });
 
 describe("nada vaza para fora da conta", () => {
+  it("incorpora pastas sem sobrescrever tokens ou visibilidade", async () => {
+    resposta = { data: [{ nome: "A" }], error: null };
+    await expect(garantirPastas(EU, ["A", " B "])).resolves.toEqual([{ nome: "A" }]);
+    expect(chamadas).toContainEqual([
+      "upsert",
+      [
+        { user_id: EU, nome: "A" },
+        { user_id: EU, nome: " B " },
+      ],
+      { onConflict: "user_id,nome", ignoreDuplicates: true },
+    ]);
+  });
+
+  it("sem pastas novas não faz uma gravação", async () => {
+    await expect(garantirPastas(EU, [])).resolves.toEqual([]);
+    expect(chamadas).toEqual([]);
+  });
   // A RLS de `colecoes` é de dono, mas o filtro aqui é a segunda porta —
   // e é a única que vale para o `delete`, onde errar apaga dado.
   it("listar filtra pelo dono", async () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { render, cleanup, fireEvent, waitFor, act } from "@testing-library/react";
 
 const exportarObras = vi.fn();
 const importarObras = vi.fn();
@@ -32,7 +32,7 @@ const mostrarToast = vi.fn();
 const arquivo = () => new File(["conteudo"], "estante.json", { type: "application/json" });
 
 const montar = (obras = []) =>
-  useStore.setState({ user: { id: "u1" }, obras, setObras, mostrarToast });
+  useStore.setState({ user: { id: "u1" }, versaoDaSessao: 0, obras, setObras, mostrarToast });
 
 beforeEach(() => {
   cleanup();
@@ -135,6 +135,46 @@ describe("BackupCard — exportar todos os dados", () => {
 });
 
 describe("BackupCard — importar", () => {
+  it.each([
+    { user: { id: "u2" }, versaoDaSessao: 1 },
+    { user: { id: "u1" }, versaoDaSessao: 2 },
+  ])("não entrega uma importação atrasada à nova sessão ($versaoDaSessao)", async (sessao) => {
+    let terminar;
+    importarObras.mockReturnValue(
+      new Promise((resolve) => {
+        terminar = resolve;
+      })
+    );
+    montar([{ id: "velha" }]);
+    const { container, unmount } = render(<BackupCard />);
+    fireEvent.change(container.querySelector('input[type="file"]'), {
+      target: { files: [arquivo()] },
+    });
+    unmount();
+    useStore.setState({ ...sessao, obras: [{ id: "nova-conta" }] });
+    await act(async () => terminar(resultado({ criadas: [{ id: "importada-na-anterior" }] })));
+    expect(setObras).not.toHaveBeenCalled();
+    expect(mostrarToast).not.toHaveBeenCalled();
+    expect(useStore.getState().obras).toEqual([{ id: "nova-conta" }]);
+  });
+
+  it("a renovação do usuário na mesma sessão preserva a importação", async () => {
+    let terminar;
+    importarObras.mockReturnValue(
+      new Promise((resolve) => {
+        terminar = resolve;
+      })
+    );
+    montar([{ id: "velha" }]);
+    const { container } = render(<BackupCard />);
+    fireEvent.change(container.querySelector('input[type="file"]'), {
+      target: { files: [arquivo()] },
+    });
+    act(() => useStore.setState({ user: { id: "u1", atualizado: true } }));
+    await act(async () => terminar(resultado({ criadas: [{ id: "nova" }] })));
+    expect(setObras).toHaveBeenCalledWith([{ id: "nova" }, { id: "velha" }]);
+  });
+
   it("importa e põe as novas na estante", async () => {
     importarObras.mockResolvedValue(resultado({ criadas: [{ id: "n1", name: "Berserk" }] }));
     montar([{ id: "velha", name: "Outra" }]);

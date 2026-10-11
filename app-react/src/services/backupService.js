@@ -78,11 +78,16 @@ const BLOCO = 10;
  * @param {{name?: string}[]} obrasAtuais
  * @param {string} userId
  * @param {(p: {feitas: number, total: number}) => void} [aoAndar]
+ * @param {() => boolean} [estaAtiva] guarda da sessão que iniciou a importação
  * @returns {Promise<{criadas: object[], duplicadas: number,
  *   invalidas: {linha:number,nome:string,motivo:string}[],
  *   falhas: {linha:number,nome:string,motivo:string}[]}>}
  */
-export async function importarObras(file, obrasAtuais, userId, aoAndar) {
+export async function importarObras(file, obrasAtuais, userId, aoAndar, estaAtiva = () => true) {
+  const conferirSessao = () => {
+    if (!estaAtiva()) throw new Error("A sessão mudou. Inicie a importação novamente.");
+  };
+  conferirSessao();
   // O tamanho é conferido ANTES de ler: um arquivo de centenas de MB
   // trava a aba no `file.text()`, antes de qualquer mensagem aparecer.
   const grande = problemaNoTamanho(file.size ?? 0);
@@ -94,6 +99,7 @@ export async function importarObras(file, obrasAtuais, userId, aoAndar) {
   } catch {
     throw new Error("Arquivo não é um JSON válido.");
   }
+  conferirSessao();
 
   const problema = problemaNoArquivo(dados, file.size ?? 0);
   if (problema) throw new Error(problema);
@@ -105,6 +111,7 @@ export async function importarObras(file, obrasAtuais, userId, aoAndar) {
   const falhas = [];
 
   for (let i = 0; i < validas.length; i += BLOCO) {
+    conferirSessao();
     const parte = validas.slice(i, i + BLOCO);
     const feitas = await Promise.all(
       parte.map(async ({ linha, obra }) => {
@@ -117,6 +124,7 @@ export async function importarObras(file, obrasAtuais, userId, aoAndar) {
         }
       })
     );
+    conferirSessao();
     for (const r of feitas) {
       if (r.nova) criadas.push(r.nova);
       else falhas.push(r.falha);

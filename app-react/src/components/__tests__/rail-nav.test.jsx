@@ -398,13 +398,13 @@ describe("os destinos secundários do rail", () => {
     expect(container.querySelector(".rail-extras")).toBeNull();
   });
 
-  it("voltar para a estante devolve os quatro", () => {
+  it("voltar para a estante devolve os cinco", () => {
     montar({ secao: "perfil" });
     const { container, rerender } = render(<RailNav />);
     expect(container.querySelectorAll(".rail-extra")).toHaveLength(0);
     act(() => useStore.setState({ secao: "lib" }));
     rerender(<RailNav />);
-    expect(container.querySelectorAll(".rail-extra")).toHaveLength(4);
+    expect(container.querySelectorAll(".rail-extra")).toHaveLength(5);
   });
 
   // ---------- este é o único que NÃO tem segunda porta ----------
@@ -448,6 +448,13 @@ describe("os destinos secundários do rail", () => {
     expect(useStore.getState().roletaAberta).toBe(true);
   });
 
+  it("Pastas abre o cadastro independente de pastas", () => {
+    montar();
+    render(<RailNav />);
+    fireEvent.click(extra("Pastas"));
+    expect(useStore.getState().pastasAberto).toBe(true);
+  });
+
   // O rótulo diz o que o toque FAZ, e este alterna: nas arquivadas ele
   // precisa oferecer a volta, senão vira um caminho só de ida.
   it("Arquivo alterna, e o rótulo acompanha o estado", () => {
@@ -470,7 +477,7 @@ describe("os destinos secundários do rail", () => {
     montar();
     const { container } = render(<RailNav />);
     expect(container.querySelectorAll("[data-nav]")).toHaveLength(5);
-    expect(container.querySelectorAll(".rail-extra")).toHaveLength(4);
+    expect(container.querySelectorAll(".rail-extra")).toHaveLength(5);
     for (const b of container.querySelectorAll(".rail-extra")) {
       expect(b.getAttribute("aria-current")).toBe(null);
       expect(b.className, "o atalho ganhou a caixa dos caminhos").not.toContain("rail-item");

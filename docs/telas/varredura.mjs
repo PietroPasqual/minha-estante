@@ -349,6 +349,20 @@ const viaMenu = (re) => async (p) => {
 
 const CASOS = [
   { nome: "estante", agir: async () => {} },
+  {
+    nome: "modos-da-estante",
+    agir: async (p) => {
+      // No celular os rótulos somem do desenho, mas os ícones precisam
+      // continuar com nome para leitores de tela e comandos de voz.
+      const modos = p.getByRole("tablist", { name: "Modo de visualização" });
+      for (const nome of ["Grade", "Compacto", "Lista"]) {
+        const botao = modos.getByRole("tab", { name: nome, exact: true });
+        await botao.click({ timeout: 4000 });
+        if ((await botao.getAttribute("aria-selected")) !== "true")
+          throw new Error(`A visualização ${nome} não foi selecionada`);
+      }
+    },
+  },
   // A lupa do celular e a paleta do PC são a MESMA porta em larguras
   // diferentes; as duas entram para nenhuma faixa ficar sem busca.
   { nome: "busca", agir: clicar("header .mast-busca") },

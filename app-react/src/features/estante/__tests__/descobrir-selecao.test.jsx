@@ -41,6 +41,7 @@ beforeEach(() =>
     modoTag: "e",
     notaMin: 0,
     mostrarArquivadas: false,
+    pastaAberta: null,
     viewMode: "lista",
     pendentes: 0,
   })
@@ -68,6 +69,53 @@ describe("como se descobre a seleção múltipla", () => {
     abrirMenu();
     expect(screen.getByText(/Cancelar seleção/i)).toBeTruthy();
     expect(screen.queryByText(/segure um card/i)).toBe(null);
+  });
+
+  it.each([
+    {
+      nome: "arquivo fechado",
+      obras: [{ ...obra("1"), tags: ["_arquivada"] }, obra("2")],
+      id: "2",
+    },
+    {
+      nome: "arquivo aberto",
+      mostrarArquivadas: true,
+      obras: [obra("1"), { ...obra("2"), tags: ["_arquivada"] }],
+      id: "2",
+    },
+    { nome: "busca", busca: "Outra", obras: [obra("1"), { ...obra("2"), name: "Outra" }], id: "2" },
+    {
+      nome: "tipo",
+      filtroTipo: "livro",
+      obras: [obra("1"), { ...obra("2"), tipo: "livro" }],
+      id: "2",
+    },
+    {
+      nome: "ordem A–Z",
+      ordem: "az",
+      obras: [
+        { ...obra("1"), name: "Z" },
+        { ...obra("2"), name: "A" },
+      ],
+      id: "2",
+    },
+    {
+      nome: "pasta aberta",
+      pastaAberta: "Coleção",
+      obras: [
+        obra("1"),
+        { ...obra("2"), name: "Z", serie: "Coleção" },
+        { ...obra("3"), name: "A", serie: "Coleção" },
+      ],
+      id: "3",
+    },
+    { nome: "lista filtrada vazia", busca: "inexistente", obras: [obra("1")], id: null },
+  ])("seleciona uma obra que está na tela: $nome", ({ nome: _nome, id, ...estado }) => {
+    useStore.setState(estado);
+    render(<Toolbar />);
+    abrirMenu();
+    fireEvent.click(screen.getByRole("menuitem", { name: /Selecionar várias/i }));
+    expect(useStore.getState().selecionadas).toEqual(id ? [id] : []);
   });
 
   it("o guia tem um verbete sobre selecionar várias", () => {

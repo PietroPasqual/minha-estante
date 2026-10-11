@@ -6,6 +6,29 @@ const texto = (s) => String(s || "").toLowerCase();
 
 import { estaArquivada } from "./arquivo";
 
+// A lista e as ações da estante usam os mesmos critérios da loja.
+export function criteriosDaEstante({
+  aba,
+  busca,
+  filtroTipo,
+  tagsAtivas,
+  modoTag,
+  notaMin,
+  ordem,
+  mostrarArquivadas,
+}) {
+  return {
+    aba,
+    busca,
+    tipo: filtroTipo,
+    tags: tagsAtivas,
+    modoTag,
+    notaMin,
+    ordem,
+    mostrarArquivadas,
+  };
+}
+
 // ---------- a regra da busca, sozinha ----------
 // Ela saiu de dentro do `filtrarObras` para a estante PÚBLICA poder usar
 // a mesma coisa. Repetir "nome, #tag ou pasta" numa segunda tela seria

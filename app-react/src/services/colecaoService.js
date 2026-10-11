@@ -1,14 +1,8 @@
 // @ts-check
 import { sb } from "../lib/supabase";
 
-// ---------- Camada de serviço: listas públicas ----------
-// Só existe depois do supabase/listas-publicas.sql. Antes disso tudo
-// aqui falha, e quem chama trata — não conseguir publicar uma lista não
-// pode derrubar a estante.
-
-// As coleções que TÊM linha. A maioria não tem: a linha só nasce quando
-// se publica pela primeira vez, e coleção sem linha é privada (a regra
-// está em lib/colecoes.js, e o padrão dela é fechado).
+// Pastas e sua publicação compartilham a tabela colecoes. Os membros
+// continuam em obras.serie; criar a pasta não muda suas obras.
 /**
  * @param {string} userId
  * @returns {Promise<any[]>}
@@ -18,6 +12,25 @@ export async function listarColecoes(userId) {
     .from("colecoes")
     .select("nome, visibilidade, share_id")
     .eq("user_id", userId);
+  if (error) throw error;
+  return data || [];
+}
+
+// Cria apenas o que falta. Nunca sobrescreve visibilidade nem share_id
+// de uma pasta antiga ou criada em outro dispositivo.
+/** @param {string} userId @param {string[]} nomes */
+export async function garantirPastas(userId, nomes) {
+  if (!nomes.length) return [];
+  const { data, error } = await sb
+    .from("colecoes")
+    .upsert(
+      nomes.map((nome) => ({ user_id: userId, nome })),
+      {
+        onConflict: "user_id,nome",
+        ignoreDuplicates: true,
+      }
+    )
+    .select("nome, visibilidade, share_id");
   if (error) throw error;
   return data || [];
 }

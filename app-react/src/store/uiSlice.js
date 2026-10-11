@@ -25,6 +25,9 @@ import { anosDisponiveis } from "../lib/anosDaRetrospectiva";
 import { escrever, ler } from "../lib/armazenamento";
 import { ABAS } from "../lib/helpers";
 import { estaArquivada } from "../lib/arquivo";
+import { criteriosDaEstante, filtrarObras } from "../lib/filtros";
+import { obrasDaPasta } from "../lib/pastas";
+import { chaveDoContexto, ordemEstavel } from "../lib/ordem-estavel";
 import { IDIOMA_PADRAO } from "../lib/i18n";
 import { PAINEIS_CONFIG } from "../lib/rota";
 
@@ -159,6 +162,7 @@ export const criarUiSlice = (set, get) => ({
   // quem a tem e ninguém mais a lê.
 
   formAberto: null, // null | obra (editar) | {} (nova)
+  pastasAberto: false,
 
   // ---------- o Feed voltou, e o que o trouxe de volta foi o BANCO ----------
   // "feed" era a porta de entrada e saiu por segurança: a linha do tempo
@@ -343,7 +347,10 @@ export const criarUiSlice = (set, get) => ({
     set({ ordem });
   },
 
-  abrirForm: (obra) => set({ formAberto: obra || {} }),
+  abrirForm: (obra) =>
+    set({ formAberto: obra || (get().pastaAberta ? { serie: get().pastaAberta } : {}) }),
+  abrirPastas: () => set({ pastasAberto: true }),
+  fecharPastas: () => set({ pastasAberto: false }),
 
   // ---------- a ficha da obra do catálogo ----------
   // A ficha é de MÍDIA (a linha compartilhada), e não de obra: ela abre
@@ -755,11 +762,17 @@ export const criarUiSlice = (set, get) => ({
   // Entra no modo de seleção pelo botão da barra (no celular também dá
   // para começar segurando um card).
   selecionarPrimeira: () => {
-    const { selecionadas, obras } = get();
+    const estado = get();
+    const { selecionadas, obras, pastaAberta, mostrarArquivadas } = estado;
     if (selecionadas.length) {
       set({ selecionadas: [] });
       return;
     } // já ativo: cancela
-    if (obras.length) set({ selecionadas: [obras[0].id] });
+    // O menu do celular e o painel lateral escolhem na mesma lista da tela.
+    const criterios = criteriosDaEstante(estado);
+    const visiveis = pastaAberta
+      ? obrasDaPasta(obras, pastaAberta, mostrarArquivadas)
+      : ordemEstavel(filtrarObras(obras, criterios), chaveDoContexto(criterios));
+    if (visiveis.length) set({ selecionadas: [visiveis[0].id] });
   },
 });

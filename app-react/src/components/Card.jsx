@@ -193,7 +193,7 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
         toggleFavorito: acompanharMudanca(toggleFavorito),
         mudarStatus: acompanharMudanca(mudarStatus),
         abrirForm,
-        pedirExclusao,
+        pedirExclusao: acompanharMudanca(pedirExclusao),
         definirCap: async (id, valor) => {
           const cartao = document.activeElement?.closest(".card");
           await definirCap(id, valor);
