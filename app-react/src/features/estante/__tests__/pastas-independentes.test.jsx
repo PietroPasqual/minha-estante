@@ -11,6 +11,7 @@ vi.mock("../../../services/midiasService", () => ({ vincular: vi.fn(async () => 
 
 import { useStore } from "../../../store/useStore";
 import { _reiniciar } from "../../../lib/armazenamento";
+import { chaveRascunhoObra, salvarRascunhoObra } from "../../../lib/rascunhoObra";
 import ObraForm from "../ObraForm";
 import Estante from "../Estante";
 import PastasModal from "../PastasModal";
@@ -107,10 +108,12 @@ describe("criação de pastas separada da obra", () => {
   });
 
   it("o cadastro aberto dentro da pasta já seleciona seu destino", () => {
+    salvarRascunhoObra(chaveRascunhoObra("u1", {}), { nome: "Outra obra", pasta: "Antiga" });
     useStore.setState({ pastaAberta: "Vazia", colecoes: [{ nome: "Vazia" }] });
     useStore.getState().abrirForm(null);
     render(<ObraForm />);
     expect(screen.getByLabelText("Pasta").value).toBe("Vazia");
+    expect(screen.getByLabelText("Nome *").value).toBe("");
   });
 
   it("uma pasta com uma obra e uma pasta vazia continuam acessíveis", () => {

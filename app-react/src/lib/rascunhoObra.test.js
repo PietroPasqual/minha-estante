@@ -14,6 +14,22 @@ beforeEach(() => {
 });
 
 describe("rascunho do formulário de obra", () => {
+  it("cada pasta tem um rascunho separado sem misturar nomes exatos", () => {
+    const contextos = [
+      {},
+      { serie: "A" },
+      { serie: " A " },
+      { serie: "B" },
+      { id: "o1", serie: "A" },
+    ];
+    expect(new Set(contextos.map((form) => chaveRascunhoObra("u1", form))).size).toBe(
+      contextos.length
+    );
+    expect(chaveRascunhoObra("u1", { id: "o1", serie: "A" })).toBe(
+      chaveRascunhoObra("u1", { id: "o1", serie: "B" })
+    );
+  });
+
   it("separa contas, criação e edição", () => {
     expect(chaveRascunhoObra("u1", {})).not.toBe(chaveRascunhoObra("u2", {}));
     expect(chaveRascunhoObra("u1", {})).not.toBe(chaveRascunhoObra("u1", { id: "o1" }));
