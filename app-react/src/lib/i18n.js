@@ -60,6 +60,7 @@ export const IDIOMA_PADRAO = "pt";
 const EN = {
   Guia: "Guide",
   Estante: "Shelf",
+  Pastas: "Folders",
   // ---------- as duas entradas que traduzem para elas mesmas ----------
   // "Em alta" estava aqui como `"Em alta": "Trending"` — "Trending" e
   // não "In high", porque o rótulo é o nome de uma seção e a tradução
