@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { normalizar } from "../lib/helpers";
 
 // ---------- o repositório sozinho monta o banco? ----------
 // A resposta era não, e de dois jeitos — ver supabase/instalacao/README.md.
@@ -234,6 +235,79 @@ describe.runIf(URL)("montar o banco do zero", () => {
     ]);
     expect(seguranca).toMatch(/todas as provas de segurança passaram/);
 
+    const provarCache = () => {
+      const resultado = rodar("psql", [
+        URL,
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-q",
+        "-f",
+        join(INST, "provas-cache-integridade.sql"),
+      ]);
+      expect(resultado).toMatch(/todas as provas de integridade do cache passaram/);
+    };
+    provarCache();
+
+    // A normalização SQL é privada do cache; a função pública antiga
+    // não muda. As mesmas entradas precisam produzir a chave do cliente.
+    for (const titulo of [
+      "  Solo  Leveling!  ",
+      "Prōva alternativa!",
+      "Ação & edição",
+      "Cafe\u0301",
+      "A\tB\nC",
+      "L'œuvre",
+      "Ｌｉｖｒｏ",
+      "進撃の巨人",
+      "",
+      "İSTANBUL",
+    ]) {
+      const literal = titulo.replaceAll("'", "''");
+      const normalizado = rodar("psql", [
+        URL,
+        "-q",
+        "-At",
+        "-c",
+        `select interno.normalizar_busca_cache('${literal}');`,
+      ]).trim();
+      expect(normalizado).toBe(normalizar(titulo));
+    }
+
+    // Upgrade com uma associação antiga errada: não apaga nem transfere
+    // dados. Duas aplicações preservam a linha bruta e recusam sua leitura.
+    const executarCache = (texto) =>
+      rodar("psql", [URL, "-v", "ON_ERROR_STOP=1", "-q", "-At", "-c", texto]);
+    try {
+      executarCache(`insert into public.midias (id, tipo, titulo, total, ids_externos)
+        values ('e3000000-0000-0000-0000-000000000001', 'anime', 'Upgrade cache', 12, '{}');
+        insert into public.buscas (termo,tipo,midias,vezes,em) values
+        ('upgrade cache','manga',array['e3000000-0000-0000-0000-000000000001'::uuid],17,'2026-01-01');`);
+      const antes = executarCache(
+        "select row_to_json(b) from public.buscas b where termo='upgrade cache';"
+      );
+      for (let vez = 0; vez < 2; vez++) {
+        rodar("psql", [
+          URL,
+          "-v",
+          "ON_ERROR_STOP=1",
+          "-q",
+          "-f",
+          join(SQL, "busca-cache-com-integridade.sql"),
+        ]);
+        expect(
+          executarCache("select row_to_json(b) from public.buscas b where termo='upgrade cache';")
+        ).toBe(antes);
+        expect(
+          executarCache(
+            "select count(*) from public.busca_em_cache('upgrade cache','manga',99999);"
+          ).trim()
+        ).toBe("0");
+      }
+    } finally {
+      executarCache(`delete from public.buscas where termo='upgrade cache';
+        delete from public.midias where id='e3000000-0000-0000-0000-000000000001';`);
+    }
+
     // ---------- rodar de novo depois do corte não reabre nada ----------
     // Os três arquivos que dão EXECUTE às funções do catálogo, rodados
     // outra vez num banco que já passou pelo catalogo-corte.sql — é o que
@@ -256,6 +330,16 @@ describe.runIf(URL)("montar o banco do zero", () => {
       join(INST, "provas-seguranca.sql"),
     ]);
     expect(deNovo).toMatch(/todas as provas de segurança passaram/);
+    provarCache();
+    rodar("psql", [
+      URL,
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-q",
+      "-f",
+      join(SQL, "busca-cache-com-integridade.sql"),
+    ]);
+    provarCache();
 
     // INSERT/UPSERT adversariais, campos imutáveis, bloqueio, notas de
     // outra conta, aceite/desfazer e salvar/apagar legítimos. Reaplica

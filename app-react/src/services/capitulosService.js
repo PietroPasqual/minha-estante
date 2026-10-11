@@ -591,8 +591,8 @@ async function sugestoesViaOpenLibrary(termo, limite) {
 // `return` espalhados pelas fontes, e o próximo `return` a ser
 // acrescentado sairia sem passar pela gravação.
 //
-// `limite` é 0 aqui porque esta busca não tem um: entra na chave mesmo
-// assim, para não colidir com a chave das sugestões do mesmo termo.
+// A contagem usa discriminantes versionados, separados do limite numérico
+// das sugestões. Uma resposta da versão antiga não herda a nova confiança.
 // `precisaCapa` entra na CHAVE do cache, e não é detalhe: sem isso, a
 // conferida diária guardaria um resultado sem capa sob a mesma chave, e o
 // botão do formulário receberia essa resposta de volta sem nunca ir à
@@ -603,7 +603,9 @@ async function sugestoesViaOpenLibrary(termo, limite) {
  * @param {boolean} [precisaCapa]
  */
 export const buscarCapitulos = (nome, tipo = "manga", precisaCapa = false) =>
-  comCache(nome, tipo, precisaCapa ? "capa" : 0, async () => {
+  // Versão só da contagem: descarta resultados do cache compartilhado antigo.
+  // Não apaga a estante offline nem as sugestões guardadas.
+  comCache(nome, tipo, precisaCapa ? "capa:integridade-v1" : "total:integridade-v1", async () => {
     // Três camadas, nesta ordem: o aparelho, o catálogo, a rede.
     const doCatalogo = await lerDoCatalogo(nome, tipo, precisaCapa);
     if (doCatalogo) return doCatalogo;

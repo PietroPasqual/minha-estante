@@ -16,7 +16,7 @@ vi.mock("../lib/supabase", () => ({ sb: { functions: { invoke }, rpc } }));
 // e vários deles procuram o MESMO nome esperando ir à rede de novo. Sem
 // limpar, o segundo recebia a resposta do primeiro. Ver
 // services/buscaCacheService.js.
-import { limparBuscas } from "./buscaCacheService";
+import { limparBuscas, guardarBusca } from "./buscaCacheService";
 beforeEach(() => {
   limparBuscas();
   // O catálogo compartilhado volta a ser "não sei" a cada teste. Um
@@ -267,6 +267,22 @@ describe("o catálogo compartilhado entra antes da rede", () => {
     rpc.mockResolvedValue({ data: [], error: null });
   });
 
+  it.each([false, true])(
+    "ignora contagem antiga guardada antes da proteção (capa: %s)",
+    async (precisaCapa) => {
+      guardarBusca("Berserk", "manga", precisaCapa ? "capa" : 0, {
+        titulo: "Berserk",
+        total: 99999,
+        capa: "antiga.jpg",
+        doCatalogo: true,
+      });
+      rpc.mockResolvedValue(doCatalogo());
+      const r = await buscarCapitulos("Berserk", "manga", precisaCapa);
+      expect(r.total).not.toBe(99999);
+      expect(rpc).toHaveBeenCalled();
+    }
+  );
+
   it("achou no catálogo: nem sai para a rede", async () => {
     rpc.mockResolvedValue(doCatalogo());
     const r = await buscarCapitulos("Berserk", "manga");
@@ -405,8 +421,8 @@ describe("o catálogo compartilhado entra antes da rede", () => {
     expect(chamouMangaDex()).toBe(true);
   });
 
-  // O banco agora MESCLA em vez de sobrescrever: a escolha adulterada
-  // entra na frente, e a certa continua atrás. Quem lê pula a errada.
+  // Defesa adicional para uma resposta antiga/permissiva: o servidor novo
+  // já filtra, mas o leitor continua pulando uma linha sem relação.
   it("a linha envenenada na frente não esconde a certa logo atrás", async () => {
     rpc.mockResolvedValue({
       data: [

@@ -578,6 +578,11 @@ $function$;
 -- titan", e nenhuma regra de texto no banco reproduz isso sem recusar
 -- busca legítima. Essa conferência mora na LEITURA, no aparelho de
 -- quem lê — que o atacante não controla.
+-- Uma reaplicação do arquivo de transição não desfaz a integridade já instalada.
+do $proteger_cache$
+begin
+  if not exists (select 1 from interno.marcos where nome = 'busca_cache_com_integridade') then
+    execute $definicao$
 create or replace function public.registrar_busca(
   p_termo  text,
   p_tipo   text,
@@ -651,6 +656,10 @@ begin
          em    = pg_catalog.now();
 end;
 $function$;
+$definicao$;
+  end if;
+end;
+$proteger_cache$;
 
 
 -- ------------------------------------------------------------

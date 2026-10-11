@@ -343,24 +343,25 @@ begin
   perform public.registrar_busca('<script>', 'manga', array[m]);
   perform public.registrar_busca('berserk', 'tipo-inventado', array[m]);
 
-  -- B aponta "berserk" para OUTRA obra: a de A continua lá, atrás
+  -- B aponta "berserk" para OUTRA obra: o banco ignora a associação inválida
   perform public.registrar_busca('berserk', 'manga', array[m2]);
   select array_agg(id) into ids from public.busca_em_cache('berserk', 'manga');
-  if ids is null or cardinality(ids) <> 2 or ids[1] <> m2 or ids[2] <> m then
-    raise exception '3: a segunda escrita apagou a primeira do cache (%)', ids;
+  if ids is null or cardinality(ids) <> 1 or ids[1] <> m then
+    raise exception '3: a segunda escrita contaminou o cache (%)', ids;
   end if;
 
   -- limite: 60 gravações por hora por conta
   perform set_config('request.jwt.claim.sub', c::text, true);
   for i in 1 .. 61 loop
-    perform public.registrar_busca('termo numero ' || i, 'manga', array[m]);
+    perform public.registrar_busca('berserk', 'manga', array[m]);
   end loop;
 
   reset role;
 
   select count(*) into n from public.buscas where termo in ('berserk!!', 'Berserk!!', '<script>');
   if n <> 0 then raise exception '3: termo fora da forma do app foi gravado'; end if;
-  select count(*) into n from public.buscas where termo like 'termo numero %';
+  select usadas - recusadas into n from interno.limites
+    where user_id = c and acao = 'registrar_busca';
   if n <> 60 then raise exception '3: o limite de registrar_busca deixou % passar (esperava 60)', n; end if;
   if not exists (select 1 from interno.limites
                   where user_id = c and acao = 'registrar_busca' and recusadas >= 1) then

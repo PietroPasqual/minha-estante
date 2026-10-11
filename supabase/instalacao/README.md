@@ -18,6 +18,7 @@ DB="postgres://postgres@/postgres?host=/var/tmp&port=55432"
 supabase/instalacao/instalar.sh "$DB"
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/instalacao/provas.sql
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/instalacao/provas-seguranca.sql
+psql "$DB" -v ON_ERROR_STOP=1 -f supabase/instalacao/provas-cache-integridade.sql
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/instalacao/provas-consentimento-autoria.sql
 ```
 
@@ -37,6 +38,7 @@ DATABASE_URL_TESTE="$DB" npm run instalacao-limpa
 | `instalar.sh` | Roda o prelúdio e depois a `ordem.txt`, parando no primeiro erro. |
 | `provas.sql` | Instalação de pé, RLS entre contas, constraints recusando, Storage por pasta. Termina em `rollback`. |
 | `provas-seguranca.sql` | A revisão de 23/09/2026: anon, conta contra conta, cache só pela função, catálogo escrito só pelo servidor (e as portas antigas fechadas depois do corte, com as regras delas provadas para a transição), visitas, Storage sem listagem, a matriz das `security definer` e o bloqueio na contagem de não lidas. Termina em `rollback`. Ver docs/SECURITY-PRODUCTION-CHECKLIST.md. |
+| `provas-cache-integridade.sql` | Tipo e título/alias exatos, homônimos, referências antigas, merge, limites e permissões do cache. Termina em rollback. Ver [CACHE-COM-INTEGRIDADE.md](../CACHE-COM-INTEGRIDADE.md). |
 | `provas-consentimento-autoria.sql` | DB-1/DB-2: convite/aceite com identidade imutável, bloqueio, autoria de notas e os caminhos legítimos. Termina em `rollback`. O teste JS também prova reaplicação sem mudar dados e aborto não destrutivo diante de nota antiga divergente. Ver [CONSENTIMENTO-E-AUTORIA.md](../CONSENTIMENTO-E-AUTORIA.md). |
 
 Todo `.sql` de `supabase/` tem de estar na `ordem.txt` **ou** na

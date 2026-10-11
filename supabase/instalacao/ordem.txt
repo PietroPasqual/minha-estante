@@ -283,6 +283,8 @@ definer-privilegio-minimo.sql
 # o app novo (ver o cabeçalho do arquivo e o checklist de produção).
 catalogo-corte.sql
 unaccent-fora-do-public.sql
+# Protege leitura/escrita do cache sem mudar o contrato dos clientes.
+busca-cache-com-integridade.sql
 
 # ---------- 8.14 consentimento de amizade e autoria da anotação ----------
 # Depois das políticas históricas e do bloqueio; mantém a API do app.
