@@ -1914,10 +1914,12 @@
      para o centro — a social.css tirava a margem automática do ⋯ para
      eles ficarem juntos, mas ninguém dava essa margem para a ★.
 
-     Aqui ela é dada, e vale para os dois casos: com ⋯ (estante do amigo)
-     a dupla encosta na direita, e sem ⋯ (estante pública, e o botão da
-     sua própria) a ★ vai para a direita como já ia. */
+     Aqui ela é dada, e vale para os dois casos: com ⋯, a dupla encosta
+     na direita; sem ⋯ (estante pública), a ★ vai para a direita. */
   .card-top .fav-btn, .card-top .fav-static { margin-left: auto; }
+  .card-top .card-tools { margin-left: 8px; }
+  .card-menu .card-excluir { color: var(--red); }
+  .card-menu .card-excluir.confirm { background: var(--red); color: var(--sobre-acento); }
   .card-main { display: flex; gap: 12px; margin-top: 9px; }
   .cover {
     width: 64px;
@@ -4459,9 +4461,8 @@
     .cards { gap: 13px; }
     .card::before { width: 8px; }
     .card-link { padding: 5px 9px; font-size: 10.5px; }
-    /* As ferramentas descem juntas quando a edição precisa de espaço.
-       Assim −, número e + ficam próximos, inclusive no celular. O total
-       ainda pode quebrar linha para acomodar capítulos maiores. */
+    /* −, número, + e total ficam próximos no celular. A linha ainda
+       pode quebrar para acomodar capítulos maiores. */
     .card-bottom { flex-wrap: wrap; }
     .cap-controls { gap: 5px; flex-wrap: wrap; flex-shrink: 1; min-width: 0; }
     /* steppers e ícones mais compactos no celular pra caber tudo */
@@ -6834,27 +6835,11 @@
     .card-bottom { gap: 6px; padding-top: 9px; }
     .card-tools { gap: 4px; }
 
-    /* Número e total ficam juntos entre os steppers. O rótulo usa a
-       linha de cima; números longos levam o conjunto inteiro para baixo. */
-    .card .cap-controls:not(.travado) {
-      display: grid;
-      grid-template-columns: auto minmax(44px, max-content) auto auto;
-      grid-template-areas: "menos rotulo rotulo mais" "menos valor total mais";
-      gap: 0 4px;
-      flex: 0 0 auto;
-      max-width: 100%;
-    }
-    .card .cap-controls:not(.travado) .cap-label { grid-area: rotulo; justify-self: center; }
-    .card .cap-controls:not(.travado) .stepper:first-of-type { grid-area: menos; }
-    .card .cap-controls:not(.travado) .stepper:last-of-type { grid-area: mais; }
-    .card .cap-controls:not(.travado) .cap-num,
-    .card .cap-controls:not(.travado) .cap-input { grid-area: valor; }
-    .card .cap-controls:not(.travado) .cap-total { grid-area: total; justify-self: center; }
-    @media (max-width: 380px) {
-      .card .cap-controls:not(.travado) {
-        grid-template-areas: "menos valor total mais";
-      }
-    }
+    /* As ações ficam no topo; o progresso ocupa a faixa inteira. */
+    .card .stepper, .card-top .icon-btn { width: 44px; height: 44px; }
+    .card .stepper:last-of-type { background: var(--ink); color: var(--paper); }
+    .card-menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .card-menu .con-btn { min-height: 44px; white-space: normal; text-align: left; }
 
     /* ---------- alvos de toque ----------
        Medidos no Pixel 5, alguns botões davam 16x24px — abaixo de
