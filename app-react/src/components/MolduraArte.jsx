@@ -2128,22 +2128,17 @@ const CABELO = {
   contorno: `color-mix(in oklch, ${A} 12%, #000)`,
 };
 
-// Asas articuladas: o punho e os dedos recolhem na subida e abrem na
-// descida. Referência de movimento: sites.brown.edu/breuerlab/media/.
-// Cada pose conserva os comandos SVG para interpolar pele e ossos juntos.
-function desenharAsa(recolhimento, descida = 0) {
-  const entre = (a, b, curso = 0) =>
-    a.map((v, i) => r1(v + (b[i] - v) * recolhimento + (i === 1 ? curso * descida : 0)));
-  const punho = entre([21, -13], [14, -12], 8);
-  const cotovelo = entre([8, -6.5], [6.5, -5.5], 4);
+// Os dois morcegos ficam com as asas abertas, inclusive na moldura viva.
+function desenharAsa() {
+  const punho = [21, -13];
+  const cotovelo = [8, -6.5];
   const pontas = [
-    entre([39, -5], [27, -12], 13),
-    entre([33, 7], [24, -7], 4),
-    entre([24, 10], [17, -1], 1),
-    entre([13, 8.5], [8, 4], -0.5),
+    [39, -5],
+    [33, 7],
+    [24, 10],
+    [13, 8.5],
   ];
   // A raiz entra por trás do tronco/cabeça, que são desenhados por cima.
-  // Esses pontos ficam fixos enquanto o punho e os dedos se articulam.
   const raiz = -5.5;
   const pe = [raiz, 6];
   // o arco da membrana entre duas pontas: o meio do caminho, puxado para
@@ -2165,7 +2160,7 @@ function desenharAsa(recolhimento, descida = 0) {
   const [tx, ty] = pontas[0];
   let forma = `M ${raiz} -2.6 Q -0.5 -3.6 ${ex} ${ey} Q ${r1(wx - 5)} ${r1(wy + 2)} ${wx} ${wy} C ${r1(wx + 5)} ${r1(wy - 0.2)} ${r1(tx - 3)} ${r1(ty - 3)} ${tx} ${ty}`;
   for (let i = 1; i < borda.length; i++)
-    forma += ` ${arco(borda[i - 1], borda[i], (i === borda.length - 1 ? 0.18 : 0.24) + recolhimento * 0.08)}`;
+    forma += ` ${arco(borda[i - 1], borda[i], i === borda.length - 1 ? 0.18 : 0.24)}`;
   forma += ` Q ${raiz - 0.5} 2 ${raiz} -2.6 Z`;
   // os dedos, levemente curvos (o meio do osso cede para trás)
   const dedos = pontas
@@ -2229,32 +2224,7 @@ function desenharAsa(recolhimento, descida = 0) {
   };
 }
 
-const ASA_ABERTA = desenharAsa(0);
-// A descida tem força e a recuperação recolhe os dedos. As fases passam
-// continuamente umas pelas outras, sem frear a asa em cada pose.
-const BATIDA = {
-  tempos: "0;0.12;0.24;0.36;0.44;0.58;0.74;0.9;1",
-  poses: [
-    [0.7, 0],
-    [0.2, 0],
-    [0, 0.4],
-    [0, 0.95],
-    [0.15, 1],
-    [0.65, 0.65],
-    [0.9, 0.2],
-    [0.85, 0],
-    [0.7, 0],
-  ],
-};
-const VOOS = {
-  alto: { amplitude: 0.9, dur: "1.7s", begin: "-0.3s" },
-  baixo: { amplitude: 1, dur: "1.12s", begin: "0s" },
-};
-for (const voo of Object.values(VOOS)) {
-  voo.poses = BATIDA.poses.map(([dobra, descida]) =>
-    desenharAsa(dobra * voo.amplitude, descida * voo.amplitude)
-  );
-}
+const ASA_ABERTA = desenharAsa();
 
 /**
  * Pelo em tufos curvos, num arco em volta de (cx, cy): cada tufo sai do
@@ -3824,23 +3794,23 @@ const ARTE = {
           additive="sum"
         />
       );
-    const asas = ({ ombro, escala }, voo) =>
+    const asas = ({ ombro, escala }, posicao) =>
       [1, -1].map((lado) => (
         <g key={lado} transform={`scale(${lado} 1) translate(${ombro} 0) scale(${escala})`}>
           <g>
             <use
-              href={ref(`asa-${voo}`)}
+              href={ref(`asa-${posicao}`)}
               {...NANQUIM}
               fill={`url(${ref("membrana")})`}
               strokeWidth={NANQUIM.strokeWidth / escala}
             />
             {/* a trama clara na membrana, mais densa perto do corpo, onde
                 a asa dobra e escurece */}
-            <g clipPath={`url(${ref(`recorte-asa-${voo}`)})`} opacity="0.07">
+            <g clipPath={`url(${ref(`recorte-asa-${posicao}`)})`} opacity="0.07">
               <ellipse cx="9" cy="0" rx="11" ry="9" fill={`url(${ref("trama-clara")})`} />
             </g>
             <use
-              href={ref(`dobras-${voo}`)}
+              href={ref(`dobras-${posicao}`)}
               fill="none"
               stroke="#fff"
               strokeOpacity="0.07"
@@ -3850,9 +3820,9 @@ const ARTE = {
             {/* junto dos ossos a membrana escurece (é onde ela é mais
                 grossa) — o que faz o resto dela parecer translúcido — e as
                 veias saem dos ossos, finas */}
-            <g clipPath={`url(${ref(`recorte-asa-${voo}`)})`}>
+            <g clipPath={`url(${ref(`recorte-asa-${posicao}`)})`}>
               <use
-                href={ref(`dedos-${voo}`)}
+                href={ref(`dedos-${posicao}`)}
                 fill="none"
                 stroke="#000"
                 strokeOpacity="0.55"
@@ -3860,7 +3830,7 @@ const ARTE = {
                 strokeLinecap="round"
               />
               <use
-                href={ref(`veias-${voo}`)}
+                href={ref(`veias-${posicao}`)}
                 fill="none"
                 stroke={SANGUE.vivo}
                 strokeOpacity="0.22"
@@ -3871,14 +3841,14 @@ const ARTE = {
             {/* os ossos dos dedos: um traço preto grosso, com o fio claro
                 por cima, e os nós */}
             <use
-              href={ref(`dedos-${voo}`)}
+              href={ref(`dedos-${posicao}`)}
               fill="none"
               stroke="#000"
               strokeWidth={1.1 / escala}
               strokeLinecap="round"
             />
             <use
-              href={ref(`dedos-${voo}`)}
+              href={ref(`dedos-${posicao}`)}
               fill="none"
               stroke={METAL.claro}
               strokeOpacity="0.58"
@@ -3886,14 +3856,14 @@ const ARTE = {
               strokeLinecap="round"
             />
             <use
-              href={ref(`nos-${voo}`)}
+              href={ref(`nos-${posicao}`)}
               fill="#000"
               stroke={METAL.meio}
               strokeOpacity="0.5"
               strokeWidth={0.3 / escala}
             />
             <use
-              href={ref(`braco-${voo}`)}
+              href={ref(`braco-${posicao}`)}
               fill="none"
               stroke={METAL.claro}
               strokeOpacity="0.62"
@@ -3901,7 +3871,7 @@ const ARTE = {
               strokeLinecap="round"
             />
             <use
-              href={ref(`garra-${voo}`)}
+              href={ref(`garra-${posicao}`)}
               {...NANQUIM}
               strokeWidth={NANQUIM.strokeWidth / escala}
             />
@@ -4239,22 +4209,10 @@ const ARTE = {
     return (
       <>
         <defs>
-          {Object.entries(VOOS).map(([nome, voo]) => (
+          {["alto", "baixo"].map((nome) => (
             <Fragment key={nome}>
               {Object.entries(ASA_ABERTA).map(([parte, d]) => (
-                <path key={parte} id={id(`${parte === "forma" ? "asa" : parte}-${nome}`)} d={d}>
-                  {vivo && (
-                    <animate
-                      attributeName="d"
-                      values={voo.poses.map((pose) => pose[parte]).join(";")}
-                      keyTimes={BATIDA.tempos}
-                      calcMode="linear"
-                      dur={voo.dur}
-                      begin={voo.begin}
-                      repeatCount="indefinite"
-                    />
-                  )}
-                </path>
+                <path key={parte} id={id(`${parte === "forma" ? "asa" : parte}-${nome}`)} d={d} />
               ))}
               <clipPath id={id(`recorte-asa-${nome}`)}>
                 <use href={ref(`asa-${nome}`)} />
@@ -4450,24 +4408,11 @@ const ARTE = {
           <g transform="translate(100 0) scale(-1 1)">{canto}</g>
         </g>
 
-        {/* o morcego de baixo: bate as asas e sobe e desce */}
+        {/* O morcego inferior permanece estático, com as asas abertas. */}
         <g transform={MORCEGO.lugar} filter={`url(${ref("relevo")})`}>
           {/* o contraluz discreto atrás do morcego menor */}
           <circle cy="-2" r="5.5" fill={SANGUE.vivo} opacity="0.4" filter={`url(${ref("aura")})`} />
           <g>
-            {vivo && (
-              <animateTransform
-                attributeName="transform"
-                type="translate"
-                values="0 0.35;0 -0.65;0 0.35"
-                keyTimes="0;0.44;1"
-                calcMode="spline"
-                keySplines=".4 0 .6 1;.4 0 .6 1"
-                dur={VOOS.baixo.dur}
-                repeatCount="indefinite"
-                additive="sum"
-              />
-            )}
             {asas(MORCEGO.asas, "baixo")}
             <path
               d={MORCEGO.pes}
@@ -4491,7 +4436,7 @@ const ARTE = {
           </g>
         </g>
 
-        {/* Asas e cabeça compartilham o mesmo apoio; só as extremidades articulam. */}
+        {/* O morcego superior também permanece estático. */}
         <g transform={MORCEGO_DO_ALTO.lugar} filter={`url(${ref("relevo")})`}>
           {asas(MORCEGO_DO_ALTO.asas, "alto")}
           <circle cy="-1" r="8" fill={SANGUE.vivo} opacity="0.16" filter={`url(${ref("aura")})`} />
