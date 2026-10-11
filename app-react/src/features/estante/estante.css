@@ -1436,7 +1436,18 @@
      três rótulos somem no celular (sobram os ícones), como já acontecia
      com o `.btn-txt` dos outros botões da barra. */
   @media (max-width: 559px) {
-    .subbar-modos .seg-txt { display: none; }
+    /* O texto sai do desenho, mas continua nomeando os ícones. */
+    .subbar-modos .seg-txt {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
     .subbar-modos { flex: 1; }
     .subbar-modos .seg-item { padding: 9px 4px; }
   }

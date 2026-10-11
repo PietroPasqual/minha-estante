@@ -57,6 +57,51 @@ function montar(viewMode, extra = {}) {
 }
 
 describe("favoritos nas visualizações da estante", () => {
+  const prepararExclusao = (pastaAberta = null) => {
+    const pedirExclusao = vi.fn((id) => {
+      const estado = useStore.getState();
+      if (estado.confirmarId !== id) useStore.setState({ confirmarId: id });
+      else
+        useStore.setState({
+          confirmarId: null,
+          obras: estado.obras.filter((item) => item.id !== id),
+        });
+    });
+    montar("lista", {
+      aba: "todos",
+      confirmarId: null,
+      pedirExclusao,
+      pastaAberta,
+      obras: [{ ...obra, serie: pastaAberta }],
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Mais ações para Minha história" }));
+    const excluir = screen.getByRole("menuitem", { name: "Excluir Minha história" });
+    act(() => excluir.focus());
+    fireEvent.click(excluir);
+    expect(screen.getByRole("article", { name: obra.name })).toBeTruthy();
+    expect(document.activeElement).toBe(excluir);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Confirmar exclusão de Minha história" }));
+    expect(pedirExclusao).toHaveBeenCalledTimes(2);
+  };
+
+  it.each([null, "Coleção"])(
+    "excluir pelo menu entrega o foco à aba, inclusive dentro da pasta (%s)",
+    async (pastaAberta) => {
+      prepararExclusao(pastaAberta);
+      await waitFor(() =>
+        expect(document.activeElement).toBe(document.getElementById("aba-todos"))
+      );
+    }
+  );
+
+  it("excluir não rouba o foco de outro controle escolhido em seguida", async () => {
+    prepararExclusao();
+    const outro = screen.getByRole("button", { name: "Outro controle" });
+    act(() => outro.focus());
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(document.activeElement).toBe(outro);
+  });
+
   it.each(["lista", "compacto", "grade"])(
     "%s entrega o foco à aba ao remover o favorito e preserva um controle externo",
     async (modo) => {

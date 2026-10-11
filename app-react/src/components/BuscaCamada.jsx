@@ -2,7 +2,8 @@ import { useMemo, useRef } from "react";
 import Camada from "./Camada";
 import Vazio from "./Vazio";
 import { useCampos } from "../store/useCampos";
-import { useObrasAtivas } from "../hooks/useObrasAtivas";
+import { estaArquivada, tagsVisiveis } from "../lib/arquivo";
+import { combinaComBusca } from "../lib/filtros";
 import { IconBusca, IconEtiqueta } from "./Icons";
 
 // ---------- A busca como destino ----------
@@ -30,31 +31,34 @@ import { IconBusca, IconEtiqueta } from "./Icons";
 // as tags mais usadas da estante dela, que é dado real e atalho de
 // verdade.
 export default function BuscaCamada({ onFechar }) {
-  const { busca, setBusca, irParaCatalogo } = useCampos("busca", "setBusca", "irParaCatalogo");
-  const obras = useObrasAtivas();
+  const {
+    busca,
+    setBusca,
+    irParaCatalogo,
+    obras: acervo,
+    mostrarArquivadas,
+  } = useCampos("busca", "setBusca", "irParaCatalogo", "obras", "mostrarArquivadas");
+  const obras = useMemo(
+    () => acervo.filter((obra) => estaArquivada(obra) === mostrarArquivadas),
+    [acervo, mostrarArquivadas]
+  );
   const campo = useRef(null);
 
   // As seis tags mais usadas, por contagem. Seis porque cabem em duas
   // linhas num telefone de 320px sem virar uma parede de chips.
   const tags = useMemo(() => {
     const conta = new Map();
-    for (const o of obras) for (const t of o.tags || []) conta.set(t, (conta.get(t) || 0) + 1);
+    for (const o of obras) for (const t of tagsVisiveis(o)) conta.set(t, (conta.get(t) || 0) + 1);
     return [...conta.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
   }, [obras]);
 
-  // Quantas obras a busca deixou passar, sem aplicar aba nem tipo: aqui
+  // Respeita a escolha entre estante e arquivo, sem aplicar aba nem tipo: aqui
   // a pergunta é "existe isso na minha estante?", e não "isso passa nos
   // filtros que estão ligados". Misturar as duas faria o número dizer
   // zero para uma obra que existe e está numa aba fechada.
   const achadas = useMemo(() => {
-    const termo = busca.trim().toLowerCase();
-    if (!termo) return null;
-    const semCerquilha = termo.startsWith("#") ? termo.slice(1) : null;
-    return obras.filter((o) =>
-      semCerquilha
-        ? (o.tags || []).some((t) => t.toLowerCase().includes(semCerquilha))
-        : (o.name || "").toLowerCase().includes(termo)
-    ).length;
+    if (!busca.trim()) return null;
+    return obras.filter((obra) => combinaComBusca(obra, busca)).length;
   }, [obras, busca]);
 
   // Fecha a camada e leva o termo para a busca do catálogo, na seção "Em

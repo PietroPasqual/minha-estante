@@ -9,7 +9,8 @@ const obras = [
   { id: "3", name: "Frieren", tags: ["fantasia"], status: "comecar" },
 ];
 
-const montar = (p = {}) => useStore.setState({ obras, busca: "", user: { id: "eu" }, ...p });
+const montar = (p = {}) =>
+  useStore.setState({ obras, busca: "", mostrarArquivadas: false, user: { id: "eu" }, ...p });
 
 beforeEach(() => montar());
 afterEach(cleanup);
@@ -53,6 +54,54 @@ describe("BuscaCamada", () => {
     montar({ busca: "#seinen" });
     render(<BuscaCamada onFechar={() => {}} />);
     expect(screen.getByText("2 obras encontradas")).toBeTruthy();
+  });
+
+  it("conta obras pelo nome da pasta, como a estante", () => {
+    montar({
+      obras: [{ ...obras[0], serie: "Coleção principal" }, obras[1]],
+      busca: "principal",
+    });
+    render(<BuscaCamada onFechar={() => {}} />);
+    expect(screen.getByText("1 obra encontrada")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Ver na estante" })).toBeTruthy();
+  });
+
+  it("encontra parte de uma tag quando a busca não começa com #", () => {
+    montar({ busca: "antasi" });
+    render(<BuscaCamada onFechar={() => {}} />);
+    expect(screen.getByText("1 obra encontrada")).toBeTruthy();
+  });
+
+  it("não anuncia resultado para uma #tag incompleta", () => {
+    montar({ busca: "#sei" });
+    render(<BuscaCamada onFechar={() => {}} />);
+    expect(screen.getByText("0 obras encontradas")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Ver na estante" })).toBeNull();
+  });
+
+  it("busca nas obras arquivadas quando o arquivo está aberto", () => {
+    montar({
+      obras: [...obras, { id: "4", name: "Volume guardado", tags: ["_arquivada", "seinen"] }],
+      mostrarArquivadas: true,
+      busca: "guardado",
+    });
+    render(<BuscaCamada onFechar={() => {}} />);
+    expect(screen.getByText("1 obra encontrada")).toBeTruthy();
+  });
+
+  it("os atalhos do arquivo mostram só suas tags visíveis", () => {
+    montar({
+      obras: [...obras, { id: "4", name: "Volume guardado", tags: ["_arquivada", "seinen"] }],
+      mostrarArquivadas: true,
+    });
+    render(<BuscaCamada onFechar={() => {}} />);
+    const chips = [...document.querySelectorAll(".busca-camada-tags .tagchip")];
+    expect(chips).toHaveLength(1);
+    expect(chips[0].textContent).toContain("seinen");
+    expect(chips[0].textContent).toContain("1");
+    expect(screen.queryByText("_arquivada")).toBeNull();
+    fireEvent.click(chips[0]);
+    expect(screen.getByText("1 obra encontrada")).toBeTruthy();
   });
 
   // ---------- não achar na estante não é um beco ----------

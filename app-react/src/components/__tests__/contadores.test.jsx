@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, cleanup } from "@testing-library/react";
+import { render, cleanup, screen } from "@testing-library/react";
 
 vi.mock("../../services/estanteService", () => ({
   listarObras: vi.fn(async () => []),
@@ -10,6 +10,7 @@ vi.mock("../../services/estanteService", () => ({
 
 import { useStore } from "../../store/useStore";
 import Tabs from "../Tabs";
+import Toolbar from "../../features/estante/Toolbar";
 import { TAG_ARQUIVO } from "../../lib/arquivo";
 
 const obra = (id, p = {}) => ({
@@ -43,6 +44,11 @@ describe("contadores das abas x lista mostrada", () => {
       secao: "lib",
       aba: "todos",
       mostrarArquivadas: false,
+      busca: "",
+      filtroTipo: "",
+      tagsAtivas: [],
+      notaMin: 0,
+      ordem: "recent",
       obras: [
         obra("1", { status: "lendo", favorite: true }),
         obra("2", { status: "lendo" }),
@@ -75,5 +81,24 @@ describe("contadores das abas x lista mostrada", () => {
     useStore.setState({ obras: [obra("1"), obra("2", { status: "finalizado" })] });
     const { container } = render(<Tabs />);
     expect(contagens(container).todos).toBe("2");
+  });
+
+  it("o total da barra descreve o arquivo quando ele está aberto", () => {
+    useStore.setState({
+      mostrarArquivadas: true,
+      obras: [obra("1", { tags: [TAG_ARQUIVO] }), obra("2", { tags: [TAG_ARQUIVO] })],
+    });
+    render(<Toolbar />);
+    expect(screen.getByText("2 obras · vendo o arquivo")).toBeTruthy();
+  });
+
+  it("filtrar o arquivo compara o resultado com o total de arquivadas", () => {
+    useStore.setState({
+      mostrarArquivadas: true,
+      busca: "Obra 1",
+      obras: [obra("1", { tags: [TAG_ARQUIVO] }), obra("2", { tags: [TAG_ARQUIVO] })],
+    });
+    render(<Toolbar />);
+    expect(screen.getByText("1 de 2 obras · vendo o arquivo")).toBeTruthy();
   });
 });

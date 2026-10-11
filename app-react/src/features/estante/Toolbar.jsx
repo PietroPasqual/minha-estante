@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTeclasDeMenu } from "../../hooks/useTeclasDeMenu";
 import { useCampos } from "../../store/useCampos";
 import { contarFiltros } from "../../lib/filtros";
@@ -13,7 +13,7 @@ import {
   IconOrdenar,
   IconLivroFechado,
 } from "../../components/Icons";
-import { useObrasAtivas } from "../../hooks/useObrasAtivas";
+import { estaArquivada } from "../../lib/arquivo";
 import { useObrasFiltradas } from "../../hooks/useObrasFiltradas";
 import "./estante.css";
 import BarraEstante, { BotaoFiltrosEstante } from "./BarraEstante";
@@ -96,6 +96,7 @@ const FiltrosCamada = lazy(() => import("./FiltrosCamada"));
 // "⋯ Mais", com o rótulo por extenso — não um ícone mudo na barra.
 export default function Toolbar() {
   const {
+    obras,
     busca,
     setBusca,
     filtroTipo,
@@ -112,6 +113,7 @@ export default function Toolbar() {
     selecionarPrimeira,
     selecionadas,
   } = useCampos(
+    "obras",
     "busca",
     "setBusca",
     "filtroTipo",
@@ -135,12 +137,13 @@ export default function Toolbar() {
   // mentia antes mesmo de qualquer busca, porque escolher a aba "Lendo"
   // já não mudava o número.
   //
-  // As duas listas ficam porque as duas informações importam: `lista` é
-  // o que está desenhado logo abaixo desta linha, `todas` é o tamanho da
-  // estante. Quando as duas divergem, o texto mostra as duas ("3 de
-  // 142") em vez de escolher uma e esconder a outra.
+  // O total acompanha a escolha entre estante e arquivo. A lista também
+  // aplica os filtros; quando os números divergem, mostramos "3 de 142".
   const lista = useObrasFiltradas();
-  const todas = useObrasAtivas();
+  const total = useMemo(
+    () => obras.filter((obra) => estaArquivada(obra) === mostrarArquivadas).length,
+    [obras, mostrarArquivadas]
+  );
   // ---------- o modo de visualização deixou de ser um ciclo ----------
   // Era UM botão que avançava lista → grade → compacto → lista. Três
   // problemas, e o terceiro é o que decide:
@@ -219,7 +222,7 @@ export default function Toolbar() {
         busca={busca}
         aoBuscar={setBusca}
         aoAdicionar={() => abrirForm(null)}
-        resumo={`${lista.length === todas.length ? `${lista.length} obras` : `${lista.length} de ${todas.length} obras`}${mostrarArquivadas ? " · vendo o arquivo" : ""}`}
+        resumo={`${lista.length === total ? `${lista.length} obras` : `${lista.length} de ${total} obras`}${mostrarArquivadas ? " · vendo o arquivo" : ""}`}
       >
         {/* ---------- "pendente" não dizia pendente de quê ----------
             Esta caixa mora numa fileira de FILTROS. "1 pendente", ali,
