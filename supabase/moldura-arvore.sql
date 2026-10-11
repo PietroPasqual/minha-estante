@@ -18,7 +18,8 @@
 -- trocam a MESMA lista. Na primeira versão, cada arquivo trazia só a
 -- sua: rodados os dois, o último apagava a moldura do outro — foi o que
 -- aconteceu no banco de produção em 26/09, que ficou sem a Árvore. Agora
--- os dois trazem as doze, e a ordem em que rodam não importa.
+-- os dois trazem as doze, e a ordem em que rodam não importa. Desde o
+-- Vampiro (`moldura-vampiro.sql`), os três trazem as treze.
 
 create or replace function public.moldura_valida(id text)
 returns boolean
@@ -37,7 +38,8 @@ as $$
     'orelhas',
     'sombra',
     'soneca',
-    'arvore'
+    'arvore',
+    'vampiro'
   )
 $$;
 

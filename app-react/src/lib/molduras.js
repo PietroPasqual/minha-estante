@@ -72,6 +72,14 @@ export const MOLDURAS = [
   // moldura que cresce com o tempo de casa. O banco só a aceita depois de
   // `supabase/moldura-arvore.sql`.
   { id: "arvore", nome: "Árvore", requisito: { conquista: "um-mes-de-estante" } },
+  // ---------- o vampiro ----------
+  // Pedida com uma moldura gótica de nanquim como referência: morcego no
+  // alto, cabelos escorrendo pelos lados, caveiras chorando sangue nos
+  // cantos. Pede "Além do horizonte" (5000 entre capítulo, episódio,
+  // página e minuto), o degrau seguinte ao da Sombra: as duas mais
+  // escuras são as de quem mais leu. O banco só a aceita depois de
+  // `supabase/moldura-vampiro.sql`.
+  { id: "vampiro", nome: "Vampiro", requisito: { conquista: "alem-do-horizonte" } },
 ];
 
 export const IDS_DAS_MOLDURAS = MOLDURAS.map((m) => m.id);

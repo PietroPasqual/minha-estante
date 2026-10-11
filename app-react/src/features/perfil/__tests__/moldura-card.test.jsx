@@ -235,3 +235,33 @@ describe("a Árvore sem a migração dela", () => {
     await waitFor(() => expect(toast()).toMatch(/cores-preto-e-branco\.sql/));
   });
 });
+
+// ---------- o Vampiro ----------
+// Libera com "Além do horizonte" (5000 entre capítulo, episódio, página e
+// minuto). Banco sem a `supabase/moldura-vampiro.sql` recusa pelo CHECK
+// da moldura, e o aviso aponta esse arquivo.
+describe("o Vampiro", () => {
+  const leuMuito = () => [{ ...obra("o1"), chapter: 5000 }];
+
+  it("fica trancado antes de 5000", () => {
+    montar({ obras: [{ ...obra("o1"), chapter: 4999 }] });
+    expect(opcao("Vampiro").disabled).toBe(true);
+  });
+
+  it("libera em 5000 e salva", async () => {
+    montar({ obras: leuMuito() });
+    fireEvent.click(opcao("Vampiro"));
+    await waitFor(() => expect(salvarAparencia).toHaveBeenCalledWith("eu", { moldura: "vampiro" }));
+  });
+
+  it("sem a migração dele, desfaz a escolha e aponta o arquivo", async () => {
+    salvarAparencia.mockRejectedValue({
+      code: "23514",
+      message: 'new row for relation "perfis" violates check constraint "perfis_moldura_valida"',
+    });
+    montar({ obras: leuMuito() });
+    fireEvent.click(opcao("Vampiro"));
+    await waitFor(() => expect(toast()).toMatch(/moldura-vampiro\.sql/));
+    expect(useStore.getState().perfil.moldura).toBe(null);
+  });
+});

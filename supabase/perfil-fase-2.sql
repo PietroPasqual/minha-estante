@@ -154,7 +154,8 @@ as $$
     'orelhas',
     'sombra',
     'soneca',
-    'arvore'
+    'arvore',
+    'vampiro'
   )
 $$;
 
