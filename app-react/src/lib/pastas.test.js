@@ -1,9 +1,32 @@
 import { describe, it, expect } from "vitest";
-import { agruparEmPastas, obrasDaPasta } from "./pastas";
+import { agruparEmPastas, obrasDaPasta, nomesDasPastas } from "./pastas";
 
 const obra = (id, serie = null) => ({ id, name: "Obra " + id, serie });
 
 describe("pilhas de coleção", () => {
+  it("une pastas criadas, antigas e arquivadas sem mudar seus nomes", () => {
+    const obras = [
+      obra("1", " A "),
+      obra("2", "a"),
+      { ...obra("3", "Arquivo"), tags: ["_arquivada"] },
+    ];
+    expect(nomesDasPastas(obras, [{ nome: "Vazia" }, { nome: "a" }])).toEqual([
+      " A ",
+      "a",
+      "Arquivo",
+      "Vazia",
+    ]);
+  });
+
+  it("uma pasta cadastrada aparece com uma obra ou sem obras", () => {
+    const membros = [obra("1", "A")];
+    expect(agruparEmPastas(membros, ["A", "Vazia"], true)).toEqual([
+      { tipo: "pasta", serie: "A", membros },
+      { tipo: "pasta", serie: "Vazia", membros: [] },
+    ]);
+    expect(agruparEmPastas([], ["Vazia"])).toEqual([]);
+  });
+
   it("duas ou mais da mesma coleção viram uma pilha", () => {
     const r = agruparEmPastas([obra("1", "Berserk"), obra("2", "Berserk")]);
     expect(r).toHaveLength(1);

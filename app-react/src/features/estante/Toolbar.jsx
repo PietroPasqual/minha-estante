@@ -12,6 +12,7 @@ import {
   IconGrade,
   IconOrdenar,
   IconLivroFechado,
+  IconPasta,
 } from "../../components/Icons";
 import { estaArquivada } from "../../lib/arquivo";
 import { useObrasFiltradas } from "../../hooks/useObrasFiltradas";
@@ -105,6 +106,7 @@ export default function Toolbar() {
     tagsAtivas,
     notaMin,
     abrirForm,
+    abrirPastas,
     abrirStats,
     abrirRoleta,
     pendentes,
@@ -122,6 +124,7 @@ export default function Toolbar() {
     "tagsAtivas",
     "notaMin",
     "abrirForm",
+    "abrirPastas",
     "abrirStats",
     "abrirRoleta",
     "pendentes",
@@ -286,6 +289,9 @@ export default function Toolbar() {
 
           {menu && (
             <div className="menu-lista" role="menu" ref={caixaDoMenu} aria-label="Mais opções">
+              <button role="menuitem" onClick={noMenu(abrirPastas)}>
+                <IconPasta /> Pastas
+              </button>
               <button role="menuitem" onClick={noMenu(abrirStats)}>
                 <IconGrafico /> Estatísticas
               </button>

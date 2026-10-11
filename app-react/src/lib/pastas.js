@@ -1,5 +1,17 @@
 import { estaArquivada } from "./arquivo";
 
+// A união inclui as pastas antigas, inclusive as usadas só no arquivo.
+// O nome continua sendo a chave exata de obras.serie e colecoes.nome.
+export function nomesDasPastas(obras, colecoes) {
+  return [
+    ...new Set(
+      [...(colecoes || []).map((c) => c.nome), ...(obras || []).map((o) => o.serie)].filter(
+        (nome) => typeof nome === "string" && nome.trim()
+      )
+    ),
+  ].sort((a, b) => a.localeCompare(b));
+}
+
 // A pasta aberta mostra suas obras em A–Z e respeita o arquivo.
 // A seleção da barra precisa escolher dentro dessa mesma lista.
 export function obrasDaPasta(obras, serie, mostrarArquivadas = false) {
@@ -11,10 +23,13 @@ export function obrasDaPasta(obras, serie, mostrarArquivadas = false) {
 // ---------- Pilhas de coleção ----------
 // Duas ou mais obras com o mesmo nome de pasta viram uma pilha só na
 // estante; obra sozinha na coleção continua aparecendo como obra.
+// Com os nomes cadastrados, a pasta existe com qualquer quantidade.
+// Vazias aparecem somente quando a tela pede, sem mascarar filtros.
 // Estava dentro do componente da lista, onde só dava para conferir
 // abrindo a tela — e é a regra que decide o que a pessoa vê.
 
-export function agruparEmPastas(lista) {
+export function agruparEmPastas(lista, nomes = [], exibirVazias = false) {
+  const cadastradas = new Set(nomes);
   const porSerie = new Map();
   (lista || []).forEach((it) => {
     if (!it.serie) return;
@@ -25,7 +40,7 @@ export function agruparEmPastas(lista) {
   const vistos = new Set();
   const saida = [];
   (lista || []).forEach((it) => {
-    if (it.serie && porSerie.get(it.serie).length >= 2) {
+    if (it.serie && (cadastradas.has(it.serie) || porSerie.get(it.serie).length >= 2)) {
       // a pilha entra na posição da primeira obra dela, para respeitar
       // a ordenação escolhida (recentes, A–Z…)
       if (vistos.has(it.serie)) return;
@@ -35,5 +50,13 @@ export function agruparEmPastas(lista) {
       saida.push({ tipo: "obra", it });
     }
   });
+  if (exibirVazias) {
+    nomes.forEach((serie) => {
+      if (!vistos.has(serie) && !porSerie.has(serie)) {
+        vistos.add(serie);
+        saida.push({ tipo: "pasta", serie, membros: [] });
+      }
+    });
+  }
   return saida;
 }

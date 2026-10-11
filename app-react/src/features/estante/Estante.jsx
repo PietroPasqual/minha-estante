@@ -6,7 +6,7 @@ import Capa from "../../components/Capa";
 import { IconPasta, IconEstrela } from "../../components/Icons";
 import { fmtChap, tipoDe, progressoDe, totalLido } from "../../lib/helpers";
 import { useObrasFiltradas } from "../../hooks/useObrasFiltradas";
-import { agruparEmPastas, obrasDaPasta } from "../../lib/pastas";
+import { agruparEmPastas, obrasDaPasta, nomesDasPastas } from "../../lib/pastas";
 import { contarFiltros } from "../../lib/filtros";
 import { focarAbaAposMudanca } from "../../lib/foco-estante";
 import { descreverEstanteVazia } from "../../lib/estado-estante-vazia";
@@ -134,6 +134,11 @@ function Pasta({ serie, membros }) {
       aria-label={`Abrir pasta ${serie} com ${membros.length} obras`}
     >
       <div className="pasta-covers">
+        {!membros.length && (
+          <span className="pasta-vazia-icone" aria-hidden="true">
+            <IconPasta />
+          </span>
+        )}
         {membros.slice(0, 3).map((m) => (
           <Capa
             key={m.id}
@@ -184,6 +189,8 @@ export default function Estante() {
   // Um seletor por campo: assinar o estado inteiro fazia a lista toda
   // ser redesenhada a cada toast ou a cada passo do "conferir novidades".
   const obras = useStore((s) => s.obras);
+  const colecoes = useStore((s) => s.colecoes);
+  const carregarPastas = useStore((s) => s.carregarPastas);
   const aba = useStore((s) => s.aba);
   const busca = useStore((s) => s.busca);
   const viewMode = useStore((s) => s.viewMode);
@@ -210,6 +217,9 @@ export default function Estante() {
   // quem precisava da lista do lado de fora não tinha como pedi-la — e
   // derivava por conta própria, errado. Ver o cabeçalho do hook.
   const lista = useObrasFiltradas();
+  useEffect(() => {
+    if (!carregando) carregarPastas();
+  }, [carregando, obras, carregarPastas]);
 
   // ---------- sair da estante devolve a ordem de verdade ----------
   // Enquanto você está aqui, a lista não se reordena embaixo do dedo
@@ -223,8 +233,15 @@ export default function Estante() {
   // DEPOIS do desenho.
   useEffect(() => esquecerOrdem, []);
 
-  // Obras com a mesma coleção (2+) viram uma pilha — regra em lib/pastas.js
-  const entradas = useMemo(() => agruparEmPastas(lista), [lista]);
+  const entradas = useMemo(
+    () =>
+      agruparEmPastas(
+        lista,
+        nomesDasPastas(obras, colecoes),
+        aba === "todos" && !mostrarArquivadas && !temFiltro && !busca.trim()
+      ),
+    [lista, obras, colecoes, aba, mostrarArquivadas, temFiltro, busca]
+  );
 
   // O esqueleto agora tem a altura do que vai chegar: sem o modo, três
   // blocos de 128px davam lugar a três cards de 200 e empurravam a
@@ -249,6 +266,26 @@ export default function Estante() {
           <span className="pasta-count mono">{membros.length} obras</span>
         </div>
         <PublicarPasta nome={pastaAberta} />
+        {!membros.length && (
+          <EstadoEstanteVazia
+            className="estante-vazia"
+            titulo={
+              mostrarArquivadas ? "Nenhuma obra arquivada nesta pasta" : "Esta pasta está vazia"
+            }
+            linha={
+              mostrarArquivadas
+                ? "As obras arquivadas desta pasta aparecerão aqui."
+                : "Adicione uma obra e escolha esta pasta."
+            }
+            etiqueta={pastaAberta}
+            variante="status"
+            acao={
+              mostrarArquivadas
+                ? undefined
+                : { rotulo: "Adicionar obra", onClick: () => abrirForm({ serie: pastaAberta }) }
+            }
+          />
+        )}
         <div className="cards">
           {membros.map((o) => (
             <Card
@@ -264,7 +301,7 @@ export default function Estante() {
     );
   }
 
-  if (!lista.length) {
+  if (!entradas.length) {
     const filtrando = Boolean(temFiltro || busca.trim());
     const vazio = descreverEstanteVazia({ obras, aba, filtrando, mostrarArquivadas });
     const focarAba = (alvo) => document.getElementById(`aba-${alvo}`)?.focus();
@@ -341,9 +378,18 @@ export default function Estante() {
   }
   if (viewMode === "compacto") {
     return (
-      <Suspense fallback={<Skeleton n={3} modo="compacto" />}>
-        <Compacto obras={lista} aba={aba} />
-      </Suspense>
+      <>
+        <div className="cards">
+          {entradas
+            .filter((e) => e.tipo === "pasta" && !e.membros.length)
+            .map((e) => (
+              <Pasta serie={e.serie} membros={e.membros} key={e.serie} />
+            ))}
+        </div>
+        <Suspense fallback={<Skeleton n={3} modo="compacto" />}>
+          <Compacto obras={lista} aba={aba} />
+        </Suspense>
+      </>
     );
   }
   return (

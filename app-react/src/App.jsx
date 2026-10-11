@@ -27,6 +27,7 @@ import { onboardingIniciado } from "./lib/onboarding";
 // O formulário só é necessário ao adicionar ou editar uma obra. O mesmo
 // retry dos outros modais cobre pedaços antigos após um deploy.
 const ObraForm = lazy(() => adiar(() => import("./features/estante/ObraForm")));
+const PastasModal = lazy(() => adiar(() => import("./features/estante/PastasModal")));
 const StatsModal = lazy(() => adiar(() => import("./features/stats/StatsModal")));
 // Etapa 8: adiado porque só quem vai ARRUMAR o perfil o baixa, e isso
 // é um gesto raro — ele não pode pesar na entrada de quem só abre o app.
@@ -90,6 +91,7 @@ export default function App() {
   const shareId = busca.get("share");
   const listaId = busca.get("lista");
   const formAberto = useStore((s) => s.formAberto);
+  const pastasAberto = useStore((s) => s.pastasAberto);
   const versaoDaSessao = useStore((s) => s.versaoDaSessao);
   const statsAberto = useStore((s) => s.statsAberto);
   const ordemModulosAberta = useStore((s) => s.ordemModulosAberta);
@@ -194,6 +196,11 @@ export default function App() {
             {formAberto && (
               <ErrorBoundary aoFechar={() => useStore.getState().fecharForm()}>
                 <ObraForm key={chaveRascunhoObra(user?.id, formAberto)} />
+              </ErrorBoundary>
+            )}
+            {pastasAberto && (
+              <ErrorBoundary aoFechar={() => useStore.getState().fecharPastas()}>
+                <PastasModal />
               </ErrorBoundary>
             )}
             {statsAberto && (

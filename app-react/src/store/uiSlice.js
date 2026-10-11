@@ -162,6 +162,7 @@ export const criarUiSlice = (set, get) => ({
   // quem a tem e ninguém mais a lê.
 
   formAberto: null, // null | obra (editar) | {} (nova)
+  pastasAberto: false,
 
   // ---------- o Feed voltou, e o que o trouxe de volta foi o BANCO ----------
   // "feed" era a porta de entrada e saiu por segurança: a linha do tempo
@@ -346,7 +347,10 @@ export const criarUiSlice = (set, get) => ({
     set({ ordem });
   },
 
-  abrirForm: (obra) => set({ formAberto: obra || {} }),
+  abrirForm: (obra) =>
+    set({ formAberto: obra || (get().pastaAberta ? { serie: get().pastaAberta } : {}) }),
+  abrirPastas: () => set({ pastasAberto: true }),
+  fecharPastas: () => set({ pastasAberto: false }),
 
   // ---------- a ficha da obra do catálogo ----------
   // A ficha é de MÍDIA (a linha compartilhada), e não de obra: ela abre

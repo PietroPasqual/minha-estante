@@ -40,7 +40,7 @@ export const GUIA = [
   {
     emo: "📁",
     nome: "Pastas",
-    desc: "Mesma coleção em 2+ obras vira pilha; toque e abre em A–Z",
+    desc: "Crie em Pastas, no menu da estante, e escolha-a ao cadastrar ou editar uma obra. Pastas antigas e vazias continuam disponíveis",
   },
   {
     emo: "🔢",
@@ -198,7 +198,7 @@ export const DICAS = [
   "Toque no número do capítulo pra digitá-lo direto — sem apertar + várias vezes.",
   "Segure um card pra entrar no modo de seleção e mexer em várias obras de uma vez.",
   "Preencha o Cap. final e ganhe barra de progresso + aviso de quantos faltam.",
-  "Dê o mesmo nome de Pasta a duas obras e elas viram uma pilha 📁.",
+  "Crie uma pasta no menu da estante e escolha-a ao adicionar suas obras 📁.",
   "No formulário, o 🔎 busca quantos capítulos a obra já lançou.",
   "Na aba Trilha você vê em que capítulo cada amigo está nas obras em comum.",
   "Na estante de um amigo, toque em ➕ pra importar a obra como compartilhada.",
