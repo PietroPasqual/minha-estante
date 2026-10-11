@@ -15,6 +15,7 @@ import {
 // A Kuromi da Soneca desce à parte, e só para quem tem a cortesia — ver
 // CabecaDePresente.jsx.
 const CabecaDePresente = lazy(() => import("./CabecaDePresente"));
+const FumacaVampiroViva = lazy(() => import("./FumacaVampiroViva"));
 
 // ---------- O desenho das molduras ----------
 // Elas nasceram em CSS puro — degradê e sombra —, e isso tem um teto que
@@ -3926,39 +3927,19 @@ const ARTE = {
         <image href={fumacaVampiro} width="1254" height="1254" />
       </svg>
     );
-    const lado = (fase = 0) => (
-      <>
-        {/* A textura mantém as dobras da prévia escolhida. Duas camadas
-            sobem em fases alternadas; a base evita que a fumaça suma. */}
-        <g data-fumaca-vampiro={fase === 0 ? "e" : "d"} clipPath={`url(${ref("limite-fumaca")})`}>
-          <g>
-            <use href={ref("textura-fumaca")} opacity={vivo ? "0.3" : "0.85"} />
-            {vivo &&
-              [0, -6].map((atraso, i) => (
-                <g key={i} opacity="0">
-                  <animateTransform
-                    attributeName="transform"
-                    type="translate"
-                    values="0 7;0 -7"
-                    dur="12s"
-                    begin={`${atraso + fase}s`}
-                    repeatCount="indefinite"
-                  />
-                  <animate
-                    attributeName="opacity"
-                    values="0;0.58;0"
-                    keyTimes="0;0.5;1"
-                    calcMode="spline"
-                    keySplines=".4 0 .6 1;.4 0 .6 1"
-                    dur="12s"
-                    begin={`${atraso + fase}s`}
-                    repeatCount="indefinite"
-                  />
-                  <use href={ref("textura-fumaca")} />
-                </g>
-              ))}
+    const fumacaParada = (
+      <g>
+        {[false, true].map((direita) => (
+          <g key={String(direita)} transform={direita ? "translate(100 0) scale(-1 1)" : undefined}>
+            <g data-fumaca-vampiro={direita ? "d" : "e"} clipPath={`url(${ref("limite-fumaca")})`}>
+              <use href={ref("textura-fumaca")} opacity="0.85" />
+            </g>
           </g>
-        </g>
+        ))}
+      </g>
+    );
+    const lado = () => (
+      <>
         {ESPIOES.map(([x, y, giro, atraso]) => (
           <g key={y} transform={`translate(${x} ${y}) rotate(${giro}) scale(0.9)`}>
             {/* o escuro do rosto escondido no cabelo: sem ele, o olho
@@ -4187,8 +4168,8 @@ const ARTE = {
               <feMergeNode in="brilho" />
             </feMerge>
           </filter>
-          {/* A arte recolorida é compartilhada pelas camadas. O movimento
-              acontece depois do filtro, sem refazer ruído a cada quadro. */}
+          {/* Fallback sem movimento: também é usado enquanto a textura
+              carrega ou se o navegador não disponibiliza WebGL. */}
           <g id={id("textura-fumaca")} filter={`url(${ref("cor-fumaca")})`}>
             {fumaca()}
           </g>
@@ -4302,10 +4283,17 @@ const ARTE = {
         <path d={quadro(2)} fill="none" stroke={CABELO.escuro} strokeWidth="1.3" />
         <path d={quadro(0.6)} fill="none" stroke={CABELO.cor} strokeWidth="0.55" />
 
-        {/* Fumaça lateral espelhada, com fases diferentes para evitar
-            que as duas colunas se movam como um único desenho. */}
-        <g>{lado(0)}</g>
-        <g transform="translate(100 0) scale(-1 1)">{lado(-3)}</g>
+        {/* Um canvas deforma as dobras da textura nas duas laterais;
+            ornamentos e morcegos continuam no SVG, acima da fumaça. */}
+        {vivo ? (
+          <Suspense fallback={fumacaParada}>
+            <FumacaVampiroViva>{fumacaParada}</FumacaVampiroViva>
+          </Suspense>
+        ) : (
+          fumacaParada
+        )}
+        <g>{lado()}</g>
+        <g transform="translate(100 0) scale(-1 1)">{lado()}</g>
 
         {/* os cantos de baixo */}
         <g filter={`url(${ref("relevo")})`}>
@@ -4453,8 +4441,8 @@ const menosMovimento = () =>
  *
  * `animar` liga o movimento: a Chama e a Sombra trocam o SVG parado por
  * um canvas redesenhado a cada quadro (MolduraChamaViva.jsx,
- * MolduraSombraViva.jsx), e a Orelhas reveza os quatro quadros da
- * pichação. As outras molduras não se mexem.
+ * MolduraSombraViva.jsx). O Vampiro deforma a textura da fumaça em um
+ * canvas e mantém seus ornamentos em SVG; Orelhas reveza a pichação.
  * Quem passa é a superfície grande — o avatar do perfil, o do perfil de
  * um amigo, a amostra escolhida nas Configurações. Nos avatares pequenos
  * (feed, rail, chat) dezenas de molduras se mexendo seriam ruído, e cada
