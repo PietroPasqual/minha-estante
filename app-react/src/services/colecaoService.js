@@ -1,7 +1,7 @@
 // @ts-check
 import { sb } from "../lib/supabase";
 
-const CAMPOS = "nome, visibilidade, share_id, capa_url, ordem_obras";
+const CAMPOS = "nome, visibilidade, share_id, capas_obras, ordem_obras";
 
 // Pastas e sua publicação compartilham a tabela colecoes. Os membros
 // continuam em obras.serie; criar a pasta não muda suas obras.
@@ -90,11 +90,11 @@ export async function removerColecao(userId, nome) {
 /**
  * @param {string} userId
  * @param {string} nome
- * @param {{capa_url?: string|null, ordem_obras?: string[]}} mudanca
+ * @param {{capas_obras?: string[], ordem_obras?: string[]}} mudanca
  */
 export async function salvarOrganizacaoPasta(userId, nome, mudanca) {
   const campos = {};
-  if (Object.hasOwn(mudanca, "capa_url")) campos.capa_url = mudanca.capa_url;
+  if (Object.hasOwn(mudanca, "capas_obras")) campos.capas_obras = mudanca.capas_obras;
   if (Object.hasOwn(mudanca, "ordem_obras")) campos.ordem_obras = mudanca.ordem_obras;
   const { data, error } = await sb
     .from("colecoes")

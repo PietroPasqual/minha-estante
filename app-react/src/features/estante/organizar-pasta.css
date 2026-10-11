@@ -3,12 +3,16 @@
 .organizar-pasta-campos { padding: 0; margin: 0; border: 0; min-width: 0; }
 .organizar-pasta-campos h3 { margin: 0 0 12px; font-size: 16px; }
 .pasta-escolher-capa { display: flex; gap: 10px; padding: 3px 3px 10px; overflow-x: auto; }
-.pasta-capa-opcao { flex: 0 0 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 86px; padding: 3px; border: 2px solid rgba(var(--ink-rgb), .2); border-radius: 8px; background: var(--paper); color: var(--ink); cursor: pointer; }
+.pasta-capa-opcao { position: relative; flex: 0 0 76px; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 104px; padding: 3px; border: 2px solid rgba(var(--ink-rgb), .2); border-radius: 8px; background: var(--paper); color: var(--ink); cursor: pointer; }
 .pasta-capa-opcao.ativa { border-color: var(--ink); box-shadow: 3px 3px 0 var(--ink); }
 .pasta-capa-opcao svg { width: 26px; height: 26px; }
-.pasta-capa-opcao span { font-size: 12px; margin-top: 6px; }
-.pasta-capa-amostra { width: 100%; height: 100%; object-fit: cover; border-radius: 4px; }
-.pasta-capa-link { margin: 12px 0 28px; }
+.pasta-capa-opcao > span:not(.pasta-capa-amostra):not(.pasta-capa-marcada) { font-size: 11px; margin-top: 6px; }
+.pasta-capa-amostra { width: 100%; max-width: 100%; height: 100%; object-fit: cover; border-radius: 4px; }
+.pasta-escolher-capa { margin-bottom: 24px; }
+.pasta-capas-titulo { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.pasta-capas-titulo .mono { color: var(--muted); font-size: 14px; }
+.pasta-capa-opcao:disabled { opacity: .4; cursor: default; }
+.pasta-capa-opcao .pasta-capa-marcada { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--paper); background: var(--ink); color: var(--paper); font-size: 14px; font-weight: 900; }
 .pasta-ordem-titulo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .pasta-ordem-titulo h3 { margin: 0; }
 .pasta-ordem-titulo .btn-ghost { min-height: 44px; padding: 8px; font-size: 12px; }

@@ -34,15 +34,17 @@ export function obrasDaPasta(obras, serie, mostrarArquivadas = false, ordem = []
   );
 }
 
-export function capaDaPastaValida(url) {
-  if (!url) return true;
-  if (typeof url !== "string" || url.length > 2048) return false;
-  try {
-    const parsed = new URL(url);
-    return ["https:", "http:"].includes(parsed.protocol) && !parsed.username && !parsed.password;
-  } catch {
-    return false;
-  }
+// A preferência muda somente as capas visíveis; a ordem de leitura é independente.
+// Completa o leque com as demais obras e ignora IDs removidos ou filtrados.
+export function capasDaPasta(membros, preferidas = []) {
+  const porId = new Map(membros.map((o) => [o.id, o]));
+  const ids = [
+    ...new Set([...(Array.isArray(preferidas) ? preferidas : []), ...membros.map((o) => o.id)]),
+  ];
+  return ids
+    .filter((id) => porId.has(id))
+    .slice(0, 3)
+    .map((id) => porId.get(id));
 }
 
 // ---------- Pilhas de coleção ----------

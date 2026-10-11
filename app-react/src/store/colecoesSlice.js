@@ -4,7 +4,7 @@
 import * as colecaoService from "../services/colecaoService";
 import { eventoDeLista } from "../lib/feed";
 import { guardaDeConta } from "../lib/conta";
-import { nomesDasPastas, capaDaPastaValida } from "../lib/pastas";
+import { nomesDasPastas } from "../lib/pastas";
 
 let colecoesBuscadasEm = 0;
 
@@ -141,23 +141,23 @@ export const criarColecoesSlice = (set, get) => {
     salvarOrganizacaoPasta: async (nome, mudanca) => {
       const user = get().user;
       if (!user) return { erro: "Entre na sua conta para organizar a pasta." };
-      if (Object.hasOwn(mudanca, "capa_url") && !capaDaPastaValida(mudanca.capa_url))
-        return { erro: "Use um link de imagem http ou https válido." };
       const minha = guardaDeConta(get);
       if (!(await get().carregarPastas()) || !minha())
         return { erro: "Não foi possível carregar a pasta. Tente novamente." };
       if (!get().colecoes?.some((c) => c.nome === nome)) return { erro: "Pasta não encontrada." };
       if (get().colecaoOcupada.has(nome)) return { erro: "Aguarde a gravação desta pasta." };
       const campos = {};
-      if (Object.hasOwn(mudanca, "capa_url")) campos.capa_url = mudanca.capa_url || null;
-      if (Array.isArray(mudanca.ordem_obras)) {
-        const membros = new Set(
-          get()
-            .obras.filter((o) => o.serie === nome)
-            .map((o) => o.id)
-        );
+      const membros = new Set(
+        get()
+          .obras.filter((o) => o.serie === nome)
+          .map((o) => o.id)
+      );
+      if (Array.isArray(mudanca.ordem_obras))
         campos.ordem_obras = [...new Set(mudanca.ordem_obras)].filter((id) => membros.has(id));
-      }
+      if (Array.isArray(mudanca.capas_obras))
+        campos.capas_obras = [...new Set(mudanca.capas_obras)]
+          .filter((id) => membros.has(id))
+          .slice(0, 3);
       set({ colecaoOcupada: new Set(get().colecaoOcupada).add(nome) });
       try {
         const linha = await colecaoService.salvarOrganizacaoPasta(user.id, nome, campos);

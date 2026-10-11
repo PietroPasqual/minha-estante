@@ -196,21 +196,21 @@ describe("organização persistente das pastas", () => {
     await estado.carregarPastas(true);
   });
 
-  it("salva sequência e capa mantendo publicação e eliminando IDs que saíram da pasta", async () => {
+  it("salva sequência e capas mantendo publicação e eliminando IDs que saíram da pasta", async () => {
     const linha = {
       ...pasta("A", "link"),
-      capa_url: "https://x.test/capa.jpg",
+      capas_obras: ["2"],
       ordem_obras: ["2", "1"],
     };
     servico.salvarOrganizacaoPasta.mockResolvedValue(linha);
     expect(
       await estado.salvarOrganizacaoPasta("A", {
-        capa_url: linha.capa_url,
+        capas_obras: linha.capas_obras,
         ordem_obras: ["2", "apagada", "1", "2"],
       })
     ).toEqual({ ok: true });
     expect(servico.salvarOrganizacaoPasta).toHaveBeenCalledWith("u1", "A", {
-      capa_url: linha.capa_url,
+      capas_obras: linha.capas_obras,
       ordem_obras: ["2", "1"],
     });
     expect(estado.colecoes).toContainEqual(linha);

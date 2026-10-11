@@ -6,12 +6,7 @@ import Capa from "../../components/Capa";
 import { IconPasta, IconEstrela } from "../../components/Icons";
 import { fmtChap, tipoDe, progressoDe, totalLido } from "../../lib/helpers";
 import { useObrasFiltradas } from "../../hooks/useObrasFiltradas";
-import {
-  agruparEmPastas,
-  obrasDaPasta,
-  nomesDasPastas,
-  ordenarObrasDaPasta,
-} from "../../lib/pastas";
+import { agruparEmPastas, obrasDaPasta, nomesDasPastas, capasDaPasta } from "../../lib/pastas";
 import { contarFiltros } from "../../lib/filtros";
 import { focarAbaAposMudanca } from "../../lib/foco-estante";
 import { descreverEstanteVazia } from "../../lib/estado-estante-vazia";
@@ -118,7 +113,7 @@ function Tile({ obra }) {
 
 // Pilha de obras da mesma coleção.
 function Pasta({ serie, membros, configuracao }) {
-  const capas = ordenarObrasDaPasta(membros, configuracao?.ordem_obras);
+  const capas = capasDaPasta(membros, configuracao?.capas_obras);
   const abrirPasta = useStore((s) => s.abrirPasta);
   const registrarCapaQuebrada = useStore((s) => s.registrarCapaQuebrada);
   const confirmarCapaFuncionando = useStore((s) => s.confirmarCapaFuncionando);
@@ -142,36 +137,30 @@ function Pasta({ serie, membros, configuracao }) {
       aria-label={`Abrir pasta ${serie} com ${membros.length} obras`}
     >
       <div className="pasta-covers">
-        {configuracao?.capa_url && (
-          <Capa url={configuracao.capa_url} nome={serie} alt="" baseClass="pasta-capa-escolhida" />
-        )}
-        {!configuracao?.capa_url && !membros.length && (
+        {!membros.length && (
           <span className="pasta-vazia-icone" aria-hidden="true">
             <IconPasta />
           </span>
         )}
-        {!configuracao?.capa_url &&
-          capas
-            .slice(0, 3)
-            .map((m) => (
-              <Capa
-                key={m.id}
-                url={m.cover_url}
-                nome={m.name}
-                alt=""
-                baseClass="mini-cover"
-                placeholderClassName="display"
-                onFalha={(url) => registrarCapaQuebrada(m.id, url)}
-                onCarregou={(url) => confirmarCapaFuncionando(m.id, url)}
-              />
-            ))}
+        {capas.map((m) => (
+          <Capa
+            key={m.id}
+            url={m.cover_url}
+            nome={m.name}
+            alt=""
+            baseClass="mini-cover"
+            placeholderClassName="display"
+            onFalha={(url) => registrarCapaQuebrada(m.id, url)}
+            onCarregou={(url) => confirmarCapaFuncionando(m.id, url)}
+          />
+        ))}
         {/* ---------- as obras que o leque não mostra ----------
             A pilha desenha no máximo três capas, e a pasta do dono tinha
             seis: o cartão dizia "6 obras" e mostrava três, sem nada que
             ligasse os dois números. O selo é `aria-hidden` porque a
             contagem já está no texto abaixo e no `aria-label` do cartão —
             repeti-la faria o leitor de tela ouvir "mais 3" solto. */}
-        {!configuracao?.capa_url && membros.length > 3 && (
+        {membros.length > 3 && (
           <span className="pasta-mais mono" aria-hidden="true">
             +{membros.length - 3}
           </span>

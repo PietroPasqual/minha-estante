@@ -61,10 +61,10 @@ beforeEach(() => {
 });
 
 describe("nada vaza para fora da conta", () => {
-  it("salva capa e sequência da própria pasta sem reescrever nome, publicação ou token", async () => {
+  it("salva capas e sequência da própria pasta sem reescrever nome, publicação ou token", async () => {
     resposta = { data: { nome: " Antiga " }, error: null };
     await salvarOrganizacaoPasta(EU, " Antiga ", {
-      capa_url: null,
+      capas_obras: ["o2"],
       ordem_obras: ["o2", "o1"],
       share_id: "novo",
       visibilidade: "link",
@@ -74,7 +74,7 @@ describe("nada vaza para fora da conta", () => {
       ["user_id", EU],
       ["nome", " Antiga "],
     ]);
-    expect(chamadas).toContainEqual(["update", { capa_url: null, ordem_obras: ["o2", "o1"] }]);
+    expect(chamadas).toContainEqual(["update", { capas_obras: ["o2"], ordem_obras: ["o2", "o1"] }]);
   });
 
   it("move pela função autenticada sem enviar identidade do dono", async () => {
@@ -181,7 +181,7 @@ describe("erro do banco não é engolido", () => {
   // `listas-publicas.sql`, e que quem chama trata. Isso só funciona se o
   // erro CHEGAR a quem chama.
   it.each([
-    ["salvarOrganizacaoPasta", () => salvarOrganizacaoPasta(EU, "x", { capa_url: null })],
+    ["salvarOrganizacaoPasta", () => salvarOrganizacaoPasta(EU, "x", { capas_obras: ["o2"] })],
     ["moverObrasParaPasta", () => moverObrasParaPasta(["o1"], null)],
     ["listarColecoes", () => listarColecoes(EU)],
     ["definirVisibilidadeColecao (link)", () => definirVisibilidadeColecao(EU, "x", "link")],

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { agruparEmPastas, obrasDaPasta, nomesDasPastas, capaDaPastaValida } from "./pastas";
+import { agruparEmPastas, obrasDaPasta, nomesDasPastas, capasDaPasta } from "./pastas";
 
 const obra = (id, serie = null) => ({ id, name: "Obra " + id, serie });
 
@@ -23,18 +23,24 @@ describe("pilhas de coleção", () => {
     expect(obrasDaPasta(obras, "A", true, ["c", "a", "b"]).map((o) => o.id)).toEqual(["c", "b"]);
   });
 
-  it("aceita capa padrão e links de imagem, recusando esquemas executáveis e credenciais", () => {
-    for (const url of [null, "", "https://exemplo.test/capa.jpg", "http://exemplo.test/capa.png"])
-      expect(capaDaPastaValida(url)).toBe(true);
-    for (const url of [
-      "javascript:alert(1)",
-      "data:image/svg+xml,x",
-      "capa.jpg",
-      "https://user:senha@exemplo.test/capa",
-      "https://x.test/" + "x".repeat(2048),
-    ])
-      expect(capaDaPastaValida(url)).toBe(false);
+  it("mantém três capas empilhadas e completa a escolha com as outras obras", () => {
+    const membros = [obra("a", "A"), obra("b", "A"), obra("c", "A"), obra("d", "A")];
+    expect(capasDaPasta(membros).map((o) => o.id)).toEqual(["a", "b", "c"]);
+    expect(capasDaPasta(membros, ["d", "apagada", "d"]).map((o) => o.id)).toEqual(["d", "a", "b"]);
+    expect(membros.map((o) => o.id)).toEqual(["a", "b", "c", "d"]);
   });
+
+  it("a escolha de capas é independente da sequência de leitura", () => {
+    const membros = [obra("a", "A"), obra("b", "A"), obra("c", "A"), obra("d", "A")];
+    expect(capasDaPasta(membros, ["d", "b", "c"]).map((o) => o.id)).toEqual(["d", "b", "c"]);
+    expect(obrasDaPasta(membros, "A", false, ["c", "a", "b", "d"]).map((o) => o.id)).toEqual([
+      "c",
+      "a",
+      "b",
+      "d",
+    ]);
+  });
+
   it("une pastas criadas, antigas e arquivadas sem mudar seus nomes", () => {
     const obras = [
       obra("1", " A "),

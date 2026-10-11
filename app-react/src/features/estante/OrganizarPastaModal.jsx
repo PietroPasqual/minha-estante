@@ -3,7 +3,7 @@ import Modal from "../../components/Modal";
 import Capa from "../../components/Capa";
 import { IconChevronCima, IconChevronBaixo, IconPasta } from "../../components/Icons";
 import { useStore } from "../../store/useStore";
-import { obrasDaPasta, capaDaPastaValida } from "../../lib/pastas";
+import { obrasDaPasta } from "../../lib/pastas";
 import "./organizar-pasta.css";
 
 export default function OrganizarPastaModal({ nome, onClose }) {
@@ -12,7 +12,10 @@ export default function OrganizarPastaModal({ nome, onClose }) {
   const salvar = useStore((s) => s.salvarOrganizacaoPasta);
   const mostrarToast = useStore((s) => s.mostrarToast);
   const atual = colecoes?.find((c) => c.nome === nome);
-  const [capa, setCapa] = useState(atual?.capa_url || "");
+  const [capas, setCapas] = useState(() => {
+    const membros = new Set(obrasDaPasta(obras, nome).map((o) => o.id));
+    return (atual?.capas_obras || []).filter((id) => membros.has(id));
+  });
   const [ordem, setOrdem] = useState(atual?.ordem_obras || []);
   const [alterouCapa, setAlterouCapa] = useState(false);
   const [alterouOrdem, setAlterouOrdem] = useState(false);
@@ -20,8 +23,10 @@ export default function OrganizarPastaModal({ nome, onClose }) {
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
   const membros = useMemo(() => obrasDaPasta(obras, nome, false, ordem), [obras, nome, ordem]);
-  const escolherCapa = (url) => {
-    setCapa(url);
+  const escolherCapa = (id) => {
+    setCapas((atuais) =>
+      atuais.includes(id) ? atuais.filter((x) => x !== id) : [...atuais, id].slice(0, 3)
+    );
     setAlterouCapa(true);
     setErro("");
   };
@@ -37,14 +42,10 @@ export default function OrganizarPastaModal({ nome, onClose }) {
   const gravar = async (e) => {
     e.preventDefault();
     if (salvando) return;
-    if (!capaDaPastaValida(capa.trim())) {
-      setErro("Use um link de imagem http ou https válido.");
-      return;
-    }
     setSalvando(true);
     setErro("");
     const mudanca = {};
-    if (alterouCapa) mudanca.capa_url = capa.trim() || null;
+    if (alterouCapa) mudanca.capas_obras = capas;
     if (alterouOrdem) mudanca.ordem_obras = ordem;
     const resultado = await salvar(nome, mudanca);
     setSalvando(false);
@@ -65,44 +66,49 @@ export default function OrganizarPastaModal({ nome, onClose }) {
       <p className="organizar-pasta-nome">{nome}</p>
       <form onSubmit={gravar}>
         <fieldset disabled={salvando} className="organizar-pasta-campos">
-          <legend className="sr-only">Capa e ordem das obras</legend>
-          <h3>Capa da pasta</h3>
-          <div className="pasta-escolher-capa" role="group" aria-label="Escolher capa da pasta">
+          <legend className="sr-only">Capas e ordem das obras</legend>
+          <div className="pasta-capas-titulo">
+            <h3>Capas da pasta</h3>
+            <span className="mono" aria-label={`${capas.length} de 3 capas escolhidas`}>
+              {capas.length}/3
+            </span>
+          </div>
+          <div
+            className="pasta-escolher-capa"
+            role="group"
+            aria-label="Escolher até 3 obras para a pilha de capas"
+          >
             <button
               type="button"
-              className={`pasta-capa-opcao ${!capa ? "ativa" : ""}`}
-              aria-pressed={!capa}
-              onClick={() => escolherCapa("")}
+              className={`pasta-capa-opcao ${!capas.length ? "ativa" : ""}`}
+              aria-pressed={!capas.length}
+              onClick={() => {
+                setCapas([]);
+                setAlterouCapa(true);
+              }}
             >
               <IconPasta />
-              <span>Padrão</span>
+              <span>Automático</span>
             </button>
-            {membros
-              .filter((o) => o.cover_url && capaDaPastaValida(o.cover_url))
-              .map((o) => (
-                <button
-                  type="button"
-                  key={o.id}
-                  className={`pasta-capa-opcao ${capa === o.cover_url ? "ativa" : ""}`}
-                  aria-pressed={capa === o.cover_url}
-                  onClick={() => escolherCapa(o.cover_url)}
-                  aria-label={`Usar capa de ${o.name}`}
-                  title={o.name}
-                >
-                  <Capa url={o.cover_url} nome={o.name} alt="" baseClass="pasta-capa-amostra" />
-                </button>
-              ))}
-          </div>
-          <div className="field pasta-capa-link">
-            <label htmlFor="pasta-capa-url">Ou use um link de imagem</label>
-            <input
-              id="pasta-capa-url"
-              type="url"
-              value={capa}
-              onChange={(e) => escolherCapa(e.target.value)}
-              placeholder="https://…"
-              maxLength={2048}
-            />
+            {membros.map((o) => (
+              <button
+                type="button"
+                key={o.id}
+                className={`pasta-capa-opcao ${capas.includes(o.id) ? "ativa" : ""}`}
+                aria-pressed={capas.includes(o.id)}
+                disabled={capas.length >= 3 && !capas.includes(o.id)}
+                onClick={() => escolherCapa(o.id)}
+                aria-label={`Destacar capa de ${o.name}`}
+                title={o.name}
+              >
+                <Capa url={o.cover_url} nome={o.name} alt="" baseClass="pasta-capa-amostra" />
+                {capas.includes(o.id) && (
+                  <span className="pasta-capa-marcada" aria-hidden="true">
+                    ✓
+                  </span>
+                )}
+              </button>
+            ))}
           </div>
           <div className="pasta-ordem-titulo">
             <h3>Ordem de leitura</h3>

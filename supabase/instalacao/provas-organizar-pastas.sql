@@ -28,11 +28,12 @@ insert into public.obras(id,user_id,name,serie,chapter,cover_url,tags) values
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','e1000000-0000-0000-0000-000000000001',true);
-select pg_temp.exigir((select capa_url is null and ordem_obras='{}' from public.colecoes where nome=' Antiga '), 'Padrão mudou pastas antigas');
-update public.colecoes set capa_url='https://example.test/capa.jpg', ordem_obras=array[
+select pg_temp.exigir((select capas_obras='{}' and ordem_obras='{}' from public.colecoes where nome=' Antiga '), 'Padrão mudou pastas antigas');
+update public.colecoes set capas_obras=array['e2000000-0000-0000-0000-000000000002'::uuid], ordem_obras=array[
 'e2000000-0000-0000-0000-000000000001'::uuid,'e2000000-0000-0000-0000-000000000002'::uuid] where nome=' Antiga ';
 select pg_temp.exigir((select share_id='e3000000-0000-0000-0000-000000000001' and visibilidade='link' from public.colecoes where nome=' Antiga '), 'Token ou publicação alterados');
 select pg_temp.recusa($q$update public.colecoes set capa_url='javascript:alert(1)' where nome=' Antiga '$q$,'23514');
+select pg_temp.recusa($q$update public.colecoes set capas_obras=array_fill(gen_random_uuid(),array[4]) where nome=' Antiga '$q$,'23514');
 select pg_temp.exigir((select count(*)=0 from public.colecoes where nome='Alheia'), 'Pasta de outra conta ficou visível');
 with alteradas as (update public.colecoes set capa_url='https://example.test/invasao.jpg' where nome='Alheia' returning *)
 select pg_temp.exigir((select count(*)=0 from alteradas), 'Alterou capa de outra conta');
@@ -47,7 +48,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','e1000000-0000-0000-0000-000000000001',true);
 update public.colecoes set visibilidade='perfil' where nome=' Antiga ';
 select pg_temp.exigir((select array_agg(name)=array['Zeta','Alfa'] from public.lista_do_perfil('e1000000-0000-0000-0000-000000000001',' Antiga ')), 'Perfil não respeita sequência');
-select pg_temp.exigir((select capas=array['https://example.test/capa.jpg'] from public.listas_do_perfil('e1000000-0000-0000-0000-000000000001')), 'Perfil ignorou capa escolhida');
+select pg_temp.exigir((select capas=array['https://example.test/a.jpg','https://example.test/z.jpg'] from public.listas_do_perfil('e1000000-0000-0000-0000-000000000001')), 'Perfil ignorou as obras escolhidas para a pilha');
 select set_config('request.jwt.claim.sub','e1000000-0000-0000-0000-000000000002',true);
 select pg_temp.exigir((select count(*)=0 from public.lista_do_perfil('e1000000-0000-0000-0000-000000000001',' Antiga ')), 'Lista contornou privacidade da estante');
 select set_config('request.jwt.claim.sub','e1000000-0000-0000-0000-000000000001',true);

@@ -38,6 +38,7 @@ const NOVOS = [
   "catalogo-corte.sql",
   "unaccent-fora-do-public.sql",
   "migrations/20261011190524_organizar_pastas.sql",
+  "migrations/20261011193156_capas_empilhadas_das_pastas.sql",
 ];
 const MIGRACOES = [...NOVOS, "storage-sem-listagem.sql"];
 

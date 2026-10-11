@@ -27,16 +27,16 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("organizar pasta", () => {
-  it("permite escolher uma capa e reorganizar sem perder IDs arquivados", async () => {
+  it("permite escolher as capas e reorganizar sem perder IDs arquivados", async () => {
     render(<OrganizarPastaModal nome="Saga" onClose={fechar} />);
     expect(screen.queryByText("Arquivo")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Usar capa de Zeta" }));
+    fireEvent.click(screen.getByRole("button", { name: "Destacar capa de Zeta" }));
     fireEvent.click(screen.getByRole("button", { name: "Subir Zeta" }));
     expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["1Zeta", "2Alfa"]);
     fireEvent.click(screen.getByRole("button", { name: "Salvar organização" }));
     await waitFor(() =>
       expect(salvar).toHaveBeenCalledWith("Saga", {
-        capa_url: "https://x.test/zeta.jpg",
+        capas_obras: ["2"],
         ordem_obras: ["2", "1", "3"],
       })
     );
@@ -75,4 +75,30 @@ it("move apenas os IDs selecionados e mantém o destino após erro", async () =>
   expect(screen.getByLabelText("Destino").value).toBe("Destino");
   fireEvent.click(screen.getByRole("button", { name: "Mover 2 obras" }));
   await waitFor(() => expect(fechar).toHaveBeenCalled());
+});
+
+it("escolher as capas mantém a ordem de leitura e limita a pilha a três escolhas", async () => {
+  useStore.setState({
+    obras: [
+      ...useStore.getState().obras,
+      { id: "4", name: "Beta", serie: "Saga", tags: [] },
+      { id: "5", name: "Gama", serie: "Saga", tags: [] },
+    ],
+  });
+  render(<OrganizarPastaModal nome="Saga" onClose={fechar} />);
+  for (const nome of ["Zeta", "Beta", "Gama"])
+    fireEvent.click(screen.getByRole("button", { name: `Destacar capa de ${nome}` }));
+  expect(screen.getByRole("button", { name: "Destacar capa de Alfa" }).disabled).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Salvar organização" }));
+  await waitFor(() =>
+    expect(salvar).toHaveBeenCalledWith("Saga", { capas_obras: ["2", "4", "5"] })
+  );
+});
+
+it("voltar ao automático limpa só a escolha das capas", async () => {
+  useStore.setState({ colecoes: [{ nome: "Saga", capas_obras: ["2"], ordem_obras: ["2", "1"] }] });
+  render(<OrganizarPastaModal nome="Saga" onClose={fechar} />);
+  fireEvent.click(screen.getByRole("button", { name: "Automático" }));
+  fireEvent.click(screen.getByRole("button", { name: "Salvar organização" }));
+  await waitFor(() => expect(salvar).toHaveBeenCalledWith("Saga", { capas_obras: [] }));
 });
