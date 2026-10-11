@@ -2209,6 +2209,23 @@ const ASA = (() => {
       dobras += ` M ${r1(p0[0])} ${r1(p0[1])} ${arco(p0, p1.map(r1), 0.12)}`;
     }
   }
+  // ---------- as veias ----------
+  // Da referência de anatomia: a membrana é pele, com veias finas que
+  // saem dos ossos e se ramificam. Em cada dedo, três ramos para o lado
+  // de dentro da asa, cada um com uma forquilha na ponta.
+  let veias = "";
+  for (const pt of pontas.slice(1)) {
+    const [dx, dy] = [pt[0] - punho[0], pt[1] - punho[1]];
+    const L = Math.hypot(dx, dy);
+    const [nx, ny] = [-dy / L, dx / L];
+    for (const t of [0.32, 0.56, 0.78]) {
+      const [x, y] = naReta(punho, pt, t);
+      const [ex, ey] = [x - nx * 2.6 + (dx / L) * 0.8, y - ny * 2.6 + (dy / L) * 0.8];
+      veias += ` M ${r1(x)} ${r1(y)} Q ${r1(x - nx * 1.2)} ${r1(y - ny * 1.4)} ${r1(ex)} ${r1(ey)}`;
+      veias += ` M ${r1(ex)} ${r1(ey)} l ${r1(-nx * 0.9 + (dx / L) * 0.6)} ${r1(-ny * 0.9 + (dy / L) * 0.6)}`;
+      veias += ` M ${r1(ex)} ${r1(ey)} l ${r1(-nx * 0.9 - (dx / L) * 0.6)} ${r1(-ny * 0.9 - (dy / L) * 0.6)}`;
+    }
+  }
   // os nós dos dedos (no meio de cada osso) e o do punho
   const nos = [punho, ...pontas.slice(1).map((pt) => naReta(punho, pt, 0.55))]
     .map(([x, y], i) => pingo(x, y, i === 0 ? 1 : 0.6))
@@ -2217,6 +2234,7 @@ const ASA = (() => {
     forma,
     dedos,
     nos,
+    veias: veias.trim(),
     braco,
     dobras: dobras.trim(),
     // a garra do polegar, no punho, apontando para a frente (para cima,
@@ -2272,6 +2290,13 @@ const DEMONIO = {
   orelhas:
     "M -9.7 -15.4 C -8.6 -12 -6.8 -9.6 -5.1 -8.1 Q -6.5 -7.1 -6.9 -5.5 C -8.6 -8.4 -9.6 -11.6 -9.7 -15.4 Z M 9.7 -15.4 C 8.6 -12 6.8 -9.6 5.1 -8.1 Q 6.5 -7.1 6.9 -5.5 C 8.6 -8.4 9.6 -11.6 9.7 -15.4 Z",
   dobrasDasOrelhas: "M -8.8 -12.8 Q -8.2 -9.8 -6.9 -7.6 M 8.8 -12.8 Q 8.2 -9.8 6.9 -7.6",
+  // o trago: a lingueta de pele na entrada da orelha (referência de
+  // anatomia de morcego)
+  tragos:
+    "M -5.7 -6.2 C -6.4 -7.4 -6.2 -8.9 -5.4 -9.6 C -5 -8.6 -5 -7.3 -5.7 -6.2 Z M 5.7 -6.2 C 6.4 -7.4 6.2 -8.9 5.4 -9.6 C 5 -8.6 5 -7.3 5.7 -6.2 Z",
+  // o nariz em folha, em pé sobre o focinho curto de "buldogue" do
+  // morcego-vampiro
+  folha: "M 0 -2.2 C 0.55 -1.6 0.62 -0.7 0 0 C -0.62 -0.7 -0.55 -1.6 0 -2.2 Z",
   // o tufo de pelo no alto da testa, entre as orelhas
   topete:
     "M -3.2 -8 Q -2.4 -7.6 -2 -6.5 Q -1.6 -7.8 -0.9 -8.6 Q -0.3 -7.6 0 -6.7 Q 0.3 -7.6 0.9 -8.6 Q 1.6 -7.8 2 -6.5 Q 2.4 -7.6 3.2 -8",
@@ -2360,55 +2385,117 @@ const ESPIOES = [
   [-11.5, 40, -12, "0s"],
   [-12.5, 68, 10, "2.1s"],
 ];
-// a caveira do canto esquerdo: [x, y, escala, giro]
-const CAVEIRA_DO_CANTO = [-10, 103, 6.2, -12];
-// ---------- a caveirinha ----------
-// Desenhada para o canto, e não emprestada da testa da Kuromi (que é
-// redonda e fofa de propósito): crânio alto, têmporas fundas, maçãs
-// marcadas, órbitas de cara brava, o nariz em coração de ponta-cabeça,
-// a fileira de dentes com as presas, e a mandíbula SOLTA, entreaberta,
-// que é o que faz a caveira parecer estar rindo. Coordenadas de
-// tamanho 1, centradas no meio do crânio.
-const CRANIO = {
-  cabeca:
-    "M -1.05 -0.1 C -1.15 -0.9 -0.6 -1.35 0 -1.35 C 0.6 -1.35 1.15 -0.9 1.05 -0.1 C 1.02 0.25 0.9 0.4 0.8 0.5 L 0.66 0.8 Q 0.6 0.97 0.42 0.99 L -0.42 0.99 Q -0.6 0.97 -0.66 0.8 L -0.8 0.5 C -0.9 0.4 -1.02 0.25 -1.05 -0.1 Z",
-  mandibula:
-    "M -0.62 1.06 Q -0.66 1.5 -0.3 1.64 L 0.3 1.64 Q 0.66 1.5 0.62 1.06 Q 0 1.18 -0.62 1.06 Z",
-  orbitas:
-    "M -0.82 -0.14 Q -0.66 -0.44 -0.16 -0.3 Q -0.1 0.08 -0.38 0.22 Q -0.78 0.2 -0.82 -0.14 Z M 0.82 -0.14 Q 0.66 -0.44 0.16 -0.3 Q 0.1 0.08 0.38 0.22 Q 0.78 0.2 0.82 -0.14 Z",
-  nariz: "M 0 0.32 Q -0.18 0.4 -0.13 0.6 L 0 0.68 L 0.13 0.6 Q 0.18 0.4 0 0.32 Z",
-  // as maçãs e o arco das sobrancelhas, o relevo que dá volume ao osso
-  relevo:
-    "M -0.86 0.34 Q -0.58 0.5 -0.3 0.42 M 0.86 0.34 Q 0.58 0.5 0.3 0.42 M -0.66 -0.56 Q -0.38 -0.66 -0.12 -0.5 M 0.66 -0.56 Q 0.38 -0.66 0.12 -0.5",
-  presas:
-    "M -0.44 0.84 Q -0.42 1.1 -0.36 1.32 Q -0.3 1.08 -0.27 0.88 Z M 0.44 0.84 Q 0.42 1.1 0.36 1.32 Q 0.3 1.08 0.27 0.88 Z",
-  // o vão escuro da boca, entre os dentes de cima e a mandíbula
-  boca: "M -0.44 0.97 L 0.44 0.97 L 0.54 1.1 Q 0 1.22 -0.54 1.1 Z",
-  // os dentes, um a um: quatro em cima, entre as presas, e quatro embaixo, cada um com a
-  // ponta arredondada
-  dentesDeCima: [-0.195, -0.065, 0.065, 0.195]
-    .map(
-      (x) => `M ${x - 0.06} 0.8 L ${x - 0.06} 0.95 Q ${x} 1.03 ${x + 0.06} 0.95 L ${x + 0.06} 0.8 Z`
-    )
-    .join(" "),
-  dentesDeBaixo: [-0.2, -0.07, 0.07, 0.2]
-    .map(
-      (x) =>
-        `M ${x - 0.055} 1.3 L ${x - 0.055} 1.17 Q ${x} 1.1 ${x + 0.055} 1.17 L ${x + 0.055} 1.3 Z`
-    )
-    .join(" "),
-  // onde a sombra cai: o lado longe da luz, o vão das têmporas, o fundo
-  // das maçãs e a base do crânio
-  sombra:
-    "M 0.25 -1.4 C 0.95 -1.2 1.2 -0.4 1.1 0.3 L 0.72 1.05 L 0.3 1.1 C 0.75 0.4 0.82 -0.6 0.25 -1.4 Z M -0.86 0.4 Q -0.56 0.62 -0.26 0.52 L -0.36 0.78 Q -0.7 0.74 -0.86 0.4 Z M 0.86 0.4 Q 0.56 0.62 0.26 0.52 L 0.36 0.78 Q 0.7 0.74 0.86 0.4 Z M -1.05 -0.15 Q -0.95 0.2 -0.82 0.42 L -0.7 0.2 Q -0.9 0 -1.05 -0.15 Z",
-  rachadura: "M 0.16 -1.34 L 0.3 -1.04 L 0.16 -0.86 L 0.3 -0.64 M 0.3 -1.04 L 0.46 -1",
-  // de onde as lágrimas escorrem, e onde a gota se solta
-  lagrimas: "M -0.46 0.2 Q -0.5 0.5 -0.44 0.8 M 0.44 0.2 Q 0.47 0.42 0.42 0.62",
-  pingos: [
-    [-0.44, 0.8, "0s"],
-    [0.42, 0.62, "1.4s"],
-  ],
+// a hachura das caveiras, nas duas direções (a cruzada é a soma)
+const RISCOS_DO_OSSO = {
+  a: linhas(-1.3, -1.6, 1.3, 1.7, 0.075, 52),
+  b: linhas(-1.3, -1.6, 1.3, 1.7, 0.075, -48),
 };
+// a caveira do canto esquerdo: [x, y, escala, giro]
+const CAVEIRA_DO_CANTO = [-10, 103, 6, -12];
+// ---------- a caveirinha ----------
+// Refeita com as regras dos guias de desenho de crânio (vistas na
+// pesquisa de referências):
+//   - o rosto em TERÇOS iguais: do alto do crânio à linha da sobrancelha,
+//     dela à base do nariz, e da base do nariz ao queixo (aqui, de -1,5 a
+//     -0,5, a 0,5 e a 1,5);
+//   - as órbitas SENTADAS na linha da sobrancelha, fundas e afinando para
+//     baixo, como gota, com uma órbita de distância entre elas;
+//   - a cavidade do nariz como pera de ponta-cabeça, mais larga embaixo;
+//   - as maçãs (o arco zigomático) saindo do canto de fora das órbitas
+//     para fora e para baixo, e voltando ao maxilar: é a parte mais larga
+//     do rosto, e é ela que tira o desenho do "emoji de caveira";
+//   - os dentes como UM bloco, com as frestas sugeridas, e não contornados
+//     um a um.
+// A versão anterior tinha cabeça redonda, órbitas pequenas e o rosto
+// achatado embaixo — lia como figurinha. Coordenadas de tamanho 1,
+// centradas no meio do crânio.
+/**
+ * Linhas paralelas cobrindo a caixa (x0, y0)–(x1, y1), a cada `passo`, no
+ * ângulo dado: a hachura desenhada risco a risco. Um `<pattern>` faria o
+ * mesmo com menos texto, mas em células tão pequenas o navegador deixa
+ * frestas entre elas e o risco sai picotado.
+ */
+function linhas(x0, y0, x1, y1, passo, graus) {
+  const a = (graus * Math.PI) / 180;
+  const [dx, dy] = [Math.cos(a), Math.sin(a)];
+  const [nx, ny] = [-dy, dx];
+  const [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2];
+  const raio = Math.hypot(x1 - x0, y1 - y0) / 2;
+  let d = "";
+  for (let t = -raio; t <= raio; t += passo) {
+    const [px, py] = [cx + nx * t, cy + ny * t];
+    d += `M ${r2(px - dx * raio)} ${r2(py - dy * raio)} L ${r2(px + dx * raio)} ${r2(py + dy * raio)} `;
+  }
+  return d.trim();
+}
+
+const CRANIO = (() => {
+  // a sutura coronal: a costura em zigue-zague no alto do crânio
+  let sutura = "M -0.86 -0.98";
+  for (let i = 1; i <= 12; i++) {
+    const x = -0.86 + (1.72 * i) / 12;
+    const y = -0.98 - 0.22 * (1 - (x / 0.9) ** 2);
+    sutura += ` Q ${r2(x - 0.07)} ${r2(y + (i % 2 ? 0.07 : -0.07))} ${r2(x)} ${r2(y)}`;
+  }
+  return {
+    cabeca:
+      "M 0 -1.5 C 0.68 -1.5 1.16 -1.05 1.15 -0.42 C 1.14 -0.12 1.06 0.02 1 0.08 C 1.1 0.16 1.12 0.32 1.02 0.4 C 0.9 0.48 0.76 0.5 0.66 0.6 C 0.6 0.66 0.56 0.74 0.52 0.84 L -0.52 0.84 C -0.56 0.74 -0.6 0.66 -0.66 0.6 C -0.76 0.5 -0.9 0.48 -1.02 0.4 C -1.12 0.32 -1.1 0.16 -1 0.08 C -1.06 0.02 -1.14 -0.12 -1.15 -0.42 C -1.16 -1.05 -0.68 -1.5 0 -1.5 Z",
+    // a mandíbula entreaberta: os ângulos largos atrás, o queixo embaixo
+    mandibula:
+      "M -0.52 0.88 C -0.68 0.9 -0.74 0.98 -0.72 1.1 C -0.7 1.26 -0.54 1.4 -0.28 1.47 Q 0 1.53 0.28 1.47 C 0.54 1.4 0.7 1.26 0.72 1.1 C 0.74 0.98 0.68 0.9 0.52 0.88 Q 0 0.96 -0.52 0.88 Z",
+    orbitas:
+      "M -0.96 -0.38 C -0.86 -0.62 -0.5 -0.62 -0.3 -0.42 C -0.2 -0.3 -0.24 0 -0.32 0.12 C -0.42 0.26 -0.64 0.28 -0.8 0.16 C -0.95 0.04 -1 -0.2 -0.96 -0.38 Z M 0.96 -0.38 C 0.86 -0.62 0.5 -0.62 0.3 -0.42 C 0.2 -0.3 0.24 0 0.32 0.12 C 0.42 0.26 0.64 0.28 0.8 0.16 C 0.95 0.04 1 -0.2 0.96 -0.38 Z",
+    // a borda de baixo das órbitas, onde o osso pega a luz
+    bordaDasOrbitas: "M -0.92 0.06 Q -0.66 0.36 -0.34 0.14 M 0.92 0.06 Q 0.66 0.36 0.34 0.14",
+    nariz:
+      "M 0 0.12 C -0.06 0.16 -0.18 0.34 -0.18 0.44 C -0.18 0.52 -0.08 0.54 0 0.48 C 0.08 0.54 0.18 0.52 0.18 0.44 C 0.18 0.34 0.06 0.16 0 0.12 Z",
+    septo: "M 0 0.3 L 0 0.5",
+    // a linha temporal e o arco da maçã, o relevo que dá forma ao osso
+    relevo:
+      "M -0.98 -0.5 Q -1 -0.95 -0.62 -1.24 M 0.98 -0.5 Q 1 -0.95 0.62 -1.24 M -1 0.24 Q -0.82 0.4 -0.6 0.36 M 1 0.24 Q 0.82 0.4 0.6 0.36",
+    sutura,
+    // os dentes de cima: o bloco, as frestas, e as presas longas
+    // os dentes como bloco, mas com a borda de mordida recortada: cada
+    // dente termina em ponta redonda (em linha reta, liam como pente)
+    dentesDeCima: (() => {
+      let d = "M -0.47 0.64 L 0.47 0.64 L 0.46 0.82 L 0.3 0.82";
+      for (let x = 0.3; x > -0.29; x -= 0.1) d += ` Q ${r2(x - 0.05)} 0.88 ${r2(x - 0.1)} 0.82`;
+      return `${d} L -0.46 0.82 Z`;
+    })(),
+    dentesDeBaixo: (() => {
+      let d = "M -0.38 1.06 L 0.38 1.06 L 0.36 0.96";
+      for (let x = 0.3; x > -0.29; x -= 0.1) d += ` Q ${r2(x - 0.05)} 0.91 ${r2(x - 0.1)} 0.96`;
+      return `${d} L -0.36 0.96 Z`;
+    })(),
+    // as frestas, só perto da gengiva: o dente se separa em cima e se
+    // junta na mordida
+    frestas:
+      "M -0.2 0.66 V 0.76 M -0.1 0.66 V 0.77 M 0 0.66 V 0.77 M 0.1 0.66 V 0.77 M 0.2 0.66 V 0.76",
+    presas:
+      "M -0.47 0.8 Q -0.44 1 -0.38 1.18 Q -0.33 0.98 -0.3 0.82 Z M 0.47 0.8 Q 0.44 1 0.38 1.18 Q 0.33 0.98 0.3 0.82 Z",
+    // o vão escuro da boca, entre os dentes de cima e a mandíbula
+    boca: "M -0.46 0.8 L 0.46 0.8 L 0.5 0.96 Q 0 1.01 -0.5 0.96 Z",
+    // onde a sombra cai, em hachura: o lado longe da luz (a direita), as
+    // fossas das têmporas, o vão debaixo das maçãs e o maxilar
+    sombra:
+      "M 0.1 -1.5 C 0.95 -1.36 1.22 -0.7 1.15 -0.2 L 1.05 0.42 L 0.52 0.84 C 0.86 0.2 0.8 -0.9 0.1 -1.5 Z M -1.15 -0.5 Q -1.02 -0.2 -1 0.08 L -0.9 -0.1 Q -0.98 -0.36 -1.15 -0.5 Z M -1.02 0.42 Q -0.8 0.52 -0.62 0.62 L -0.56 0.8 Q -0.78 0.6 -1.02 0.42 Z M 1.02 0.42 Q 0.8 0.52 0.62 0.62 L 0.56 0.8 Q 0.78 0.6 1.02 0.42 Z",
+    // as partes mais fundas, em hachura cruzada
+    funda:
+      "M -1.02 0.4 Q -0.8 0.5 -0.62 0.62 L -0.58 0.78 Q -0.8 0.62 -1.02 0.4 Z M 1.02 0.4 Q 0.8 0.5 0.62 0.62 L 0.58 0.78 Q 0.8 0.62 1.02 0.4 Z M 0.5 -1.1 C 1 -0.7 1.12 -0.1 1.04 0.36 L 0.86 0.1 C 0.92 -0.4 0.84 -0.8 0.5 -1.1 Z",
+    sombraDaMandibula:
+      "M 0.2 1.54 C 0.64 1.44 0.86 1.24 0.86 1.04 L 0.54 1.08 C 0.62 1.3 0.46 1.44 0.2 1.54 Z",
+    rachadura:
+      "M -0.32 -1.46 L -0.22 -1.18 L -0.36 -0.98 L -0.26 -0.74 M -0.22 -1.18 L -0.06 -1.12",
+    // de onde as lágrimas escorrem (o fundo das órbitas), e onde a gota se solta
+    // as lágrimas afinam do olho para baixo, como escorrido de tinta
+    lagrimas:
+      "M -0.65 0.14 C -0.67 0.34 -0.71 0.5 -0.66 0.68 C -0.64 0.76 -0.56 0.75 -0.56 0.68 C -0.58 0.5 -0.56 0.32 -0.56 0.14 Z M 0.56 0.14 C 0.56 0.3 0.59 0.42 0.57 0.53 C 0.56 0.6 0.63 0.62 0.645 0.55 C 0.67 0.42 0.645 0.3 0.645 0.14 Z",
+    pingos: [
+      [-0.6, 0.68, "0s"],
+      [0.6, 0.56, "1.4s"],
+    ],
+  };
+})();
 // o morcego de baixo, no meio: corpo peludo, orelhas grandes com o miolo
 // vermelho, as presinhas e as garras dos pés
 const MORCEGO = {
@@ -3732,6 +3819,27 @@ const ARTE = {
               strokeWidth={0.32 / escala}
               strokeLinecap="round"
             />
+            {/* junto dos ossos a membrana escurece (é onde ela é mais
+                grossa) — o que faz o resto dela parecer translúcido — e as
+                veias saem dos ossos, finas */}
+            <g clipPath={`url(${ref("recorte-asa")})`}>
+              <use
+                href={ref("dedos")}
+                fill="none"
+                stroke="#000"
+                strokeOpacity="0.55"
+                strokeWidth={2.6 / escala}
+                strokeLinecap="round"
+              />
+              <use
+                href={ref("veias")}
+                fill="none"
+                stroke={SANGUE.vivo}
+                strokeOpacity="0.45"
+                strokeWidth={0.28 / escala}
+                strokeLinecap="round"
+              />
+            </g>
             {/* os ossos dos dedos: um traço preto grosso, com o fio claro
                 por cima, e os nós */}
             <use
@@ -3919,32 +4027,48 @@ const ARTE = {
         <g transform={`translate(${cx} ${cy}) rotate(${giro}) scale(${esc})`}>
           {/* o vão escuro da boca, por trás de tudo */}
           <path d={CRANIO.boca} fill="#000" />
-          {/* a mandíbula fica atrás do crânio e um pouco caída, com a
-              fileira de dentes de baixo e a trama na sombra dela */}
+          {/* a mandíbula fica atrás do crânio e um pouco caída */}
           <path
             d={CRANIO.mandibula}
             fill={`url(${ref("osso")})`}
             stroke="#000"
-            strokeWidth={0.6 / esc}
+            strokeWidth={0.28 / esc}
           />
-          <path d={CRANIO.mandibula} fill={`url(${ref("trama-osso")})`} opacity="0.4" />
-          <path d={CRANIO.dentesDeBaixo} fill="#fff" stroke="#000" strokeWidth={0.2 / esc} />
+          <g clipPath={`url(${ref("osso-mandibula")})`}>
+            <path d={RISCOS_DO_OSSO.a} stroke="#000" strokeOpacity="0.7" strokeWidth="0.032" />
+          </g>
+          <path d={CRANIO.dentesDeBaixo} fill={OSSO.claro} stroke="#000" strokeWidth={0.2 / esc} />
           <path
             d={CRANIO.cabeca}
             fill={`url(${ref("osso")})`}
             stroke="#000"
-            strokeWidth={0.7 / esc}
+            strokeWidth={0.3 / esc}
           />
-          {/* a sombra em hachura, recortada no crânio */}
+          {/* a sombra em hachura, recortada no crânio: uma direção no lado
+              longe da luz, as duas nas partes fundas, e as duas em volta
+              das órbitas e do nariz (o preto deles cobre o miolo, e sobra
+              o anel riscado que dá a profundidade) */}
           <g clipPath={`url(${ref("cranio")})`}>
-            <path d={CRANIO.sombra} fill={`url(${ref("trama-osso")})`} opacity="0.7" />
+            <g clipPath={`url(${ref("osso-sombra")})`}>
+              <path d={RISCOS_DO_OSSO.a} stroke="#000" strokeOpacity="0.7" strokeWidth="0.032" />
+            </g>
+            <g clipPath={`url(${ref("osso-funda")})`}>
+              <path d={RISCOS_DO_OSSO.b} stroke="#000" strokeOpacity="0.7" strokeWidth="0.032" />
+            </g>
           </g>
           <path
             d={CRANIO.relevo}
             fill="none"
             stroke={OSSO.linha}
-            strokeWidth={0.38 / esc}
+            strokeWidth={0.34 / esc}
             strokeLinecap="round"
+          />
+          <path
+            d={CRANIO.sutura}
+            fill="none"
+            stroke={OSSO.linha}
+            strokeWidth={0.24 / esc}
+            strokeLinejoin="round"
           />
           <path
             d={CRANIO.rachadura}
@@ -3954,36 +4078,44 @@ const ARTE = {
             strokeLinejoin="round"
             strokeLinecap="round"
           />
-          {/* órbitas fundas: a borda de sombra, o preto, e o brilho
-              vermelho lá no fundo */}
-          <path
-            d={CRANIO.orbitas}
-            fill={OSSO.sombra}
-            transform="translate(0.03 0.04) scale(1.12)"
-          />
+          {/* órbitas fundas: o halo de sombra em volta, o preto, a borda
+              de baixo pegando a luz, e o brilho de fogo lá no fundo */}
+          <path d={CRANIO.orbitas} fill={OSSO.sombra} transform="translate(0 0.02) scale(1.1)" />
           <path d={CRANIO.orbitas} fill="#000" />
+          <path
+            d={CRANIO.bordaDasOrbitas}
+            fill="none"
+            stroke="#fff"
+            strokeOpacity="0.55"
+            strokeWidth={0.3 / esc}
+            strokeLinecap="round"
+          />
+          {/* o brilho de fogo bem no fundo, menor e mais para cima: a
+              brasa lá dentro, e não um farol */}
           <g filter={`url(${ref("brasa")})`}>
-            <circle cx="-0.46" cy="-0.06" r="0.11" fill={`url(${ref("iris")})`} />
-            <circle cx="0.46" cy="-0.06" r="0.11" fill={`url(${ref("iris")})`} />
+            <circle cx="-0.6" cy="-0.1" r="0.085" fill={`url(${ref("iris")})`} />
+            <circle cx="0.6" cy="-0.1" r="0.085" fill={`url(${ref("iris")})`} />
           </g>
           <path d={CRANIO.nariz} fill="#000" />
-          {/* os dentes de cima, um a um, e as presas */}
-          <path d={CRANIO.dentesDeCima} fill="#fff" stroke="#000" strokeWidth={0.2 / esc} />
+          <path d={CRANIO.septo} stroke={OSSO.sombra} strokeWidth={0.22 / esc} />
+          {/* os dentes de cima: um bloco, as frestas e as presas */}
+          <path d={CRANIO.dentesDeCima} fill={OSSO.claro} stroke="#000" strokeWidth={0.2 / esc} />
+          <path
+            d={CRANIO.frestas}
+            fill="none"
+            stroke={OSSO.linha}
+            strokeWidth={0.2 / esc}
+            strokeLinecap="round"
+          />
           <path
             d={CRANIO.presas}
             fill="#fff"
             stroke="#000"
-            strokeWidth={0.32 / esc}
+            strokeWidth={0.3 / esc}
             strokeLinejoin="round"
           />
           {/* as lágrimas de sangue: o rastro que escorre das órbitas */}
-          <path
-            d={CRANIO.lagrimas}
-            fill="none"
-            stroke={SANGUE.vivo}
-            strokeWidth={0.6 / esc}
-            strokeLinecap="round"
-          />
+          <path d={CRANIO.lagrimas} fill={SANGUE.vivo} />
         </g>
         {vivo &&
           CRANIO.pingos.map(([ox, oy, atraso]) => {
@@ -4025,6 +4157,7 @@ const ARTE = {
           <path id={id("dobras")} d={ASA.dobras} />
           <path id={id("garra")} d={ASA.garra} />
           <path id={id("nos")} d={ASA.nos} />
+          <path id={id("veias")} d={ASA.veias} />
           {/* o volume das mechas vermelhas: escuras na borda de fora,
               acesas no meio, como um fio redondo */}
           <linearGradient id={id("mecha")} x1="0" y1="0" x2="1" y2="0">
@@ -4065,19 +4198,10 @@ const ARTE = {
           </radialGradient>
           {/* ---------- a hachura ----------
               O acabamento da referência, que é desenho a pena: a sombra
-              não é cinza chapado, é risco. Duas tramas — uma preta, para
-              o osso das caveiras (que vivem em escala 6, daí o passo
-              miúdo), e uma clara, para o pelo e a membrana dos morcegos,
-              onde o risco claro sobre o preto é o que dá o volume. */}
-          <pattern
-            id={id("trama-osso")}
-            width="0.13"
-            height="0.13"
-            patternUnits="userSpaceOnUse"
-            patternTransform="rotate(-38)"
-          >
-            <line x1="0" y1="0" x2="0" y2="0.13" stroke="#000" strokeWidth="0.04" />
-          </pattern>
+              não é cinza chapado, é risco. Esta é a trama clara, para o
+              pelo e a membrana dos morcegos (o risco claro sobre o preto
+              é o que dá o volume); a das caveiras é desenhada risco a
+              risco — ver `linhas`. */}
           <pattern
             id={id("trama-clara")}
             width="0.85"
@@ -4096,6 +4220,19 @@ const ARTE = {
           </radialGradient>
           <clipPath id={id("cranio")}>
             <path d={CRANIO.cabeca} />
+          </clipPath>
+          {/* as regiões da hachura da caveira */}
+          <clipPath id={id("osso-sombra")}>
+            <path d={CRANIO.sombra} />
+            <path d={CRANIO.orbitas} transform="scale(1.28)" />
+            <path d={CRANIO.nariz} transform="translate(0 0.32) scale(1.6) translate(0 -0.32)" />
+          </clipPath>
+          <clipPath id={id("osso-funda")}>
+            <path d={CRANIO.funda} />
+            <path d={CRANIO.orbitas} transform="scale(1.16)" />
+          </clipPath>
+          <clipPath id={id("osso-mandibula")}>
+            <path d={CRANIO.sombraDaMandibula} />
           </clipPath>
           <clipPath id={id("cabeca-demonio")}>
             <path d={DEMONIO.cabeca} />
@@ -4202,6 +4339,11 @@ const ARTE = {
             />
             <path d={MORCEGO.cabeca} {...NANQUIM} fill={`url(${ref("pelagem")})`} />
             <path d={MORCEGO.orelhas} fill={SANGUE.escuro} />
+            <path
+              d="M -1.6 -4.6 C -1.9 -5.2 -1.8 -5.9 -1.45 -6.2 C -1.3 -5.7 -1.3 -5.1 -1.6 -4.6 Z M 1.6 -4.6 C 1.9 -5.2 1.8 -5.9 1.45 -6.2 C 1.3 -5.7 1.3 -5.1 1.6 -4.6 Z"
+              {...NANQUIM}
+              strokeWidth="0.2"
+            />
             <path d={MORCEGO.presas} fill="#fff" />
             {olhoDeFera("e", -0.9, -3.95, 0.62, 0.42, 14, false)}
             {olhoDeFera("d", 0.9, -3.95, 0.62, 0.42, 14, true)}
@@ -4230,6 +4372,7 @@ const ARTE = {
               <ellipse cx="-3.6" cy="-6" rx="5.5" ry="4.5" fill={`url(${ref("trama-clara")})`} />
             </g>
             <path d={DEMONIO.orelhas} fill={SANGUE.escuro} />
+            <path d={DEMONIO.tragos} {...NANQUIM} />
             {/* o pelo: riscos curtos de tinta na testa e nas bochechas */}
             <path
               d={DEMONIO.pelo}
@@ -4263,6 +4406,7 @@ const ARTE = {
             />
             {olhoDeFera("e", -3.35, -2.05, 2.3, 1.05, 16, false, true)}
             {olhoDeFera("d", 3.35, -2.05, 2.3, 1.05, 16, true, true)}
+            <path d={DEMONIO.folha} {...NANQUIM} fill={`url(${ref("pelagem")})`} />
             <path d={DEMONIO.focinho} {...NANQUIM} strokeWidth="0.35" />
             <path d={DEMONIO.boca} fill={SANGUE.escuro} stroke="#000" strokeWidth="0.4" />
             <ellipse
