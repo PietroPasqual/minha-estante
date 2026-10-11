@@ -6834,17 +6834,17 @@
     .card-bottom { gap: 6px; padding-top: 9px; }
     .card-tools { gap: 4px; }
 
-    /* O total fica sob o número para a leitura e as ferramentas caberem
-       lado a lado. Se o número for longo, o conjunto quebra inteiro. */
+    /* Número e total ficam juntos entre os steppers. O rótulo usa a
+       linha de cima; números longos levam o conjunto inteiro para baixo. */
     .card .cap-controls:not(.travado) {
       display: grid;
-      grid-template-columns: auto auto minmax(44px, max-content) auto;
-      grid-template-areas: "rotulo menos valor mais" "rotulo menos total mais";
+      grid-template-columns: auto minmax(44px, max-content) auto auto;
+      grid-template-areas: "menos rotulo rotulo mais" "menos valor total mais";
       gap: 0 4px;
       flex: 0 0 auto;
       max-width: 100%;
     }
-    .card .cap-controls:not(.travado) .cap-label { grid-area: rotulo; }
+    .card .cap-controls:not(.travado) .cap-label { grid-area: rotulo; justify-self: center; }
     .card .cap-controls:not(.travado) .stepper:first-of-type { grid-area: menos; }
     .card .cap-controls:not(.travado) .stepper:last-of-type { grid-area: mais; }
     .card .cap-controls:not(.travado) .cap-num,
@@ -6852,8 +6852,7 @@
     .card .cap-controls:not(.travado) .cap-total { grid-area: total; justify-self: center; }
     @media (max-width: 380px) {
       .card .cap-controls:not(.travado) {
-        grid-template-columns: auto minmax(44px, max-content) auto;
-        grid-template-areas: "menos valor mais" "menos total mais";
+        grid-template-areas: "menos valor total mais";
       }
     }
 
