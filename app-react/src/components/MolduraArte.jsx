@@ -2404,8 +2404,7 @@ const CAVEIRA_DO_CANTO = [-10, 103, 6, -12];
 //   - as maçãs (o arco zigomático) saindo do canto de fora das órbitas
 //     para fora e para baixo, e voltando ao maxilar: é a parte mais larga
 //     do rosto, e é ela que tira o desenho do "emoji de caveira";
-//   - os dentes como UM bloco, com as frestas sugeridas, e não contornados
-//     um a um.
+//   - os dentes seguindo o arco da arcada, cada um com o seu volume.
 // A versão anterior tinha cabeça redonda, órbitas pequenas e o rosto
 // achatado embaixo — lia como figurinha. Coordenadas de tamanho 1,
 // centradas no meio do crânio.
@@ -2454,27 +2453,57 @@ const CRANIO = (() => {
     relevo:
       "M -0.98 -0.5 Q -1 -0.95 -0.62 -1.24 M 0.98 -0.5 Q 1 -0.95 0.62 -1.24 M -1 0.24 Q -0.82 0.4 -0.6 0.36 M 1 0.24 Q 0.82 0.4 0.6 0.36",
     sutura,
-    // os dentes de cima: o bloco, as frestas, e as presas longas
-    // os dentes como bloco, mas com a borda de mordida recortada: cada
-    // dente termina em ponta redonda (em linha reta, liam como pente)
+    // ---------- os dentes ----------
+    // Um a um, cada qual com o seu sombreado, seguindo o arco da arcada
+    // (os da frente descem mais, os do lado sobem). O bloco recortado da
+    // versão anterior lia como serrote. Em cima: incisivos centrais
+    // largos, laterais menores, as presas longas e curvas, e um pré-molar
+    // atrás de cada uma. Embaixo, menores e virados para cima.
     dentesDeCima: (() => {
-      let d = "M -0.47 0.64 L 0.47 0.64 L 0.46 0.82 L 0.3 0.82";
-      for (let x = 0.3; x > -0.29; x -= 0.1) d += ` Q ${r2(x - 0.05)} 0.88 ${r2(x - 0.1)} 0.82`;
-      return `${d} L -0.46 0.82 Z`;
+      // [centro, largura, comprimento abaixo da gengiva]
+      const dentes = [
+        [0.065, 0.12, 0.25],
+        [0.18, 0.1, 0.22],
+        [0.39, 0.085, 0.16],
+      ];
+      const gengiva = (x) => 0.64 + 0.06 * (x / 0.46) ** 2;
+      const um = (x, w, c) => {
+        const [e, d] = [x - w / 2, x + w / 2];
+        const [g0, g1] = [gengiva(e), gengiva(d)];
+        const fim = 0.64 + c - 0.05 * (x / 0.46) ** 2;
+        return `M ${r2(e)} ${r2(g0)} L ${r2(e + 0.006)} ${r2(fim - 0.03)} Q ${r2(e + 0.01)} ${r2(fim + 0.012)} ${r2(x)} ${r2(fim + 0.012)} Q ${r2(d - 0.01)} ${r2(fim + 0.012)} ${r2(d - 0.006)} ${r2(fim - 0.03)} L ${r2(d)} ${r2(g1)} Z`;
+      };
+      return dentes.flatMap(([x, w, c]) => [um(-x, w, c), um(x, w, c)]);
     })(),
+    // as presas: largas na gengiva, curvando para dentro até a ponta
+    presas: [
+      "M -0.33 0.665 C -0.335 0.88 -0.31 1.06 -0.27 1.2 C -0.25 1.06 -0.22 0.88 -0.22 0.655 Z",
+      "M 0.33 0.665 C 0.335 0.88 0.31 1.06 0.27 1.2 C 0.25 1.06 0.22 0.88 0.22 0.655 Z",
+    ],
     dentesDeBaixo: (() => {
-      let d = "M -0.38 1.06 L 0.38 1.06 L 0.36 0.96";
-      for (let x = 0.3; x > -0.29; x -= 0.1) d += ` Q ${r2(x - 0.05)} 0.91 ${r2(x - 0.1)} 0.96`;
-      return `${d} L -0.36 0.96 Z`;
+      const dentes = [
+        [0.05, 0.09, 0.15],
+        [0.145, 0.085, 0.14],
+        [0.24, 0.08, 0.17],
+        [0.33, 0.075, 0.11],
+      ];
+      const gengiva = (x) => 1.08 - 0.03 * (x / 0.4) ** 2;
+      const um = (x, w, c, canino) => {
+        const [e, d] = [x - w / 2, x + w / 2];
+        const topo = gengiva(x) - c;
+        // o canino de baixo termina em ponta; os outros, arredondados
+        const ponta = canino
+          ? `L ${r2(x)} ${r2(topo - 0.02)}`
+          : `Q ${r2(e + 0.01)} ${r2(topo - 0.012)} ${r2(x)} ${r2(topo - 0.012)} Q ${r2(d - 0.01)} ${r2(topo - 0.012)} ${r2(d - 0.006)} ${r2(topo + 0.03)}`;
+        const inicio = canino ? "" : ` L ${r2(e + 0.006)} ${r2(topo + 0.03)}`;
+        return `M ${r2(e)} ${r2(gengiva(e))}${inicio} ${ponta}${canino ? ` L ${r2(d)} ${r2(gengiva(d))}` : ` L ${r2(d)} ${r2(gengiva(d))}`} Z`;
+      };
+      return dentes.flatMap(([x, w, c], i) => [um(-x, w, c, i === 2), um(x, w, c, i === 2)]);
     })(),
-    // as frestas, só perto da gengiva: o dente se separa em cima e se
-    // junta na mordida
-    frestas:
-      "M -0.2 0.66 V 0.76 M -0.1 0.66 V 0.77 M 0 0.66 V 0.77 M 0.1 0.66 V 0.77 M 0.2 0.66 V 0.76",
-    presas:
-      "M -0.47 0.8 Q -0.44 1 -0.38 1.18 Q -0.33 0.98 -0.3 0.82 Z M 0.47 0.8 Q 0.44 1 0.38 1.18 Q 0.33 0.98 0.3 0.82 Z",
+    // a linha da gengiva, a sombra fina em cima dos dentes de cima
+    gengiva: "M -0.46 0.7 Q 0 0.62 0.46 0.7",
     // o vão escuro da boca, entre os dentes de cima e a mandíbula
-    boca: "M -0.46 0.8 L 0.46 0.8 L 0.5 0.96 Q 0 1.01 -0.5 0.96 Z",
+    boca: "M -0.44 0.74 Q 0 0.8 0.44 0.74 L 0.46 1 Q 0 1.04 -0.46 1 Z",
     // onde a sombra cai, em hachura: o lado longe da luz (a direita), as
     // fossas das têmporas, o vão debaixo das maçãs e o maxilar
     sombra:
@@ -4037,7 +4066,16 @@ const ARTE = {
           <g clipPath={`url(${ref("osso-mandibula")})`}>
             <path d={RISCOS_DO_OSSO.a} stroke="#000" strokeOpacity="0.7" strokeWidth="0.032" />
           </g>
-          <path d={CRANIO.dentesDeBaixo} fill={OSSO.claro} stroke="#000" strokeWidth={0.2 / esc} />
+          {CRANIO.dentesDeBaixo.map((d, i) => (
+            <path
+              key={i}
+              d={d}
+              fill={`url(${ref("dente")})`}
+              stroke="#000"
+              strokeWidth={0.16 / esc}
+              strokeLinejoin="round"
+            />
+          ))}
           <path
             d={CRANIO.cabeca}
             fill={`url(${ref("osso")})`}
@@ -4098,21 +4136,23 @@ const ARTE = {
           </g>
           <path d={CRANIO.nariz} fill="#000" />
           <path d={CRANIO.septo} stroke={OSSO.sombra} strokeWidth={0.22 / esc} />
-          {/* os dentes de cima: um bloco, as frestas e as presas */}
-          <path d={CRANIO.dentesDeCima} fill={OSSO.claro} stroke="#000" strokeWidth={0.2 / esc} />
+          {/* os dentes de cima, um a um, e as presas por cima deles */}
+          {[...CRANIO.dentesDeCima, ...CRANIO.presas].map((d, i) => (
+            <path
+              key={i}
+              d={d}
+              fill={`url(${ref("dente")})`}
+              stroke="#000"
+              strokeWidth={0.17 / esc}
+              strokeLinejoin="round"
+            />
+          ))}
           <path
-            d={CRANIO.frestas}
+            d={CRANIO.gengiva}
             fill="none"
             stroke={OSSO.linha}
-            strokeWidth={0.2 / esc}
+            strokeWidth={0.22 / esc}
             strokeLinecap="round"
-          />
-          <path
-            d={CRANIO.presas}
-            fill="#fff"
-            stroke="#000"
-            strokeWidth={0.3 / esc}
-            strokeLinejoin="round"
           />
           {/* as lágrimas de sangue: o rastro que escorre das órbitas */}
           <path d={CRANIO.lagrimas} fill={SANGUE.vivo} />
@@ -4189,6 +4229,13 @@ const ARTE = {
           <filter id={id("relevo")} x="-20%" y="-20%" width="140%" height="150%">
             <feDropShadow dx="0.5" dy="1" stdDeviation="0.7" floodColor="#000" floodOpacity="0.5" />
           </filter>
+          {/* o dente: claro onde bate a luz, acinzentando para a borda e
+              para a ponta — cada dente com o seu */}
+          <linearGradient id={id("dente")} x1="0" y1="0" x2="1" y2="0.4">
+            <stop offset="0" stopColor={OSSO.claro} />
+            <stop offset="0.35" stopColor="#fff" />
+            <stop offset="1" stopColor={OSSO.sombra} />
+          </linearGradient>
           {/* a íris: ouro no meio, sangue na borda */}
           <radialGradient id={id("iris")} cx="0.55" cy="0.5" r="0.62">
             <stop offset="0" stopColor={SANGUE.ouro} />
