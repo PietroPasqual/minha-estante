@@ -2196,14 +2196,16 @@ const ASA = (() => {
   // o osso do braço, um fio claro correndo no bordo de ataque
   const braco = "M 0.6 -2.8 C 3 -8 6.4 -11 10.6 -11.2 C 15 -11.4 18.6 -13.4 22 -13.6";
   // ---------- a hachura ----------
-  // As dobras da membrana, como o nanquim da referência: em cada vão
-  // entre dois dedos, três arcos de um dedo ao outro, cedendo para o
-  // punho. De perto dão a textura; a 36px somem no preto, que é o certo.
+  // As dobras da membrana, como nas gravuras do século XIX (o morcego do
+  // "Dictionnaire Infernal", a prancha de Haeckel): em cada vão entre dois
+  // dedos, seis arcos de um dedo ao outro, cedendo para o punho — a
+  // hachura acompanha os ossos, em vez de riscar a asa numa direção só.
+  // De perto dão a textura; a 36px somem no preto, que é o certo.
   const naReta = ([x0, y0], [x1, y1], t) => [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t];
   let dobras = "";
   for (let i = 0; i < borda.length - 1; i++) {
     const a = i === borda.length - 2 ? [6, -8] : punho;
-    for (const t of [0.42, 0.62, 0.8]) {
+    for (const t of [0.3, 0.42, 0.54, 0.66, 0.78, 0.9]) {
       const p0 = naReta(punho, borda[i], t);
       const p1 = naReta(a, borda[i + 1], t);
       dobras += ` M ${r1(p0[0])} ${r1(p0[1])} ${arco(p0, p1.map(r1), 0.12)}`;
@@ -2371,6 +2373,40 @@ const CACHOS = [
   ["cor", "-20 88 1, -24 98 3.4, -19 110 4, -10 116 3.2, -2 113 2, -3 107 1.2, -7 106 0.5"],
   ["preto", "-15 92 0.8, -21 104 2.4, -15 114 2, -7 118 1.2, -1 117 0.4"],
 ].map(([cor, pts]) => [cor, pontos(pts)]);
+// ---------- as línguas de fogo ----------
+// Chamas finas que saem da borda de fora do cabelo e sobem curvando para
+// fora, como nas molduras de fogo. Elas só existem dentro da aura — o
+// filtro de fogo entorta e borra —, então leem como brilho com forma de
+// chama, e não como desenho recortado. [x, y da base, altura, atraso]
+const LINGUAS = [
+  [-13, 26, 16, "0s"],
+  [-15, 42, 18, "0.7s"],
+  [-14, 58, 15, "1.4s"],
+  [-16, 74, 17, "0.3s"],
+  [-14, 90, 14, "1.1s"],
+  [-17, 106, 13, "0.9s"],
+].map(([x, y, h, atraso], i) => {
+  // a chama em S, como nas referências de desenho de fogo: base larga
+  // escondida atrás do cabelo, um bojo, a cintura e a ponta que vira para
+  // fora. O miolo é a mesma chama, mais fina e mais clara.
+  const chama = (largura) =>
+    galho(
+      [
+        [x, y, 4.2 * largura],
+        [x - 2.6, y - h * 0.3, 3.2 * largura],
+        [x - 1.8, y - h * 0.58, 1.8 * largura],
+        [x - 4.4, y - h * 0.84, 0.8 * largura],
+        [x - 5.6, y - h, 0.1],
+      ],
+      6
+    );
+  return {
+    d: chama(1),
+    miolo: chama(0.45),
+    dur: `${(1.6 + (i % 3) * 0.35).toFixed(2)}s`,
+    atraso,
+  };
+});
 // as brasas que sobem da aura: [x, y de onde nasce, quanto sobe,
 // duração, atraso]. Todas por fora da foto (x de -22 a -6).
 const BRASAS = [
@@ -2538,7 +2574,18 @@ const MORCEGO = {
     "M 3 -8 C 2.9 -6.8 2.5 -5.6 1.9 -4.6 Q 1.7 -5.1 1.4 -5.4 C 2 -6.2 2.6 -7 3 -8 Z M -3 -8 C -2.9 -6.8 -2.5 -5.6 -1.9 -4.6 Q -1.7 -5.1 -1.4 -5.4 C -2 -6.2 -2.6 -7 -3 -8 Z",
   presas:
     "M -0.75 -2.1 Q -0.6 -1.5 -0.5 -1 Q -0.4 -1.6 -0.25 -2 Z M 0.75 -2.1 Q 0.6 -1.5 0.5 -1 Q 0.4 -1.6 0.25 -2 Z",
-  pes: "M -1 3.8 q -0.2 0.9 -0.7 1.6 M -0.5 4 q 0 0.9 -0.2 1.6 M 1 3.8 q 0.2 0.9 0.7 1.6 M 0.5 4 q 0 0.9 0.2 1.6",
+  // ---------- as pernas e o uropatágio ----------
+  // Da referência de anatomia: as pernas de trás são ligadas por uma
+  // membrana (o uropatágio), que envolve a cauda; a borda dela é segurada
+  // pelo calcar, um esporão que sai do tornozelo. De baixo, é o que faz o
+  // morcego ter "saia" entre os pés, e não dois palitos soltos.
+  uropatagio:
+    "M -1.6 3.2 Q -2.4 4.9 -2.8 6.6 Q -1.7 6.9 -1 7.6 Q -0.4 8.2 0 9 Q 0.4 8.2 1 7.6 Q 1.7 6.9 2.8 6.6 Q 2.4 4.9 1.6 3.2 Z",
+  pernas: "M -1.4 3.4 Q -2.3 4.9 -2.8 6.6 M 1.4 3.4 Q 2.3 4.9 2.8 6.6",
+  calcar: "M -2.8 6.6 Q -1.9 7 -1.2 7.5 M 2.8 6.6 Q 1.9 7 1.2 7.5",
+  cauda: "M 0 4.4 Q 0.15 6.6 0 8.8",
+  // as garras dos pés, três curvas em cada
+  pes: "M -2.8 6.6 q -0.5 0.3 -0.7 0.9 M -2.8 6.6 q -0.2 0.5 -0.2 1 M -2.8 6.6 q 0.15 0.5 0.35 0.9 M 2.8 6.6 q 0.5 0.3 0.7 0.9 M 2.8 6.6 q 0.2 0.5 0.2 1 M 2.8 6.6 q -0.15 0.5 -0.35 0.9",
 };
 
 const ARTE = {
@@ -3954,17 +4001,33 @@ const ARTE = {
             As mechas vermelhas de novo, borradas e por trás: o brilho
             que faz o cabelo parecer queimar em vez de estar só pintado.
             Viva, ela pulsa devagar. */}
-        <g filter={`url(${ref("aura")})`} opacity="0.6">
+        <g filter={`url(${ref("fogo")})`} opacity="0.7">
           {vivo && (
             <animate
               attributeName="opacity"
-              values="0.4;0.7;0.4"
+              values="0.55;0.8;0.55"
               dur="4s"
               repeatCount="indefinite"
             />
           )}
           {MECHAS.filter(([cor]) => cor === "cor").map(([, d], i) => (
             <path key={i} d={d} fill={SANGUE.vivo} />
+          ))}
+          {/* as línguas de fogo que sobem da borda de fora do cabelo */}
+          {LINGUAS.map(({ d, miolo, dur, atraso }, i) => (
+            <g key={`l${i}`}>
+              {vivo && (
+                <animate
+                  attributeName="opacity"
+                  values="0.45;1;0.6;0.9;0.45"
+                  dur={dur}
+                  begin={atraso}
+                  repeatCount="indefinite"
+                />
+              )}
+              <path d={d} fill={SANGUE.vivo} />
+              <path d={miolo} fill={SANGUE.brilho} />
+            </g>
           ))}
         </g>
         {MECHAS.map(([cor, d], i) => (
@@ -4303,6 +4366,47 @@ const ARTE = {
           <filter id={id("aura")} x="-60%" y="-20%" width="220%" height="140%">
             <feGaussianBlur stdDeviation="2.4" />
           </filter>
+          {/* ---------- o fogo da aura ----------
+              A receita dos tutoriais de fogo em SVG: um ruído
+              (feTurbulence) entorta a borda do que está por baixo
+              (feDisplacementMap), e três cópias com desfoque crescente
+              empilham o brilho — miolo, chama e halo. Sem o ruído, a aura
+              era um borrão liso; com ele, ela tem língua e recorte, como
+              chama. Viva, o ruído muda devagar e a chama tremula. */}
+          <filter id={id("fogo")} x="-80%" y="-30%" width="260%" height="160%">
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.09 0.045"
+              numOctaves="2"
+              seed="7"
+              result="ruido"
+            >
+              {vivo && (
+                <animate
+                  attributeName="baseFrequency"
+                  values="0.09 0.045;0.11 0.06;0.095 0.05;0.09 0.045"
+                  dur="3.6s"
+                  repeatCount="indefinite"
+                />
+              )}
+            </feTurbulence>
+            <feDisplacementMap
+              in="SourceGraphic"
+              in2="ruido"
+              scale="4.5"
+              xChannelSelector="R"
+              yChannelSelector="G"
+              result="torto"
+            />
+            <feGaussianBlur in="torto" stdDeviation="0.3" result="miolo" />
+            <feGaussianBlur in="torto" stdDeviation="1.8" result="chama" />
+            <feGaussianBlur in="torto" stdDeviation="3.2" result="halo" />
+            <feMerge>
+              <feMergeNode in="halo" />
+              <feMergeNode in="chama" />
+              <feMergeNode in="miolo" />
+            </feMerge>
+          </filter>
           <filter id={id("sombra")} x="-40%" y="-80%" width="180%" height="260%">
             <feGaussianBlur stdDeviation="0.8" />
           </filter>
@@ -4367,10 +4471,37 @@ const ARTE = {
             )}
             {asas(MORCEGO.asas, girar("-14;22;-14", "0.45s"))}
             <path
+              d={MORCEGO.uropatagio}
+              fill={SANGUE.membranaFunda}
+              {...{ stroke: "var(--ink)", strokeWidth: 0.25, strokeLinejoin: "round" }}
+            />
+            <path
+              d={MORCEGO.cauda}
+              fill="none"
+              stroke="#000"
+              strokeWidth="0.45"
+              strokeLinecap="round"
+            />
+            <path
+              d={MORCEGO.calcar}
+              fill="none"
+              stroke="#fff"
+              strokeOpacity="0.4"
+              strokeWidth="0.2"
+              strokeLinecap="round"
+            />
+            <path
+              d={MORCEGO.pernas}
+              fill="none"
+              stroke="#000"
+              strokeWidth="0.6"
+              strokeLinecap="round"
+            />
+            <path
               d={MORCEGO.pes}
               fill="none"
               stroke="var(--ink)"
-              strokeWidth="0.35"
+              strokeWidth="0.22"
               strokeLinecap="round"
             />
             <path d={MORCEGO.corpo} {...NANQUIM} fill={`url(${ref("pelagem")})`} />
