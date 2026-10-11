@@ -46,7 +46,7 @@ describe("menu do cartão", () => {
     expect(abridor().getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(abridor());
     expect(abridor().getAttribute("aria-controls")).toBe(menu().id);
-    expect(within(menu()).getAllByRole("menuitem")).toHaveLength(6);
+    expect(within(menu()).getAllByRole("menuitem")).toHaveLength(4);
     expect(document.activeElement).toBe(screen.getByRole("menuitem", { name: "Modo Foco" }));
   });
 
@@ -54,7 +54,7 @@ describe("menu do cartão", () => {
     const callbacks = montar();
     abridor().focus();
     fireEvent.keyDown(abridor(), { key: "ArrowUp" });
-    expect(document.activeElement).toBe(screen.getByRole("menuitem", { name: "Excluir Berserk" }));
+    expect(document.activeElement).toBe(screen.getByRole("menuitem", { name: "Arquivar" }));
     fireEvent.keyDown(document.activeElement, { key: "Escape" });
     fireEvent.keyDown(abridor(), { key: "ArrowDown" });
     expect(document.activeElement).toBe(screen.getByRole("menuitem", { name: "Modo Foco" }));
@@ -68,10 +68,10 @@ describe("menu do cartão", () => {
     for (const [tecla, item] of [
       ["ArrowDown", "Histórico"],
       ["ArrowRight", "Recomendar"],
-      ["End", "Excluir Berserk"],
+      ["End", "Arquivar"],
       ["ArrowDown", "Modo Foco"],
-      ["ArrowUp", "Excluir Berserk"],
-      ["ArrowLeft", "Editar Berserk"],
+      ["ArrowUp", "Arquivar"],
+      ["ArrowLeft", "Recomendar"],
       ["Home", "Modo Foco"],
     ]) {
       expect(fireEvent.keyDown(document.activeElement, { key: tecla })).toBe(false);
@@ -108,10 +108,10 @@ describe("menu do cartão", () => {
     expect(fireEvent.click(document.body)).toBe(true);
     expect(screen.queryByRole("menu")).toBeNull();
     fireEvent.click(abridor());
-    const avancar = screen.getByRole("button", { name: "Aumentar capítulo" });
-    act(() => avancar.focus());
+    const editar = screen.getByRole("button", { name: "Editar Berserk" });
+    act(() => editar.focus());
     expect(screen.queryByRole("menu")).toBeNull();
-    expect(document.activeElement).toBe(avancar);
+    expect(document.activeElement).toBe(editar);
   });
 
   it("abrir outro cartão fecha o anterior e mantém os controles separados", () => {
@@ -138,17 +138,17 @@ describe("menu do cartão", () => {
     (entrada) => {
       const callbacks = montar();
       fireEvent.click(abridor());
-      const avancar = screen.getByRole("button", { name: "Aumentar capítulo" });
-      fireEvent.pointerDown(avancar);
+      const editar = screen.getByRole("button", { name: "Editar Berserk" });
+      fireEvent.pointerDown(editar);
       // No toque, o foco chega com o mousedown sintetizado após pointerup.
-      if (entrada === "toque") fireEvent.pointerUp(avancar);
-      act(() => avancar.focus());
+      if (entrada === "toque") fireEvent.pointerUp(editar);
+      act(() => editar.focus());
       expect(menu()).toBeTruthy();
-      if (entrada === "mouse") fireEvent.pointerUp(avancar);
-      fireEvent.click(avancar);
-      expect(callbacks.mudarCap).toHaveBeenCalledExactlyOnceWith(obra.id, 1);
+      if (entrada === "mouse") fireEvent.pointerUp(editar);
+      fireEvent.click(editar);
+      expect(callbacks.abrirForm).toHaveBeenCalledExactlyOnceWith(obra);
       expect(screen.queryByRole("menu")).toBeNull();
-      expect(document.activeElement).toBe(avancar);
+      expect(document.activeElement).toBe(editar);
     }
   );
 
@@ -157,7 +157,6 @@ describe("menu do cartão", () => {
     ["Histórico", "abrirHistorico", obra],
     ["Recomendar", "recomendar", obra],
     ["Arquivar", "alternarArquivo", obra.id],
-    ["Editar Berserk", "abrirForm", obra],
   ])("%s devolve o foco antes de executar a ação", (nome, acao, valor) => {
     const callbacks = acoes();
     let focoNaAcao;
@@ -171,23 +170,6 @@ describe("menu do cartão", () => {
     expect(focoNaAcao).toBe(abridor());
     expect(screen.queryByRole("menu")).toBeNull();
     expect(abridor().getAttribute("aria-expanded")).toBe("false");
-  });
-
-  it("mantém a confirmação de exclusão no menu sem perder o foco", () => {
-    const callbacks = acoes();
-    const { rerender } = render(<CardConteudo obra={obra} acoes={callbacks} />);
-    fireEvent.click(abridor());
-    const excluir = screen.getByRole("menuitem", { name: "Excluir Berserk" });
-    excluir.focus();
-    fireEvent.click(excluir);
-    expect(callbacks.pedirExclusao).toHaveBeenCalledExactlyOnceWith(obra.id);
-    rerender(<CardConteudo obra={obra} acoes={callbacks} confirmando />);
-    expect(document.activeElement).toBe(
-      screen.getByRole("menuitem", { name: "Confirmar exclusão de Berserk" })
-    );
-    expect(menu()).toBeTruthy();
-    fireEvent.click(document.activeElement);
-    expect(callbacks.pedirExclusao).toHaveBeenCalledTimes(2);
   });
 
   it("arquivar pela estante entrega o foco à aba que permanece na tela", () => {

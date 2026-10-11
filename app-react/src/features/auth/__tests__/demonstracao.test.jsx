@@ -400,8 +400,7 @@ describe("ações compartilhadas com a estante", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ver obras arquivadas" }));
     expect(screen.getAllByRole("article")).toHaveLength(6);
     for (const artigo of screen.getAllByRole("article")) {
-      fireEvent.click(within(artigo).getByRole("button", { name: /Mais ações para/ }));
-      const excluir = within(artigo).getByRole("menuitem", { name: /Excluir/ });
+      const excluir = within(artigo).getByRole("button", { name: /Excluir/ });
       fireEvent.click(excluir);
       fireEvent.click(excluir);
     }
@@ -443,8 +442,7 @@ describe("ações compartilhadas com a estante", () => {
     const armazenamento = { ...localStorage };
     const rede = vi.spyOn(globalThis, "fetch");
     montar();
-    fireEvent.click(card("Berserk").getByRole("button", { name: "Mais ações para Berserk" }));
-    fireEvent.click(card("Berserk").getByRole("menuitem", { name: "Editar Berserk" }));
+    fireEvent.click(card("Berserk").getByRole("button", { name: "Editar Berserk" }));
     fireEvent.change(
       within(screen.getByRole("dialog", { name: "Editar obra de exemplo" })).getByLabelText(
         "Nome da obra"
@@ -459,8 +457,7 @@ describe("ações compartilhadas com a estante", () => {
     fireEvent.click(screen.getByRole("button", { name: "Arquivadas" }));
     expect(screen.getAllByRole("article")).toHaveLength(1);
     expect(card("Minha obra").queryByRole("button", { name: "#_arquivada" })).toBeNull();
-    fireEvent.click(card("Minha obra").getByRole("button", { name: "Mais ações para Minha obra" }));
-    const excluir = card("Minha obra").getByRole("menuitem", { name: "Excluir Minha obra" });
+    const excluir = card("Minha obra").getByRole("button", { name: "Excluir Minha obra" });
     fireEvent.click(excluir);
     expect(screen.getByRole("article", { name: "Minha obra" })).toBeTruthy();
     fireEvent.click(excluir);

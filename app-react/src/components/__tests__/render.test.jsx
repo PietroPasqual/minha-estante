@@ -95,7 +95,6 @@ describe("renderização dos componentes", () => {
 
   it("Card mostra 'Confirmar?' quando a prop indica", () => {
     render(<Card obra={obra()} confirmando={true} />);
-    fireEvent.click(screen.getByRole("button", { name: "Mais ações para Solo Leveling" }));
     expect(screen.getByText("Confirmar?")).toBeTruthy();
   });
 

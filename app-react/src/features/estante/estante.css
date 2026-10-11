@@ -398,8 +398,8 @@
        colada no fundo, e parecia de outro desenho. */
     box-shadow: 2px 2px 0 var(--ink);
   }
-  .meta-info { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
-  .meta-titulo { font-weight: 800; font-size: 14px; }
+  .meta-info { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .meta-titulo { font-weight: 800; font-size: 13px; }
   /* ---------- por que vermelho, e não o teal de antes ----------
      O teal é `--social`: a cor das abas trilha/amigos/grupos. A meta
      mora na Estante, então ela estava vestindo a cor de outra seção.
@@ -437,12 +437,11 @@
     border: none; background: none; cursor: pointer;
     font-size: 13px; color: var(--muted); padding: 2px 4px;
     border-radius: 6px;
-    min-height: 32px;
   }
   .meta-editar:hover { background: rgba(var(--ink-rgb), 0.07); }
   .meta-editar:hover .meta-progresso { color: var(--ink); }
   .meta-track {
-    height: 6px;
+    height: 10px;
     background: rgba(var(--ink-rgb), 0.1);
     border-radius: 999px;
     overflow: hidden;
@@ -472,13 +471,13 @@
   .meta-fill.completa { background: var(--green); }
   /* ---------- o rodapé ----------
      "12 / 30" não diz se é folga ou aviso — depende de ser terça ou
-     domingo. Quanto falta e quanto tempo resta formam uma linha só. */
+     domingo. Quanto falta fica à esquerda, quanto tempo resta à direita. */
   .meta-rodape {
-    display: flex; align-items: center;
-    gap: 8px; margin-top: 8px;
-    font-size: 12px; font-weight: 700; color: var(--muted);
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin-top: 7px;
+    font-size: 11px; font-weight: 700; color: var(--muted);
   }
-  .meta-prazo::before { content: "·"; margin-right: 8px; }
+  .meta-prazo { font-size: 11px; letter-spacing: 0.2px; }
   .meta-feito {
     display: inline-flex; align-items: center; gap: 5px;
     color: var(--green); font-weight: 800;
