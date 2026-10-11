@@ -450,3 +450,22 @@ fileira livre o décimo terceiro sobrava sozinho encostado à esquerda,
 lendo como botão esquecido. Viraram uma grade de três com o "Sem cor"
 atravessando — o mesmo idioma que o `.chips.grade-2` já tinha
 estabelecido para a escolha de visibilidade, comentário e tudo.
+
+## Organização da estante no celular — 11/10/2026
+
+`estante-organizada-mobile.jpg` mostra o aplicativo real em 390 × 844,
+no tema claro com acento preto. As obras, a sessão e os números são
+fictícios; as capas são as ilustrações locais da demonstração. As chamadas
+ao backend foram interceptadas, sem acesso a contas ou dados reais.
+
+O progresso ganhou uma faixa própria. Editar e excluir ficaram no menu
+`⋯`, ao lado do favorito, e as etiquetas passaram para uma linha separada.
+O cabeçalho mantém busca, foco e guia em uma linha também a 320 px; o botão
+flutuante ficou menor e sem o brilho. A meta agrupa os números do rodapé.
+
+A conferência no Chromium cobriu 320, 390 e 412 px, tablet de 768 px e PC
+de 1440 px, nos temas claro e escuro. Foram exercitados avanço e edição do
+progresso, edição da obra e da meta, navegação por teclado no menu e o
+primeiro toque da confirmação de exclusão. Títulos longos, capítulos
+fracionados e obras concluídas também foram conferidos. A demo compartilha
+o card e seus testes continuam cobrindo edição e exclusão sem rede.

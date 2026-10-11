@@ -109,6 +109,7 @@ describe("memoização evita redesenho desnecessário", () => {
   it("marcar 'Confirmar?' numa obra não afeta as outras", () => {
     const { container } = render(<Estante />);
     act(() => {
+      container.querySelector('[data-id="1"] [aria-haspopup="menu"]').click();
       useStore.getState().pedirExclusao("1"); // 1º clique: pede confirmação
     });
     const cards = [...container.querySelectorAll("article.card")];

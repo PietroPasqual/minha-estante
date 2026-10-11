@@ -1915,9 +1915,14 @@
      eles ficarem juntos, mas ninguém dava essa margem para a ★.
 
      Aqui ela é dada, e vale para os dois casos: com ⋯ (estante do amigo)
-     a dupla encosta na direita, e sem ⋯ (estante pública, e o botão da
-     sua própria) a ★ vai para a direita como já ia. */
+     a dupla encosta na direita; sem ⋯ (estante pública), a ★ continua
+     na ponta da linha. */
   .card-top .fav-btn, .card-top .fav-static { margin-left: auto; }
+  .card-top .card-tools { margin-left: 8px; }
+  .card-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .card-tags .tagchip { max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
+  .card-menu .card-excluir { color: var(--red); }
+  .card-menu .card-excluir.confirm { background: var(--red); color: var(--sobre-acento); }
   .card-main { display: flex; gap: 12px; margin-top: 9px; }
   .cover {
     width: 64px;
@@ -4363,7 +4368,7 @@
        cabeçalho preso já cometeu (ele deixava uma tira preta de 15px no
        alto da tela de login), e a correção é a mesma: escopar. */
     #app-view > .masthead { padding: 10px 0 9px; }
-    #app-view .masthead-inner { display: flex; align-items: center; gap: 10px; }
+    #app-view .masthead-inner { display: flex; align-items: center; gap: 6px; }
     #app-view .masthead h1 {
       /* Marca de faixa, e não título de tela: por isso um valor fixo em
          vez do `--txt-display`. O token descreve o título de IMPACTO, e
@@ -4391,7 +4396,10 @@
        função para limpar a tela. */
     .user-badge { display: none; }
     .logout-btn { font-size: 10px; padding: 4px 7px; }
-    .user-row { gap: 6px; margin-top: 0; flex: 1; justify-content: flex-end; }
+    .user-row { gap: 4px; margin-top: 0; flex: 1; justify-content: flex-end; }
+    .user-actions { gap: 4px; }
+    .user-row .streak-chip-mini { min-width: 44px; min-height: 44px; padding: 4px 6px; justify-content: center; box-shadow: none; }
+    .user-row .streak-chip-mini::after { display: none; }
     .tab { padding: 8px 11px; font-size: 12px; }
     /* ---------- a linha social QUEBRA, não rola ----------
        Com DUAS abas sobrava espaço. Com a terceira (Feed) o conteúdo
@@ -4459,9 +4467,8 @@
     .cards { gap: 13px; }
     .card::before { width: 8px; }
     .card-link { padding: 5px 9px; font-size: 10.5px; }
-    /* As ferramentas descem juntas quando a edição precisa de espaço.
-       Assim −, número e + ficam próximos, inclusive no celular. O total
-       ainda pode quebrar linha para acomodar capítulos maiores. */
+    /* O progresso tem sua própria faixa; as ações ficam no menu do topo.
+       Números grandes ainda podem quebrar sem cortar o total. */
     .card-bottom { flex-wrap: wrap; }
     .cap-controls { gap: 5px; flex-wrap: wrap; flex-shrink: 1; min-width: 0; }
     /* steppers e ícones mais compactos no celular pra caber tudo */
@@ -6682,6 +6689,11 @@
       padding: 4px;
     }
     .mast-busca svg { width: 19px; height: 19px; margin-right: 0; }
+    .mast-foco { min-width: 44px; }
+    .mast-foco svg { width: 18px; height: 18px; margin-right: 0; }
+    .mast-guia { min-width: 44px; }
+    .mast-guia svg { width: 18px; height: 18px; margin-right: 0; }
+    .mast-guia-texto { display: none; }
 
     .bottom-nav {
       display: flex;
@@ -6769,31 +6781,22 @@
     /* com a seleção ativa, o + sai da frente */
     .selecionando .fab { display: none; }
 
-    /* ---------- os quatro números que a barra empurra ----------
-       A fileira cresceu 12px quando o rótulo voltou a aparecer: o item
-       era ~40px de conteúdo e virou 52 (ícone 22 + vão 3 + rótulo 12 +
-       respiro). Com o `padding` da barra, ela vai de 52 para 64px.
-
-       Estes quatro sobem os mesmos 8px. Eles não são independentes — são
-       a MESMA medida vista de quatro lugares —, e é por isso que ficam
-       juntos aqui em vez de espalhados: mexer na altura da barra e
-       esquecer um deles põe o toast, o `+` ou o fim da lista por baixo
-       da navegação.
-
-       Medido no Chromium a 390×844, com a barra real:
-
-         barra          52 → 64px
-         body           76 → 84    (a lista termina rente à barra)
-         toast          88 → 96
-         FAB e ↑ topo   84 → 92    (o `+` termina a 154px da base)
-         respiro da lista  76 → 84 (o vão que o `+` sobrevoa) */
+    /* A navegação inferior ocupa 64px. A lista reserva espaço para
+       alcançar o último card; o botão compacto fica 16px acima da barra. */
     body:has(.bottom-nav) .toast { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
     body { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
     /* O respiro extra é só das listas da estante — é sobre elas que o
        `+` flutua. No Perfil e no Social não existe FAB, e somá-lo lá
        deixava ~150px de rolagem vazia no fim da página. */
     .cards, .grade, .lista-compacta { padding-bottom: 84px; }
-    .fab { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+    .fab {
+      bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+      width: 52px; height: 52px; font-size: 28px;
+      border-radius: 14px;
+      background: var(--acento);
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+    .fab::before { display: none; }
     .to-top { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
   }
 
@@ -6828,10 +6831,16 @@
     .card { padding: 12px 13px 12px 21px; gap: 9px; }
     .card-main { gap: 10px; }
     .cover { width: 62px; height: 88px; }
-    .card-title { font-size: 1.05rem; line-height: 1.15; }
+    .card-title { font-size: 1.2rem; line-height: 1.15; }
     .badges { gap: 5px; }
     .badge, .tagchip { font-size: 10.5px; padding: 2px 7px; }
-    .card-bottom { gap: 6px; padding-top: 9px; }
+    .card-bottom { gap: 6px; padding-top: 12px; border-top-style: solid; border-top-color: var(--linha); }
+    .card .cap-controls { gap: 8px; }
+    .card .cap-controls:not(.travado) .cap-total { margin-left: auto; }
+    .card .stepper, .card-top .icon-btn { width: 44px; height: 44px; }
+    .card .stepper:last-of-type { background: var(--ink); color: var(--paper); }
+    .card-menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .card-menu .con-btn { min-height: 44px; white-space: normal; text-align: left; }
     .card-tools { gap: 4px; }
 
     /* ---------- alvos de toque ----------
@@ -6892,6 +6901,7 @@
   @media (max-width: 379px) {
     .masthead { padding: 15px 0 13px; }
     .masthead h1 { font-size: clamp(1.6rem, 8.5vw, 2.1rem); }
+    #app-view .masthead h1 { font-size: 1.2rem; }
     .tab { padding: 7px 9px; font-size: 11px; gap: 5px; }
     .tab .count { font-size: 10px; padding: 1px 5px; }
     /* Amigos, Trilha e Ranking numa linha só (ver o bloco de 559px): aqui
@@ -6903,7 +6913,6 @@
     .cap-num, .cap-num-static { font-size: 1.2rem; min-width: 28px; }
     .stepper, .icon-btn { width: 36px; font-size: 14px; }
     .badge { font-size: 9px; padding: 2px 4px; }
-    .fab { width: 54px; height: 54px; font-size: 28px; }
     .modal { --modal-pad: 14px; padding: 0 var(--modal-pad) calc(18px + env(safe-area-inset-bottom, 0px)); }
     .modal h2 { font-size: 1.3rem; }
     .chip { font-size: 11px; padding: 8px 10px; }

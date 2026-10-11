@@ -273,8 +273,13 @@ export default function Masthead({ onBuscar }) {
             >
               <IconLivroAberto aria-hidden="true" />
             </button>
-            <button className="logout-btn" onClick={abrirGuia}>
-              <IconGuia /> {t("Guia")}
+            <button
+              className="logout-btn mast-guia"
+              onClick={abrirGuia}
+              aria-label={t("Guia")}
+              title={t("Guia")}
+            >
+              <IconGuia aria-hidden="true" /> <span className="mast-guia-texto">{t("Guia")}</span>
             </button>
             {/* ---------- qual seção está aberta ----------
                 Eram idênticos o tempo todo: nenhum caminho dizia onde a

@@ -125,7 +125,7 @@ export default function MetaBar() {
         )}
         {/* Zero dias não existe aqui: o `diasParaVirar` arredonda para
             cima, então o piso é "último dia". */}
-        <span className="meta-prazo mono">{dias <= 1 ? "último dia" : `${dias} dias`}</span>
+        <span className="meta-prazo">{dias <= 1 ? "último dia" : `${dias} dias`}</span>
       </div>
     </div>
   );
