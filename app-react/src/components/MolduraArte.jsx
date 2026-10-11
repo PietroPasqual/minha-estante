@@ -2131,15 +2131,16 @@ const CABELO = {
 // Asas articuladas: o punho e os dedos recolhem na subida e abrem na
 // descida. Referência de movimento: sites.brown.edu/breuerlab/media/.
 // Cada pose conserva os comandos SVG para interpolar pele e ossos juntos.
-function desenharAsa(recolhimento) {
-  const entre = (a, b) => a.map((v, i) => r1(v + (b[i] - v) * recolhimento));
-  const punho = entre([21, -13], [14, -12]);
-  const cotovelo = entre([8, -6.5], [6.5, -5.5]);
+function desenharAsa(recolhimento, descida = 0) {
+  const entre = (a, b, curso = 0) =>
+    a.map((v, i) => r1(v + (b[i] - v) * recolhimento + (i === 1 ? curso * descida : 0)));
+  const punho = entre([21, -13], [14, -12], 8);
+  const cotovelo = entre([8, -6.5], [6.5, -5.5], 4);
   const pontas = [
-    entre([39, -5], [27, -10]),
-    entre([33, 7], [24, -0.5]),
-    entre([24, 10], [17, 6]),
-    entre([13, 8.5], [8, 7]),
+    entre([39, -5], [27, -12], 13),
+    entre([33, 7], [24, -7], 4),
+    entre([24, 10], [17, -1], 1),
+    entre([13, 8.5], [8, 4], -0.5),
   ];
   // A raiz entra por trás do tronco/cabeça, que são desenhados por cima.
   // Esses pontos ficam fixos enquanto o punho e os dedos se articulam.
@@ -2229,12 +2230,30 @@ function desenharAsa(recolhimento) {
 }
 
 const ASA_ABERTA = desenharAsa(0);
+// A descida tem força e a recuperação recolhe os dedos. As fases passam
+// continuamente umas pelas outras, sem frear a asa em cada pose.
+const BATIDA = {
+  tempos: "0;0.12;0.24;0.36;0.44;0.58;0.74;0.9;1",
+  poses: [
+    [0.7, 0],
+    [0.2, 0],
+    [0, 0.4],
+    [0, 0.95],
+    [0.15, 1],
+    [0.65, 0.65],
+    [0.9, 0.2],
+    [0.85, 0],
+    [0.7, 0],
+  ],
+};
 const VOOS = {
-  alto: { amplitude: 0.45, dur: "2.8s", begin: "-0.7s" },
-  baixo: { amplitude: 1, dur: "1.5s", begin: "0s" },
+  alto: { amplitude: 0.9, dur: "1.7s", begin: "-0.3s" },
+  baixo: { amplitude: 1, dur: "1.12s", begin: "0s" },
 };
 for (const voo of Object.values(VOOS)) {
-  voo.poses = [0.35, 0.08, 0, 0.12, 0.85, 0.35].map((f) => desenharAsa(f * voo.amplitude));
+  voo.poses = BATIDA.poses.map(([dobra, descida]) =>
+    desenharAsa(dobra * voo.amplitude, descida * voo.amplitude)
+  );
 }
 
 /**
@@ -2324,11 +2343,26 @@ const CACHOS = [
   ["preto", "-17 82 1.6, -19 93 3.4, -14 104 4.6, -6 109 3.4, 4 106 2, 9 102 0.3"],
   ["cor", "-16 85 0.6, -17 95 1.8, -12 104 2.6, -5 107 2, 3 106 1.1, 8 103 0.3"],
 ].map(([cor, pts]) => [cor, pontos(pts)]);
-// as brasas que sobem da aura: [x, y de onde nasce, quanto sobe,
-// duração, atraso]. Todas por fora da foto (x de -22 a -6).
-const BRASAS = [
-  [-19, 70, 22, "5.4s", "0s"],
-  [-14, 38, 18, "6.1s", "2.8s"],
+// A energia sobe por dentro das duas fitas. Cada trilha tem um ritmo
+// próprio: uma cauda longa, um núcleo e uma ponta curta viajam juntos.
+// As curvas ficam fora da foto e são recortadas pela própria fita.
+const FLUXOS_DAS_FITAS = [
+  {
+    d: "M -6.5 99 C -8 88 -16 81 -16 73 C -16 61 -6 56 -6 46 C -6 34 -12 29 -11 19 C -10 8 -3 3 -4 -5",
+    dur: "3.8s",
+    inicio: -0.7,
+  },
+  {
+    d: "M -10.5 99 C -7 91 -9 81 -13 74 C -21 61 -17 48 -9 38 C -2 29 -6 17 -4.5 3",
+    dur: "4.4s",
+    inicio: -2.4,
+  },
+];
+// Pequenos rastros se desprendem das curvas para fora, em vez de pontos
+// subindo em linha reta. O espaço máximo continua dentro da folga do SVG.
+const RASTROS_DAS_FITAS = [
+  { d: "M -17 73 C -22 67 -23 56 -20 45", dur: "3.8s", inicio: -1.1 },
+  { d: "M -12 32 C -17 27 -20 20 -17 11", dur: "4.4s", inicio: -2.7 },
 ];
 // Um único par de olhos entre as curvas de cada lateral.
 const ESPIOES = [[-10.5, 49, -8, "0s"]];
@@ -3958,19 +3992,11 @@ const ARTE = {
         </g>
       );
     };
-    const lado = (
+    const lado = (fase = 0) => (
       <>
-        {/* Contraluz discreto entre as fitas. A pulsação acompanha o
-            movimento sem apagar o contorno escuro. */}
-        <g filter={`url(${ref("aura")})`} opacity="0.14">
-          {vivo && (
-            <animate
-              attributeName="opacity"
-              values="0.08;0.18;0.08"
-              dur="4s"
-              repeatCount="indefinite"
-            />
-          )}
+        {/* O halo fica estável; a luz se desloca pela fita, sem piscar
+            a lateral inteira ou apagar o contorno escuro. */}
+        <g filter={`url(${ref("aura")})`} opacity={vivo ? "0.2" : "0.14"}>
           {MECHAS.filter(([cor]) => cor === "cor").map(([, d], i) => (
             <path key={i} d={d} fill={SANGUE.vivo} />
           ))}
@@ -3988,6 +4014,44 @@ const ARTE = {
             strokeLinejoin="round"
           />
         ))}
+        {vivo && (
+          <g clipPath={`url(${ref("fitas-energia")})`} fill="none" strokeLinecap="round">
+            {FLUXOS_DAS_FITAS.map((fluxo, i) => (
+              <g key={i}>
+                {[
+                  { largura: 4.2, comprimento: 30, cor: CABELO.cor, opacidade: 0.55 },
+                  { largura: 2.1, comprimento: 17, cor: CABELO.luz, opacidade: 0.7 },
+                  {
+                    largura: 0.85,
+                    comprimento: 5,
+                    cor: `color-mix(in oklch, ${A} 32%, #fff)`,
+                    opacidade: 0.95,
+                  },
+                ].map((faixa, j) => (
+                  <path
+                    key={j}
+                    d={fluxo.d}
+                    pathLength="100"
+                    stroke={faixa.cor}
+                    strokeWidth={faixa.largura}
+                    strokeOpacity={faixa.opacidade}
+                    strokeDasharray={`${faixa.comprimento} ${160 - faixa.comprimento}`}
+                    strokeDashoffset={faixa.comprimento}
+                  >
+                    <animate
+                      attributeName="stroke-dashoffset"
+                      from={faixa.comprimento}
+                      to={faixa.comprimento - 160}
+                      dur={fluxo.dur}
+                      begin={`${fluxo.inicio + fase}s`}
+                      repeatCount="indefinite"
+                    />
+                  </path>
+                ))}
+              </g>
+            ))}
+          </g>
+        )}
         {ESPIOES.map(([x, y, giro, atraso]) => (
           <g key={y} transform={`translate(${x} ${y}) rotate(${giro}) scale(0.9)`}>
             {/* o escuro do rosto escondido no cabelo: sem ele, o olho
@@ -4014,37 +4078,31 @@ const ARTE = {
             </g>
           </g>
         ))}
-        {/* as brasas: fagulhas que sobem da aura, por fora da foto. Só
-            na moldura viva — paradas, eram pontinhos soltos que liam
-            como sujeira */}
-        {BRASAS.map(([x, y, sobe, dur, atraso], i) =>
-          vivo ? (
-            <circle key={i} cx={x} cy={y} r="0.4" fill={SANGUE.brilho}>
-              <animate
-                attributeName="cy"
-                values={`${y};${y - sobe}`}
-                dur={dur}
-                begin={atraso}
-                repeatCount="indefinite"
-              />
-              <animate
-                attributeName="cx"
-                values={`${x};${x - 2.5};${x + 0.5}`}
-                dur={dur}
-                begin={atraso}
+        {vivo &&
+          RASTROS_DAS_FITAS.map((rastro, i) => (
+            <path
+              key={i}
+              d="M 0 0 C -1 0.55 -2.7 0.45 -4 0 C -2.7 -0.45 -1 -0.55 0 0 Z"
+              fill={CABELO.luz}
+              opacity="0"
+            >
+              <animateMotion
+                path={rastro.d}
+                rotate="auto"
+                dur={rastro.dur}
+                begin={`${rastro.inicio + fase}s`}
                 repeatCount="indefinite"
               />
               <animate
                 attributeName="opacity"
-                values="0;0.65;0.4;0"
-                keyTimes="0;0.15;0.7;1"
-                dur={dur}
-                begin={atraso}
+                values="0;0.7;0.45;0"
+                keyTimes="0;0.14;0.68;1"
+                dur={rastro.dur}
+                begin={`${rastro.inicio + fase}s`}
                 repeatCount="indefinite"
               />
-            </circle>
-          ) : null
-        )}
+            </path>
+          ))}
       </>
     );
     const [cx, cy, esc, giro] = CAVEIRA_DO_CANTO;
@@ -4206,9 +4264,8 @@ const ARTE = {
                     <animate
                       attributeName="d"
                       values={voo.poses.map((pose) => pose[parte]).join(";")}
-                      keyTimes="0;0.18;0.46;0.62;0.82;1"
-                      calcMode="spline"
-                      keySplines=".4 0 .6 1;.4 0 .6 1;.4 0 .6 1;.4 0 .6 1;.4 0 .6 1"
+                      keyTimes={BATIDA.tempos}
+                      calcMode="linear"
                       dur={voo.dur}
                       begin={voo.begin}
                       repeatCount="indefinite"
@@ -4231,6 +4288,11 @@ const ARTE = {
             <stop offset="0.8" stopColor={CABELO.luz} />
             <stop offset="1" stopColor={CABELO.fundo} />
           </linearGradient>
+          <clipPath id={id("fitas-energia")}>
+            {MECHAS.filter(([cor]) => cor === "cor").map(([, d], i) => (
+              <path key={i} d={d} />
+            ))}
+          </clipPath>
           {/* o osso: claro onde bate a luz (alto e esquerda), cinza nas
               bordas — é o que tira a caveira do recorte chapado */}
           <radialGradient id={id("osso")} cx="0.36" cy="0.3" r="0.8">
@@ -4345,12 +4407,12 @@ const ARTE = {
             devagar em volta do alto de cada lado */}
         <g>
           {girar("0;0.35;0;-0.25;0", "9s", "0s", " -2 -4")}
-          {lado}
+          {lado(0)}
         </g>
         <g transform="translate(100 0) scale(-1 1)">
           <g>
             {girar("0;0.35;0;-0.25;0", "9s", "-3.5s", " -2 -4")}
-            {lado}
+            {lado(-1.4)}
           </g>
         </g>
 
@@ -4369,8 +4431,8 @@ const ARTE = {
               <animateTransform
                 attributeName="transform"
                 type="translate"
-                values="0 0;0 -0.55;0 0"
-                keyTimes="0;0.58;1"
+                values="0 0.35;0 -0.65;0 0.35"
+                keyTimes="0;0.44;1"
                 calcMode="spline"
                 keySplines=".4 0 .6 1;.4 0 .6 1"
                 dur={VOOS.baixo.dur}
@@ -4401,7 +4463,7 @@ const ARTE = {
           </g>
         </g>
 
-        {/* O morcego maior abre as asas mais lentamente, como um ornamento. */}
+        {/* Asas e cabeça compartilham o mesmo apoio; só as extremidades articulam. */}
         <g transform={MORCEGO_DO_ALTO.lugar} filter={`url(${ref("relevo")})`}>
           {asas(MORCEGO_DO_ALTO.asas, "alto")}
           <circle cy="-1" r="8" fill={SANGUE.vivo} opacity="0.16" filter={`url(${ref("aura")})`} />
