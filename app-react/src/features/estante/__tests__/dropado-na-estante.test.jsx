@@ -200,9 +200,9 @@ describe("a barra de seleção", () => {
   it("oferece os cinco status, na ordem", () => {
     useStore.setState({ selecionadas: ["o1"], obras: [obra()] });
     render(<BarraSelecao />);
-    const status = [...document.querySelectorAll(".barra-selecao .con-btn")]
-      .map((b) => b.textContent)
-      .slice(0, 5);
+    const status = [
+      ...document.querySelectorAll('.barra-selecao button[title^="Mover para "]'),
+    ].map((b) => b.textContent);
     expect(status).toEqual(["Lendo", "Fila", "Em pausa", "Dropado", "Finalizado"]);
   });
 });

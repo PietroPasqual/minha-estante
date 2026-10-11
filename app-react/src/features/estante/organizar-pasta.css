@@ -1,0 +1,27 @@
+.organizar-pasta-modal { width: min(560px, 100%); }
+.organizar-pasta-nome { margin: 4px 0 24px; color: var(--muted); overflow-wrap: anywhere; }
+.organizar-pasta-campos { padding: 0; margin: 0; border: 0; min-width: 0; }
+.organizar-pasta-campos h3 { margin: 0 0 12px; font-size: 16px; }
+.pasta-escolher-capa { display: flex; gap: 10px; padding: 3px 3px 10px; overflow-x: auto; }
+.pasta-capa-opcao { flex: 0 0 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 86px; padding: 3px; border: 2px solid rgba(var(--ink-rgb), .2); border-radius: 8px; background: var(--paper); color: var(--ink); cursor: pointer; }
+.pasta-capa-opcao.ativa { border-color: var(--ink); box-shadow: 3px 3px 0 var(--ink); }
+.pasta-capa-opcao svg { width: 26px; height: 26px; }
+.pasta-capa-opcao span { font-size: 12px; margin-top: 6px; }
+.pasta-capa-amostra { width: 100%; height: 100%; object-fit: cover; border-radius: 4px; }
+.pasta-capa-link { margin: 12px 0 28px; }
+.pasta-ordem-titulo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.pasta-ordem-titulo h3 { margin: 0; }
+.pasta-ordem-titulo .btn-ghost { min-height: 44px; padding: 8px; font-size: 12px; }
+.pasta-ordem-lista { list-style: none; padding: 0; margin: 8px 0 0; }
+.pasta-ordem-lista li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid rgba(var(--ink-rgb), .2); min-width: 0; }
+.pasta-ordem-posicao { width: 22px; flex-shrink: 0; color: var(--muted); text-align: center; }
+.pasta-ordem-capa { display: grid; place-items: center; width: 34px; height: 48px; font-size: 20px; flex-shrink: 0; object-fit: cover; border-radius: 4px; background: var(--paper); border: 1px solid rgba(var(--ink-rgb), .2); }
+.pasta-ordem-nome { flex: 1; min-width: 0; font-weight: 800; overflow-wrap: anywhere; }
+.pasta-ordem-acoes { display: flex; gap: 5px; flex-shrink: 0; }
+.pasta-ordem-acoes .con-btn { width: 44px; height: 44px; padding: 9px; }
+.pasta-ordem-acoes .con-btn:disabled { opacity: .3; cursor: default; }
+.pasta-ordem-acoes svg { width: 20px; height: 20px; }
+@media (max-width: 380px) {
+  .pasta-ordem-lista li { gap: 6px; }
+  .pasta-ordem-capa { display: none; }
+}

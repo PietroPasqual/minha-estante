@@ -263,6 +263,9 @@ describe.runIf(URL)("montar o banco do zero", () => {
     const sql = (texto) => rodar("psql", [URL, "-v", "ON_ERROR_STOP=1", "-q", "-c", texto]);
     const arquivoSql = (arquivo) =>
       rodar("psql", [URL, "-v", "ON_ERROR_STOP=1", "-q", "-f", join(SQL, arquivo)]);
+    expect(arquivoSql("instalacao/provas-organizar-pastas.sql")).toContain(
+      "todas as provas de organização de pastas passaram"
+    );
     for (let passagem = 0; passagem < 2; passagem++) {
       if (passagem > 0) {
         arquivoSql("amizades-consentimento.sql");

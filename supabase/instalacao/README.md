@@ -19,6 +19,7 @@ supabase/instalacao/instalar.sh "$DB"
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/instalacao/provas.sql
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/instalacao/provas-seguranca.sql
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/instalacao/provas-consentimento-autoria.sql
+psql "$DB" -v ON_ERROR_STOP=1 -f supabase/instalacao/provas-organizar-pastas.sql
 ```
 
 Ou, do `app-react`, com a mesma URL na variável de ambiente:

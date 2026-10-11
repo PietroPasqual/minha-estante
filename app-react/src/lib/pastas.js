@@ -12,12 +12,37 @@ export function nomesDasPastas(obras, colecoes) {
   ].sort((a, b) => a.localeCompare(b));
 }
 
-// A pasta aberta mostra suas obras em A–Z e respeita o arquivo.
-// A seleção da barra precisa escolher dentro dessa mesma lista.
-export function obrasDaPasta(obras, serie, mostrarArquivadas = false) {
-  return obras
-    .filter((obra) => obra.serie === serie && estaArquivada(obra) === mostrarArquivadas)
-    .sort((a, b) => a.name.localeCompare(b.name));
+// IDs removidos são ignorados; obras que chegaram depois ficam no fim,
+// em A–Z. Sem ordem salva, conserva o comportamento das pastas antigas.
+export function ordenarObrasDaPasta(obras, ordem = []) {
+  const posicoes = new Map();
+  (Array.isArray(ordem) ? ordem : []).forEach((id, i) => {
+    if (!posicoes.has(id)) posicoes.set(id, i);
+  });
+  return [...obras].sort(
+    (a, b) =>
+      (posicoes.get(a.id) ?? Infinity) - (posicoes.get(b.id) ?? Infinity) ||
+      a.name.localeCompare(b.name) ||
+      String(a.id).localeCompare(String(b.id))
+  );
+}
+
+export function obrasDaPasta(obras, serie, mostrarArquivadas = false, ordem = []) {
+  return ordenarObrasDaPasta(
+    obras.filter((obra) => obra.serie === serie && estaArquivada(obra) === mostrarArquivadas),
+    ordem
+  );
+}
+
+export function capaDaPastaValida(url) {
+  if (!url) return true;
+  if (typeof url !== "string" || url.length > 2048) return false;
+  try {
+    const parsed = new URL(url);
+    return ["https:", "http:"].includes(parsed.protocol) && !parsed.username && !parsed.password;
+  } catch {
+    return false;
+  }
 }
 
 // ---------- Pilhas de coleção ----------

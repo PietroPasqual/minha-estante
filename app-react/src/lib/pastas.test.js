@@ -1,9 +1,40 @@
 import { describe, it, expect } from "vitest";
-import { agruparEmPastas, obrasDaPasta, nomesDasPastas } from "./pastas";
+import { agruparEmPastas, obrasDaPasta, nomesDasPastas, capaDaPastaValida } from "./pastas";
 
 const obra = (id, serie = null) => ({ id, name: "Obra " + id, serie });
 
 describe("pilhas de coleção", () => {
+  it("respeita a sequência salva, ignora IDs antigos e acrescenta novas obras em A–Z", () => {
+    const obras = [obra("a", "A"), obra("z", "A"), obra("b", "A"), obra("c", "A")];
+    expect(obrasDaPasta(obras, "A", false, ["removida", "z", "a", "z"]).map((o) => o.id)).toEqual([
+      "z",
+      "a",
+      "b",
+      "c",
+    ]);
+    expect(obras.map((o) => o.id)).toEqual(["a", "z", "b", "c"]);
+  });
+
+  it("mantém a ordem do arquivo sem misturar obras ativas", () => {
+    const obras = [
+      obra("a", "A"),
+      ...["b", "c"].map((id) => ({ ...obra(id, "A"), tags: ["_arquivada"] })),
+    ];
+    expect(obrasDaPasta(obras, "A", true, ["c", "a", "b"]).map((o) => o.id)).toEqual(["c", "b"]);
+  });
+
+  it("aceita capa padrão e links de imagem, recusando esquemas executáveis e credenciais", () => {
+    for (const url of [null, "", "https://exemplo.test/capa.jpg", "http://exemplo.test/capa.png"])
+      expect(capaDaPastaValida(url)).toBe(true);
+    for (const url of [
+      "javascript:alert(1)",
+      "data:image/svg+xml,x",
+      "capa.jpg",
+      "https://user:senha@exemplo.test/capa",
+      "https://x.test/" + "x".repeat(2048),
+    ])
+      expect(capaDaPastaValida(url)).toBe(false);
+  });
   it("une pastas criadas, antigas e arquivadas sem mudar seus nomes", () => {
     const obras = [
       obra("1", " A "),

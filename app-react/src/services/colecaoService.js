@@ -1,6 +1,8 @@
 // @ts-check
 import { sb } from "../lib/supabase";
 
+const CAMPOS = "nome, visibilidade, share_id, capa_url, ordem_obras";
+
 // Pastas e sua publicação compartilham a tabela colecoes. Os membros
 // continuam em obras.serie; criar a pasta não muda suas obras.
 /**
@@ -8,10 +10,7 @@ import { sb } from "../lib/supabase";
  * @returns {Promise<any[]>}
  */
 export async function listarColecoes(userId) {
-  const { data, error } = await sb
-    .from("colecoes")
-    .select("nome, visibilidade, share_id")
-    .eq("user_id", userId);
+  const { data, error } = await sb.from("colecoes").select(CAMPOS).eq("user_id", userId);
   if (error) throw error;
   return data || [];
 }
@@ -30,7 +29,7 @@ export async function garantirPastas(userId, nomes) {
         ignoreDuplicates: true,
       }
     )
-    .select("nome, visibilidade, share_id");
+    .select(CAMPOS);
   if (error) throw error;
   return data || [];
 }
@@ -60,7 +59,7 @@ export async function definirVisibilidadeColecao(userId, nome, visibilidade) {
       .update({ visibilidade })
       .eq("user_id", userId)
       .eq("nome", nome)
-      .select("nome, visibilidade, share_id")
+      .select(CAMPOS)
       .maybeSingle();
     if (error) throw error;
     return data;
@@ -69,7 +68,7 @@ export async function definirVisibilidadeColecao(userId, nome, visibilidade) {
   const { data, error } = await sb
     .from("colecoes")
     .upsert({ user_id: userId, nome, visibilidade }, { onConflict: "user_id,nome" })
-    .select("nome, visibilidade, share_id")
+    .select(CAMPOS)
     .maybeSingle();
   if (error) throw error;
   return data;
@@ -86,6 +85,36 @@ export async function definirVisibilidadeColecao(userId, nome, visibilidade) {
 export async function removerColecao(userId, nome) {
   const { error } = await sb.from("colecoes").delete().eq("user_id", userId).eq("nome", nome);
   if (error) throw error;
+}
+
+/**
+ * @param {string} userId
+ * @param {string} nome
+ * @param {{capa_url?: string|null, ordem_obras?: string[]}} mudanca
+ */
+export async function salvarOrganizacaoPasta(userId, nome, mudanca) {
+  const campos = {};
+  if (Object.hasOwn(mudanca, "capa_url")) campos.capa_url = mudanca.capa_url;
+  if (Object.hasOwn(mudanca, "ordem_obras")) campos.ordem_obras = mudanca.ordem_obras;
+  const { data, error } = await sb
+    .from("colecoes")
+    .update(campos)
+    .eq("user_id", userId)
+    .eq("nome", nome)
+    .select(CAMPOS)
+    .single();
+  if (error) throw error;
+  if (!data) throw new Error("A pasta não foi encontrada.");
+  return data;
+}
+
+// Uma transação para toda a seleção. JSON evita o limite de linhas de
+// resposta do PostgREST em estantes com mais de mil obras selecionadas.
+/** @param {string[]} ids @param {string|null} destino @returns {Promise<any[]>} */
+export async function moverObrasParaPasta(ids, destino) {
+  const { data, error } = await sb.rpc("mover_obras_pasta", { obras_ids: ids, destino });
+  if (error) throw error;
+  return data || [];
 }
 
 // ---------- Retirar o anúncio da lista ----------
