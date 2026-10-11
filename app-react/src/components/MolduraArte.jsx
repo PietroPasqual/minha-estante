@@ -8,6 +8,7 @@ import {
   CHAMA as FOGO_DA_CHAMA,
   contornos,
   grade,
+  ruido,
   SOMBRA as FOGO_DA_SOMBRA,
 } from "../lib/molduraViva";
 
@@ -2280,6 +2281,8 @@ const pontos = (txt) => txt.split(",").map((p) => p.trim().split(/\s+/).map(Numb
 // Referências: a silhueta irregular da Chama e o miolo escuro da Sombra.
 // As ondulações grossas e finas sobem juntas; não incham no mesmo lugar.
 // Poses pré-calculadas e compatíveis para o SVG interpolar sem JS por quadro.
+const VENTO_DA_AURA = ruido(704);
+const FRANJA_DA_AURA = ruido(715);
 function criarAura(controles, dur, inicio) {
   const veus = [];
   const miolos = [];
@@ -2307,23 +2310,35 @@ function criarAura(controles, dur, inicio) {
     const volta = borda(1).reverse();
     return `M ${ida[0].map(r1).join(" ")} ${curva(ida)} L ${volta[0].map(r1).join(" ")} ${curva(volta)} Z`;
   };
-  for (let etapa = 0; etapa < 16; etapa++) {
-    const fase = (etapa / 16) * Math.PI * 2;
+  for (let etapa = 0; etapa < 20; etapa++) {
+    const fase = (etapa / 20) * Math.PI * 2;
     const pontos = base.map(([x, y, largura], i) => {
       const envelope = Math.sin((i / (base.length - 1)) * Math.PI);
-      const sobe = (y / 29) * Math.PI * 2 + fase;
-      const onda = Math.sin(sobe + 0.35 * Math.sin(y / 18));
-      const fina = Math.sin(sobe * 2 + 0.8) + 0.3 * Math.sin(fase * 3 + y / 5.4);
+      // Percorrer círculos no campo de ruído fecha o ciclo sem uma emenda.
+      // Duas escalas dão curvas largas, gargalos e pontas menores que sobem.
+      const sobe = (y / 38) * Math.PI * 2 + fase;
+      const recorte = (y / 17) * Math.PI * 2 + fase * 2;
+      const onda = 2 * (VENTO_DA_AURA(4 + Math.cos(sobe) * 1.6, 4 + Math.sin(sobe) * 1.6) - 0.5);
+      const fina =
+        2 * (FRANJA_DA_AURA(7 + Math.cos(recorte) * 1.3, 7 + Math.sin(recorte) * 1.3) - 0.5);
       return [
-        x + envelope * (onda * 1.2 + fina * 0.35),
+        x + envelope * (onda * 1.7 + fina * 0.5),
         y,
-        largura * (0.85 + onda * 0.3 + fina * 0.16),
-        envelope * Math.max(0, fina) ** 3 * 2.4,
+        largura * Math.max(0.25, 0.9 + onda * 0.45 + fina * 0.3),
+        envelope * Math.max(0, fina) ** 2 * 4.6,
+        Math.min(1, Math.max(0, onda + fina + 0.25) ** 2),
       ];
     });
     veus.push(veu(pontos, 1));
-    miolos.push(veu(pontos, 0.58));
-    fios.push(veu(pontos, 0.055, -0.38));
+    miolos.push(veu(pontos, 0.52));
+    // Reflexos interrompidos: o brilho acompanha os volumes, sem um fio contínuo.
+    fios.push(
+      veu(
+        pontos.map(([x, y, w, ponta, luz]) => [x, y, w * luz, ponta]),
+        0.065,
+        -0.38
+      )
+    );
   }
   veus.push(veus[0]);
   miolos.push(miolos[0]);
@@ -2371,9 +2386,15 @@ const CACHOS = [
 ].map(([cor, pts]) => [cor, pontos(pts)]);
 // Como nas referências, línguas curvas se soltam, sobem e se desfazem.
 const NEVOAS_LATERAIS = [
-  { d: "M -15 86 C -19 78 -22 67 -19 55", dur: "3.2s", inicio: -1.1 },
-  { d: "M -14 60 C -18 51 -21 42 -18 29", dur: "3.7s", inicio: -2.7 },
-  { d: "M -11 33 C -16 25 -18 15 -14 3", dur: "4.1s", inicio: -0.9 },
+  { d: "M -14 87 C -18 79 -21 67 -19 54", dur: "3.2s", inicio: -1.1, escala: 1 },
+  { d: "M -13 59 C -17 51 -20 42 -18 29", dur: "3.7s", inicio: -2.7, escala: 0.75 },
+  { d: "M -10 33 C -15 26 -18 16 -14 3", dur: "4.1s", inicio: -0.9, escala: 0.85 },
+];
+// Curvas com a mesma estrutura: a língua se abre, enrola e afina ao se dissipar.
+const POSES_DA_NEVOA = [
+  "M 0 0 C -1.7 -0.8 -3.3 1.5 -6 0 C -4.6 3.2 -2.9 2.8 -1.8 1.9 C -0.8 1.3 -0.4 0.6 0 0 Z",
+  "M 0 0 C -2.3 -1.6 -4.9 3.4 -8 -0.6 C -6.5 4.9 -3.7 4 -2.2 2.8 C -1.2 2 -0.5 0.8 0 0 Z",
+  "M 0 0 C -2.1 0.8 -5.8 4.5 -9.5 0.2 C -7.4 4 -4.1 3.7 -2.4 2.5 C -1.1 1.6 -0.4 0.6 0 0 Z",
 ];
 // Um único par de olhos entre as curvas de cada lateral.
 const ESPIOES = [[-10.5, 49, -8, "0s"]];
@@ -4005,23 +4026,28 @@ const ARTE = {
     };
     const lado = (fase = 0) => (
       <>
-        {/* Halo, contorno aceso e miolo escuro acompanham a mesma subida. */}
-        <g filter={`url(${ref("nevoa-lateral")})`} opacity="0.45">
+        {/* Bruma larga atrás, halo próximo e volumes translúcidos por cima. */}
+        <g filter={`url(${ref("bruma-aura")})`} opacity="0.22">
           {AURAS_LATERAIS.map((_, i) => (
             <use key={i} href={ref(`veu-${fase === 0 ? "e" : "d"}-${i}`)} fill={A} />
           ))}
         </g>
-        <g fill={`url(${ref("cor-aura")})`} opacity="0.86">
+        <g filter={`url(${ref("nevoa-lateral")})`} opacity="0.36">
+          {AURAS_LATERAIS.map((_, i) => (
+            <use key={i} href={ref(`veu-${fase === 0 ? "e" : "d"}-${i}`)} fill={A} />
+          ))}
+        </g>
+        <g fill={`url(${ref("cor-aura")})`} opacity="0.72">
           {AURAS_LATERAIS.map((_, i) => (
             <use key={i} href={ref(`veu-${fase === 0 ? "e" : "d"}-${i}`)} />
           ))}
         </g>
-        <g fill={CABELO.preto} opacity="0.78">
+        <g fill={CABELO.preto} opacity="0.56">
           {AURAS_LATERAIS.map((_, i) => (
             <use key={i} href={ref(`miolo-${fase === 0 ? "e" : "d"}-${i}`)} />
           ))}
         </g>
-        <g fill={CABELO.luz} opacity="0.3">
+        <g fill={CABELO.luz} opacity="0.4">
           {AURAS_LATERAIS.map((_, i) => (
             <use key={i} href={ref(`fio-${fase === 0 ? "e" : "d"}-${i}`)} />
           ))}
@@ -4054,23 +4080,30 @@ const ARTE = {
         ))}
         {vivo &&
           NEVOAS_LATERAIS.map((rastro, i) => (
-            <path
-              key={i}
-              d="M 0 0 C -2 -1.2 -4.4 2.5 -7 0 C -5.6 3.8 -2.1 3.2 0 0 Z"
-              fill={`url(${ref("nevoa-solta")})`}
-              opacity="0"
-            >
+            <path key={i} d={POSES_DA_NEVOA[0]} fill={`url(${ref("nevoa-solta")})`} opacity="0">
               <animateMotion
                 path={rastro.d}
                 rotate="auto"
+                calcMode="spline"
+                keyPoints="0;0.6;1"
+                keyTimes="0;0.4;1"
+                keySplines=".2 0 .45 1;.25 0 .45 1"
+                dur={rastro.dur}
+                begin={`${rastro.inicio + fase}s`}
+                repeatCount="indefinite"
+              />
+              <animate
+                attributeName="d"
+                values={[...POSES_DA_NEVOA, POSES_DA_NEVOA[0]].join(";")}
+                keyTimes="0;0.28;0.75;1"
                 dur={rastro.dur}
                 begin={`${rastro.inicio + fase}s`}
                 repeatCount="indefinite"
               />
               <animate
                 attributeName="opacity"
-                values="0;0.65;0.35;0"
-                keyTimes="0;0.2;0.65;1"
+                values="0;0.58;0.4;0"
+                keyTimes="0;0.15;0.5;1"
                 dur={rastro.dur}
                 begin={`${rastro.inicio + fase}s`}
                 repeatCount="indefinite"
@@ -4078,7 +4111,7 @@ const ARTE = {
               <animateTransform
                 attributeName="transform"
                 type="scale"
-                values="0.55;1;0.3"
+                values={[0.5, 1, 0.18].map((v) => r1(v * rastro.escala)).join(";")}
                 keyTimes="0;0.3;1"
                 dur={rastro.dur}
                 begin={`${rastro.inicio + fase}s`}
@@ -4301,6 +4334,16 @@ const ARTE = {
             <stop offset="1" stopColor={A} stopOpacity="0" />
           </linearGradient>
           <filter
+            id={id("bruma-aura")}
+            filterUnits="userSpaceOnUse"
+            x="-30"
+            y="-16"
+            width="36"
+            height="130"
+          >
+            <feGaussianBlur stdDeviation="2.5" />
+          </filter>
+          <filter
             id={id("nevoa-lateral")}
             filterUnits="userSpaceOnUse"
             x="-28"
@@ -4308,7 +4351,7 @@ const ARTE = {
             width="32"
             height="128"
           >
-            <feGaussianBlur stdDeviation="1.8" />
+            <feGaussianBlur stdDeviation="1.4" />
           </filter>
           {/* o osso: claro onde bate a luz (alto e esquerda), cinza nas
               bordas — é o que tira a caveira do recorte chapado */}
