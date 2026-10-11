@@ -59,6 +59,66 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("criação de pastas separada da obra", () => {
+  it("salva progresso e anotações offline sem mudar a pasta legada", async () => {
+    const antiga = { ...obra("1", " Antiga "), notes: "Antes" };
+    useStore.setState({ obras: [antiga], formAberto: antiga });
+    carregarPastas.mockResolvedValue(false);
+    render(<ObraForm />);
+    await waitFor(() => expect(carregarPastas).toHaveBeenCalled());
+    carregarPastas.mockClear();
+    fireEvent.change(document.getElementById("f-chap"), { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText("Anotações"), { target: { value: "Depois" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+    await waitFor(() =>
+      expect(salvarObra).toHaveBeenCalledWith(
+        expect.objectContaining({ chapter: 2, serie: " Antiga ", notes: "Depois" })
+      )
+    );
+    expect(carregarPastas).not.toHaveBeenCalled();
+  });
+
+  it("não remove a última obra da pasta legada sem preservar o cadastro", async () => {
+    const antiga = obra("1", "Antiga");
+    useStore.setState({ obras: [antiga], formAberto: antiga });
+    carregarPastas.mockResolvedValue(false);
+    render(<ObraForm />);
+    fireEvent.change(screen.getByLabelText("Pasta"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+    await waitFor(() =>
+      expect(screen.getByText("Não foi possível carregar as pastas. Tente novamente.")).toBeTruthy()
+    );
+    expect(salvarObra).not.toHaveBeenCalled();
+  });
+
+  it("adicionar em pasta legada ainda exige preservar o cadastro", async () => {
+    useStore.setState({ obras: [obra("1", "Antiga")] });
+    carregarPastas.mockResolvedValue(false);
+    render(<ObraForm />);
+    fireEvent.change(screen.getByLabelText("Nome *"), { target: { value: "Nova obra" } });
+    fireEvent.change(screen.getByLabelText("Pasta"), { target: { value: "Antiga" } });
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar", exact: true }));
+    await waitFor(() =>
+      expect(screen.getByText("Não foi possível carregar as pastas. Tente novamente.")).toBeTruthy()
+    );
+    expect(salvarObra).not.toHaveBeenCalled();
+  });
+
+  it("mover entre pastas cadastradas não depende da rede", async () => {
+    const antiga = obra("1", "Antiga");
+    useStore.setState({
+      obras: [antiga],
+      formAberto: antiga,
+      colecoes: [{ nome: "Antiga" }, { nome: "Nova" }],
+    });
+    carregarPastas.mockResolvedValue(false);
+    render(<ObraForm />);
+    fireEvent.change(screen.getByLabelText("Pasta"), { target: { value: "Nova" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+    await waitFor(() =>
+      expect(salvarObra).toHaveBeenCalledWith(expect.objectContaining({ serie: "Nova" }))
+    );
+  });
+
   it("não move a última obra se não conseguir preservar sua pasta antiga", async () => {
     const antiga = obra("1", "Antiga");
     useStore.setState({ obras: [antiga], formAberto: antiga, colecoes: [{ nome: "Nova" }] });

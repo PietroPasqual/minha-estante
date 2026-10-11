@@ -60,6 +60,11 @@ const CAMADAS = {
     fechar: (a) => a.fecharRoleta(),
   },
   guia: { aberto: (s) => s.guiaAberto, abrir: (a) => a.abrirGuia(), fechar: (a) => a.fecharGuia() },
+  pastas: {
+    aberto: (s) => s.pastasAberto,
+    abrir: (a) => a.abrirPastas(),
+    fechar: (a) => a.fecharPastas(),
+  },
   // `ranking` saiu desta tabela em 30/09, junto com o nome em `MODAIS`:
   // deixou de ser camada e virou aba social, que é outro eixo da rota
   // (`abaSocial`). O `?modal=ranking` antigo é traduzido no `lerRota`.
@@ -294,7 +299,10 @@ function aplicar(rota, { fechando = true } = {}) {
   // dele a rota já traz `config: null`, e mexer no painel de uma aba que
   // não está na tela seria estado invisível.
   if (rota.secao === "perfil" && atual.config !== rota.config) acoes.setPainelConfig(rota.config);
-  if (rota.modal && rota.modal !== atual.modal) CAMADAS[rota.modal].abrir?.(acoes);
+  // Trocar de seção pode fechar a camada pedida. Confere o estado atual,
+  // inclusive ao saltar entre duas entradas de Pastas em seções diferentes.
+  if (rota.modal && !CAMADAS[rota.modal].aberto(useStore.getState()))
+    CAMADAS[rota.modal].abrir?.(acoes);
 
   // A rota que a loja FICOU tendo, que nem sempre é a pedida: a camada
   // sem `abrir` não reabre, e é o estado real que precisa ser comparado

@@ -41,6 +41,7 @@ const zerarLoja = () =>
     secao: "lib",
     abaSocial: "amigos",
     statsAberto: false,
+    pastasAberto: false,
     roletaAberta: false,
     guiaAberto: false,
     novoPostAberto: false,
@@ -624,5 +625,87 @@ describe("a subtela de Configurações", () => {
 
     expect(useStore.getState().secao).toBe("perfil");
     expect(useStore.getState().painelConfig).toBe("aparencia");
+  });
+});
+
+describe("histórico do cadastro de pastas", () => {
+  it("salto do histórico reabre Pastas ao mudar de seção", async () => {
+    render(<Bancada />);
+    act(() => useStore.getState().abrirPastas());
+    await assentar();
+    act(() => useStore.getState().abrirPerfil());
+    await assentar();
+    act(() => useStore.getState().abrirPastas());
+    await assentar();
+    expect(location.search).toBe("?secao=perfil&modal=pastas");
+    await act(async () => {
+      const evento = esperarPopstate();
+      history.go(-2);
+      await evento;
+    });
+    expect(location.search).toBe("?modal=pastas");
+    expect(useStore.getState().secao).toBe("lib");
+    expect(useStore.getState().pastasAberto).toBe(true);
+  });
+
+  it("Pastas fica acima do formulário e abaixo dos outros modais globais", () => {
+    expect(rotaDoEstado({ secao: "lib", formAberto: {}, pastasAberto: true }).modal).toBe("pastas");
+    expect(rotaDoEstado({ secao: "lib", statsAberto: true, pastasAberto: true }).modal).toBe(
+      "stats"
+    );
+  });
+
+  it("reabre uma URL fria de Pastas", () => {
+    irPara("/?modal=pastas");
+    render(<Bancada />);
+    expect(useStore.getState().pastasAberto).toBe(true);
+    expect(location.search).toBe("?modal=pastas");
+  });
+
+  it("abrir, Voltar e Avançar mantêm modal e endereço juntos", async () => {
+    render(<Bancada />);
+    const antes = history.length;
+    act(() => useStore.getState().abrirPastas());
+    await assentar();
+    expect(location.search).toBe("?modal=pastas");
+    expect(history.length).toBe(antes + 1);
+    await act(async () => {
+      const evento = esperarPopstate();
+      history.back();
+      await evento;
+    });
+    expect(useStore.getState().pastasAberto).toBe(false);
+    expect(location.search).toBe("");
+    await act(async () => {
+      const evento = esperarPopstate();
+      history.forward();
+      await evento;
+    });
+    expect(useStore.getState().pastasAberto).toBe(true);
+    expect(location.search).toBe("?modal=pastas");
+  });
+
+  it("fechar pelo botão consome a entrada e pode abrir de novo", async () => {
+    render(<Bancada />);
+    act(() => useStore.getState().abrirPastas());
+    await assentar();
+    act(() => useStore.getState().fecharPastas());
+    await deixarPassar();
+    expect(location.search).toBe("");
+    act(() => useStore.getState().abrirPastas());
+    await assentar();
+    expect(location.search).toBe("?modal=pastas");
+  });
+
+  it.each([
+    ["setSecao", "alta"],
+    ["abrirPerfil"],
+    ["fecharPerfil"],
+    ["irParaSocial", "amigos"],
+    ["abrirChat", { id: "amigo" }],
+  ])("%s fecha o cadastro ao trocar de tela", (acao, argumento) => {
+    useStore.getState().abrirPastas();
+    useStore.getState()[acao](argumento);
+    expect(useStore.getState().pastasAberto).toBe(false);
   });
 });

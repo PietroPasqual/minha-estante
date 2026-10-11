@@ -105,6 +105,7 @@ const notasNoCardGuardado = () => saneiaNotasNoCard(ler(CHAVE_NOTAS_NO_CARD));
 // para o Social com a conversa ainda aberta é o que se espera de uma
 // conversa. Quem a fecha é o `setAbaSocial`, que é outra pergunta.
 const AO_TROCAR_DE_TELA = {
+  pastasAberto: false,
   amigoAberto: null,
   amigoPerfilAberto: null,
   confirmarId: null,

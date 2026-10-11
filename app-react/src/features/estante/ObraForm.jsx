@@ -799,9 +799,14 @@ export default function ObraForm() {
     // Registra a pasta antiga antes de mover a última obra dela. Assim
     // uma pasta legada não desaparece se a incorporação inicial falhar.
     const minha = guardaDeConta(useStore.getState);
-    const precisaPreservar = [edit?.serie, pasta].some(
-      (nomePasta) => nomePasta && !(colecoes || []).some((c) => c.nome === nomePasta)
-    );
+    // Sem mudança de pasta, a própria obra conserva o vínculo legado.
+    // Progresso e anotações continuam salváveis pela fila offline.
+    const mudouPasta = (edit?.serie || "") !== pasta;
+    const precisaPreservar =
+      mudouPasta &&
+      [edit?.serie, pasta].some(
+        (nomePasta) => nomePasta && !(colecoes || []).some((c) => c.nome === nomePasta)
+      );
     if (precisaPreservar && !(await carregarPastas())) {
       if (minha()) {
         setErro("Não foi possível carregar as pastas. Tente novamente.");

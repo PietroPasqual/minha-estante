@@ -73,6 +73,7 @@ export const MODAIS = [
   // ela não volta de uma URL fria — depende de uma mídia que o endereço
   // não carrega —, e é a tabela do `useRota.js` que sabe disso.
   "ficha",
+  "pastas",
   "stats",
   "roleta",
   "guia",
