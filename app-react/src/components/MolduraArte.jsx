@@ -2307,34 +2307,75 @@ const CABECA_MORCEGO = {
 /** "x y largura, x y largura, …" → [[x, y, largura], …]: um fio por linha. */
 const pontos = (txt) => txt.split(",").map((p) => p.trim().split(/\s+/).map(Number));
 
-// Duas fitas largas entrelaçadas, com um filete de luz em cada curva.
-// Formas fechadas mantêm a espessura nas miniaturas; as pontas encontram
-// o broche no alto e o suporte da caveira embaixo.
-const MECHAS = [
-  [
-    "preto",
-    "M -4 -8 C -10 4 -17 10 -16 23 C -15 36 -9 39 -10 48 C -12 58 -21 64 -20 77 C -19 88 -11 94 -8 102 L -4 100 C -6 88 -14 80 -13 72 C -12 61 -4 56 -3 45 C -2 31 -9 25 -8 16 C -7 5 -1 1 -4 -8 Z",
-  ],
-  [
-    "cor",
-    "M -4 -7 C -7 4 -12 8 -13 19 C -14 31 -8 38 -8 46 C -8 57 -18 62 -18 74 C -18 85 -10 91 -8 100 L -5 99 C -7 86 -14 81 -14 72 C -14 62 -4 56 -4 46 C -4 33 -10 29 -9 19 C -8 8 -2 3 -4 -7 Z",
-  ],
-  [
-    "preto",
-    "M -4 -4 C -2 8 1 17 -2 29 C -5 42 -15 47 -15 57 C -15 69 -5 76 -4 85 C -3 94 -7 99 -10 102 L -12 100 C -5 90 -9 80 -14 74 C -23 60 -18 48 -10 38 C -4 29 -8 18 -6 8 Z",
-  ],
-  [
-    "cor",
-    "M -4 -3 C -3 10 -1 16 -4 28 C -7 42 -16 46 -16 57 C -16 69 -7 75 -6 85 C -5 92 -8 98 -10 101 L -11 99 C -7 91 -10 82 -14 76 C -23 62 -19 49 -11 39 C -4 29 -8 17 -5 7 Z",
-  ],
-  [
-    "luz",
-    "M -6 4 C -14 20 -11 29 -7 39 C -11 29 -17 20 -6 4 Z M -9 48 C -9 59 -20 66 -17 80 C -23 66 -11 57 -9 48 Z",
-  ],
-  [
-    "luz",
-    "M -4 14 C 0 31 -12 42 -15 50 C -13 40 -3 32 -4 14 Z M -15 64 C -14 75 -3 83 -8 95 C -5 83 -18 76 -15 64 Z",
-  ],
+// Véus de energia com pontas fixas e uma onda que sobe pelo contorno.
+// Geometria pré-calculada: o SVG interpola as poses, sem trabalho JS por quadro.
+function criarAura(controles, dur, inicio) {
+  const veus = [];
+  const fios = [];
+  const curva = (pts) =>
+    pts
+      .slice(1)
+      .map((p2, i) => {
+        const p0 = pts[Math.max(0, i - 1)];
+        const p1 = pts[i];
+        const p3 = pts[Math.min(pts.length - 1, i + 2)];
+        const c1 = p1.map((v, eixo) => r1(v + (p2[eixo] - p0[eixo]) / 6));
+        const c2 = p2.map((v, eixo) => r1(v - (p3[eixo] - p1[eixo]) / 6));
+        return `C ${c1.join(" ")} ${c2.join(" ")} ${p2.map(r1).join(" ")}`;
+      })
+      .join(" ");
+  const veu = (pts, espessura, deslocamento = 0) => {
+    const borda = (sentido) =>
+      pts.map(([x, y, w]) => [x + w * (deslocamento + (sentido * espessura) / 2), y]);
+    const ida = borda(-1);
+    const volta = borda(1).reverse();
+    return `M ${ida[0].map(r1).join(" ")} ${curva(ida)} L ${volta[0].map(r1).join(" ")} ${curva(volta)} Z`;
+  };
+  for (let etapa = 0; etapa < 8; etapa++) {
+    const fase = (etapa / 8) * Math.PI * 2;
+    const pontos = controles.map(([x, y, largura], i) => {
+      const ponta = i === 0 || i === controles.length - 1;
+      const onda = Math.sin(fase - i * 0.9);
+      return [x + (ponta ? 0 : onda * 1.6), y, largura * (1 + onda * 0.18)];
+    });
+    veus.push(veu(pontos, 1));
+    fios.push(veu(pontos, 0.11, 0.15));
+  }
+  veus.push(veus[0]);
+  fios.push(fios[0]);
+  return { veus, fios, dur, inicio };
+}
+const AURAS_LATERAIS = [
+  criarAura(
+    [
+      [-8, 101, 0.1],
+      [-12, 88, 3.3],
+      [-16, 73, 4.5],
+      [-12, 57, 4.3],
+      [-6, 44, 4.6],
+      [-9, 30, 5],
+      [-12, 17, 4.2],
+      [-7, 5, 2.3],
+      [-4, -6, 0.1],
+    ],
+    "4.6s",
+    -0.6
+  ),
+  criarAura(
+    [
+      [-9, 101, 0.1],
+      [-6, 88, 2.4],
+      [-10, 74, 3.6],
+      [-17, 59, 3.8],
+      [-13, 44, 4.2],
+      [-6, 31, 3.6],
+      [-5, 17, 2.4],
+      [-6, 5, 1.6],
+      [-4, -6, 0.1],
+    ],
+    "5.8s",
+    -2.3
+  ),
 ];
 
 // os redemoinhos de cabelo em volta da caveira, como as labaredas
@@ -2343,24 +2384,8 @@ const CACHOS = [
   ["preto", "-17 82 1.6, -19 93 3.4, -14 104 4.6, -6 109 3.4, 4 106 2, 9 102 0.3"],
   ["cor", "-16 85 0.6, -17 95 1.8, -12 104 2.6, -5 107 2, 3 106 1.1, 8 103 0.3"],
 ].map(([cor, pts]) => [cor, pontos(pts)]);
-// A energia sobe por dentro das duas fitas. Cada trilha tem um ritmo
-// próprio: uma cauda longa, um núcleo e uma ponta curta viajam juntos.
-// As curvas ficam fora da foto e são recortadas pela própria fita.
-const FLUXOS_DAS_FITAS = [
-  {
-    d: "M -6.5 99 C -8 88 -16 81 -16 73 C -16 61 -6 56 -6 46 C -6 34 -12 29 -11 19 C -10 8 -3 3 -4 -5",
-    dur: "3.8s",
-    inicio: -0.7,
-  },
-  {
-    d: "M -10.5 99 C -7 91 -9 81 -13 74 C -21 61 -17 48 -9 38 C -2 29 -6 17 -4.5 3",
-    dur: "4.4s",
-    inicio: -2.4,
-  },
-];
-// Pequenos rastros se desprendem das curvas para fora, em vez de pontos
-// subindo em linha reta. O espaço máximo continua dentro da folga do SVG.
-const RASTROS_DAS_FITAS = [
+// Pequenos véus se desprendem da aura e se dissipam por fora da foto.
+const NEVOAS_LATERAIS = [
   { d: "M -17 73 C -22 67 -23 56 -20 45", dur: "3.8s", inicio: -1.1 },
   { d: "M -12 32 C -17 27 -20 20 -17 11", dur: "4.4s", inicio: -2.7 },
 ];
@@ -3994,64 +4019,22 @@ const ARTE = {
     };
     const lado = (fase = 0) => (
       <>
-        {/* O halo fica estável; a luz se desloca pela fita, sem piscar
-            a lateral inteira ou apagar o contorno escuro. */}
-        <g filter={`url(${ref("aura")})`} opacity={vivo ? "0.2" : "0.14"}>
-          {MECHAS.filter(([cor]) => cor === "cor").map(([, d], i) => (
-            <path key={i} d={d} fill={SANGUE.vivo} />
+        {/* O volume difuso e os filamentos compartilham a mesma onda. */}
+        <g filter={`url(${ref("nevoa-lateral")})`} opacity="0.5">
+          {AURAS_LATERAIS.map((_, i) => (
+            <use key={i} href={ref(`veu-${fase === 0 ? "e" : "d"}-${i}`)} fill={A} />
           ))}
         </g>
-        {MECHAS.map(([cor, d], i) => (
-          <path
-            key={i}
-            d={d}
-            fill={cor === "cor" ? `url(${ref("mecha")})` : CABELO[cor]}
-            // O filete de metal separa a silhueta do fundo; o contorno
-            // escuro mantém a profundidade nas fitas coloridas.
-            stroke={cor === "preto" ? METAL.meio : cor === "cor" ? CABELO.contorno : "none"}
-            strokeWidth="0.3"
-            strokeOpacity={cor === "preto" ? 0.4 : 1}
-            strokeLinejoin="round"
-          />
-        ))}
-        {vivo && (
-          <g clipPath={`url(${ref("fitas-energia")})`} fill="none" strokeLinecap="round">
-            {FLUXOS_DAS_FITAS.map((fluxo, i) => (
-              <g key={i}>
-                {[
-                  { largura: 4.2, comprimento: 30, cor: CABELO.cor, opacidade: 0.55 },
-                  { largura: 2.1, comprimento: 17, cor: CABELO.luz, opacidade: 0.7 },
-                  {
-                    largura: 0.85,
-                    comprimento: 5,
-                    cor: `color-mix(in oklch, ${A} 32%, #fff)`,
-                    opacidade: 0.95,
-                  },
-                ].map((faixa, j) => (
-                  <path
-                    key={j}
-                    d={fluxo.d}
-                    pathLength="100"
-                    stroke={faixa.cor}
-                    strokeWidth={faixa.largura}
-                    strokeOpacity={faixa.opacidade}
-                    strokeDasharray={`${faixa.comprimento} ${160 - faixa.comprimento}`}
-                    strokeDashoffset={faixa.comprimento}
-                  >
-                    <animate
-                      attributeName="stroke-dashoffset"
-                      from={faixa.comprimento}
-                      to={faixa.comprimento - 160}
-                      dur={fluxo.dur}
-                      begin={`${fluxo.inicio + fase}s`}
-                      repeatCount="indefinite"
-                    />
-                  </path>
-                ))}
-              </g>
-            ))}
-          </g>
-        )}
+        <g fill={`url(${ref("cor-aura")})`} opacity="0.58">
+          {AURAS_LATERAIS.map((_, i) => (
+            <use key={i} href={ref(`veu-${fase === 0 ? "e" : "d"}-${i}`)} />
+          ))}
+        </g>
+        <g fill={CABELO.luz} opacity="0.65">
+          {AURAS_LATERAIS.map((_, i) => (
+            <use key={i} href={ref(`fio-${fase === 0 ? "e" : "d"}-${i}`)} />
+          ))}
+        </g>
         {ESPIOES.map(([x, y, giro, atraso]) => (
           <g key={y} transform={`translate(${x} ${y}) rotate(${giro}) scale(0.9)`}>
             {/* o escuro do rosto escondido no cabelo: sem ele, o olho
@@ -4079,11 +4062,11 @@ const ARTE = {
           </g>
         ))}
         {vivo &&
-          RASTROS_DAS_FITAS.map((rastro, i) => (
+          NEVOAS_LATERAIS.map((rastro, i) => (
             <path
               key={i}
-              d="M 0 0 C -1 0.55 -2.7 0.45 -4 0 C -2.7 -0.45 -1 -0.55 0 0 Z"
-              fill={CABELO.luz}
+              d="M 0 0 C -2 0.6 -5 1.6 -8 0 C -5 0.5 -2 -0.5 0 0 Z"
+              fill={`url(${ref("nevoa-solta")})`}
               opacity="0"
             >
               <animateMotion
@@ -4095,8 +4078,8 @@ const ARTE = {
               />
               <animate
                 attributeName="opacity"
-                values="0;0.7;0.45;0"
-                keyTimes="0;0.14;0.68;1"
+                values="0;0.45;0.3;0"
+                keyTimes="0;0.2;0.65;1"
                 dur={rastro.dur}
                 begin={`${rastro.inicio + fase}s`}
                 repeatCount="indefinite"
@@ -4288,11 +4271,56 @@ const ARTE = {
             <stop offset="0.8" stopColor={CABELO.luz} />
             <stop offset="1" stopColor={CABELO.fundo} />
           </linearGradient>
-          <clipPath id={id("fitas-energia")}>
-            {MECHAS.filter(([cor]) => cor === "cor").map(([, d], i) => (
-              <path key={i} d={d} />
-            ))}
-          </clipPath>
+          {["e", "d"].map((lado, ladoIndice) =>
+            AURAS_LATERAIS.map((aura, i) => (
+              <Fragment key={`${lado}-${i}`}>
+                {[
+                  ["veu", aura.veus],
+                  ["fio", aura.fios],
+                ].map(([nome, poses]) => (
+                  <path key={nome} id={id(`${nome}-${lado}-${i}`)} d={poses[0]}>
+                    {vivo && (
+                      <animate
+                        attributeName="d"
+                        values={poses.join(";")}
+                        dur={aura.dur}
+                        begin={`${aura.inicio - ladoIndice * 1.4}s`}
+                        repeatCount="indefinite"
+                      />
+                    )}
+                  </path>
+                ))}
+              </Fragment>
+            ))
+          )}
+          <linearGradient
+            id={id("cor-aura")}
+            gradientUnits="userSpaceOnUse"
+            x1="-20"
+            y1="55"
+            x2="0"
+            y2="55"
+          >
+            <stop offset="0" stopColor={A} stopOpacity="0.08" />
+            <stop offset="0.32" stopColor={A} stopOpacity="0.85" />
+            <stop offset="0.62" stopColor={CABELO.cor} />
+            <stop offset="1" stopColor={A} stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id={id("nevoa-solta")} gradientUnits="userSpaceOnUse" x1="-8" x2="0">
+            <stop offset="0" stopColor={A} stopOpacity="0" />
+            <stop offset="0.6" stopColor={A} />
+            <stop offset="1" stopColor={A} stopOpacity="0" />
+          </linearGradient>
+          <filter
+            id={id("nevoa-lateral")}
+            filterUnits="userSpaceOnUse"
+            x="-25"
+            y="-14"
+            width="26"
+            height="126"
+          >
+            <feGaussianBlur stdDeviation="1.5" />
+          </filter>
           {/* o osso: claro onde bate a luz (alto e esquerda), cinza nas
               bordas — é o que tira a caveira do recorte chapado */}
           <radialGradient id={id("osso")} cx="0.36" cy="0.3" r="0.8">
