@@ -2141,7 +2141,10 @@ function desenharAsa(recolhimento) {
     entre([24, 10], [17, 6]),
     entre([13, 8.5], [8, 7]),
   ];
-  const pe = [2, 6];
+  // A raiz entra por trás do tronco/cabeça, que são desenhados por cima.
+  // Esses pontos ficam fixos enquanto o punho e os dedos se articulam.
+  const raiz = -5.5;
+  const pe = [raiz, 6];
   // o arco da membrana entre duas pontas: o meio do caminho, puxado para
   // o punho — é o recorte que faz a asa ser de morcego
   //
@@ -2159,10 +2162,10 @@ function desenharAsa(recolhimento) {
   const [wx, wy] = punho;
   const [ex, ey] = cotovelo;
   const [tx, ty] = pontas[0];
-  let forma = `M 0 -2.6 Q 3 -5 ${ex} ${ey} Q ${r1(wx - 5)} ${r1(wy + 2)} ${wx} ${wy} C ${r1(wx + 5)} ${r1(wy - 0.2)} ${r1(tx - 3)} ${r1(ty - 3)} ${tx} ${ty}`;
+  let forma = `M ${raiz} -2.6 Q -0.5 -3.6 ${ex} ${ey} Q ${r1(wx - 5)} ${r1(wy + 2)} ${wx} ${wy} C ${r1(wx + 5)} ${r1(wy - 0.2)} ${r1(tx - 3)} ${r1(ty - 3)} ${tx} ${ty}`;
   for (let i = 1; i < borda.length; i++)
     forma += ` ${arco(borda[i - 1], borda[i], (i === borda.length - 1 ? 0.18 : 0.24) + recolhimento * 0.08)}`;
-  forma += " Q 0.4 2 0 -2.6 Z";
+  forma += ` Q ${raiz - 0.5} 2 ${raiz} -2.6 Z`;
   // os dedos, levemente curvos (o meio do osso cede para trás)
   const dedos = pontas
     .slice(1)
@@ -2176,7 +2179,7 @@ function desenharAsa(recolhimento) {
     })
     .join(" ");
   // o osso do braço, um fio claro correndo no bordo de ataque
-  const braco = `M 0.6 -2.8 Q 3 -5 ${ex} ${ey} Q ${r1(wx - 5)} ${r1(wy + 2)} ${wx} ${r1(wy + 0.35)} Q ${r1(wx + 6)} ${wy} ${tx} ${ty}`;
+  const braco = `M ${raiz + 0.3} -2.3 Q -0.5 -3.6 ${ex} ${ey} Q ${r1(wx - 5)} ${r1(wy + 2)} ${wx} ${r1(wy + 0.35)} Q ${r1(wx + 6)} ${wy} ${tx} ${ty}`;
   // ---------- a hachura ----------
   // As dobras da membrana, como o nanquim da referência: em cada vão
   // entre dois dedos, três arcos de um dedo ao outro, cedendo para o
