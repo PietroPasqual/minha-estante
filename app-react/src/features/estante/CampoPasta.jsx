@@ -28,7 +28,7 @@ import "./campo-pasta.css";
 // mesma guarda da conversa (Conversa.jsx); o 229 cobre o Safari.
 const compondo = (e) => e.nativeEvent?.isComposing || e.keyCode === 229;
 
-export default function CampoPasta({ pasta, setPasta, pastas }) {
+export default function CampoPasta({ pasta, setPasta, pastas, aoCriarPasta }) {
   const { criarPasta, mostrarToast } = useCampos("criarPasta", "mostrarToast");
   const [criando, setCriando] = useState(false);
   const [nome, setNome] = useState("");
@@ -40,6 +40,12 @@ export default function CampoPasta({ pasta, setPasta, pastas }) {
   // Para onde o foco volta quando a criação fecha: o `+ Nova pasta` ao
   // cancelar, o `<select>` com a pasta nova ao criar.
   const focoAoFechar = useRef(null);
+
+  // O formulário segura o "Salvar" enquanto a pasta é criada: salvar
+  // antes gravaria a obra na pasta anterior.
+  useEffect(() => {
+    aoCriarPasta?.(salvando);
+  }, [salvando, aoCriarPasta]);
 
   useEffect(() => {
     if (criando) campoNome.current?.focus();

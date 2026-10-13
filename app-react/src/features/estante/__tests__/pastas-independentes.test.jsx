@@ -244,6 +244,38 @@ describe("criação de pastas separada da obra", () => {
       expect(campo.readOnly).toBe(false);
     });
 
+    // Achado do Codex no PR #346: salvar a obra com a pasta ainda em
+    // criação a gravava na pasta anterior, e a nova nascia vazia.
+    it("enquanto a pasta é criada, a obra não pode ser salva", async () => {
+      let terminar;
+      criarPasta.mockImplementationOnce(
+        (nome) =>
+          new Promise((r) => {
+            terminar = () => {
+              useStore.setState({ colecoes: [{ nome }] });
+              r({ nome });
+            };
+          })
+      );
+      render(<ObraForm />);
+      fireEvent.change(screen.getByLabelText("Nome *"), { target: { value: "Naruto" } });
+      const campo = abrirCriacao();
+      fireEvent.change(campo, { target: { value: "Shounen" } });
+      fireEvent.keyDown(campo, { key: "Enter" });
+      const adicionar = screen.getByRole("button", { name: "Adicionar", exact: true });
+      await waitFor(() => expect(adicionar.disabled).toBe(true));
+      fireEvent.click(adicionar);
+      expect(salvarObra).not.toHaveBeenCalled();
+      await act(async () => terminar());
+      expect(adicionar.disabled).toBe(false);
+      fireEvent.click(adicionar);
+      await waitFor(() =>
+        expect(salvarObra).toHaveBeenCalledWith(
+          expect.objectContaining({ name: "Naruto", serie: "Shounen" })
+        )
+      );
+    });
+
     it("se a pasta já existia em outro aparelho, o erro vira escolha", async () => {
       criarPasta.mockImplementationOnce(async (nome) => {
         useStore.setState({ colecoes: [{ nome }] });

@@ -206,6 +206,9 @@ export default function ObraForm() {
   const [notasPublicas, setNotasPublicas] = useState(() => valorInicial("notasPublicas"));
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
+  // Uma pasta sendo criada pelo "Nova pasta" (CampoPasta). Salvar a obra
+  // nesse meio-tempo a gravaria na pasta anterior, e a nova nasceria vazia.
+  const [criandoPasta, setCriandoPasta] = useState(false);
   const [buscando, setBuscando] = useState(false);
   const [dica, setDica] = useState("");
   const capaRef = useRef(null);
@@ -788,6 +791,7 @@ export default function ObraForm() {
   };
 
   const enviar = async () => {
+    if (criandoPasta) return;
     if (!nome.trim()) {
       setErro("Dê um nome para a obra.");
       return;
@@ -1137,7 +1141,12 @@ export default function ObraForm() {
         </div>
       </div>
 
-      <CampoPasta pasta={pasta} setPasta={setPasta} pastas={pastas} />
+      <CampoPasta
+        pasta={pasta}
+        setPasta={setPasta}
+        pastas={pastas}
+        aoCriarPasta={setCriandoPasta}
+      />
 
       <button type="button" className="btn-more" onClick={() => setMais(!mais)}>
         {mais ? "▴" : "▾"} Mais detalhes (capa, nota, tags…)
@@ -1387,7 +1396,12 @@ export default function ObraForm() {
         <button type="button" className="btn-ghost" onClick={cancelar}>
           Cancelar
         </button>
-        <button type="button" className="btn-primary" onClick={enviar} disabled={salvando}>
+        <button
+          type="button"
+          className="btn-primary"
+          onClick={enviar}
+          disabled={salvando || criandoPasta}
+        >
           {salvando ? "Salvando…" : edit ? "Salvar alterações" : "Adicionar"}
         </button>
       </div>
