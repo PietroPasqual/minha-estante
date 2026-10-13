@@ -2463,40 +2463,120 @@ const CACHOS = [
   ["cor", "-20 88 1, -24 98 3.4, -19 110 4, -10 116 3.2, -2 113 2, -3 107 1.2, -7 106 0.5"],
   ["preto", "-15 92 0.8, -21 104 2.4, -15 114 2, -7 118 1.2, -1 117 0.4"],
 ].map(([cor, pts]) => [cor, pontos(pts)]);
-// ---------- as línguas de fogo ----------
-// Chamas finas que saem da borda de fora do cabelo e sobem curvando para
-// fora, como nas molduras de fogo. Elas só existem dentro da aura — o
-// filtro de fogo entorta e borra —, então leem como brilho com forma de
-// chama, e não como desenho recortado. [x, y da base, altura, atraso]
-const LINGUAS = [
-  [-13, 26, 16, "0s"],
-  [-15, 42, 18, "0.7s"],
-  [-14, 58, 15, "1.4s"],
-  [-16, 74, 17, "0.3s"],
-  [-14, 90, 14, "1.1s"],
-  [-17, 106, 13, "0.9s"],
-].map(([x, y, h, atraso], i) => {
-  // a chama em S, como nas referências de desenho de fogo: base larga
-  // escondida atrás do cabelo, um bojo, a cintura e a ponta que vira para
-  // fora. O miolo é a mesma chama, mais fina e mais clara.
-  const chama = (largura) =>
-    galho(
-      [
-        [x, y, 4.2 * largura],
-        [x - 2.6, y - h * 0.3, 3.2 * largura],
-        [x - 1.8, y - h * 0.58, 1.8 * largura],
-        [x - 4.4, y - h * 0.84, 0.8 * largura],
-        [x - 5.6, y - h, 0.1],
-      ],
-      6
-    );
-  return {
-    d: chama(1),
-    miolo: chama(0.45),
-    dur: `${(1.6 + (i % 3) * 0.35).toFixed(2)}s`,
-    atraso,
+// ---------- a aura em volta ----------
+// O fogo que envolve a moldura inteira, e não só o cabelo. Como nas auras
+// de fogo de desenho, ele é uma MASSA só, cuja borda de fora se abre em
+// línguas — e não chamas soltas, que em fila liam como escamas (ou, no
+// tema claro, como folhas). São três camadas da mesma silhueta, cada uma
+// mais baixa e mais clara que a de fora: o vermelho escuro, o vermelho e
+// o miolo quente, como se pinta fogo.
+//
+// Toda língua lambe para CIMA: em cima elas são as mais altas, dos lados
+// sobem encostadas na borda, e embaixo são curtas. Viva, cada camada
+// passa por quatro silhuetas sorteadas, com as mesmas línguas mais altas
+// ou mais baixas e tortas para um lado ou para o outro: é o próprio
+// desenho que tremula, e cada camada no seu ritmo.
+const AURA = (() => {
+  // o contorno de onde o fogo nasce, por fora de tudo (o cabelo, as asas,
+  // os ossos), e o de dentro, onde a massa acaba
+  const fora = [-17.5, -13, 117.5, 115, 20];
+  const dentro = [-14, -9.5, 114, 111.5, 16.5];
+  /** Ponto e normal para fora no contorno, a uma fração `u` (0 a 1) do
+   * caminho, começando no meio do alto e em sentido horário. */
+  const noContorno = ([x0, y0, x1, y1, r], u) => {
+    const [lx, ly] = [x1 - x0 - 2 * r, y1 - y0 - 2 * r];
+    const arco = (Math.PI * r) / 2;
+    const canto = (cx, cy, graus) => {
+      const a = (graus * Math.PI) / 180;
+      return [cx + r * Math.cos(a), cy + r * Math.sin(a), Math.cos(a), Math.sin(a)];
+    };
+    const trechos = [
+      [lx / 2, (t) => [50 + (lx / 2) * t, y0, 0, -1]],
+      [arco, (t) => canto(x1 - r, y0 + r, -90 + 90 * t)],
+      [ly, (t) => [x1, y0 + r + ly * t, 1, 0]],
+      [arco, (t) => canto(x1 - r, y1 - r, 90 * t)],
+      [lx, (t) => [x1 - r - lx * t, y1, 0, 1]],
+      [arco, (t) => canto(x0 + r, y1 - r, 90 + 90 * t)],
+      [ly, (t) => [x0, y1 - r - ly * t, -1, 0]],
+      [arco, (t) => canto(x0 + r, y0 + r, 180 + 90 * t)],
+      [lx / 2, (t) => [x0 + r + (lx / 2) * t, y0, 0, -1]],
+    ];
+    let s = u * trechos.reduce((t, [L]) => t + L, 0);
+    for (const [L, f] of trechos) {
+      if (s <= L + 1e-9) return f(s / L);
+      s -= L;
+    }
+    return trechos[0][1](0);
   };
-});
+  const q = (x, y) => `${r2(x)} ${r2(y)}`;
+  const n = 46;
+  const rnd = sorteio(1931);
+  // a altura e o lado de cada língua, que ficam; o que muda de uma
+  // silhueta para a outra é o quanto ela cresce e para onde ela torce
+  const base = Array.from({ length: n }, () => [0.55 + rnd() * 0.8, rnd() - 0.5]);
+  /** Uma silhueta: `escala` é a altura da camada, `sorte` torce as línguas. */
+  const silhueta = (escala, sorte) => {
+    let d = "";
+    for (let i = 0; i < n; i++) {
+      const [vx, vy, vnx, vny] = noContorno(fora, i / n);
+      const [bx, by, nx, ny] = noContorno(fora, (i + 0.5) / n);
+      const [wx, wy] = noContorno(fora, (i + 1) / n);
+      // a direção: a normal para fora, puxada para cima
+      let [dx, dy] = [nx * 0.75, ny * 0.45 - 1];
+      const L = Math.hypot(dx, dy);
+      [dx, dy] = [dx / L, dy / L];
+      // a tangente, para torcer a ponta
+      const [tx, ty] = [-ny, nx];
+      const [alto, lado] = base[i];
+      const cresce = 0.75 + sorte() * 0.5;
+      const torce = (lado + (sorte() - 0.5) * 1.4) * 3.2;
+      const h = (8.5 - 3.4 * ny) * alto * cresce * escala * (ny > 0.5 ? 0.6 : 1);
+      const ponta = [bx + dx * h + tx * torce, by + dy * h + ty * torce];
+      // o vale entre duas línguas fica um pouco acima do contorno
+      const vale = (x, y, mx, my) => {
+        let [ex, ey] = [mx * 0.75, my * 0.45 - 1];
+        const E = Math.hypot(ex, ey);
+        return [x + (ex / E) * 1.2 * escala, y + (ey / E) * 1.2 * escala];
+      };
+      const v0 = vale(vx, vy, vnx, vny);
+      const v1 = vale(wx, wy, nx, ny);
+      if (i === 0) d += `M ${q(...v0)}`;
+      // sobe do vale em bojo, afina torcendo e desce do outro lado em
+      // curva funda — a forma de língua de fogo
+      d += ` C ${q(v0[0] + dx * h * 0.45, v0[1] + dy * h * 0.45)} ${q(ponta[0] - dx * h * 0.45 - tx * torce * 0.2, ponta[1] - dy * h * 0.45 - ty * torce * 0.2)} ${q(...ponta)}`;
+      d += ` C ${q(ponta[0] - dx * h * 0.2 + tx * 0.4, ponta[1] - dy * h * 0.2 + ty * 0.4)} ${q(v1[0] + dx * h * 0.3, v1[1] + dy * h * 0.3)} ${q(...v1)}`;
+    }
+    // e o furo: o contorno de dentro, no sentido contrário (com evenodd,
+    // a massa vira um anel e não cobre a foto)
+    const [x0, y0, x1, y1, r] = dentro;
+    d += ` Z M ${x0 + r} ${y0} A ${r} ${r} 0 0 0 ${x0} ${y0 + r} V ${y1 - r} A ${r} ${r} 0 0 0 ${x0 + r} ${y1} H ${x1 - r} A ${r} ${r} 0 0 0 ${x1} ${y1 - r} V ${y0 + r} A ${r} ${r} 0 0 0 ${x1 - r} ${y0} Z`;
+    return d;
+  };
+  const camada = (escala, semente, dur) => {
+    const sorte = sorteio(semente);
+    const poses = [0, 1, 2, 3].map(() => silhueta(escala, sorte));
+    return { d: poses[0], valores: [...poses, poses[0]].join(";"), dur };
+  };
+  return {
+    camadas: [
+      // [a silhueta, a cor, a opacidade]
+      [camada(1, 11, "1.9s"), SANGUE.escuro, 0.9],
+      [camada(0.66, 23, "1.5s"), SANGUE.vivo, 0.7],
+      [camada(0.36, 37, "1.2s"), SANGUE.brilho, 0.4],
+    ],
+    // as fagulhas que sobem do alto: [x, y, quanto sobe, duração, atraso]
+    fagulhas: [
+      [12, -14, 14, "2.6s", "0s"],
+      [27, -18, 12, "3.1s", "1.1s"],
+      [41, -20, 10, "2.4s", "0.5s"],
+      [60, -20, 11, "2.9s", "1.7s"],
+      [74, -18, 12, "2.7s", "0.8s"],
+      [89, -14, 14, "3.3s", "2s"],
+      [-20, 18, 16, "3s", "1.4s"],
+      [120, 22, 16, "3.4s", "0.3s"],
+    ],
+  };
+})();
 // as brasas que sobem da aura: [x, y de onde nasce, quanto sobe,
 // duração, atraso]. Todas por fora da foto (x de -22 a -6).
 const BRASAS = [
@@ -4321,22 +4401,6 @@ const ARTE = {
           {MECHAS.filter(([cor]) => cor === "cor").map(([, d], i) => (
             <path key={i} d={d} fill={SANGUE.vivo} />
           ))}
-          {/* as línguas de fogo que sobem da borda de fora do cabelo */}
-          {LINGUAS.map(({ d, miolo, dur, atraso }, i) => (
-            <g key={`l${i}`}>
-              {vivo && (
-                <animate
-                  attributeName="opacity"
-                  values="0.45;1;0.6;0.9;0.45"
-                  dur={dur}
-                  begin={atraso}
-                  repeatCount="indefinite"
-                />
-              )}
-              <path d={d} fill={SANGUE.vivo} />
-              <path d={miolo} fill={SANGUE.brilho} />
-            </g>
-          ))}
         </g>
         {MECHAS.map(([cor, d], i) => (
           <path
@@ -4773,6 +4837,65 @@ const ARTE = {
             </feMerge>
           </filter>
         </defs>
+
+        {/* ---------- a aura em volta ----------
+            Por trás de tudo: as três camadas do fogo, juntas no filtro de
+            fogo. Viva, cada camada tremula no seu ritmo, o brilho respira
+            e o ruído do filtro ferve — é o que faz o fogo correr pela
+            borda. */}
+        <g filter={`url(${ref("fogo")})`}>
+          {vivo && (
+            <animate
+              attributeName="opacity"
+              values="0.85;1;0.9;1;0.85"
+              dur="3.4s"
+              repeatCount="indefinite"
+            />
+          )}
+          {AURA.camadas.map(([{ d, valores, dur }, cor, opacidade], i) => (
+            <path key={i} d={d} fill={cor} fillRule="evenodd" opacity={opacidade}>
+              {vivo && (
+                <animate
+                  attributeName="d"
+                  values={valores}
+                  calcMode="spline"
+                  keySplines=".45 0 .55 1;.45 0 .55 1;.45 0 .55 1;.45 0 .55 1"
+                  dur={dur}
+                  repeatCount="indefinite"
+                />
+              )}
+            </path>
+          ))}
+        </g>
+        {/* as fagulhas que sobem do fogo do alto e dos lados, por cima
+            do brilho e fora do filtro (filtradas, sumiam) */}
+        {vivo &&
+          AURA.fagulhas.map(([x, y, sobe, dur, atraso], i) => (
+            <circle key={`fa${i}`} cx={x} cy={y} r="0.5" fill={SANGUE.ouro} opacity="0">
+              <animate
+                attributeName="cy"
+                values={`${y};${y - sobe}`}
+                dur={dur}
+                begin={atraso}
+                repeatCount="indefinite"
+              />
+              <animate
+                attributeName="cx"
+                values={`${x};${x + 1.8};${x - 1}`}
+                dur={dur}
+                begin={atraso}
+                repeatCount="indefinite"
+              />
+              <animate
+                attributeName="opacity"
+                values="0;1;0.7;0"
+                keyTimes="0;0.15;0.7;1"
+                dur={dur}
+                begin={atraso}
+                repeatCount="indefinite"
+              />
+            </circle>
+          ))}
 
         {/* ---------- o fio da moldura ----------
             Uma borda fina em volta da foto, preta com um fio de sangue
