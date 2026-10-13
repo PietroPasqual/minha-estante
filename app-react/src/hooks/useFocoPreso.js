@@ -75,6 +75,10 @@ export function useFocoPreso(caixa, aoFechar) {
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === "Escape") {
+        // Com a lista de um `<select>` aberta, o Escape é dela: o
+        // navegador a fecha sozinho. Fechar a janela no mesmo toque
+        // levava junto o formulário inteiro (medido no Chromium 141).
+        if (listaAberta(e.target)) return;
         aoFechar();
         return;
       }
@@ -113,4 +117,16 @@ export function useFocoPreso(caixa, aoFechar) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [caixa, aoFechar]);
+}
+
+// `:open` só existe onde há `appearance: base-select`; em navegador sem
+// ele, `matches` lança — e a lista nativa nem recebe o Escape da página.
+function listaAberta(alvo) {
+  const select = typeof alvo?.closest === "function" ? alvo.closest("select") : null;
+  if (!select) return false;
+  try {
+    return select.matches(":open");
+  } catch {
+    return false;
+  }
 }
