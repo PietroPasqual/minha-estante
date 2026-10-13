@@ -2124,14 +2124,6 @@ const BROCHE = {
   corrente: "M 0 3.4 Q 0.3 4.6 0 5.8",
   gota: "M 0 5.6 C 1 6.8 1.3 8 0 9.2 C -1.3 8 -1 6.8 0 5.6 Z",
 };
-const NANQUIM = {
-  fill: "#000",
-  stroke: "var(--ink)",
-  // fino: com 0,45 o contorno claro pesava no tema escuro e a moldura
-  // inteira lia como adesivo recortado
-  strokeWidth: 0.34,
-  strokeLinejoin: "round",
-};
 // o cabelo: o preto, a cor da moldura e o fio de luz dela
 const CABELO = {
   preto: "#000",
@@ -2151,105 +2143,190 @@ const CABELO = {
  * dedos se abrem em leque, e a membrana entre eles é recortada em arcos
  * FUNDOS. A esquerda é a mesma, espelhada.
  */
-const ASA = (() => {
-  const punho = [22, -14];
-  // as pontas dos dedos, de fora para dentro, e o pé (onde a membrana
-  // encosta no corpo)
-  const pontas = [
-    [38.5, -6],
-    [35, 4.5],
-    [26.5, 10],
-    [15.5, 9.5],
-  ];
-  const pe = [2, 6];
+// ---------- a asa ----------
+// A asa é gerada a partir do esqueleto, numa POSE: o braço gira no ombro
+// (`ergue`, em graus; negativo sobe), a mão gira no punho (`mao`) e os
+// dedos se juntam como um leque (`fecha`, de 0 a 1); `encurta` é a
+// perspectiva — no alto e no fim da batida a asa fica de quina para quem
+// olha e parece mais curta. Toda pose sai com os MESMOS comandos de
+// caminho, e por isso a moldura viva anima o próprio desenho (o `d`) de
+// uma pose para a outra: a membrana estica e folga, os dedos abrem e
+// fecham, em vez de a asa inteira girar dura como uma placa.
+//
+// Das referências de anatomia (o voo de morcego da UC Berkeley, a asa
+// da Animal Diversity Web): na descida a asa vai aberta e esticada; na
+// subida os dedos dobram e a mão fica para trás, e a asa sobe meio
+// fechada — é isso que faz a batida ler como de morcego, e não de ave.
+const OMBRO = [0, -2.6];
+const PUNHO = [22, -14];
+// as pontas dos dedos, de fora para dentro, e o pé (onde a membrana
+// encosta no corpo)
+const PONTAS = [
+  [38.5, -6],
+  [35, 4.5],
+  [26.5, 10],
+  [15.5, 9.5],
+];
+const PE = [2, 6];
+function fazerAsa({ ergue = 0, mao = 0, fecha = 0, encurta = 1 } = {}) {
+  const gira = ([x, y], [cx, cy], graus) => {
+    const a = (graus * Math.PI) / 180;
+    const [dx, dy] = [x - cx, y - cy];
+    return [cx + dx * Math.cos(a) - dy * Math.sin(a), cy + dx * Math.sin(a) + dy * Math.cos(a)];
+  };
+  // o braço: gira no ombro e encurta na perspectiva
+  const doBraco = (pt) => {
+    const [x, y] = gira(pt, OMBRO, ergue);
+    return [OMBRO[0] + (x - OMBRO[0]) * encurta, y];
+  };
+  const punho = doBraco(PUNHO);
+  // a mão: o leque dos dedos fecha em direção ao dedo de fora, que é o
+  // que segura o bordo de ataque, e encolhe um pouco
+  const base = Math.atan2(PONTAS[0][1] - PUNHO[1], PONTAS[0][0] - PUNHO[0]);
+  const daMao = ([x, y]) => {
+    const [dx, dy] = [x - PUNHO[0], y - PUNHO[1]];
+    const ang = base + (Math.atan2(dy, dx) - base) * (1 - 0.5 * fecha);
+    const raio = Math.hypot(dx, dy) * (1 - 0.14 * fecha);
+    const solta = [PUNHO[0] + raio * Math.cos(ang), PUNHO[1] + raio * Math.sin(ang)];
+    const [x2, y2] = doBraco(gira(solta, PUNHO, mao));
+    return [x2, y2];
+  };
+  const p = (pt) => `${r1(pt[0])} ${r1(pt[1])}`;
+  const pontas = PONTAS.map(daMao);
   // o arco da membrana entre duas pontas: o meio do caminho, puxado para
-  // o punho — é o recorte que faz a asa ser de morcego
-  //
-  // Cúbico, e não quadrático, e torto de propósito: o arco cede mais
-  // perto do dedo de fora do que do de dentro, como a membrana de
-  // verdade, que estica de um osso e folga no outro. Simétrico, cada
-  // vão lia como um "V" de régua.
+  // o punho — é o recorte que faz a asa ser de morcego. Cúbico e torto
+  // de propósito: a membrana estica de um osso e folga no outro.
   const arco = ([x0, y0], [x1, y1], fundo) => {
-    const puxa = ([x, y], f) => [r1(x + (punho[0] - x) * f), r1(y + (punho[1] - y) * f)];
+    const puxa = ([x, y], f) => [x + (punho[0] - x) * f, y + (punho[1] - y) * f];
     const c1 = puxa([x0 + (x1 - x0) * 0.3, y0 + (y1 - y0) * 0.3], fundo * 1.25);
     const c2 = puxa([x0 + (x1 - x0) * 0.72, y0 + (y1 - y0) * 0.72], fundo * 0.85);
-    return `C ${c1.join(" ")} ${c2.join(" ")} ${x1} ${y1}`;
+    return `C ${p(c1)} ${p(c2)} ${p([x1, y1])}`;
   };
-  const borda = [...pontas, pe];
-  let forma =
-    "M 0 -2.6 C 2.6 -8.2 6.2 -11.6 10.6 -11.8 C 15 -12 18.6 -14 22 -14.2 C 27 -14 33.6 -10.4 38.5 -6";
+  const borda = [...pontas, PE];
+  // o bordo de ataque: do ombro ao punho pelo braço, e do punho à ponta
+  // pelo dedo de fora
+  const braco = [
+    [2.6, -8.2],
+    [6.2, -11.6],
+    [10.6, -11.8],
+    [15, -12],
+    [18.6, -14],
+  ].map(doBraco);
+  const dedao = [
+    [27, -14],
+    [33.6, -10.4],
+  ].map(daMao);
+  let forma = `M ${p(doBraco(OMBRO))} C ${p(braco[0])} ${p(braco[1])} ${p(braco[2])} C ${p(braco[3])} ${p(braco[4])} ${p(punho)} C ${p(dedao[0])} ${p(dedao[1])} ${p(pontas[0])}`;
   for (let i = 1; i < borda.length; i++)
     forma += ` ${arco(borda[i - 1], borda[i], i === borda.length - 1 ? 0.22 : 0.3)}`;
-  forma += " Q 0.4 2 0 -2.6 Z";
+  forma += ` Q ${p(doBraco([0.4, 2]))} ${p(doBraco(OMBRO))} Z`;
   // os dedos, levemente curvos (o meio do osso cede para trás)
   const dedos = pontas
     .slice(1)
     .map(([x, y]) => {
-      // o meio do osso cede para trás, na perpendicular dele
       const [dx, dy] = [x - punho[0], y - punho[1]];
       const L = Math.hypot(dx, dy);
-      const mx = (punho[0] + x) / 2 + (dy / L) * 2.2;
-      const my = (punho[1] + y) / 2 - (dx / L) * 2.2;
-      return `M ${punho[0]} ${punho[1]} Q ${r1(mx)} ${r1(my)} ${x} ${y}`;
+      const meio = [(punho[0] + x) / 2 + (dy / L) * 2.2, (punho[1] + y) / 2 - (dx / L) * 2.2];
+      return `M ${p(punho)} Q ${p(meio)} ${p([x, y])}`;
     })
     .join(" ");
-  // o osso do braço, um fio claro correndo no bordo de ataque
-  const braco = "M 0.6 -2.8 C 3 -8 6.4 -11 10.6 -11.2 C 15 -11.4 18.6 -13.4 22 -13.6";
+  // o osso do braço, um fio de luz correndo no bordo de ataque
+  const osso = `M ${p(doBraco([0.6, -2.8]))} C ${p(doBraco([3, -8]))} ${p(doBraco([6.4, -11]))} ${p(doBraco([10.6, -11.2]))} C ${p(doBraco([15, -11.4]))} ${p(doBraco([18.6, -13.4]))} ${p(punho)}`;
   // ---------- a hachura ----------
   // As dobras da membrana, como nas gravuras do século XIX (o morcego do
   // "Dictionnaire Infernal", a prancha de Haeckel): em cada vão entre dois
-  // dedos, seis arcos de um dedo ao outro, cedendo para o punho — a
-  // hachura acompanha os ossos, em vez de riscar a asa numa direção só.
-  // De perto dão a textura; a 36px somem no preto, que é o certo.
+  // dedos, arcos de um dedo ao outro, cedendo para o punho — a hachura
+  // acompanha os ossos, em vez de riscar a asa numa direção só.
   const naReta = ([x0, y0], [x1, y1], t) => [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t];
+  const cotovelo = doBraco([6, -8]);
   let dobras = "";
   for (let i = 0; i < borda.length - 1; i++) {
-    const a = i === borda.length - 2 ? [6, -8] : punho;
-    for (const t of [0.3, 0.42, 0.54, 0.66, 0.78, 0.9]) {
+    const a = i === borda.length - 2 ? cotovelo : punho;
+    for (const t of [0.36, 0.52, 0.68, 0.84]) {
       const p0 = naReta(punho, borda[i], t);
       const p1 = naReta(a, borda[i + 1], t);
-      dobras += ` M ${r1(p0[0])} ${r1(p0[1])} ${arco(p0, p1.map(r1), 0.12)}`;
+      dobras += ` M ${p(p0)} ${arco(p0, p1, 0.12)}`;
     }
   }
   // ---------- as veias ----------
-  // Da referência de anatomia: a membrana é pele, com veias finas que
-  // saem dos ossos e se ramificam. Em cada dedo, três ramos para o lado
-  // de dentro da asa, cada um com uma forquilha na ponta.
+  // A membrana é pele, com veias finas que saem dos ossos e se ramificam:
+  // em cada dedo, três ramos para o lado de dentro, com forquilha.
   let veias = "";
   for (const pt of pontas.slice(1)) {
     const [dx, dy] = [pt[0] - punho[0], pt[1] - punho[1]];
     const L = Math.hypot(dx, dy);
-    const [nx, ny] = [-dy / L, dx / L];
+    const [ux, uy] = [dx / L, dy / L];
+    const [nx, ny] = [-uy, ux];
     for (const t of [0.32, 0.56, 0.78]) {
       const [x, y] = naReta(punho, pt, t);
-      const [ex, ey] = [x - nx * 2.6 + (dx / L) * 0.8, y - ny * 2.6 + (dy / L) * 0.8];
-      veias += ` M ${r1(x)} ${r1(y)} Q ${r1(x - nx * 1.2)} ${r1(y - ny * 1.4)} ${r1(ex)} ${r1(ey)}`;
-      veias += ` M ${r1(ex)} ${r1(ey)} l ${r1(-nx * 0.9 + (dx / L) * 0.6)} ${r1(-ny * 0.9 + (dy / L) * 0.6)}`;
-      veias += ` M ${r1(ex)} ${r1(ey)} l ${r1(-nx * 0.9 - (dx / L) * 0.6)} ${r1(-ny * 0.9 - (dy / L) * 0.6)}`;
+      const fim = [x - nx * 2.6 + ux * 0.8, y - ny * 2.6 + uy * 0.8];
+      veias += ` M ${p([x, y])} Q ${p([x - nx * 1.2, y - ny * 1.4])} ${p(fim)}`;
+      veias += ` M ${p(fim)} l ${p([-nx * 0.9 + ux * 0.6, -ny * 0.9 + uy * 0.6])}`;
+      veias += ` M ${p(fim)} l ${p([-nx * 0.9 - ux * 0.6, -ny * 0.9 - uy * 0.6])}`;
     }
   }
-  // os nós dos dedos (no meio de cada osso) e o do punho
-  const nos = [punho, ...pontas.slice(1).map((pt) => naReta(punho, pt, 0.55))]
-    .map(([x, y], i) => pingo(x, y, i === 0 ? 1 : 0.6))
-    .join(" ");
+  // a garra do polegar, no punho, apontando para a frente, e uma unha em
+  // cada ponta de dedo, virada para trás
+  const [px, py] = punho;
+  const garra =
+    `M ${p([px - 0.6, py])} Q ${p([px + 2.2, py - 0.8])} ${p([px + 3.6, py - 2.6])} Q ${p([px + 2.2, py - 0.2])} ${p([px + 0.6, py + 0.9])} Z` +
+    pontas
+      .slice(1)
+      .map((pt) => ` M ${p(pt)} q 0.9 0.6 0.5 1.8 q -0.3 -0.9 -1.1 -1.2 Z`)
+      .join("");
   return {
     forma,
     dedos,
-    nos,
-    veias: veias.trim(),
-    braco,
+    braco: osso,
     dobras: dobras.trim(),
-    // a garra do polegar, no punho, apontando para a frente (para cima,
-    // ela passava do alto da moldura e saía cortada)
-    garra:
-      "M 21.4 -14 Q 24.2 -14.8 25.6 -16.6 Q 24.2 -14.2 22.6 -13.1 Z" +
-      // e uma unha em cada ponta de dedo, virada para trás
-      pontas
-        .slice(1)
-        .map(([x, y]) => ` M ${x} ${y} q 0.9 0.6 0.5 1.8 q -0.3 -0.9 -1.1 -1.2 Z`)
-        .join(""),
+    veias: veias.trim(),
+    garra,
   };
-})();
+}
+const ASA = fazerAsa();
+const PECAS_DA_ASA = ["forma", "dedos", "braco", "dobras", "veias", "garra"];
+// ---------- a batida ----------
+// As poses de cada morcego e o tempo de cada uma (keyTimes). O de baixo
+// voa: desce rápido e aberto (40% do tempo), sobe devagar e dobrado. O do
+// alto está pousado na moldura: respira com as asas, e de tempos em tempos
+// dá duas batidas e volta a se acomodar.
+const BATIDA = {
+  morcego: {
+    dur: "0.95s",
+    poses: [
+      [0, { ergue: -24, mao: -14, fecha: 0.32, encurta: 0.86 }],
+      [0.2, { ergue: -6, mao: -6, fecha: 0, encurta: 1 }],
+      [0.4, { ergue: 22, mao: 6, fecha: 0.08, encurta: 0.88 }],
+      [0.68, { ergue: 4, mao: 26, fecha: 0.6, encurta: 0.94 }],
+      [1, { ergue: -24, mao: -14, fecha: 0.32, encurta: 0.86 }],
+    ],
+  },
+  demonio: {
+    dur: "7s",
+    poses: [
+      [0, {}],
+      [0.18, { ergue: -2.5, mao: -3, fecha: 0.06 }],
+      [0.36, {}],
+      [0.5, {}],
+      [0.56, { ergue: -8, mao: -8, fecha: 0.25, encurta: 0.92 }],
+      [0.62, { ergue: 7, mao: 6, fecha: 0.05, encurta: 0.95 }],
+      [0.68, { ergue: -8, mao: -8, fecha: 0.25, encurta: 0.92 }],
+      [0.74, { ergue: 7, mao: 6, fecha: 0.05, encurta: 0.95 }],
+      [0.84, { ergue: 0, mao: 3, fecha: 0.18 }],
+      [1, {}],
+    ],
+  },
+};
+for (const b of Object.values(BATIDA)) {
+  const asas = b.poses.map(([, pose]) => fazerAsa(pose));
+  b.keyTimes = b.poses.map(([t]) => t).join(";");
+  b.keySplines = Array(b.poses.length - 1)
+    .fill(".42 0 .58 1")
+    .join(";");
+  b.valores = Object.fromEntries(
+    PECAS_DA_ASA.map((peca) => [peca, asas.map((a) => a[peca]).join(";")])
+  );
+}
 
 /**
  * Pelo em tufos curvos, num arco em volta de (cx, cy): cada tufo sai do
@@ -2274,43 +2351,56 @@ function tufos(cx, cy, r1i, r2, a0, a1, n, enrola = 0.35) {
   return d;
 }
 
-// O morcego-demônio do alto, em coordenadas próprias (a cabeça em 0, 0):
-// orelhas grandes com o miolo vermelho, o pelo eriçado nas bochechas e
-// numa gola atrás da cabeça, o focinho achatado de morcego e a boca
-// rosnando — presas em cima e embaixo, e uma gota pendendo de uma delas.
+// A cabeça de morcego, em coordenadas próprias (o focinho em 0, 0), a
+// mesma para os dois morcegos — o do alto e o de baixo são do mesmo bicho.
+// Era uma cara de gato: olhos enormes de sobrancelha branca, a boca
+// ocupando metade do rosto. Agora segue a cabeça do morcego-vampiro
+// (Desmodus) das pranchas de história natural: orelhas altas e pontudas,
+// com as dobras por dentro e o trago na entrada; o focinho curto e
+// achatado, com a folha do nariz em pé; olhos pequenos e fundos sob a
+// testa franzida; e a boca menor, com as presas de cima compridas.
+const CABECA = {
+  // a cabeça inteira em curva, com as orelhas, o calombo do antitrago na
+  // base delas e o pelo eriçado nas bochechas
+  forma:
+    "M 0 -8.4 Q 2.2 -8.9 3.6 -7.6 C 5 -10.6 7.4 -14.6 9.6 -17.4 C 10.2 -13.8 9.8 -9.8 8.4 -6.4 Q 9.4 -5.6 8.6 -4.6 Q 9.7 -3.3 8.4 -2.3 Q 9.3 -0.7 7.6 0.2 C 6.8 2.6 4.6 4.6 2.6 5.6 Q 1.4 7.4 0 7.6 Q -1.4 7.4 -2.6 5.6 C -4.6 4.6 -6.8 2.6 -7.6 0.2 Q -9.3 -0.7 -8.4 -2.3 Q -9.7 -3.3 -8.6 -4.6 Q -9.4 -5.6 -8.4 -6.4 C -9.8 -9.8 -10.2 -13.8 -9.6 -17.4 C -7.4 -14.6 -5 -10.6 -3.6 -7.6 Q -2.2 -8.9 0 -8.4 Z",
+  // o miolo das orelhas, em folha, e as dobras de pele atravessando ele
+  orelhas:
+    "M 8.9 -15.4 C 7.4 -12.8 5.8 -10.2 4.8 -7.9 Q 6 -6.9 7.4 -6.6 C 8.5 -9.2 9 -12.2 8.9 -15.4 Z M -8.9 -15.4 C -7.4 -12.8 -5.8 -10.2 -4.8 -7.9 Q -6 -6.9 -7.4 -6.6 C -8.5 -9.2 -9 -12.2 -8.9 -15.4 Z",
+  dobras:
+    "M 8.6 -13.5 Q 7.7 -13.1 7.1 -12.3 M 8.3 -11.4 Q 7.2 -11 6.4 -10.1 M 8 -9.3 Q 6.9 -8.9 6 -8.1 M -8.6 -13.5 Q -7.7 -13.1 -7.1 -12.3 M -8.3 -11.4 Q -7.2 -11 -6.4 -10.1 M -8 -9.3 Q -6.9 -8.9 -6 -8.1",
+  // o trago: a lingueta de pele em pé na entrada da orelha
+  tragos:
+    "M 5.6 -6.4 C 5 -7.4 5.1 -8.8 5.8 -9.4 C 6.2 -8.5 6.2 -7.4 5.6 -6.4 Z M -5.6 -6.4 C -5 -7.4 -5.1 -8.8 -5.8 -9.4 C -6.2 -8.5 -6.2 -7.4 -5.6 -6.4 Z",
+  // a testa franzida: dois sulcos fundos descendo para o focinho
+  testa: "M -6.2 -4.7 Q -3.8 -4.5 -1.1 -2.6 M 6.2 -4.7 Q 3.8 -4.5 1.1 -2.6",
+  olhos: [3.15, -2.5, 1.75, 0.85, 16],
+  // o nariz: a folha em pé e, embaixo, a almofada em ferradura com as
+  // narinas
+  folha: "M 0 -2.5 C 0.55 -1.9 0.6 -1 0 -0.4 C -0.6 -1 -0.55 -1.9 0 -2.5 Z",
+  focinho: "M -1.8 0.3 Q -1.7 -0.7 0 -0.5 Q 1.7 -0.7 1.8 0.3 Q 1.2 1.5 0 1.3 Q -1.2 1.5 -1.8 0.3 Z",
+  narinas:
+    "M -0.95 0.25 Q -0.6 -0.1 -0.3 0.3 Q -0.6 0.55 -0.95 0.25 Z M 0.95 0.25 Q 0.6 -0.1 0.3 0.3 Q 0.6 0.55 0.95 0.25 Z",
+  boca: "M -3.3 2.6 Q -1.6 3.4 0 2.8 Q 1.6 3.4 3.3 2.6 Q 2.6 6.4 0 6.8 Q -2.6 6.4 -3.3 2.6 Z",
+  lingua: [0, 5.7, 1.5, 0.7],
+  // as presas de cima, compridas e curvas, os incisivos pequenos entre
+  // elas e as presinhas de baixo
+  presas:
+    "M -2.7 2.9 Q -2.35 4.8 -1.85 6.4 Q -1.55 4.6 -1.3 3.1 Z M 2.7 2.9 Q 2.35 4.8 1.85 6.4 Q 1.55 4.6 1.3 3.1 Z M -0.9 3 Q -0.75 3.6 -0.6 4 Q -0.45 3.5 -0.3 2.9 Z M 0.3 2.9 Q 0.45 3.5 0.6 4 Q 0.75 3.6 0.9 3 Z M -1.1 6.7 Q -0.95 5.9 -0.7 5.3 Q -0.5 6 -0.4 6.75 Z M 1.1 6.7 Q 0.95 5.9 0.7 5.3 Q 0.5 6 0.4 6.75 Z",
+  gota: [-1.85, 6.7],
+  // o pelo: riscos curtos de luz na testa, entre as orelhas, e nas
+  // bochechas, seguindo o crescimento (para fora e para baixo)
+  pelo: "M -2.4 -7.4 q 0.3 0.7 0.2 1.4 M -1.2 -7.8 q 0.2 0.8 0 1.5 M 0 -7.9 q 0.15 0.8 0 1.5 M 1.2 -7.8 q -0.2 0.8 0 1.5 M 2.4 -7.4 q -0.3 0.7 -0.2 1.4 M -7.4 -3.6 q 0.7 0.2 1.1 0.7 M -7.3 -1.6 q 0.7 0.1 1.1 0.6 M -6.4 0.6 q 0.6 0.1 1 0.6 M 7.4 -3.6 q -0.7 0.2 -1.1 0.7 M 7.3 -1.6 q -0.7 0.1 -1.1 0.6 M 6.4 0.6 q -0.6 0.1 -1 0.6",
+};
+// o morcego do alto, pousado na moldura: a cabeça e a gola de pelo
 const DEMONIO = {
   lugar: "translate(50 -6.5)",
   asas: { ombro: 7.2, escala: 1.12 },
-  escala: 0.95,
-  // a gola: tufos curvos enrolando para fora, por baixo da cabeça
-  gola: `${tufos(0, -0.5, 8, 12.2, 8, 172, 9)} Z`,
-  // a cabeça inteira em curva: as orelhas são folhas (incham por fora,
-  // afundam por dentro), as bochechas são tufos e o queixo afina em arco
-  cabeca:
-    "M 0 -9.6 Q 2.6 -10.3 4 -8.6 C 6 -11.4 8.6 -15 11 -17.6 C 10.7 -13.4 9.8 -8.6 7.4 -4.6 Q 9.6 -3.8 8.6 -2.2 Q 10 -0.8 8.4 0.3 Q 9.4 2 7.2 2.6 C 6 6.2 3 8.8 0 9.6 C -3 8.8 -6 6.2 -7.2 2.6 Q -9.4 2 -8.4 0.3 Q -10 -0.8 -8.6 -2.2 Q -9.6 -3.8 -7.4 -4.6 C -9.8 -8.6 -10.7 -13.4 -11 -17.6 C -8.6 -15 -6 -11.4 -4 -8.6 Q -2.6 -10.3 0 -9.6 Z",
-  // o miolo das orelhas, em folha, e a dobra dentro dele
-  orelhas:
-    "M -9.7 -15.4 C -8.6 -12 -6.8 -9.6 -5.1 -8.1 Q -6.5 -7.1 -6.9 -5.5 C -8.6 -8.4 -9.6 -11.6 -9.7 -15.4 Z M 9.7 -15.4 C 8.6 -12 6.8 -9.6 5.1 -8.1 Q 6.5 -7.1 6.9 -5.5 C 8.6 -8.4 9.6 -11.6 9.7 -15.4 Z",
-  dobrasDasOrelhas: "M -8.8 -12.8 Q -8.2 -9.8 -6.9 -7.6 M 8.8 -12.8 Q 8.2 -9.8 6.9 -7.6",
-  // o trago: a lingueta de pele na entrada da orelha (referência de
-  // anatomia de morcego)
-  tragos:
-    "M -5.7 -6.2 C -6.4 -7.4 -6.2 -8.9 -5.4 -9.6 C -5 -8.6 -5 -7.3 -5.7 -6.2 Z M 5.7 -6.2 C 6.4 -7.4 6.2 -8.9 5.4 -9.6 C 5 -8.6 5 -7.3 5.7 -6.2 Z",
-  // o nariz em folha, em pé sobre o focinho curto de "buldogue" do
-  // morcego-vampiro
-  folha: "M 0 -2.2 C 0.55 -1.6 0.62 -0.7 0 0 C -0.62 -0.7 -0.55 -1.6 0 -2.2 Z",
-  // o tufo de pelo no alto da testa, entre as orelhas
-  topete:
-    "M -3.2 -8 Q -2.4 -7.6 -2 -6.5 Q -1.6 -7.8 -0.9 -8.6 Q -0.3 -7.6 0 -6.7 Q 0.3 -7.6 0.9 -8.6 Q 1.6 -7.8 2 -6.5 Q 2.4 -7.6 3.2 -8",
-  sobrancelhas: "M -6.8 -5 Q -4 -4.5 -0.9 -2.2 M 6.8 -5 Q 4 -4.5 0.9 -2.2",
-  focinho: "M -1.5 0.1 Q 0 -1.1 1.5 0.1 Q 0.7 1.2 0 0.9 Q -0.7 1.2 -1.5 0.1 Z",
-  boca: "M -4.1 2.5 Q -2 3.5 0 2.7 Q 2 3.5 4.1 2.5 Q 3.3 7.4 0 8 Q -3.3 7.4 -4.1 2.5 Z",
-  lingua: [0, 6.5, 1.8, 0.9],
-  // as presas em curva, levemente viradas para dentro
-  presas:
-    "M -3.2 2.8 Q -2.8 5 -2.3 6.9 Q -2 4.8 -1.6 3.1 Z M 3.2 2.8 Q 2.8 5 2.3 6.9 Q 2 4.8 1.6 3.1 Z M -1.2 3 Q -1 3.8 -0.8 4.3 Q -0.6 3.6 -0.4 2.9 Z M 0.4 2.9 Q 0.6 3.6 0.8 4.3 Q 1 3.8 1.2 3 Z M -2.1 7.5 Q -1.9 6.4 -1.6 5.5 Q -1.3 6.6 -1.1 7.7 Z M 2.1 7.5 Q 1.9 6.4 1.6 5.5 Q 1.3 6.6 1.1 7.7 Z",
-  gota: [-2.4, 7.6],
-  pelo: "M -5.4 -6.2 q 0.5 0.4 0.6 1 M -4.4 -6.8 q 0.4 0.5 0.5 1.1 M 4.4 -6.8 q -0.4 0.5 -0.5 1.1 M 5.4 -6.2 q -0.5 0.4 -0.6 1 M -6.6 0.8 q 0.6 0 1 0.4 M -6.2 2.2 q 0.5 -0.1 0.9 0.2 M 6.6 0.8 q -0.6 0 -1 0.4 M 6.2 2.2 q -0.5 -0.1 -0.9 0.2 M -4.8 4.2 q 0.5 0.2 0.7 0.6 M 4.8 4.2 q -0.5 0.2 -0.7 0.6",
+  escala: 0.86,
+  // a gola: tufos curvos enrolando para fora, dos lados do pescoço —
+  // preta e só nos lados (contornada e passando por baixo do queixo, lia
+  // como barba)
+  gola: `${tufos(0, -0.5, 7, 9.8, 6, 62, 5)} Z ${tufos(0, -0.5, 7, 9.8, 118, 174, 5)} Z`,
 };
 
 /** "x y largura, x y largura, …" → [[x, y, largura], …]: um fio por linha. */
@@ -2428,6 +2518,90 @@ const RISCOS_DO_OSSO = {
 };
 // a caveira do canto esquerdo: [x, y, escala, giro]
 const CAVEIRA_DO_CANTO = [-10, 103, 6, -12];
+// ---------- os ossos ----------
+// Das molduras góticas de referência (as de caveira em pilha, as de
+// arabesco com caveira no canto): ossos longos cruzados embaixo, saindo
+// de trás das caveiras para o meio da borda. Um fêmur deitado no eixo x,
+// de -11 a 11: a haste afina no meio, e cada ponta abre nos dois
+// côndilos, com o vão entre eles.
+const FEMUR = {
+  // de um lado a cabeça redonda do fêmur no pescoço inclinado, com o
+  // trocanter embaixo; do outro, os dois côndilos do joelho com o vão
+  // entre eles. Com as duas pontas iguais, lia como osso de cachorro.
+  forma:
+    "M -7.5 -0.75 C -3 -0.5 3 -0.5 7.6 -0.75 C 8.6 -0.85 9.1 -1.9 10 -2.05 C 11.4 -2.25 11.9 -0.8 11.1 -0.15 Q 10.8 0.05 11.1 0.3 C 11.9 1 11.3 2.4 10 2.15 C 9.1 2 8.6 0.9 7.6 0.75 C 3 0.5 -3 0.5 -7.5 0.75 C -8.4 0.85 -8.8 1.5 -9.3 1.7 C -10 1.95 -10.6 1.4 -10.3 0.7 C -10.2 0.3 -10.6 -0.1 -11 -0.3 C -12.4 -0.6 -12.6 -2.6 -11.2 -3 C -10 -3.3 -9 -2.4 -9.1 -1.6 C -8.9 -1 -8.3 -0.8 -7.5 -0.75 Z",
+  // a linha da sombra embaixo da haste, o vão dos côndilos e a dobra do
+  // pescoço
+  relevo:
+    "M -7.2 0.4 C -3 0.22 3 0.22 7.4 0.4 M 9.7 0.08 L 10.7 0.08 M -9.5 -1.1 Q -10.1 -0.6 -10.7 -0.85",
+  rachadura: "M 3.6 -0.55 l 0.5 0.4 l -0.2 0.35",
+  // a hachura da sombra, de pena, como a das caveiras: recortada no osso
+  // e só na metade de baixo
+  riscos: linhas(-12.5, -3.5, 12.5, 3, 0.32, 55),
+  sombra: "M -13 0.15 C -4 0.05 4 0.05 13 0.15 L 13 3 L -13 3 Z",
+};
+// os dois ossos de cada lado, um por cima do outro como numa pilha, e
+// não cruzados em "X" no meio da borda (assim liam como um ícone solto):
+// [x, y, giro, escala]
+const OSSOS = [
+  [3.4, 112.4, 17, 0.84],
+  [10, 109.6, -5, 1],
+];
+/**
+ * Um galho de espinheiro: a haste afinando pelos pontos [x, y, largura],
+ * e um espinho curvo a cada `cada` amostras, alternando os lados e
+ * apontando para a ponta — como os galhos secos das molduras de caveira
+ * a nanquim. Haste e espinhos saem separados: juntos num caminho só, a
+ * sobreposição deles vira buraco no preenchimento.
+ */
+function espinheiro(ctrl, cada = 4, tamanho = 1.6) {
+  const pts = amostrarCurva(ctrl, 6);
+  let espinhos = "";
+  let lado = 1;
+  for (let i = cada; i < pts.length - 2; i += cada) {
+    const [x, y, w] = pts[i];
+    const [ax, ay] = pts[i - 1];
+    const [bx, by] = pts[i + 1];
+    const L = Math.hypot(bx - ax, by - ay) || 1;
+    const [tx, ty] = [(bx - ax) / L, (by - ay) / L];
+    const [nx, ny] = [-ty * lado, tx * lado];
+    const t = tamanho * (0.5 + w * 0.5);
+    const base = Math.max(w * 0.45, 0.18);
+    const b1 = [x - tx * base + nx * w * 0.3, y - ty * base + ny * w * 0.3];
+    const b2 = [x + tx * base + nx * w * 0.3, y + ty * base + ny * w * 0.3];
+    const ponta = [x + nx * (w / 2 + t) + tx * t * 0.7, y + ny * (w / 2 + t) + ty * t * 0.7];
+    const c = [
+      x + nx * (w / 2 + t * 0.4) - tx * t * 0.1,
+      y + ny * (w / 2 + t * 0.4) - ty * t * 0.1,
+    ];
+    const q = (pt) => `${r1(pt[0])} ${r1(pt[1])}`;
+    espinhos += `M ${q(b1)} Q ${q(c)} ${q(ponta)} Q ${q([(c[0] + b2[0]) / 2, (c[1] + b2[1]) / 2])} ${q(b2)} Z `;
+    lado = -lado;
+  }
+  return { haste: pincelada(pts), espinhos: espinhos.trim() };
+}
+// os espinheiros do lado esquerdo: o de baixo corre pela borda, de trás
+// da caveira até a asa do morcego, e enrola para baixo; o do alto sai de
+// trás do broche e enrola no canto, como os arabescos de espinho das
+// molduras góticas
+const ESPINHEIROS = [
+  [
+    "-6 106.5 2.1, 2 105.6 1.8, 10 106.4 1.5, 17 105.2 1.15, 22 107.6 0.85, 23.4 111.4 0.55, 21 113 0.3, 19.6 111.4 0.05",
+    4,
+    1.7,
+  ],
+  ["5 107 1.2, 7.6 112 0.95, 6 117 0.6, 2.6 118.4 0.3, 1.4 116.6 0.05", 4, 1.4],
+  [
+    "-2 -8.6 1.8, -7 -11 1.55, -12 -10 1.25, -16.6 -12.4 0.95, -17.2 -16.8 0.6, -14.4 -18.8 0.3, -12.4 -17 0.05",
+    4,
+    1.6,
+  ],
+  ["-4.6 -11.4 1.3, -5.4 -16.4 1, -8.6 -20.4 0.65, -12.4 -21.4 0.3, -14.6 -23.4 0.05", 4, 1.3],
+].map(([txt, cada, tamanho]) => {
+  const ctrl = pontos(txt);
+  // e o lado da luz, um fio de casca mais clara por cima da haste
+  return { ...espinheiro(ctrl, cada, tamanho), luz: ladoDaLuz(ctrl) };
+});
 // ---------- a caveirinha ----------
 // Refeita com as regras dos guias de desenho de crânio (vistas na
 // pesquisa de referências):
@@ -2568,12 +2742,6 @@ const MORCEGO = {
   asas: { ombro: 2.6, escala: 0.7 },
   // o corpo redondo, com o pelo em tufos curvos em volta
   corpo: `${tufos(0, 0.9, 2.4, 3.3, -62, 242, 10, 0.25)} Z`,
-  cabeca:
-    "M 0 -6 Q 0.8 -6.2 1.3 -5.6 C 2.2 -6.8 2.9 -8 3.5 -9.2 C 3.6 -7.4 3.2 -5.6 2.4 -4.2 C 2 -2.4 1 -1.6 0 -1.5 C -1 -1.6 -2 -2.4 -2.4 -4.2 C -3.2 -5.6 -3.6 -7.4 -3.5 -9.2 C -2.9 -8 -2.2 -6.8 -1.3 -5.6 Q -0.8 -6.2 0 -6 Z",
-  orelhas:
-    "M 3 -8 C 2.9 -6.8 2.5 -5.6 1.9 -4.6 Q 1.7 -5.1 1.4 -5.4 C 2 -6.2 2.6 -7 3 -8 Z M -3 -8 C -2.9 -6.8 -2.5 -5.6 -1.9 -4.6 Q -1.7 -5.1 -1.4 -5.4 C -2 -6.2 -2.6 -7 -3 -8 Z",
-  presas:
-    "M -0.75 -2.1 Q -0.6 -1.5 -0.5 -1 Q -0.4 -1.6 -0.25 -2 Z M 0.75 -2.1 Q 0.6 -1.5 0.5 -1 Q 0.4 -1.6 0.25 -2 Z",
   // ---------- as pernas e o uropatágio ----------
   // Da referência de anatomia: as pernas de trás são ligadas por uma
   // membrana (o uropatágio), que envolve a cauda; a borda dela é segurada
@@ -3871,87 +4039,115 @@ const ARTE = {
           additive="sum"
         />
       );
-    const asas = ({ ombro, escala }, bate) =>
-      [1, -1].map((lado) => (
+    // as asas de um morcego (`nome` escolhe as peças animadas dele, no
+    // <defs>), a direita e a espelhada. Sem contorno claro: o contorno da
+    // tinta do tema, no escuro, fazia o morcego ler como adesivo
+    // recortado; a borda é preta e quem separa a asa do fundo é a luz
+    // vermelha passando pela membrana.
+    const asas = (nome, { ombro, escala }) => {
+      const peca = (n) => ref(`${nome}-${n}`);
+      const fio = (w) => w / escala;
+      return [1, -1].map((lado) => (
         <g key={lado} transform={`scale(${lado} 1) translate(${ombro} 0) scale(${escala})`}>
-          <g>
-            {bate}
+          <use
+            href={peca("forma")}
+            fill={`url(${ref("membrana")})`}
+            stroke="#000"
+            strokeWidth={fio(0.45)}
+            strokeLinejoin="round"
+          />
+          {/* junto dos ossos a membrana escurece (é onde ela é mais
+              grossa) — o que faz o resto dela parecer translúcido —, as
+              dobras são riscos de pena e as veias saem dos ossos */}
+          <g clipPath={`url(${peca("recorte")})`}>
             <use
-              href={ref("asa")}
-              {...NANQUIM}
-              fill={`url(${ref("membrana")})`}
-              strokeWidth={NANQUIM.strokeWidth / escala}
-            />
-            {/* a trama clara na membrana, mais densa perto do corpo, onde
-                a asa dobra e escurece */}
-            <g clipPath={`url(${ref("recorte-asa")})`} opacity="0.2">
-              <ellipse cx="9" cy="0" rx="11" ry="9" fill={`url(${ref("trama-clara")})`} />
-            </g>
-            <use
-              href={ref("dobras")}
-              fill="none"
-              stroke="#fff"
-              strokeOpacity="0.14"
-              strokeWidth={0.32 / escala}
-              strokeLinecap="round"
-            />
-            {/* junto dos ossos a membrana escurece (é onde ela é mais
-                grossa) — o que faz o resto dela parecer translúcido — e as
-                veias saem dos ossos, finas */}
-            <g clipPath={`url(${ref("recorte-asa")})`}>
-              <use
-                href={ref("dedos")}
-                fill="none"
-                stroke="#000"
-                strokeOpacity="0.55"
-                strokeWidth={2.6 / escala}
-                strokeLinecap="round"
-              />
-              <use
-                href={ref("veias")}
-                fill="none"
-                stroke={SANGUE.vivo}
-                strokeOpacity="0.45"
-                strokeWidth={0.28 / escala}
-                strokeLinecap="round"
-              />
-            </g>
-            {/* os ossos dos dedos: um traço preto grosso, com o fio claro
-                por cima, e os nós */}
-            <use
-              href={ref("dedos")}
+              href={peca("dedos")}
               fill="none"
               stroke="#000"
-              strokeWidth={1.1 / escala}
+              strokeOpacity="0.6"
+              strokeWidth={fio(2.8)}
               strokeLinecap="round"
             />
             <use
-              href={ref("dedos")}
+              href={peca("dobras")}
               fill="none"
-              stroke="#fff"
-              strokeOpacity="0.42"
-              strokeWidth={0.45 / escala}
-              strokeLinecap="round"
-            />
-            <use
-              href={ref("nos")}
-              fill="#000"
-              stroke="#fff"
+              stroke="#000"
               strokeOpacity="0.4"
-              strokeWidth={0.3 / escala}
-            />
-            <use
-              href={ref("braco")}
-              fill="none"
-              stroke="#fff"
-              strokeOpacity="0.5"
-              strokeWidth={0.7 / escala}
+              strokeWidth={fio(0.3)}
               strokeLinecap="round"
             />
-            <use href={ref("garra")} {...NANQUIM} strokeWidth={NANQUIM.strokeWidth / escala} />
+            <use
+              href={peca("veias")}
+              fill="none"
+              stroke={SANGUE.vivo}
+              strokeOpacity="0.5"
+              strokeWidth={fio(0.26)}
+              strokeLinecap="round"
+            />
           </g>
+          {/* os ossos dos dedos: pretos, afinando, com um fio de luz
+              vermelha por cima (a luz vem de trás, da aura) */}
+          <use
+            href={peca("dedos")}
+            fill="none"
+            stroke="#000"
+            strokeWidth={fio(1)}
+            strokeLinecap="round"
+          />
+          <use
+            href={peca("dedos")}
+            fill="none"
+            stroke={SANGUE.brilho}
+            strokeOpacity="0.3"
+            strokeWidth={fio(0.3)}
+            strokeLinecap="round"
+          />
+          <use
+            href={peca("braco")}
+            fill="none"
+            stroke="#000"
+            strokeWidth={fio(1.4)}
+            strokeLinecap="round"
+          />
+          <use
+            href={peca("braco")}
+            fill="none"
+            stroke={SANGUE.brilho}
+            strokeOpacity="0.45"
+            strokeWidth={fio(0.4)}
+            strokeLinecap="round"
+          />
+          <use href={peca("garra")} fill={OSSO.sombra} stroke="#000" strokeWidth={fio(0.25)} />
         </g>
       ));
+    };
+    // as peças de uma asa, no <defs>; vivas, cada uma passa pelas poses
+    // da batida no mesmo compasso
+    const pecasDaAsa = (nome) => {
+      const b = BATIDA[nome];
+      return (
+        <>
+          {PECAS_DA_ASA.map((n) => (
+            <path key={n} id={id(`${nome}-${n}`)} d={ASA[n]}>
+              {vivo && (
+                <animate
+                  attributeName="d"
+                  values={b.valores[n]}
+                  keyTimes={b.keyTimes}
+                  calcMode="spline"
+                  keySplines={b.keySplines}
+                  dur={b.dur}
+                  repeatCount="indefinite"
+                />
+              )}
+            </path>
+          ))}
+          <clipPath id={id(`${nome}-recorte`)}>
+            <use href={ref(`${nome}-forma`)} />
+          </clipPath>
+        </>
+      );
+    };
     // ---------- o olho de fera ----------
     // Era uma amêndoa vermelha chapada. Agora é olho: o brilho em volta,
     // a íris em degradê de fogo (ouro no meio, sangue na borda), a pupila
@@ -3995,8 +4191,120 @@ const ARTE = {
         </g>
       );
     };
+    // ---------- a cabeça de morcego ----------
+    // A mesma para os dois; `cheia` liga os detalhes que só aparecem no
+    // grande (o pelo, as dobras da orelha, a língua e a gota). Os olhos
+    // piscam de vez em quando — cada morcego no seu tempo.
+    const cabecaDeMorcego = (cheia, pisca) => {
+      const [ox, oy, ow, oh, og] = CABECA.olhos;
+      return (
+        <>
+          <path
+            d={CABECA.forma}
+            fill={`url(${ref("pelagem")})`}
+            stroke="#000"
+            strokeWidth="0.45"
+            strokeLinejoin="round"
+          />
+          <path d={CABECA.orelhas} fill={`url(${ref("orelha")})`} />
+          {cheia && (
+            <path
+              d={CABECA.dobras}
+              fill="none"
+              stroke="#000"
+              strokeOpacity="0.7"
+              strokeWidth="0.35"
+              strokeLinecap="round"
+            />
+          )}
+          <path d={CABECA.tragos} fill={`url(${ref("pelagem")})`} stroke="#000" strokeWidth="0.3" />
+          {cheia && (
+            <path
+              d={CABECA.pelo}
+              fill="none"
+              stroke={PELO.luz}
+              strokeOpacity="0.55"
+              strokeWidth="0.26"
+              strokeLinecap="round"
+            />
+          )}
+          <path
+            d={CABECA.testa}
+            fill="none"
+            stroke="#000"
+            strokeWidth="0.85"
+            strokeLinecap="round"
+          />
+          {[false, true].map((espelho) => (
+            <g key={String(espelho)} transform={`translate(${espelho ? ox : -ox} ${oy})`}>
+              {vivo && (
+                <animateTransform
+                  attributeName="transform"
+                  type="scale"
+                  values="1 1;1 1;1 0.08;1 1"
+                  keyTimes="0;0.92;0.95;1"
+                  dur={pisca}
+                  repeatCount="indefinite"
+                  additive="sum"
+                />
+              )}
+              {olhoDeFera("o", 0, 0, ow, oh, og, espelho, cheia)}
+            </g>
+          ))}
+          <path d={CABECA.folha} fill={`url(${ref("pelagem")})`} stroke="#000" strokeWidth="0.3" />
+          <path d={CABECA.focinho} fill={PELO.meio} stroke="#000" strokeWidth="0.3" />
+          <path d={CABECA.narinas} fill="#000" />
+          <path d={CABECA.boca} fill={SANGUE.escuro} stroke="#000" strokeWidth="0.4" />
+          {cheia && (
+            <ellipse
+              cx={CABECA.lingua[0]}
+              cy={CABECA.lingua[1]}
+              rx={CABECA.lingua[2]}
+              ry={CABECA.lingua[3]}
+              fill={SANGUE.vivo}
+              opacity="0.7"
+            />
+          )}
+          <path d={CABECA.presas} fill={`url(${ref("dente")})`} stroke="#000" strokeWidth="0.18" />
+          {cheia && (
+            <circle cx={CABECA.gota[0]} cy={CABECA.gota[1]} r="0.6" fill={SANGUE.vivo}>
+              {vivo && (
+                <animate
+                  attributeName="r"
+                  values="0.35;0.85;0.35"
+                  dur="2.6s"
+                  repeatCount="indefinite"
+                />
+              )}
+            </circle>
+          )}
+        </>
+      );
+    };
     const lado = (
       <>
+        {/* ---------- os espinheiros ----------
+            Por baixo de tudo. O fio vermelho por trás é o mesmo truque do
+            cabelo: o preto puro sumia no fundo escuro. */}
+        {ESPINHEIROS.map(({ haste, espinhos }, i) => (
+          <g
+            key={`e${i}`}
+            stroke={SANGUE.escuro}
+            strokeOpacity="0.85"
+            strokeWidth="0.4"
+            strokeLinejoin="round"
+          >
+            <path d={haste} />
+            <path d={espinhos} />
+          </g>
+        ))}
+        {ESPINHEIROS.map(({ haste, espinhos, luz }, i) => (
+          <g key={`f${i}`} fill="#000">
+            <path d={haste} />
+            <path d={espinhos} />
+            <path d={luz} fill={PELO.luz} opacity="0.45" />
+          </g>
+        ))}
         {/* ---------- a aura ----------
             As mechas vermelhas de novo, borradas e por trás: o brilho
             que faz o cabelo parecer queimar em vez de estar só pintado.
@@ -4106,6 +4414,43 @@ const ARTE = {
     const [cx, cy, esc, giro] = CAVEIRA_DO_CANTO;
     const canto = (
       <>
+        {/* os ossos cruzados, por trás da caveira e dos cachos */}
+        {OSSOS.map(([x, y, giro, esc], i) => (
+          <g key={`o${i}`} transform={`translate(${x} ${y}) rotate(${giro}) scale(${esc})`}>
+            <path
+              d={FEMUR.forma}
+              fill={`url(${ref("osso-longo")})`}
+              stroke="#000"
+              strokeWidth={0.4 / esc}
+              strokeLinejoin="round"
+            />
+            <g clipPath={`url(${ref("femur")})`}>
+              <g clipPath={`url(${ref("femur-sombra")})`}>
+                <path
+                  d={FEMUR.riscos}
+                  stroke="#000"
+                  strokeOpacity="0.55"
+                  strokeWidth={0.12 / esc}
+                />
+              </g>
+            </g>
+            <path
+              d={FEMUR.relevo}
+              fill="none"
+              stroke={OSSO.linha}
+              strokeWidth={0.3 / esc}
+              strokeLinecap="round"
+            />
+            <path
+              d={FEMUR.rachadura}
+              fill="none"
+              stroke="#000"
+              strokeWidth={0.2 / esc}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </g>
+        ))}
         {CACHOS.map(([cor, pts], i) => (
           <path
             key={i}
@@ -4254,13 +4599,8 @@ const ARTE = {
     return (
       <>
         <defs>
-          <path id={id("asa")} d={ASA.forma} />
-          <path id={id("dedos")} d={ASA.dedos} />
-          <path id={id("braco")} d={ASA.braco} />
-          <path id={id("dobras")} d={ASA.dobras} />
-          <path id={id("garra")} d={ASA.garra} />
-          <path id={id("nos")} d={ASA.nos} />
-          <path id={id("veias")} d={ASA.veias} />
+          {pecasDaAsa("demonio")}
+          {pecasDaAsa("morcego")}
           {/* o volume das mechas vermelhas: escuras na borda de fora,
               acesas no meio, como um fio redondo */}
           <linearGradient id={id("mecha")} x1="0" y1="0" x2="1" y2="0">
@@ -4292,6 +4632,25 @@ const ARTE = {
           <filter id={id("relevo")} x="-20%" y="-20%" width="140%" height="150%">
             <feDropShadow dx="0.5" dy="1" stdDeviation="0.7" floodColor="#000" floodOpacity="0.5" />
           </filter>
+          <clipPath id={id("femur")}>
+            <path d={FEMUR.forma} />
+          </clipPath>
+          <clipPath id={id("femur-sombra")}>
+            <path d={FEMUR.sombra} />
+          </clipPath>
+          {/* o osso longo: a luz por cima, a sombra por baixo da haste */}
+          <linearGradient id={id("osso-longo")} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#fff" />
+            <stop offset="0.45" stopColor={OSSO.claro} />
+            <stop offset="1" stopColor={OSSO.sombra} />
+          </linearGradient>
+          {/* o miolo da orelha: a pele fina, acesa pela luz de trás na
+              ponta e fechando no escuro na base */}
+          <linearGradient id={id("orelha")} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={SANGUE.vivo} />
+            <stop offset="0.6" stopColor={SANGUE.escuro} />
+            <stop offset="1" stopColor={SANGUE.membranaFunda} />
+          </linearGradient>
           {/* o dente: claro onde bate a luz, acinzentando para a borda e
               para a ponta — cada dente com o seu */}
           <linearGradient id={id("dente")} x1="0" y1="0" x2="1" y2="0.4">
@@ -4344,12 +4703,7 @@ const ARTE = {
           <clipPath id={id("osso-mandibula")}>
             <path d={CRANIO.sombraDaMandibula} />
           </clipPath>
-          <clipPath id={id("cabeca-demonio")}>
-            <path d={DEMONIO.cabeca} />
-          </clipPath>
-          <clipPath id={id("recorte-asa")}>
-            <path d={ASA.forma} />
-          </clipPath>
+
           {/* o metal do broche: prata velha, clara no alto */}
           <linearGradient id={id("prata")} x1="0.2" y1="0" x2="0.8" y2="1">
             <stop offset="0" stopColor={METAL.claro} />
@@ -4454,26 +4808,33 @@ const ARTE = {
           <g transform="translate(100 0) scale(-1 1)">{canto}</g>
         </g>
 
-        {/* o morcego de baixo: bate as asas e sobe e desce */}
+        {/* o morcego de baixo, em voo: as asas batem (descem abertas,
+            sobem dobradas) e o corpo sobe a cada descida delas, que é
+            quando a asa empurra o ar */}
         <g transform={MORCEGO.lugar} filter={`url(${ref("relevo")})`}>
-          {/* o contraluz, como o do demônio, menor */}
+          {/* o contraluz, como o do alto, menor */}
           <circle cy="-2" r="5.5" fill={SANGUE.vivo} opacity="0.4" filter={`url(${ref("aura")})`} />
           <g>
             {vivo && (
               <animateTransform
                 attributeName="transform"
                 type="translate"
-                values="0 0;0 -1.6;0 0"
-                dur="0.9s"
+                values="0 0.7;0 0.7;0 -1;0 0.7"
+                keyTimes="0;0.15;0.5;1"
+                calcMode="spline"
+                keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1"
+                dur={BATIDA.morcego.dur}
                 repeatCount="indefinite"
                 additive="sum"
               />
             )}
-            {asas(MORCEGO.asas, girar("-14;22;-14", "0.45s"))}
+            {asas("morcego", MORCEGO.asas)}
             <path
               d={MORCEGO.uropatagio}
-              fill={SANGUE.membranaFunda}
-              {...{ stroke: "var(--ink)", strokeWidth: 0.25, strokeLinejoin: "round" }}
+              fill={`url(${ref("membrana")})`}
+              stroke="#000"
+              strokeWidth="0.3"
+              strokeLinejoin="round"
             />
             <path
               d={MORCEGO.cauda}
@@ -4485,7 +4846,7 @@ const ARTE = {
             <path
               d={MORCEGO.calcar}
               fill="none"
-              stroke="#fff"
+              stroke={SANGUE.brilho}
               strokeOpacity="0.4"
               strokeWidth="0.2"
               strokeLinecap="round"
@@ -4500,40 +4861,37 @@ const ARTE = {
             <path
               d={MORCEGO.pes}
               fill="none"
-              stroke="var(--ink)"
+              stroke={OSSO.sombra}
               strokeWidth="0.22"
               strokeLinecap="round"
             />
-            <path d={MORCEGO.corpo} {...NANQUIM} fill={`url(${ref("pelagem")})`} />
-            {/* a barriga, um tom acima do preto, e o pelo dela */}
-            <ellipse cy="1.2" rx="1.4" ry="2.8" fill={SANGUE.membranaFunda} />
             <path
-              d="M -0.8 -0.6 l 0.4 0.5 M 0.8 -0.6 l -0.4 0.5 M -0.9 1.2 l 0.4 0.4 M 0.9 1.2 l -0.4 0.4 M 0 2.4 l 0 0.6"
+              d={MORCEGO.corpo}
+              fill={`url(${ref("pelagem")})`}
+              stroke="#000"
+              strokeWidth="0.3"
+              strokeLinejoin="round"
+            />
+            {/* o pelo da barriga, riscos de luz */}
+            <path
+              d="M -0.8 -0.4 l 0.4 0.5 M 0.8 -0.4 l -0.4 0.5 M -0.9 1.3 l 0.4 0.4 M 0.9 1.3 l -0.4 0.4 M 0 2.5 l 0 0.6"
               fill="none"
-              stroke="var(--ink)"
-              strokeOpacity="0.4"
-              strokeWidth="0.22"
+              stroke={PELO.luz}
+              strokeOpacity="0.5"
+              strokeWidth="0.2"
               strokeLinecap="round"
             />
-            <path d={MORCEGO.cabeca} {...NANQUIM} fill={`url(${ref("pelagem")})`} />
-            <path d={MORCEGO.orelhas} fill={SANGUE.escuro} />
-            <path
-              d="M -1.6 -4.6 C -1.9 -5.2 -1.8 -5.9 -1.45 -6.2 C -1.3 -5.7 -1.3 -5.1 -1.6 -4.6 Z M 1.6 -4.6 C 1.9 -5.2 1.8 -5.9 1.45 -6.2 C 1.3 -5.7 1.3 -5.1 1.6 -4.6 Z"
-              {...NANQUIM}
-              strokeWidth="0.2"
-            />
-            <path d={MORCEGO.presas} fill="#fff" />
-            {olhoDeFera("e", -0.9, -3.95, 0.62, 0.42, 14, false)}
-            {olhoDeFera("d", 0.9, -3.95, 0.62, 0.42, 14, true)}
+            <g transform="translate(0 -4.4) scale(0.32)">{cabecaDeMorcego(false, "4.2s")}</g>
           </g>
         </g>
 
-        {/* o demônio do alto */}
+        {/* o morcego do alto, pousado: respira com as asas, de vez em
+            quando bate duas vezes, e a cabeça inclina devagar */}
         <g transform={DEMONIO.lugar} filter={`url(${ref("relevo")})`}>
-          {asas(DEMONIO.asas, girar("0;-5;0", "3.2s"))}
+          {asas("demonio", DEMONIO.asas)}
           <g transform={`scale(${DEMONIO.escala})`}>
             {/* o contraluz vermelho atrás da cabeça */}
-            <circle cy="-1" r="10" fill={SANGUE.vivo} opacity="0.55" filter={`url(${ref("aura")})`}>
+            <circle cy="-3" r="11" fill={SANGUE.vivo} opacity="0.55" filter={`url(${ref("aura")})`}>
               {vivo && (
                 <animate
                   attributeName="opacity"
@@ -4543,69 +4901,11 @@ const ARTE = {
                 />
               )}
             </circle>
-            <path d={DEMONIO.gola} {...NANQUIM} strokeOpacity="0.55" />
-            <path d={DEMONIO.cabeca} {...NANQUIM} fill={`url(${ref("pelagem")})`} />
-            {/* a trama clara do lado da luz, recortada na cabeça */}
-            <g clipPath={`url(${ref("cabeca-demonio")})`} opacity="0.28">
-              <ellipse cx="-3.6" cy="-6" rx="5.5" ry="4.5" fill={`url(${ref("trama-clara")})`} />
+            <path d={DEMONIO.gola} fill="#000" />
+            <g>
+              {girar("0;-3;0;0;2.5;0", "9s", "0s", " 0 4")}
+              {cabecaDeMorcego(true, "5.5s")}
             </g>
-            <path d={DEMONIO.orelhas} fill={SANGUE.escuro} />
-            <path d={DEMONIO.tragos} {...NANQUIM} />
-            {/* o pelo: riscos curtos de tinta na testa e nas bochechas */}
-            <path
-              d={DEMONIO.pelo}
-              fill="none"
-              stroke="var(--ink)"
-              strokeOpacity="0.4"
-              strokeWidth="0.28"
-              strokeLinecap="round"
-            />
-            <path
-              d={DEMONIO.dobrasDasOrelhas}
-              fill="none"
-              stroke="#000"
-              strokeWidth="0.45"
-              strokeLinecap="round"
-            />
-            <path
-              d={DEMONIO.topete}
-              fill="none"
-              stroke="var(--ink)"
-              strokeWidth="0.35"
-              strokeLinejoin="round"
-              strokeOpacity="0.7"
-            />
-            <path
-              d={DEMONIO.sobrancelhas}
-              fill="none"
-              stroke="var(--ink)"
-              strokeWidth="0.7"
-              strokeLinecap="round"
-            />
-            {olhoDeFera("e", -3.35, -2.05, 2.3, 1.05, 16, false, true)}
-            {olhoDeFera("d", 3.35, -2.05, 2.3, 1.05, 16, true, true)}
-            <path d={DEMONIO.folha} {...NANQUIM} fill={`url(${ref("pelagem")})`} />
-            <path d={DEMONIO.focinho} {...NANQUIM} strokeWidth="0.35" />
-            <path d={DEMONIO.boca} fill={SANGUE.escuro} stroke="#000" strokeWidth="0.4" />
-            <ellipse
-              cx={DEMONIO.lingua[0]}
-              cy={DEMONIO.lingua[1]}
-              rx={DEMONIO.lingua[2]}
-              ry={DEMONIO.lingua[3]}
-              fill={SANGUE.vivo}
-              opacity="0.7"
-            />
-            <path d={DEMONIO.presas} fill="#fff" />
-            <circle cx={DEMONIO.gota[0]} cy={DEMONIO.gota[1]} r="0.7" fill={SANGUE.vivo}>
-              {vivo && (
-                <animate
-                  attributeName="r"
-                  values="0.4;0.95;0.4"
-                  dur="2.6s"
-                  repeatCount="indefinite"
-                />
-              )}
-            </circle>
           </g>
         </g>
 
