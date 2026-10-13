@@ -150,6 +150,25 @@ describe("o toque no controle aberto FECHA, mesmo que o navegador reabra", () =>
   });
   afterEach(() => vi.useRealTimers());
 
+  const soltar = (alvo) => {
+    const ev = new Event("pointerup", { bubbles: true, cancelable: true });
+    ev.pointerType = "touch";
+    alvo.dispatchEvent(ev);
+  };
+
+  // Achado da revisão: contada do `pointerdown`, a janela esgotava num
+  // toque segurado e a reabertura do fim do gesto escapava.
+  it("um toque segurado não esgota a janela antes de o dedo sair", () => {
+    const { select, estado } = montarVivo();
+    tocar(select, "touch");
+    vi.advanceTimersByTime(1000); // segurando
+    soltar(select);
+    estado.aberto = true; // o navegador reabre no fim do gesto
+    vi.advanceTimersByTime(50);
+    expect(estado.aberto).toBe(false);
+    expect(clicar(select)).toBe(true);
+  });
+
   it("o click do mesmo gesto é cancelado e a lista fecha", () => {
     const { select, estado } = montarVivo();
     expect(tocar(select, "touch")).toBe(true);
@@ -171,6 +190,7 @@ describe("o toque no controle aberto FECHA, mesmo que o navegador reabra", () =>
   it("depois da janela, ninguém mais fecha a lista", () => {
     const { select, estado } = montarVivo();
     tocar(select, "touch");
+    soltar(select);
     clicar(select);
     vi.advanceTimersByTime(1000);
     estado.aberto = true;

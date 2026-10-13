@@ -48,13 +48,17 @@
 // disso.
 let ligado = false;
 
-// Quanto tempo depois do toque a lista ainda pode reabrir sozinha. O
-// gesto inteiro (pointerdown → pointerup → click) cabe em bem menos que
-// isto; a folga cobre um aparelho lento.
+// Quanto tempo depois de o dedo SAIR da tela a lista ainda pode reabrir
+// sozinha. Conta do `pointerup`, e não do `pointerdown`: contada do
+// início, um toque segurado por ~0,4s esgotava a janela antes de o dedo
+// sair, e a reabertura (que vem no fim do gesto) escapava — achado da
+// revisão de 13/10, medido numa página que simula o navegador que reabre.
 const JANELA_MS = 400;
 
-// O select que a pessoa mandou fechar, até quando, e o quadro agendado.
+// O select que a pessoa mandou fechar, se o dedo ainda está na tela, até
+// quando vigiar depois que ele sai, e o quadro agendado.
 let fechando = null;
+let segurando = false;
 let ate = 0;
 let quadro = 0;
 
@@ -69,7 +73,8 @@ function vigiar(win) {
   quadro = 0;
   if (!fechando) return;
   if (aberto(fechando)) fecharLista(fechando);
-  if (win.performance.now() < ate) quadro = win.requestAnimationFrame(() => vigiar(win));
+  if (segurando || win.performance.now() < ate)
+    quadro = win.requestAnimationFrame(() => vigiar(win));
   else fechando = null;
 }
 
@@ -102,11 +107,20 @@ export function ligarFecharSelectNoToque(doc = document) {
       if (!select.matches(":open")) return;
       e.preventDefault();
       fechando = select;
-      ate = win.performance.now() + JANELA_MS;
+      segurando = true;
       if (!quadro) quadro = win.requestAnimationFrame(() => vigiar(win));
     },
     true
   );
+
+  // O dedo saiu (ou o toque virou rolagem): a janela começa agora.
+  const soltou = () => {
+    if (!fechando) return;
+    segurando = false;
+    ate = win.performance.now() + JANELA_MS;
+  };
+  doc.addEventListener("pointerup", soltou, true);
+  doc.addEventListener("pointercancel", soltou, true);
 
   // O `click` do mesmo gesto é o que reativa o botão e reabre a lista.
   // Cancelado só quando o toque foi no controle ABERTO (`fechando`).
@@ -117,6 +131,7 @@ export function ligarFecharSelectNoToque(doc = document) {
       if (e.target.closest("select") !== fechando || e.target.closest("option")) return;
       e.preventDefault();
       e.stopPropagation();
+      soltou();
       if (aberto(fechando)) fecharLista(fechando);
     },
     true
@@ -140,6 +155,7 @@ function seletorSuportado(el) {
 export function _reiniciar() {
   ligado = false;
   fechando = null;
+  segurando = false;
   ate = 0;
   quadro = 0;
 }
