@@ -377,15 +377,18 @@ export default function Estante() {
     );
   }
   if (viewMode === "compacto") {
+    const pastasVazias = entradas.filter((e) => e.tipo === "pasta" && !e.membros.length);
     return (
       <>
-        <div className="cards">
-          {entradas
-            .filter((e) => e.tipo === "pasta" && !e.membros.length)
-            .map((e) => (
+        {/* Só existe quando há pasta vazia: o `.cards` carrega o respiro
+            do `+` no celular, e vazio ele abria um vão acima da lista. */}
+        {pastasVazias.length > 0 && (
+          <div className="cards pastas-vazias">
+            {pastasVazias.map((e) => (
               <Pasta serie={e.serie} membros={e.membros} key={e.serie} />
             ))}
-        </div>
+          </div>
+        )}
         <Suspense fallback={<Skeleton n={3} modo="compacto" />}>
           <Compacto obras={lista} aba={aba} />
         </Suspense>

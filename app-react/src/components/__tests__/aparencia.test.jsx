@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
-import { render, cleanup, fireEvent } from "@testing-library/react";
+import { render, cleanup, fireEvent, screen } from "@testing-library/react";
 
 vi.mock("../../services/estanteService", () => ({
   listarObras: vi.fn(async () => []),
@@ -110,6 +110,19 @@ describe("barra de ferramentas enxuta", () => {
     expect(menu.textContent).toContain("Sortear");
     expect(menu.textContent).toContain("Selecionar");
     expect(menu.textContent).toContain("arquivadas");
+  });
+
+  // Pastas saiu do "⋯ Mais": fica à vista, logo depois de Filtros.
+  it("Pastas está à vista ao lado de Filtros, e não no menu", () => {
+    useStore.setState({ pastasAberto: false });
+    const { container } = render(<Toolbar />);
+    const pastas = screen.getByRole("button", { name: "Pastas" });
+    expect(container.querySelector("#filtros-estante").nextElementSibling).toBe(pastas);
+    expect(pastas.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(pastas);
+    expect(useStore.getState().pastasAberto).toBe(true);
+    fireEvent.click(container.querySelector('[title="Mais opções"]'));
+    expect(container.querySelector(".menu-lista").textContent).not.toContain("Pastas");
   });
 
   it("escolher uma opção fecha o menu", () => {

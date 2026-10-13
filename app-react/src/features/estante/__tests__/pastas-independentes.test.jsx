@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 vi.mock("../../../services/capitulosService", () => ({
   buscarCapitulos: vi.fn(async () => null),
@@ -72,6 +72,225 @@ describe("criação de pastas separada da obra", () => {
     expect(salvarObra).not.toHaveBeenCalled();
   });
 
+  // Sem conexão as `colecoes` chegam vazias e `carregarPastas` falha.
+  // Só sair de uma pasta pode esvaziá-la; o resto continua salvando.
+  it("sem conexão, editar uma obra sem tirá-la da pasta continua salvando", async () => {
+    const antiga = obra("1", "Antiga");
+    useStore.setState({ obras: [antiga], formAberto: antiga, colecoes: [] });
+    carregarPastas.mockResolvedValue(false);
+    render(<ObraForm />);
+    fireEvent.change(screen.getByLabelText("Nome *"), { target: { value: "Outro nome" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+    await waitFor(() =>
+      expect(salvarObra).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "Outro nome", serie: "Antiga" })
+      )
+    );
+  });
+
+  it("sem conexão, uma obra nova entra numa pasta existente", async () => {
+    useStore.setState({ obras: [obra("1", "Antiga")], colecoes: [] });
+    carregarPastas.mockResolvedValue(false);
+    render(<ObraForm />);
+    fireEvent.change(screen.getByLabelText("Nome *"), { target: { value: "Nova obra" } });
+    fireEvent.change(screen.getByLabelText("Pasta"), { target: { value: "Antiga" } });
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar", exact: true }));
+    await waitFor(() =>
+      expect(salvarObra).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "Nova obra", serie: "Antiga" })
+      )
+    );
+  });
+
+  // ---------- "+ Nova pasta" dentro do formulário ----------
+  // O mesmo `criarPasta` da tela de Pastas; a pasta criada já fica
+  // escolhida, e a obra só é salva quando a pessoa salvar a obra.
+  describe("Nova pasta no formulário", () => {
+    const criarPasta = vi.fn(async (nome) => {
+      useStore.setState({ colecoes: [...useStore.getState().colecoes, { nome }] });
+      return { nome };
+    });
+    beforeEach(() => {
+      criarPasta.mockClear();
+      useStore.setState({ criarPasta, mostrarToast: vi.fn() });
+    });
+    const abrirCriacao = () => {
+      fireEvent.click(screen.getByRole("button", { name: "Nova pasta" }));
+      return screen.getByLabelText("Nome da nova pasta");
+    };
+
+    it("cria a pasta, já a escolhe e não salva a obra sozinha", async () => {
+      render(<ObraForm />);
+      const campo = abrirCriacao();
+      expect(document.activeElement).toBe(campo);
+      fireEvent.change(campo, { target: { value: "  Shounen  " } });
+      fireEvent.click(screen.getByRole("button", { name: "Criar" }));
+      await waitFor(() => expect(screen.getByLabelText("Pasta").value).toBe("Shounen"));
+      expect(criarPasta).toHaveBeenCalledWith("Shounen");
+      expect(salvarObra).not.toHaveBeenCalled();
+      expect(screen.queryByLabelText("Nome da nova pasta")).toBeNull();
+      expect(document.activeElement).toBe(screen.getByLabelText("Pasta"));
+      fireEvent.change(screen.getByLabelText("Nome *"), { target: { value: "Naruto" } });
+      fireEvent.click(screen.getByRole("button", { name: "Adicionar", exact: true }));
+      await waitFor(() =>
+        expect(salvarObra).toHaveBeenCalledWith(
+          expect.objectContaining({ name: "Naruto", serie: "Shounen" })
+        )
+      );
+    });
+
+    it("Enter cria a pasta", async () => {
+      render(<ObraForm />);
+      const campo = abrirCriacao();
+      fireEvent.change(campo, { target: { value: "Seinen" } });
+      fireEvent.keyDown(campo, { key: "Enter" });
+      await waitFor(() => expect(screen.getByLabelText("Pasta").value).toBe("Seinen"));
+    });
+
+    it("Escape fecha só a criação e devolve o foco ao botão", () => {
+      const fecharForm = vi.fn();
+      useStore.setState({ fecharForm });
+      render(<ObraForm />);
+      const campo = abrirCriacao();
+      fireEvent.keyDown(campo, { key: "Escape" });
+      expect(screen.queryByLabelText("Nome da nova pasta")).toBeNull();
+      expect(fecharForm).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Nova pasta" }));
+    });
+
+    it("um nome que já existe só escolhe a pasta", () => {
+      useStore.setState({ obras: [obra("1", "Antiga")] });
+      render(<ObraForm />);
+      fireEvent.change(abrirCriacao(), { target: { value: "Antiga" } });
+      fireEvent.click(screen.getByRole("button", { name: "Criar" }));
+      expect(criarPasta).not.toHaveBeenCalled();
+      expect(screen.getByLabelText("Pasta").value).toBe("Antiga");
+    });
+
+    it("o erro aparece junto do campo e a escolha não muda", async () => {
+      criarPasta.mockResolvedValueOnce({
+        erro: "Não foi possível criar a pasta. Tente novamente.",
+      });
+      render(<ObraForm />);
+      const campo = abrirCriacao();
+      fireEvent.change(campo, { target: { value: "Nova" } });
+      fireEvent.click(screen.getByRole("button", { name: "Criar" }));
+      expect(await screen.findByRole("alert")).toHaveProperty(
+        "textContent",
+        "Não foi possível criar a pasta. Tente novamente."
+      );
+      expect(campo.getAttribute("aria-invalid")).toBe("true");
+      expect(screen.getByLabelText("Pasta").value).toBe("");
+    });
+
+    it("nome em branco pede um nome sem chamar a loja", () => {
+      render(<ObraForm />);
+      abrirCriacao();
+      fireEvent.click(screen.getByRole("button", { name: "Criar" }));
+      expect(screen.getByRole("alert").textContent).toBe("Dê um nome para a pasta.");
+      expect(criarPasta).not.toHaveBeenCalled();
+    });
+
+    // ---------- achados da revisão de 13/10 ----------
+    it("Escape nos botões da caixinha também não fecha o formulário", () => {
+      const fecharForm = vi.fn();
+      useStore.setState({ fecharForm });
+      render(<ObraForm />);
+      abrirCriacao();
+      const caixa = () => within(document.getElementById("f-pasta-nova-caixa"));
+      fireEvent.keyDown(caixa().getByRole("button", { name: "Cancelar" }), { key: "Escape" });
+      expect(screen.queryByLabelText("Nome da nova pasta")).toBeNull();
+      abrirCriacao();
+      fireEvent.keyDown(caixa().getByRole("button", { name: "Criar" }), { key: "Escape" });
+      expect(screen.queryByLabelText("Nome da nova pasta")).toBeNull();
+      expect(fecharForm).not.toHaveBeenCalled();
+    });
+
+    it("Enter e Escape de quem está compondo no IME não criam nem fecham", () => {
+      const fecharForm = vi.fn();
+      useStore.setState({ fecharForm });
+      render(<ObraForm />);
+      const campo = abrirCriacao();
+      fireEvent.change(campo, { target: { value: "少年" } });
+      fireEvent.keyDown(campo, { key: "Enter", isComposing: true });
+      fireEvent.keyDown(campo, { key: "Enter", keyCode: 229 });
+      fireEvent.keyDown(campo, { key: "Escape", isComposing: true });
+      expect(criarPasta).not.toHaveBeenCalled();
+      expect(screen.getByLabelText("Nome da nova pasta")).toBeTruthy();
+      expect(fecharForm).not.toHaveBeenCalled();
+    });
+
+    // Desabilitar o campo focado joga o foco no `body` no navegador, e o
+    // Escape seguinte fechava o formulário inteiro (medido no Chromium).
+    it("enquanto cria, nada é desabilitado e o Escape é engolido", async () => {
+      let terminar;
+      criarPasta.mockImplementationOnce(() => new Promise((r) => (terminar = r)));
+      const fecharForm = vi.fn();
+      useStore.setState({ fecharForm });
+      render(<ObraForm />);
+      const campo = abrirCriacao();
+      fireEvent.change(campo, { target: { value: "Nova" } });
+      fireEvent.keyDown(campo, { key: "Enter" });
+      await waitFor(() => expect(campo.readOnly).toBe(true));
+      expect(campo.disabled).toBe(false);
+      expect(screen.getByRole("button", { name: "Criando…" }).disabled).toBe(false);
+      fireEvent.keyDown(campo, { key: "Escape" });
+      expect(fecharForm).not.toHaveBeenCalled();
+      expect(screen.getByLabelText("Nome da nova pasta")).toBe(campo);
+      fireEvent.keyDown(campo, { key: "Enter" });
+      expect(criarPasta).toHaveBeenCalledTimes(1);
+      await act(async () => terminar({ erro: "Não foi possível criar a pasta. Tente novamente." }));
+      expect(document.activeElement).toBe(campo);
+      expect(campo.readOnly).toBe(false);
+    });
+
+    // Achado do Codex no PR #346: salvar a obra com a pasta ainda em
+    // criação a gravava na pasta anterior, e a nova nascia vazia.
+    it("enquanto a pasta é criada, a obra não pode ser salva", async () => {
+      let terminar;
+      criarPasta.mockImplementationOnce(
+        (nome) =>
+          new Promise((r) => {
+            terminar = () => {
+              useStore.setState({ colecoes: [{ nome }] });
+              r({ nome });
+            };
+          })
+      );
+      render(<ObraForm />);
+      fireEvent.change(screen.getByLabelText("Nome *"), { target: { value: "Naruto" } });
+      const campo = abrirCriacao();
+      fireEvent.change(campo, { target: { value: "Shounen" } });
+      fireEvent.keyDown(campo, { key: "Enter" });
+      const adicionar = screen.getByRole("button", { name: "Adicionar", exact: true });
+      await waitFor(() => expect(adicionar.disabled).toBe(true));
+      fireEvent.click(adicionar);
+      expect(salvarObra).not.toHaveBeenCalled();
+      await act(async () => terminar());
+      expect(adicionar.disabled).toBe(false);
+      fireEvent.click(adicionar);
+      await waitFor(() =>
+        expect(salvarObra).toHaveBeenCalledWith(
+          expect.objectContaining({ name: "Naruto", serie: "Shounen" })
+        )
+      );
+    });
+
+    it("se a pasta já existia em outro aparelho, o erro vira escolha", async () => {
+      criarPasta.mockImplementationOnce(async (nome) => {
+        useStore.setState({ colecoes: [{ nome }] });
+        return { erro: "Já existe uma pasta com esse nome." };
+      });
+      render(<ObraForm />);
+      const campo = abrirCriacao();
+      fireEvent.change(campo, { target: { value: "Shounen" } });
+      fireEvent.click(screen.getByRole("button", { name: "Criar" }));
+      await waitFor(() => expect(screen.getByLabelText("Pasta").value).toBe("Shounen"));
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.queryByLabelText("Nome da nova pasta")).toBeNull();
+    });
+  });
+
   it("o formulário oferece pastas antigas, criadas e arquivadas, sem campo de criação", async () => {
     useStore.setState({
       obras: [obra("1", "Antiga"), { ...obra("2", "Arquivo"), tags: ["_arquivada"] }],
@@ -124,6 +343,17 @@ describe("criação de pastas separada da obra", () => {
     expect(screen.getByText("Esta pasta está vazia")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Adicionar obra" }));
     expect(useStore.getState().formAberto).toEqual({ serie: "Vazia" });
+  });
+
+  // O `.cards` carrega o respiro do `+` no celular: vazio, ele abria um
+  // vão de ~100px entre a meta semanal e a lista compacta.
+  it("no compacto, a fileira de pastas vazias só existe quando há uma", () => {
+    useStore.setState({ viewMode: "compacto", obras: [obra("1", null)], colecoes: [] });
+    const { container, rerender } = render(<Estante />);
+    expect(container.querySelector(".cards")).toBeNull();
+    act(() => useStore.setState({ colecoes: [{ nome: "Vazia" }] }));
+    rerender(<Estante />);
+    expect(container.querySelector(".cards.pastas-vazias")).toBeTruthy();
   });
 
   it("pastas vazias não mascaram o resultado de buscas, status e arquivo", () => {

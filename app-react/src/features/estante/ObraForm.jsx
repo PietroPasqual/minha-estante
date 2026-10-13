@@ -29,6 +29,7 @@ import { registrarEscolha } from "../../services/buscaCompartilhadaService";
 import { termoDeBusca } from "../../lib/buscaCache";
 import Estrelas from "../../components/Estrelas";
 import Modal from "../../components/Modal";
+import CampoPasta from "./CampoPasta";
 import { focoAutomatico, ehCelular } from "../../lib/media";
 import {
   chaveRascunhoObra,
@@ -205,6 +206,9 @@ export default function ObraForm() {
   const [notasPublicas, setNotasPublicas] = useState(() => valorInicial("notasPublicas"));
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
+  // Uma pasta sendo criada pelo "Nova pasta" (CampoPasta). Salvar a obra
+  // nesse meio-tempo a gravaria na pasta anterior, e a nova nasceria vazia.
+  const [criandoPasta, setCriandoPasta] = useState(false);
   const [buscando, setBuscando] = useState(false);
   const [dica, setDica] = useState("");
   const capaRef = useRef(null);
@@ -787,6 +791,7 @@ export default function ObraForm() {
   };
 
   const enviar = async () => {
+    if (criandoPasta) return;
     if (!nome.trim()) {
       setErro("Dê um nome para a obra.");
       return;
@@ -798,10 +803,14 @@ export default function ObraForm() {
     setSalvando(true);
     // Registra a pasta antiga antes de mover a última obra dela. Assim
     // uma pasta legada não desaparece se a incorporação inicial falhar.
+    // Só quando a obra SAI da pasta: ficar nela ou entrar numa outra não
+    // esvazia nenhuma, e exigir a rede nesses casos travava a edição
+    // offline (sem conexão as `colecoes` chegam vazias).
     const minha = guardaDeConta(useStore.getState);
-    const precisaPreservar = [edit?.serie, pasta].some(
-      (nomePasta) => nomePasta && !(colecoes || []).some((c) => c.nome === nomePasta)
-    );
+    const precisaPreservar =
+      Boolean(edit?.serie) &&
+      edit.serie !== pasta &&
+      !(colecoes || []).some((c) => c.nome === edit.serie);
     if (precisaPreservar && !(await carregarPastas())) {
       if (minha()) {
         setErro("Não foi possível carregar as pastas. Tente novamente.");
@@ -1132,22 +1141,12 @@ export default function ObraForm() {
         </div>
       </div>
 
-      <div className="field campo-largo">
-        <label htmlFor="f-serie">Pasta</label>
-        <select id="f-serie" value={pasta} onChange={(e) => setPasta(e.target.value)}>
-          <option value="">Sem pasta</option>
-          {pasta && !pastas.includes(pasta) && (
-            <option value={pasta} disabled>
-              {pasta} (pasta indisponível)
-            </option>
-          )}
-          {pastas.map((nomePasta) => (
-            <option value={nomePasta} key={nomePasta}>
-              {nomePasta}
-            </option>
-          ))}
-        </select>
-      </div>
+      <CampoPasta
+        pasta={pasta}
+        setPasta={setPasta}
+        pastas={pastas}
+        aoCriarPasta={setCriandoPasta}
+      />
 
       <button type="button" className="btn-more" onClick={() => setMais(!mais)}>
         {mais ? "▴" : "▾"} Mais detalhes (capa, nota, tags…)
@@ -1397,7 +1396,12 @@ export default function ObraForm() {
         <button type="button" className="btn-ghost" onClick={cancelar}>
           Cancelar
         </button>
-        <button type="button" className="btn-primary" onClick={enviar} disabled={salvando}>
+        <button
+          type="button"
+          className="btn-primary"
+          onClick={enviar}
+          disabled={salvando || criandoPasta}
+        >
           {salvando ? "Salvando…" : edit ? "Salvar alterações" : "Adicionar"}
         </button>
       </div>

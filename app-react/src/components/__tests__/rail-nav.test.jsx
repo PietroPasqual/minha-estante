@@ -398,13 +398,13 @@ describe("os destinos secundários do rail", () => {
     expect(container.querySelector(".rail-extras")).toBeNull();
   });
 
-  it("voltar para a estante devolve os cinco", () => {
+  it("voltar para a estante devolve os quatro", () => {
     montar({ secao: "perfil" });
     const { container, rerender } = render(<RailNav />);
     expect(container.querySelectorAll(".rail-extra")).toHaveLength(0);
     act(() => useStore.setState({ secao: "lib" }));
     rerender(<RailNav />);
-    expect(container.querySelectorAll(".rail-extra")).toHaveLength(5);
+    expect(container.querySelectorAll(".rail-extra")).toHaveLength(4);
   });
 
   // ---------- este é o único que NÃO tem segunda porta ----------
@@ -448,11 +448,12 @@ describe("os destinos secundários do rail", () => {
     expect(useStore.getState().roletaAberta).toBe(true);
   });
 
-  it("Pastas abre o cadastro independente de pastas", () => {
+  // Pastas saiu daqui: ela tem botão próprio na barra da estante, ao
+  // lado de Filtros, e uma segunda porta no rail seria duplicata.
+  it("Pastas não é atalho do rail", () => {
     montar();
     render(<RailNav />);
-    fireEvent.click(extra("Pastas"));
-    expect(useStore.getState().pastasAberto).toBe(true);
+    expect(screen.queryByText("Pastas")).toBe(null);
   });
 
   // O rótulo diz o que o toque FAZ, e este alterna: nas arquivadas ele
@@ -477,7 +478,7 @@ describe("os destinos secundários do rail", () => {
     montar();
     const { container } = render(<RailNav />);
     expect(container.querySelectorAll("[data-nav]")).toHaveLength(5);
-    expect(container.querySelectorAll(".rail-extra")).toHaveLength(5);
+    expect(container.querySelectorAll(".rail-extra")).toHaveLength(4);
     for (const b of container.querySelectorAll(".rail-extra")) {
       expect(b.getAttribute("aria-current")).toBe(null);
       expect(b.className, "o atalho ganhou a caixa dos caminhos").not.toContain("rail-item");

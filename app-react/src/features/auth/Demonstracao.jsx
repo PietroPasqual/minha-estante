@@ -262,7 +262,7 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
           <Marca />
           <button
             type="button"
-            className="mast-busca"
+            className="logout-btn mast-busca"
             aria-label="Buscar na estante"
             onClick={() => setBuscaAberta(true)}
           >

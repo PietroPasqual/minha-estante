@@ -12,12 +12,11 @@ import {
   IconGrade,
   IconOrdenar,
   IconLivroFechado,
-  IconPasta,
 } from "../../components/Icons";
 import { estaArquivada } from "../../lib/arquivo";
 import { useObrasFiltradas } from "../../hooks/useObrasFiltradas";
 import "./estante.css";
-import BarraEstante, { BotaoFiltrosEstante } from "./BarraEstante";
+import BarraEstante, { BotaoFiltrosEstante, BotaoPastasEstante } from "./BarraEstante";
 
 // ---------- os filtros só são baixados quando alguém os abre ----------
 // A camada traz junto o `Camada`, o `CabecalhoSecao`, a lista de tipos e
@@ -107,6 +106,7 @@ export default function Toolbar() {
     notaMin,
     abrirForm,
     abrirPastas,
+    pastasAberto,
     abrirStats,
     abrirRoleta,
     pendentes,
@@ -125,6 +125,7 @@ export default function Toolbar() {
     "notaMin",
     "abrirForm",
     "abrirPastas",
+    "pastasAberto",
     "abrirStats",
     "abrirRoleta",
     "pendentes",
@@ -273,6 +274,7 @@ export default function Toolbar() {
           quantidade={quantosFiltros}
           aoAbrir={() => setFiltros(true)}
         />
+        <BotaoPastasEstante aberto={pastasAberto} aoAbrir={abrirPastas} />
         {/* menos usados ficam agrupados para a barra não estourar */}
         <span className="menu-wrap" ref={caixa}>
           <button
@@ -289,9 +291,6 @@ export default function Toolbar() {
 
           {menu && (
             <div className="menu-lista" role="menu" ref={caixaDoMenu} aria-label="Mais opções">
-              <button role="menuitem" onClick={noMenu(abrirPastas)}>
-                <IconPasta /> Pastas
-              </button>
               <button role="menuitem" onClick={noMenu(abrirStats)}>
                 <IconGrafico /> Estatísticas
               </button>

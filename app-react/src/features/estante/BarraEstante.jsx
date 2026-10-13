@@ -1,4 +1,4 @@
-import { IconEtiqueta } from "../../components/Icons";
+import { IconEtiqueta, IconPasta } from "../../components/Icons";
 import "./estante.css";
 
 // A mesma estrutura de busca, contagem e controles na estante e na demo.
@@ -48,6 +48,23 @@ export function BotaoFiltrosEstante({
       <IconEtiqueta aria-hidden="true" />
       <span className="btn-txt">Filtros</span>
       {quantidade > 0 && <span className="con-badge">{quantidade}</span>}
+    </button>
+  );
+}
+
+// Pastas ficava dentro do "⋯ Mais" (e, no PC, entre os atalhos do rail).
+// Ao lado de Filtros, ela está à vista na mesma barra em todas as larguras.
+export function BotaoPastasEstante({ aberto, aoAbrir }) {
+  return (
+    <button
+      type="button"
+      className="stats-btn botao-pastas"
+      onClick={aoAbrir}
+      aria-expanded={aberto}
+      aria-haspopup="dialog"
+    >
+      <IconPasta aria-hidden="true" />
+      <span className="btn-txt">Pastas</span>
     </button>
   );
 }
