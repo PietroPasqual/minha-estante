@@ -62,6 +62,49 @@ describe("modal no celular: arraste vem da alça, não da folha inteira", () => 
     expect(fechar).toHaveBeenCalled();
   });
 
+  // Com a lista de um `<select>` aberta (`base-select`), o Escape é da
+  // lista: o navegador a fecha. Fechar a janela junto levava o
+  // formulário de obra inteiro (medido no Chromium 141, em 13/10).
+  it("Escape com a lista de um select aberta não fecha a janela", () => {
+    celular = true;
+    const fechar = vi.fn();
+    const { container } = render(
+      <Modal onClose={fechar} rotulo="X">
+        <select aria-label="Pasta">
+          <option>Sem pasta</option>
+        </select>
+      </Modal>
+    );
+    const select = container.querySelector("select");
+    let aberta = true;
+    select.matches = (s) => (s === ":open" ? aberta : false);
+    fireEvent.keyDown(select, { key: "Escape" });
+    expect(fechar).not.toHaveBeenCalled();
+    aberta = false;
+    fireEvent.keyDown(select, { key: "Escape" });
+    expect(fechar).toHaveBeenCalledTimes(1);
+  });
+
+  // Sem `base-select` o seletor `:open` não existe e `matches` lança: aí
+  // a lista é do sistema, e o Escape da página continua fechando.
+  it("navegador sem :open continua fechando no Escape", () => {
+    celular = true;
+    const fechar = vi.fn();
+    const { container } = render(
+      <Modal onClose={fechar} rotulo="X">
+        <select aria-label="Pasta">
+          <option>Sem pasta</option>
+        </select>
+      </Modal>
+    );
+    const select = container.querySelector("select");
+    select.matches = () => {
+      throw new SyntaxError(":open");
+    };
+    fireEvent.keyDown(select, { key: "Escape" });
+    expect(fechar).toHaveBeenCalledTimes(1);
+  });
+
   it("pressionar fora fecha, pressionar dentro não", () => {
     celular = true;
     const fechar = vi.fn();

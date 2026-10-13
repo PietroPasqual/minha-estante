@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { ligarFecharSelectNoToque, _reiniciar } from "./select-toque";
@@ -112,6 +112,132 @@ describe("no toque, o select aberto fecha em vez de reabrir", () => {
     ligarFecharSelectNoToque();
     expect(espia).not.toHaveBeenCalled();
     espia.mockRestore();
+  });
+});
+
+// ---------- quando o navegador reabre mesmo com o preventDefault ----------
+// Fotografado pelo usuário em 13/10 no campo Pasta: o 2o toque ainda
+// deixava a lista aberta no celular dele. Medido aqui num navegador que
+// reabre a lista depois do toque (simulado): a versão só com o
+// `preventDefault` ficava aberta; com a intenção registrada, fecha.
+describe("o toque no controle aberto FECHA, mesmo que o navegador reabra", () => {
+  // jsdom não tem lista: `aberto` faz o papel dela, e mudar a
+  // `appearance` a fecha, como no Chromium (é o que `fecharLista` usa)
+  const montarVivo = () => {
+    document.body.innerHTML = "";
+    const select = document.createElement("select");
+    const option = document.createElement("option");
+    select.append(option);
+    document.body.append(select);
+    const estado = { aberto: true };
+    select.matches = (s) => (s === ":open" ? estado.aberto : false);
+    Object.defineProperty(select, "offsetWidth", {
+      get() {
+        if (select.style.appearance === "auto") estado.aberto = false;
+        return 100;
+      },
+    });
+    return { select, option, estado };
+  };
+  const clicar = (alvo) => {
+    const ev = new MouseEvent("click", { bubbles: true, cancelable: true });
+    alvo.dispatchEvent(ev);
+    return ev.defaultPrevented;
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["requestAnimationFrame", "performance"] });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const soltar = (alvo) => {
+    const ev = new Event("pointerup", { bubbles: true, cancelable: true });
+    ev.pointerType = "touch";
+    alvo.dispatchEvent(ev);
+  };
+
+  // Achado da revisão: contada do `pointerdown`, a janela esgotava num
+  // toque segurado e a reabertura do fim do gesto escapava.
+  it("um toque segurado não esgota a janela antes de o dedo sair", () => {
+    const { select, estado } = montarVivo();
+    tocar(select, "touch");
+    vi.advanceTimersByTime(1000); // segurando
+    soltar(select);
+    estado.aberto = true; // o navegador reabre no fim do gesto
+    vi.advanceTimersByTime(50);
+    expect(estado.aberto).toBe(false);
+    expect(clicar(select)).toBe(true);
+  });
+
+  it("o click do mesmo gesto é cancelado e a lista fecha", () => {
+    const { select, estado } = montarVivo();
+    expect(tocar(select, "touch")).toBe(true);
+    expect(clicar(select)).toBe(true);
+    expect(estado.aberto).toBe(false);
+  });
+
+  it("se o navegador reabrir logo depois, a lista fecha de novo", () => {
+    const { select, estado } = montarVivo();
+    tocar(select, "touch");
+    clicar(select);
+    estado.aberto = true; // o navegador reabriu
+    vi.advanceTimersByTime(50);
+    expect(estado.aberto).toBe(false);
+  });
+
+  // Passada a janela, a lista é da pessoa de novo: abrir de propósito
+  // não pode ser desfeito por um toque antigo.
+  it("depois da janela, ninguém mais fecha a lista", () => {
+    const { select, estado } = montarVivo();
+    tocar(select, "touch");
+    soltar(select);
+    clicar(select);
+    vi.advanceTimersByTime(1000);
+    estado.aberto = true;
+    vi.advanceTimersByTime(100);
+    expect(estado.aberto).toBe(true);
+  });
+
+  it("um toque novo no controle FECHADO zera a intenção anterior", () => {
+    const { select, estado } = montarVivo();
+    tocar(select, "touch");
+    clicar(select);
+    expect(estado.aberto).toBe(false);
+    // tocou de novo para reabrir, dentro da janela
+    expect(tocar(select, "touch")).toBe(false);
+    estado.aberto = true;
+    expect(clicar(select)).toBe(false);
+    vi.advanceTimersByTime(50);
+    expect(estado.aberto).toBe(true);
+  });
+
+  // Aparelho com tela de toque e mouse: fechou com o dedo e reabriu com
+  // o mouse logo em seguida. O clique do mouse não é do gesto anterior.
+  it("um clique de mouse logo depois do toque não é cancelado", () => {
+    const { select, estado } = montarVivo();
+    tocar(select, "touch");
+    soltar(select);
+    clicar(select);
+    expect(estado.aberto).toBe(false);
+    expect(tocar(select, "mouse")).toBe(false);
+    estado.aberto = true; // o mouse reabriu
+    expect(clicar(select)).toBe(false);
+    vi.advanceTimersByTime(50);
+    expect(estado.aberto).toBe(true);
+  });
+
+  it("escolher uma opção não é cancelado", () => {
+    const { option, estado } = montarVivo();
+    expect(tocar(option, "touch")).toBe(false);
+    expect(clicar(option)).toBe(false);
+    vi.advanceTimersByTime(50);
+    expect(estado.aberto).toBe(true);
+  });
+
+  it("um click sem toque antes (mouse, teclado) passa direto", () => {
+    const { select, estado } = montarVivo();
+    expect(clicar(select)).toBe(false);
+    expect(estado.aberto).toBe(true);
   });
 });
 
