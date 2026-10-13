@@ -1,0 +1,39 @@
+/* ---------- o campo Pasta e a criação ao lado ----------
+   Folha do `CampoPasta.jsx`, que só existe dentro do formulário da obra.
+   O formulário é carregado sob demanda, e esta folha vai junto com ele:
+   nada aqui pesa na entrada do app. */
+.campo-pasta-linha {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.campo-pasta-linha > select,
+.campo-pasta-linha > input {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.campo-pasta-linha > button { flex: 0 0 auto; }
+.campo-pasta .btn-fetch svg { width: 15px; height: 15px; vertical-align: -3px; margin-right: 4px; }
+.campo-pasta .btn-fetch[aria-expanded="true"] { background: var(--ink); color: var(--paper); }
+
+/* A caixinha de criação pendura no campo, com a régua tracejada que o
+   formulário já usa para separar um passo do outro. */
+.campo-pasta-nova {
+  margin-top: 10px;
+  padding: 12px;
+  border: 2px dashed rgba(var(--ink-rgb), 0.3);
+  border-radius: 8px;
+  background: var(--surface-1);
+}
+/* "Criar" é a ação da caixinha: cheia, como o "Criar pasta" da tela de
+   Pastas; "Cancelar" fica no contorno, igual ao resto do formulário. */
+.campo-pasta-nova .campo-pasta-criar { background: var(--ink); color: var(--paper); }
+.campo-pasta-nova .btn-fetch:disabled { opacity: 0.6; cursor: default; }
+.campo-pasta-nova .field-error { margin: 8px 0 0; }
+/* No celular o nome ganha a linha inteira e os dois botões descem
+   juntos — senão o "Cancelar" quebrava sozinho embaixo do campo. */
+@media (max-width: 559px) {
+  .campo-pasta-nova .campo-pasta-linha > input { flex-basis: 100%; }
+  .campo-pasta-nova .campo-pasta-linha > button { flex: 1 1 0; }
+}

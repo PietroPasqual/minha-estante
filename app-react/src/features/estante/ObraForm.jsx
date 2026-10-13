@@ -29,6 +29,7 @@ import { registrarEscolha } from "../../services/buscaCompartilhadaService";
 import { termoDeBusca } from "../../lib/buscaCache";
 import Estrelas from "../../components/Estrelas";
 import Modal from "../../components/Modal";
+import CampoPasta from "./CampoPasta";
 import { focoAutomatico, ehCelular } from "../../lib/media";
 import {
   chaveRascunhoObra,
@@ -1136,22 +1137,7 @@ export default function ObraForm() {
         </div>
       </div>
 
-      <div className="field campo-largo">
-        <label htmlFor="f-serie">Pasta</label>
-        <select id="f-serie" value={pasta} onChange={(e) => setPasta(e.target.value)}>
-          <option value="">Sem pasta</option>
-          {pasta && !pastas.includes(pasta) && (
-            <option value={pasta} disabled>
-              {pasta} (pasta indisponível)
-            </option>
-          )}
-          {pastas.map((nomePasta) => (
-            <option value={nomePasta} key={nomePasta}>
-              {nomePasta}
-            </option>
-          ))}
-        </select>
-      </div>
+      <CampoPasta pasta={pasta} setPasta={setPasta} pastas={pastas} />
 
       <button type="button" className="btn-more" onClick={() => setMais(!mais)}>
         {mais ? "▴" : "▾"} Mais detalhes (capa, nota, tags…)

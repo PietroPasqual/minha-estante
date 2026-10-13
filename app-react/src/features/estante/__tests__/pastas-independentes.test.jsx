@@ -102,6 +102,96 @@ describe("criação de pastas separada da obra", () => {
     );
   });
 
+  // ---------- "+ Nova pasta" dentro do formulário ----------
+  // O mesmo `criarPasta` da tela de Pastas; a pasta criada já fica
+  // escolhida, e a obra só é salva quando a pessoa salvar a obra.
+  describe("Nova pasta no formulário", () => {
+    const criarPasta = vi.fn(async (nome) => {
+      useStore.setState({ colecoes: [...useStore.getState().colecoes, { nome }] });
+      return { nome };
+    });
+    beforeEach(() => {
+      criarPasta.mockClear();
+      useStore.setState({ criarPasta, mostrarToast: vi.fn() });
+    });
+    const abrirCriacao = () => {
+      fireEvent.click(screen.getByRole("button", { name: "Nova pasta" }));
+      return screen.getByLabelText("Nome da nova pasta");
+    };
+
+    it("cria a pasta, já a escolhe e não salva a obra sozinha", async () => {
+      render(<ObraForm />);
+      const campo = abrirCriacao();
+      expect(document.activeElement).toBe(campo);
+      fireEvent.change(campo, { target: { value: "  Shounen  " } });
+      fireEvent.click(screen.getByRole("button", { name: "Criar" }));
+      await waitFor(() => expect(screen.getByLabelText("Pasta").value).toBe("Shounen"));
+      expect(criarPasta).toHaveBeenCalledWith("Shounen");
+      expect(salvarObra).not.toHaveBeenCalled();
+      expect(screen.queryByLabelText("Nome da nova pasta")).toBeNull();
+      expect(document.activeElement).toBe(screen.getByLabelText("Pasta"));
+      fireEvent.change(screen.getByLabelText("Nome *"), { target: { value: "Naruto" } });
+      fireEvent.click(screen.getByRole("button", { name: "Adicionar", exact: true }));
+      await waitFor(() =>
+        expect(salvarObra).toHaveBeenCalledWith(
+          expect.objectContaining({ name: "Naruto", serie: "Shounen" })
+        )
+      );
+    });
+
+    it("Enter cria a pasta", async () => {
+      render(<ObraForm />);
+      const campo = abrirCriacao();
+      fireEvent.change(campo, { target: { value: "Seinen" } });
+      fireEvent.keyDown(campo, { key: "Enter" });
+      await waitFor(() => expect(screen.getByLabelText("Pasta").value).toBe("Seinen"));
+    });
+
+    it("Escape fecha só a criação e devolve o foco ao botão", () => {
+      const fecharForm = vi.fn();
+      useStore.setState({ fecharForm });
+      render(<ObraForm />);
+      const campo = abrirCriacao();
+      fireEvent.keyDown(campo, { key: "Escape" });
+      expect(screen.queryByLabelText("Nome da nova pasta")).toBeNull();
+      expect(fecharForm).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Nova pasta" }));
+    });
+
+    it("um nome que já existe só escolhe a pasta", () => {
+      useStore.setState({ obras: [obra("1", "Antiga")] });
+      render(<ObraForm />);
+      fireEvent.change(abrirCriacao(), { target: { value: "Antiga" } });
+      fireEvent.click(screen.getByRole("button", { name: "Criar" }));
+      expect(criarPasta).not.toHaveBeenCalled();
+      expect(screen.getByLabelText("Pasta").value).toBe("Antiga");
+    });
+
+    it("o erro aparece junto do campo e a escolha não muda", async () => {
+      criarPasta.mockResolvedValueOnce({
+        erro: "Não foi possível criar a pasta. Tente novamente.",
+      });
+      render(<ObraForm />);
+      const campo = abrirCriacao();
+      fireEvent.change(campo, { target: { value: "Nova" } });
+      fireEvent.click(screen.getByRole("button", { name: "Criar" }));
+      expect(await screen.findByRole("alert")).toHaveProperty(
+        "textContent",
+        "Não foi possível criar a pasta. Tente novamente."
+      );
+      expect(campo.getAttribute("aria-invalid")).toBe("true");
+      expect(screen.getByLabelText("Pasta").value).toBe("");
+    });
+
+    it("nome em branco pede um nome sem chamar a loja", () => {
+      render(<ObraForm />);
+      abrirCriacao();
+      fireEvent.click(screen.getByRole("button", { name: "Criar" }));
+      expect(screen.getByRole("alert").textContent).toBe("Dê um nome para a pasta.");
+      expect(criarPasta).not.toHaveBeenCalled();
+    });
+  });
+
   it("o formulário oferece pastas antigas, criadas e arquivadas, sem campo de criação", async () => {
     useStore.setState({
       obras: [obra("1", "Antiga"), { ...obra("2", "Arquivo"), tags: ["_arquivada"] }],

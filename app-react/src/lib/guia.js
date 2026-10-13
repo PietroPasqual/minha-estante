@@ -40,7 +40,7 @@ export const GUIA = [
   {
     emo: "📁",
     nome: "Pastas",
-    desc: "Crie em Pastas, no menu da estante, e escolha-a ao cadastrar ou editar uma obra. Pastas antigas e vazias continuam disponíveis",
+    desc: "Crie no botão Pastas da barra da estante ou em Nova pasta, no próprio formulário da obra. Pastas antigas e vazias continuam disponíveis",
   },
   {
     emo: "🔢",
