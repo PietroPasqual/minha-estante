@@ -1,6 +1,8 @@
 /* A demo herda container, cards, abas, selos e controles do aplicativo.
    Aqui ficam só os ajustes da tela pública e seus painéis de exemplo. */
 .demo-wrap { padding-bottom: 40px; }
+/* A lupa do celular fica na ponta direita do cabeçalho, como no app. */
+#demonstracao-view .masthead-inner { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .demo-wrap .field :is(input, select):not(:focus) { border-color: rgba(var(--ink-rgb), 0.5); }
 .demo-wrap .field input::placeholder { color: rgba(var(--ink-rgb), 0.65); }
 .demo-navegacao { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }

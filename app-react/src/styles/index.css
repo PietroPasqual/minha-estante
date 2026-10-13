@@ -5008,6 +5008,13 @@
     .card-tools { opacity: 0; transition: opacity var(--dur-curta) var(--ease); pointer-events: none; }
     .card:hover .card-tools { opacity: 1; pointer-events: auto; }
     .card:focus-within .card-tools { opacity: 1; pointer-events: auto; }
+    /* ---------- o ⋯ escondido não pode empurrar a ★ ----------
+       As ferramentas viraram um ⋯ só, no topo. Invisível, ele continuava
+       ocupando o lugar depois da ★, que ficava solta a ~50px do canto com
+       um buraco à direita. Aqui o ⋯ passa para a esquerda da ★: ela volta
+       ao canto, como sempre esteve no PC, e o ⋯ aparece ao lado dela. */
+    .card-top .card-tools { order: 1; margin-left: auto; }
+    .card-top .fav-btn { order: 2; margin-left: 8px; }
   }
 
   /* ---------- micro-interações ---------- */
@@ -6794,6 +6801,9 @@
        `+` flutua. No Perfil e no Social não existe FAB, e somá-lo lá
        deixava ~150px de rolagem vazia no fim da página. */
     .cards, .grade, .lista-compacta { padding-bottom: 84px; }
+    /* No Compacto as pastas vazias vêm ANTES da lista: o respiro fica
+       só no fim, com a `.lista-compacta`. */
+    .cards.pastas-vazias { padding-bottom: 0; }
     .fab { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
     .to-top { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
   }
@@ -7379,11 +7389,14 @@
        na mesma linha dariam ~230px cada. */
     .apresenta-cards { grid-template-columns: 1fr; gap: 16px; }
     .apresenta-legenda { text-align: left; }
-    /* A faixa larga: o título do grupo, os destaques e o fechamento
-       atravessam as duas colunas. */
+    /* A faixa larga: o título do grupo, os destaques, o fechamento e o
+       rodapé atravessam as duas colunas. Sem o rodapé aqui, ele caía na
+       coluna da esquerda e ficava centralizado fora do eixo do
+       fechamento logo acima. */
     .apresenta-grupo { grid-column: 1 / -1; }
     .apresenta-destaques { grid-column: 1 / -1; }
     .apresenta-fecho { grid-column: 1 / -1; }
+    .apresenta-wrap > .publico-rodape { grid-column: 1 / -1; }
   }
   /* A mesma escada do `.container`, para o card de exemplo aparecer na
      largura em que o app de verdade desenha um card naquele monitor. */

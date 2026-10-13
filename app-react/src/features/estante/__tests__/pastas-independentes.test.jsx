@@ -72,6 +72,36 @@ describe("criação de pastas separada da obra", () => {
     expect(salvarObra).not.toHaveBeenCalled();
   });
 
+  // Sem conexão as `colecoes` chegam vazias e `carregarPastas` falha.
+  // Só sair de uma pasta pode esvaziá-la; o resto continua salvando.
+  it("sem conexão, editar uma obra sem tirá-la da pasta continua salvando", async () => {
+    const antiga = obra("1", "Antiga");
+    useStore.setState({ obras: [antiga], formAberto: antiga, colecoes: [] });
+    carregarPastas.mockResolvedValue(false);
+    render(<ObraForm />);
+    fireEvent.change(screen.getByLabelText("Nome *"), { target: { value: "Outro nome" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+    await waitFor(() =>
+      expect(salvarObra).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "Outro nome", serie: "Antiga" })
+      )
+    );
+  });
+
+  it("sem conexão, uma obra nova entra numa pasta existente", async () => {
+    useStore.setState({ obras: [obra("1", "Antiga")], colecoes: [] });
+    carregarPastas.mockResolvedValue(false);
+    render(<ObraForm />);
+    fireEvent.change(screen.getByLabelText("Nome *"), { target: { value: "Nova obra" } });
+    fireEvent.change(screen.getByLabelText("Pasta"), { target: { value: "Antiga" } });
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar", exact: true }));
+    await waitFor(() =>
+      expect(salvarObra).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "Nova obra", serie: "Antiga" })
+      )
+    );
+  });
+
   it("o formulário oferece pastas antigas, criadas e arquivadas, sem campo de criação", async () => {
     useStore.setState({
       obras: [obra("1", "Antiga"), { ...obra("2", "Arquivo"), tags: ["_arquivada"] }],
@@ -124,6 +154,17 @@ describe("criação de pastas separada da obra", () => {
     expect(screen.getByText("Esta pasta está vazia")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Adicionar obra" }));
     expect(useStore.getState().formAberto).toEqual({ serie: "Vazia" });
+  });
+
+  // O `.cards` carrega o respiro do `+` no celular: vazio, ele abria um
+  // vão de ~100px entre a meta semanal e a lista compacta.
+  it("no compacto, a fileira de pastas vazias só existe quando há uma", () => {
+    useStore.setState({ viewMode: "compacto", obras: [obra("1", null)], colecoes: [] });
+    const { container, rerender } = render(<Estante />);
+    expect(container.querySelector(".cards")).toBeNull();
+    act(() => useStore.setState({ colecoes: [{ nome: "Vazia" }] }));
+    rerender(<Estante />);
+    expect(container.querySelector(".cards.pastas-vazias")).toBeTruthy();
   });
 
   it("pastas vazias não mascaram o resultado de buscas, status e arquivo", () => {
