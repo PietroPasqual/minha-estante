@@ -1211,26 +1211,12 @@
        "mais opções". Um ícone de etiqueta sozinho não significa "filtros"
        para ninguém — e este é o único caminho para eles.
 
-       A conta, a 320px: o container dá 300px, o segmentado ocupa ~140, o
-       Filtros com rótulo ~92 e o `⋯` 44. Sobram 24. */
+       A conta, a 360px: o container dá 340px, Filtros com rótulo 76, a
+       pasta 44, o `⋯` 44 e três vãos de 8 — sobram ~150 para as três
+       opções de visualização. Abaixo disso elas ganham linha própria
+       (ver "quando o segmentado ganha linha própria", mais abaixo). */
     .subbar .stats-btn .btn-txt { display: inline; }
     .subbar .menu-wrap .btn-txt { display: none; }
-    /* ---------- Pastas fica só com o ícone ----------
-       Com o nome escrito, o segmentado de visualização encolhia para
-       23px por opção a 320px e 35px a 360px (medido). Só a pasta, ele
-       mede 44 e devolve ~48px a cada opção a 360. O nome sai do desenho
-       e continua sendo o nome do botão para o leitor de tela. */
-    .subbar .botao-pastas .btn-txt {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      padding: 0;
-      margin: -1px;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
-      border: 0;
-    }
     .sort-select { flex: 1.5; padding: 9px 6px; font-size: 12px; }
     .grade { gap: 10px; }
     .tile { padding: 6px 6px 8px; }
@@ -1477,13 +1463,52 @@
     .subbar-modos { flex: 1; }
     .subbar-modos .seg-item { padding: 9px 4px; }
   }
-  /* ---------- abaixo de 360px o segmentado ganha linha própria ----------
+  /* ---------- Pastas fica só com o ícone até 719px ----------
+     Com o nome escrito, o segmentado de visualização encolhia para 23px
+     por opção a 320px e 35px a 360px (medido). Só a pasta, o botão mede
+     44 e devolve ~48px a cada opção a 360. O nome sai do desenho e
+     continua sendo o nome do botão para o leitor de tela.
+
+     Até 719px, e não só no celular: entre 560 e 719 (telefone deitado,
+     tablet estreito) "📁 Pastas" e "⋯ Mais" por extenso derrubavam o ⋯
+     sozinho para uma segunda linha até 696px — antes do botão novo a
+     barra cabia numa linha a partir de ~620. Só com os ícones ela volta
+     a caber no mesmo ponto. O ⋯ dispensa o nome visível pelo mesmo
+     motivo do celular: o glifo já diz "mais opções", e o `title` do
+     botão continua sendo o nome dele. */
+  @media (max-width: 719px) {
+    .subbar .botao-pastas .btn-txt {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .subbar .botao-pastas { min-width: 44px; }
+  }
+  @media (min-width: 560px) and (max-width: 719px) {
+    .subbar .menu-wrap .btn-txt { display: none; }
+    .subbar .menu-wrap > .stats-btn { min-width: 44px; }
+  }
+  /* ---------- quando o segmentado ganha linha própria ----------
      Com Filtros, Pastas e ⋯ na mesma fileira, a 320px sobravam 33px para
      cada opção de visualização (medido) — menos que o alvo de 44. Numa
      linha só dele, cada uma volta a ter ~100px. Custa uma fileira, e só
-     nos telefones mais estreitos; de 360px para cima tudo cabe numa. */
+     nos telefones mais estreitos.
+
+     Com um filtro ligado o botão Filtros ganha o número e cresce de 76
+     para 103–120px: até ~405px as opções caíam para 37–42px (medido).
+     Ali a linha própria vale só enquanto houver filtro — sem `:has()`
+     o navegador ignora a regra e fica a fileira única de antes. */
   @media (max-width: 359px) {
     .subbar-modos { flex: 1 0 100%; }
+  }
+  @media (max-width: 409px) {
+    .subbar:has(#filtros-estante .con-badge) .subbar-modos { flex: 1 0 100%; }
   }
 
   /* ---------- a barra de trabalho do PC ---------- */

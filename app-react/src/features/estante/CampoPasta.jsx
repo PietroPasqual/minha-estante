@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useCampos } from "../../store/useCampos";
 import { useStore } from "../../store/useStore";
 import { guardaDeConta } from "../../lib/conta";
+import { nomesDasPastas } from "../../lib/pastas";
 import { IconPasta } from "../../components/Icons";
 import "./campo-pasta.css";
 
@@ -14,6 +15,19 @@ import "./campo-pasta.css";
 // formulário, achar "Pastas" no menu da estante e voltar. O "+ Nova
 // pasta" abre a criação aqui mesmo — o mesmo `criarPasta` da tela de
 // Pastas, com as mesmas regras — e a pasta criada já fica escolhida.
+//
+// ---------- nada aqui é `disabled` enquanto a pasta é criada ----------
+// Desabilitar o controle que tem o foco joga o foco no `body` (medido no
+// Chromium), e ele não volta quando o controle reabilita. Daí o Escape
+// seguinte chegava ao listener do Modal e fechava o formulário inteiro.
+// O campo fica `readOnly`, os botões ficam `aria-disabled`, e quem
+// segura o clique repetido é o `if (salvando)` de cada ação.
+
+// Enter e Escape de quem está montando a palavra num IME (japonês,
+// chinês, coreano) são do IME: confirmam ou desfazem o candidato. É a
+// mesma guarda da conversa (Conversa.jsx); o 229 cobre o Safari.
+const compondo = (e) => e.nativeEvent?.isComposing || e.keyCode === 229;
+
 export default function CampoPasta({ pasta, setPasta, pastas }) {
   const { criarPasta, mostrarToast } = useCampos("criarPasta", "mostrarToast");
   const [criando, setCriando] = useState(false);
@@ -36,6 +50,7 @@ export default function CampoPasta({ pasta, setPasta, pastas }) {
   }, [criando]);
 
   const fechar = (destino) => {
+    if (salvando) return;
     focoAoFechar.current = destino;
     setCriando(false);
     setNome("");
@@ -47,6 +62,7 @@ export default function CampoPasta({ pasta, setPasta, pastas }) {
     const limpo = nome.trim();
     if (!limpo) {
       setErro("Dê um nome para a pasta.");
+      campoNome.current?.focus();
       return;
     }
     // Já existe: escolher é o que a pessoa queria, e não um erro.
@@ -62,12 +78,38 @@ export default function CampoPasta({ pasta, setPasta, pastas }) {
     if (!minha()) return;
     setSalvando(false);
     if (resultado.erro) {
+      // A lista que este formulário viu pode estar velha: o `criarPasta`
+      // recarrega as pastas antes de conferir, e a pasta pode ter vindo
+      // de outro aparelho. Se ela existe agora, é só escolher.
+      const { obras, colecoes } = useStore.getState();
+      if (nomesDasPastas(obras, colecoes).includes(limpo)) {
+        setPasta(limpo);
+        focoAoFechar.current = escolha.current;
+        setCriando(false);
+        setNome("");
+        setErro("");
+        return;
+      }
       setErro(resultado.erro);
+      campoNome.current?.focus();
       return;
     }
     setPasta(resultado.nome);
-    fechar(escolha.current);
+    focoAoFechar.current = escolha.current;
+    setCriando(false);
+    setNome("");
     mostrarToast("Pasta criada.");
+  };
+
+  // O Escape fecha só a caixinha, venha de onde vier dentro dela: sem
+  // parar a propagação, ele chegaria ao listener do Modal e fecharia o
+  // formulário inteiro. Durante a gravação ele é engolido, sem fechar.
+  const teclaEscape = (e) => {
+    if (e.key !== "Escape") return;
+    e.stopPropagation();
+    if (compondo(e)) return;
+    e.preventDefault();
+    fechar(botaoNova.current);
   };
 
   return (
@@ -93,9 +135,10 @@ export default function CampoPasta({ pasta, setPasta, pastas }) {
           className="btn-fetch"
           ref={botaoNova}
           onClick={() => (criando ? fechar(botaoNova.current) : setCriando(true))}
+          onKeyDown={criando ? teclaEscape : undefined}
           aria-expanded={criando}
           aria-controls={criando ? "f-pasta-nova-caixa" : undefined}
-          disabled={salvando}
+          aria-disabled={salvando || undefined}
         >
           <IconPasta aria-hidden="true" /> Nova pasta
         </button>
@@ -111,31 +154,26 @@ export default function CampoPasta({ pasta, setPasta, pastas }) {
               value={nome}
               maxLength={120}
               autoComplete="off"
-              disabled={salvando}
+              readOnly={salvando}
               aria-invalid={!!erro}
               aria-describedby={erro ? "f-pasta-nova-erro" : undefined}
               onChange={(e) => {
                 setNome(e.target.value);
                 setErro("");
               }}
-              // Enter cria a pasta e Escape fecha só esta caixinha: sem
-              // parar a propagação, o Escape fecharia o formulário inteiro.
               onKeyDown={(e) => {
-                if (e.key === "Enter") {
+                if (e.key === "Enter" && !compondo(e)) {
                   e.preventDefault();
                   criar();
-                } else if (e.key === "Escape") {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  fechar(botaoNova.current);
-                }
+                } else teclaEscape(e);
               }}
             />
             <button
               type="button"
               className="btn-fetch campo-pasta-criar"
               onClick={criar}
-              disabled={salvando}
+              onKeyDown={teclaEscape}
+              aria-disabled={salvando || undefined}
             >
               {salvando ? "Criando…" : "Criar"}
             </button>
@@ -143,7 +181,8 @@ export default function CampoPasta({ pasta, setPasta, pastas }) {
               type="button"
               className="btn-fetch"
               onClick={() => fechar(botaoNova.current)}
-              disabled={salvando}
+              onKeyDown={teclaEscape}
+              aria-disabled={salvando || undefined}
             >
               Cancelar
             </button>

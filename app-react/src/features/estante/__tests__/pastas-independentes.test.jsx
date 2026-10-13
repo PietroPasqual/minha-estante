@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 vi.mock("../../../services/capitulosService", () => ({
   buscarCapitulos: vi.fn(async () => null),
@@ -189,6 +189,73 @@ describe("criação de pastas separada da obra", () => {
       fireEvent.click(screen.getByRole("button", { name: "Criar" }));
       expect(screen.getByRole("alert").textContent).toBe("Dê um nome para a pasta.");
       expect(criarPasta).not.toHaveBeenCalled();
+    });
+
+    // ---------- achados da revisão de 13/10 ----------
+    it("Escape nos botões da caixinha também não fecha o formulário", () => {
+      const fecharForm = vi.fn();
+      useStore.setState({ fecharForm });
+      render(<ObraForm />);
+      abrirCriacao();
+      const caixa = () => within(document.getElementById("f-pasta-nova-caixa"));
+      fireEvent.keyDown(caixa().getByRole("button", { name: "Cancelar" }), { key: "Escape" });
+      expect(screen.queryByLabelText("Nome da nova pasta")).toBeNull();
+      abrirCriacao();
+      fireEvent.keyDown(caixa().getByRole("button", { name: "Criar" }), { key: "Escape" });
+      expect(screen.queryByLabelText("Nome da nova pasta")).toBeNull();
+      expect(fecharForm).not.toHaveBeenCalled();
+    });
+
+    it("Enter e Escape de quem está compondo no IME não criam nem fecham", () => {
+      const fecharForm = vi.fn();
+      useStore.setState({ fecharForm });
+      render(<ObraForm />);
+      const campo = abrirCriacao();
+      fireEvent.change(campo, { target: { value: "少年" } });
+      fireEvent.keyDown(campo, { key: "Enter", isComposing: true });
+      fireEvent.keyDown(campo, { key: "Enter", keyCode: 229 });
+      fireEvent.keyDown(campo, { key: "Escape", isComposing: true });
+      expect(criarPasta).not.toHaveBeenCalled();
+      expect(screen.getByLabelText("Nome da nova pasta")).toBeTruthy();
+      expect(fecharForm).not.toHaveBeenCalled();
+    });
+
+    // Desabilitar o campo focado joga o foco no `body` no navegador, e o
+    // Escape seguinte fechava o formulário inteiro (medido no Chromium).
+    it("enquanto cria, nada é desabilitado e o Escape é engolido", async () => {
+      let terminar;
+      criarPasta.mockImplementationOnce(() => new Promise((r) => (terminar = r)));
+      const fecharForm = vi.fn();
+      useStore.setState({ fecharForm });
+      render(<ObraForm />);
+      const campo = abrirCriacao();
+      fireEvent.change(campo, { target: { value: "Nova" } });
+      fireEvent.keyDown(campo, { key: "Enter" });
+      await waitFor(() => expect(campo.readOnly).toBe(true));
+      expect(campo.disabled).toBe(false);
+      expect(screen.getByRole("button", { name: "Criando…" }).disabled).toBe(false);
+      fireEvent.keyDown(campo, { key: "Escape" });
+      expect(fecharForm).not.toHaveBeenCalled();
+      expect(screen.getByLabelText("Nome da nova pasta")).toBe(campo);
+      fireEvent.keyDown(campo, { key: "Enter" });
+      expect(criarPasta).toHaveBeenCalledTimes(1);
+      await act(async () => terminar({ erro: "Não foi possível criar a pasta. Tente novamente." }));
+      expect(document.activeElement).toBe(campo);
+      expect(campo.readOnly).toBe(false);
+    });
+
+    it("se a pasta já existia em outro aparelho, o erro vira escolha", async () => {
+      criarPasta.mockImplementationOnce(async (nome) => {
+        useStore.setState({ colecoes: [{ nome }] });
+        return { erro: "Já existe uma pasta com esse nome." };
+      });
+      render(<ObraForm />);
+      const campo = abrirCriacao();
+      fireEvent.change(campo, { target: { value: "Shounen" } });
+      fireEvent.click(screen.getByRole("button", { name: "Criar" }));
+      await waitFor(() => expect(screen.getByLabelText("Pasta").value).toBe("Shounen"));
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.queryByLabelText("Nome da nova pasta")).toBeNull();
     });
   });
 

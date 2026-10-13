@@ -29,7 +29,9 @@
 /* "Criar" é a ação da caixinha: cheia, como o "Criar pasta" da tela de
    Pastas; "Cancelar" fica no contorno, igual ao resto do formulário. */
 .campo-pasta-nova .campo-pasta-criar { background: var(--ink); color: var(--paper); }
-.campo-pasta-nova .btn-fetch:disabled { opacity: 0.6; cursor: default; }
+/* Enquanto a pasta é criada os botões ficam `aria-disabled`, e não
+   `disabled` (ver CampoPasta.jsx): a aparência é a mesma do desligado. */
+.campo-pasta .btn-fetch[aria-disabled="true"] { opacity: 0.6; cursor: default; }
 .campo-pasta-nova .field-error { margin: 8px 0 0; }
 /* No celular o nome ganha a linha inteira e os dois botões descem
    juntos — senão o "Cancelar" quebrava sozinho embaixo do campo. */
