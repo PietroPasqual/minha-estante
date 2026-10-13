@@ -211,6 +211,21 @@ describe("o toque no controle aberto FECHA, mesmo que o navegador reabra", () =>
     expect(estado.aberto).toBe(true);
   });
 
+  // Aparelho com tela de toque e mouse: fechou com o dedo e reabriu com
+  // o mouse logo em seguida. O clique do mouse não é do gesto anterior.
+  it("um clique de mouse logo depois do toque não é cancelado", () => {
+    const { select, estado } = montarVivo();
+    tocar(select, "touch");
+    soltar(select);
+    clicar(select);
+    expect(estado.aberto).toBe(false);
+    expect(tocar(select, "mouse")).toBe(false);
+    estado.aberto = true; // o mouse reabriu
+    expect(clicar(select)).toBe(false);
+    vi.advanceTimersByTime(50);
+    expect(estado.aberto).toBe(true);
+  });
+
   it("escolher uma opção não é cancelado", () => {
     const { option, estado } = montarVivo();
     expect(tocar(option, "touch")).toBe(false);

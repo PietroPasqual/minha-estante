@@ -86,12 +86,16 @@ export function ligarFecharSelectNoToque(doc = document) {
   doc.addEventListener(
     "pointerdown",
     (e) => {
+      // todo gesto novo começa do zero: tocar de novo para REABRIR logo
+      // depois de fechar não pode ser desfeito pela janela anterior — e
+      // isso vale também para o mouse (aparelho com tela de toque E
+      // mouse): sem zerar aqui, o clique do mouse que reabre o select
+      // dentro da janela seria cancelado (achado do Codex no PR #347)
+      fechando = null;
+      segurando = false;
       // só toque: no mouse o navegador já alterna certo, e mexer ali
       // seria consertar o que não está quebrado
       if (e.pointerType === "mouse") return;
-      // todo toque novo começa do zero: tocar de novo para REABRIR logo
-      // depois de fechar não pode ser desfeito pela janela anterior
-      fechando = null;
       const alvo = e.target;
       if (!alvo || typeof alvo.closest !== "function") return;
       // ---------- a opção também mora dentro do <select> ----------
