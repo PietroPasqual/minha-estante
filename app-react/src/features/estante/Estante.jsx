@@ -15,6 +15,7 @@ import Skeleton from "../../components/Skeleton";
 import EstadoEstanteVazia from "../../components/EstadoEstanteVazia";
 import CardEditorial from "../../components/CardEditorial";
 import PublicarPasta from "./PublicarPasta";
+import ExcluirPasta from "./ExcluirPasta";
 import "./estante.css";
 
 // ---------- o Quadro saiu ----------
@@ -264,6 +265,7 @@ export default function Estante() {
             <IconPasta /> {pastaAberta}
           </span>
           <span className="pasta-count mono">{membros.length} obras</span>
+          <ExcluirPasta nome={pastaAberta} />
         </div>
         <PublicarPasta nome={pastaAberta} />
         {!membros.length && (

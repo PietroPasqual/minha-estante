@@ -5,6 +5,7 @@ import { guardaDeConta } from "../../lib/conta";
 import { nomesDasPastas } from "../../lib/pastas";
 import { IconPasta, IconChevronDir } from "../../components/Icons";
 import Modal from "../../components/Modal";
+import ExcluirPasta from "./ExcluirPasta";
 import "./estante.css";
 
 export default function PastasModal() {
@@ -95,6 +96,7 @@ export default function PastasModal() {
               <li key={pasta}>
                 <button
                   type="button"
+                  className="pastas-abrir"
                   onClick={() => {
                     fecharPastas();
                     setSecao("lib");
@@ -107,6 +109,7 @@ export default function PastasModal() {
                   </span>
                   <IconChevronDir />
                 </button>
+                <ExcluirPasta nome={pasta} compacto />
               </li>
             );
           })}
