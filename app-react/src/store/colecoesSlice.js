@@ -74,6 +74,8 @@ export const criarColecoesSlice = (set, get) => {
       if (!user) return Promise.resolve(false);
       const carga = { minha: guardaDeConta(get), promessa: null };
       const legadas = nomesDasPastas(get().obras, []);
+      // Nomes que o servidor já disse não usar mais (ver `pastasEmUso`).
+      const descartadas = new Set();
       cargaDePastas = carga;
       carga.promessa = (async () => {
         try {
@@ -81,8 +83,19 @@ export const criarColecoesSlice = (set, get) => {
           while (carga.minha()) {
             const conhecidas = new Set((get().colecoes || []).map((c) => c.nome));
             const nomes = [...new Set([...legadas, ...nomesDasPastas(get().obras, [])])];
-            const faltam = nomes.filter((nome) => !conhecidas.has(nome));
-            if (!faltam.length) return true;
+            const candidatas = nomes.filter(
+              (nome) => !conhecidas.has(nome) && !descartadas.has(nome)
+            );
+            if (!candidatas.length) return true;
+            // As obras deste aparelho podem estar velhas (cache, outra aba,
+            // eventos perdidos): só vira linha o nome que o servidor ainda
+            // tem em alguma obra. Sem isso, uma pasta excluída em outro
+            // aparelho voltava na próxima abertura deste.
+            const emUso = await colecaoService.pastasEmUso(user.id, candidatas);
+            if (!carga.minha()) return false;
+            candidatas.forEach((nome) => emUso.has(nome) || descartadas.add(nome));
+            const faltam = candidatas.filter((nome) => emUso.has(nome));
+            if (!faltam.length) continue;
             const novas = await colecaoService.garantirPastas(user.id, faltam);
             if (!carga.minha()) return false;
             const linhas = new Map(novas.map((c) => [c.nome, c]));
@@ -241,7 +254,7 @@ export const criarColecoesSlice = (set, get) => {
           const mapa = Object.fromEntries(membros.map((id) => [id, { serie: null }]));
           get().definirObras(trocarVarias(get().obras, mapa));
           const resultados = await Promise.all(
-            membros.map((id) => get().salvarCampos(id, { serie: null }, "pasta"))
+            membros.map((id) => get().salvarCampos(id, { serie: null }, "campo Pasta"))
           );
           if (!minha()) return { erro: "conta" };
           const recusadas = resultados.filter((r) => r === RECUSADO).length;
@@ -264,6 +277,17 @@ export const criarColecoesSlice = (set, get) => {
 
         const linha = (get().colecoes || []).find((c) => c.nome === nome);
         try {
+          // A linha só sai quando o SERVIDOR não tem mais obra na pasta.
+          // Uma gravação que ficou na fila (PENDENTE) ou só na memória
+          // (TEMPORARIO) ainda não chegou lá, e com a linha apagada outro
+          // aparelho veria o nome nas obras e recriaria a pasta.
+          if ((await colecaoService.pastasEmUso(user.id, [nome])).has(nome)) {
+            if (minha())
+              get().mostrarToast(
+                "As obras ainda estão saindo da pasta. Tente excluir de novo daqui a pouco."
+              );
+            return { erro: "obras" };
+          }
           await colecaoService.removerColecao(user.id, nome);
         } catch (e) {
           if (minha())

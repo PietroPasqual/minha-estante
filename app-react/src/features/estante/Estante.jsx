@@ -265,7 +265,21 @@ export default function Estante() {
             <IconPasta /> {pastaAberta}
           </span>
           <span className="pasta-count mono">{membros.length} obras</span>
-          <ExcluirPasta nome={pastaAberta} />
+          {/* `key`: a confirmação aberta numa pasta não pode sobreviver à
+              troca para outra — ela abriria pronta para excluir a pasta
+              que a pessoa nem pediu (revisão do PR #348). Excluída, a tela
+              volta para a estante e o foco vai para a aba, como em
+              `focarAbaAposMudanca`. */}
+          <ExcluirPasta
+            key={pastaAberta}
+            nome={pastaAberta}
+            aoExcluir={() =>
+              setTimeout(() => {
+                if (document.activeElement === document.body)
+                  document.getElementById(`aba-${useStore.getState().aba}`)?.focus();
+              }, 0)
+            }
+          />
         </div>
         <PublicarPasta nome={pastaAberta} />
         {!membros.length && (

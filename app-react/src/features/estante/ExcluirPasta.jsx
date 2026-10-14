@@ -15,7 +15,10 @@ import { IconLixeira } from "../../components/Icons";
 // O foco vai para o Cancelar ao abrir — o lado seguro — e volta ao
 // gatilho ao cancelar. O Escape fecha só a confirmação: na janela
 // Pastas, sem parar a propagação, ele fecharia a janela inteira.
-export default function ExcluirPasta({ nome, compacto = false }) {
+//
+// Excluída a pasta, este componente some com ela e o foco cairia no
+// <body>; quem o usa diz para onde ele vai, pelo `aoExcluir`.
+export default function ExcluirPasta({ nome, compacto = false, aoExcluir }) {
   const { obras, colecoes, colecaoOcupada, excluirPasta } = useCampos(
     "obras",
     "colecoes",
@@ -23,14 +26,25 @@ export default function ExcluirPasta({ nome, compacto = false }) {
     "excluirPasta"
   );
   const [confirmando, setConfirmando] = useState(false);
+  // O que a confirmação dizia quando a pessoa confirmou. Excluindo, as
+  // obras saem da pasta na tela antes de o servidor responder, e a
+  // contagem ao vivo trocaria "As 2 obras dela continuam…" por "Ela está
+  // vazia." bem ao lado do "Excluindo…" (revisão do PR #348).
+  const [excluindo, setExcluindo] = useState(null);
   const gatilho = useRef(null);
   const cancelar = useRef(null);
   const voltarFoco = useRef(false);
   const idPainel = useId();
+  // Também liga numa publicação em voo da mesma pasta: aí só o botão de
+  // excluir espera, sem fingir que uma exclusão está acontecendo.
   const ocupada = colecaoOcupada.has(nome);
-  const quantidade = obras.filter((o) => o.serie === nome).length;
-  const visibilidade = (colecoes || []).find((c) => c.nome === nome)?.visibilidade;
-  const publicada = visibilidade === "link" || visibilidade === "perfil";
+  const vivo = {
+    quantidade: obras.filter((o) => o.serie === nome).length,
+    publicada: ["link", "perfil"].includes(
+      (colecoes || []).find((c) => c.nome === nome)?.visibilidade
+    ),
+  };
+  const { quantidade, publicada } = excluindo || vivo;
 
   useEffect(() => {
     if (confirmando) cancelar.current?.focus();
@@ -41,9 +55,16 @@ export default function ExcluirPasta({ nome, compacto = false }) {
   }, [confirmando]);
 
   const fechar = () => {
-    if (ocupada) return;
+    if (excluindo) return;
     voltarFoco.current = true;
     setConfirmando(false);
+  };
+  const confirmar = async () => {
+    if (excluindo || ocupada) return;
+    setExcluindo(vivo);
+    const resultado = await excluirPasta(nome);
+    if (resultado?.ok) aoExcluir?.();
+    else setExcluindo(null);
   };
   const teclaEscape = (e) => {
     if (e.key !== "Escape" || !confirmando) return;
@@ -87,18 +108,18 @@ export default function ExcluirPasta({ nome, compacto = false }) {
               className="con-btn"
               onClick={fechar}
               onKeyDown={teclaEscape}
-              aria-disabled={ocupada || undefined}
+              aria-disabled={excluindo ? true : undefined}
             >
               Cancelar
             </button>
             <button
               type="button"
               className="con-btn perigo"
-              onClick={() => !ocupada && excluirPasta(nome)}
+              onClick={confirmar}
               onKeyDown={teclaEscape}
-              aria-disabled={ocupada || undefined}
+              aria-disabled={excluindo || ocupada ? true : undefined}
             >
-              {ocupada ? "Excluindo…" : "Excluir pasta"}
+              {excluindo ? "Excluindo…" : "Excluir pasta"}
             </button>
           </div>
         </div>

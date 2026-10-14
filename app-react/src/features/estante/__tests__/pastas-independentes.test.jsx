@@ -443,7 +443,41 @@ describe("excluir pasta pela tela", () => {
     expect(excluirPasta).toHaveBeenCalledWith("Vazia");
   });
 
-  it("enquanto exclui, os botões não repetem a ação nem fecham a confirmação", () => {
+  // Revisão do PR #348: as obras saem da pasta na tela antes de o
+  // servidor responder, e a frase virava "Ela está vazia." no meio.
+  it("enquanto exclui, a frase fica a que a pessoa leu e nada repete ou fecha", async () => {
+    let terminar;
+    excluirPasta.mockImplementationOnce(() => {
+      useStore.setState({ obras: [obra("1", null), obra("2", null)] });
+      return new Promise((r) => (terminar = r));
+    });
+    useStore.setState({
+      obras: [obra("1", "Antiga"), obra("2", "Antiga")],
+      colecoes: [{ nome: "Antiga" }],
+      pastaAberta: "Antiga",
+    });
+    render(<Estante />);
+    const gatilho = screen.getByRole("button", { name: "Excluir pasta" });
+    fireEvent.click(gatilho);
+    const confirmar = screen
+      .getAllByRole("button", { name: "Excluir pasta" })
+      .find((b) => b !== gatilho);
+    fireEvent.click(confirmar);
+    const excluindo = screen.getByRole("button", { name: "Excluindo…" });
+    expect(excluindo.getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByText(/As 2 obras dela continuam na estante, sem pasta\./)).toBeTruthy();
+    fireEvent.click(excluindo);
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(excluirPasta).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Excluindo…" })).toBeTruthy();
+    // falhou: a confirmação volta a valer, com a contagem de agora
+    await act(async () => terminar({ erro: "linha" }));
+    expect(screen.getByText(/Ela está vazia\./)).toBeTruthy();
+    expect(confirmar.getAttribute("aria-disabled")).toBeNull();
+  });
+
+  // Uma publicação em voo da mesma pasta também ocupa a pasta no store.
+  it("uma publicação em voo só segura o excluir, sem dizer que está excluindo", () => {
     useStore.setState({
       obras: [],
       colecoes: [{ nome: "Vazia" }],
@@ -451,12 +485,92 @@ describe("excluir pasta pela tela", () => {
       colecaoOcupada: new Set(["Vazia"]),
     });
     render(<Estante />);
-    fireEvent.click(screen.getByRole("button", { name: "Excluir pasta" }));
-    const excluindo = screen.getByRole("button", { name: "Excluindo…" });
-    expect(excluindo.getAttribute("aria-disabled")).toBe("true");
-    fireEvent.click(excluindo);
-    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    const gatilho = screen.getByRole("button", { name: "Excluir pasta" });
+    fireEvent.click(gatilho);
+    expect(screen.queryByRole("button", { name: "Excluindo…" })).toBeNull();
+    const confirmar = screen
+      .getAllByRole("button", { name: "Excluir pasta" })
+      .find((b) => b !== gatilho);
+    expect(confirmar.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(confirmar);
     expect(excluirPasta).not.toHaveBeenCalled();
-    expect(screen.getByText(/Ela está vazia\./)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByText(/Ela está vazia\./)).toBeNull();
+  });
+
+  // Revisão do PR #348: trocar de pasta pela janela Pastas com a
+  // confirmação aberta a levava, armada, para a outra pasta.
+  it("a confirmação aberta numa pasta não passa para a próxima", () => {
+    useStore.setState({
+      obras: [],
+      colecoes: [{ nome: "A" }, { nome: "B" }],
+      pastaAberta: "A",
+    });
+    render(<Estante />);
+    fireEvent.click(screen.getByRole("button", { name: "Excluir pasta" }));
+    expect(screen.getByText(/Excluir a pasta “A”\?/)).toBeTruthy();
+    act(() => useStore.setState({ pastaAberta: "B" }));
+    expect(screen.queryByText(/Excluir a pasta/)).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Excluir pasta" }).getAttribute("aria-expanded")
+    ).toBe("false");
+  });
+
+  const nomeFocado = () => document.activeElement?.querySelector(".pastas-nome")?.textContent;
+
+  // Revisão do PR #348: a linha excluída levava o foco junto, para o <body>.
+  it("na janela Pastas, o foco vai para a linha que ficou no lugar da excluída", async () => {
+    excluirPasta.mockImplementation(async (nome) => {
+      useStore.setState({ colecoes: useStore.getState().colecoes.filter((c) => c.nome !== nome) });
+      return { ok: true };
+    });
+    useStore.setState({
+      obras: [],
+      colecoes: [{ nome: "A" }, { nome: "B" }, { nome: "C" }],
+      pastasAberto: true,
+      fecharPastas: vi.fn(),
+    });
+    render(<PastasModal />);
+    fireEvent.click(screen.getByRole("button", { name: "Excluir pasta B" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Excluir pasta", exact: true }));
+    });
+    await waitFor(() => expect(nomeFocado()).toBe("C"));
+    // a última: o foco sobe para a de cima
+    fireEvent.click(screen.getByRole("button", { name: "Excluir pasta C" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Excluir pasta", exact: true }));
+    });
+    await waitFor(() => expect(nomeFocado()).toBe("A"));
+    // nenhuma: o campo do nome
+    fireEvent.click(screen.getByRole("button", { name: "Excluir pasta A" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Excluir pasta", exact: true }));
+    });
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByLabelText("Nome da nova pasta"))
+    );
+  });
+
+  it("na tela da pasta, excluída a pasta o foco vai para a aba da estante", async () => {
+    excluirPasta.mockImplementation(async () => {
+      useStore.setState({ colecoes: [], pastaAberta: null });
+      return { ok: true };
+    });
+    useStore.setState({ obras: [obra("1", null)], colecoes: [{ nome: "A" }], pastaAberta: "A" });
+    // as abas moram no `Tabs`, fora da `Estante`
+    render(
+      <>
+        <button id="aba-todos">Todos</button>
+        <Estante />
+      </>
+    );
+    const gatilho = screen.getByRole("button", { name: "Excluir pasta" });
+    fireEvent.click(gatilho);
+    const confirmar = screen
+      .getAllByRole("button", { name: "Excluir pasta" })
+      .find((b) => b !== gatilho);
+    await act(async () => fireEvent.click(confirmar));
+    await waitFor(() => expect(document.activeElement?.id).toBe("aba-todos"));
   });
 });

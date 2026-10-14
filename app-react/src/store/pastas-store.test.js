@@ -6,6 +6,7 @@ const servico = vi.hoisted(() => ({
   definirVisibilidadeColecao: vi.fn(),
   removerColecao: vi.fn(),
   apagarEventosDaLista: vi.fn(),
+  pastasEmUso: vi.fn(),
 }));
 vi.mock("../services/colecaoService", () => servico);
 import { criarColecoesSlice } from "./colecoesSlice";
@@ -31,6 +32,8 @@ beforeEach(() => {
   servico.garantirPastas.mockImplementation(async (_user, nomes) =>
     nomes.map((nome) => pasta(nome))
   );
+  // por padrão o servidor ainda tem obras em todas as pastas perguntadas
+  servico.pastasEmUso.mockImplementation(async (_user, nomes) => new Set(nomes));
   estado = {
     user: { id: "u1" },
     versaoDaSessao: 1,
@@ -112,6 +115,26 @@ describe("pastas independentes das obras", () => {
     consulta.resolver([]);
     await carga;
     expect(estado.colecoes).toContainEqual(pasta("Antiga"));
+  });
+
+  // Revisão do PR #348: o celular com a estante de ontem no cache ainda
+  // tem as obras na pasta que o PC excluiu, e a trazia de volta.
+  it("um nome que só as obras do aparelho têm não vira pasta", async () => {
+    estado.obras = [{ serie: "Excluída no PC" }, { serie: "Antiga" }];
+    servico.pastasEmUso.mockResolvedValue(new Set(["Antiga"]));
+    expect(await estado.carregarPastas(true)).toBe(true);
+    expect(servico.pastasEmUso).toHaveBeenCalledWith("u1", ["Antiga", "Excluída no PC"]);
+    expect(servico.garantirPastas).toHaveBeenCalledTimes(1);
+    expect(servico.garantirPastas).toHaveBeenCalledWith("u1", ["Antiga"]);
+    expect(estado.colecoes).toEqual([pasta("Antiga")]);
+  });
+
+  it("sem nenhum nome em uso no servidor, a carga termina sem gravar", async () => {
+    estado.obras = [{ serie: "Velha" }];
+    servico.pastasEmUso.mockResolvedValue(new Set());
+    expect(await estado.carregarPastas(true)).toBe(true);
+    expect(servico.pastasEmUso).toHaveBeenCalledTimes(1);
+    expect(servico.garantirPastas).not.toHaveBeenCalled();
   });
 
   it("cria uma pasta privada sem criar ou alterar obras", async () => {
@@ -211,13 +234,18 @@ describe("excluir uma pasta", () => {
       ordem.push("linha");
     });
     servico.apagarEventosDaLista.mockResolvedValue();
+    // o servidor recebeu tudo o que o aparelho gravou
+    servico.pastasEmUso.mockImplementation(
+      async (_user, nomes) =>
+        new Set(nomes.filter((nome) => estado.obras.some((o) => o.serie === nome)))
+    );
   });
 
   it("tira as obras da pasta antes de apagar a linha", async () => {
     estado.pastaAberta = "A";
     expect(await estado.excluirPasta("A")).toEqual({ ok: true });
     expect(ordem).toEqual(["obra 1", "obra 2", "linha"]);
-    expect(estado.salvarCampos).toHaveBeenCalledWith("1", { serie: null }, "pasta");
+    expect(estado.salvarCampos).toHaveBeenCalledWith("1", { serie: null }, "campo Pasta");
     expect(estado.obras.map((o) => o.serie)).toEqual([null, null, "B"]);
     expect(estado.colecoes.map((c) => c.nome)).toEqual(["B"]);
     expect(estado.fecharPasta).toHaveBeenCalled();
@@ -228,8 +256,20 @@ describe("excluir uma pasta", () => {
   });
 
   // Sem conexão a mudança das obras vai para a fila: elas saem da pasta.
-  it("obras guardadas na fila contam como fora da pasta", async () => {
+  // Revisão do PR #348: com a mudança ainda na fila (ou só na memória),
+  // o servidor continua com as obras na pasta; apagada a linha, outro
+  // aparelho a recriaria.
+  it("a linha só sai quando o servidor não tem mais obra na pasta", async () => {
     estado.salvarCampos.mockResolvedValue(PENDENTE);
+    servico.pastasEmUso.mockResolvedValueOnce(new Set(["A"]));
+    expect(await estado.excluirPasta("A")).toEqual({ erro: "obras" });
+    expect(servico.removerColecao).not.toHaveBeenCalled();
+    expect(estado.colecoes.map((c) => c.nome)).toEqual(["A", "B"]);
+    expect(estado.mostrarToast).toHaveBeenCalledWith(
+      "As obras ainda estão saindo da pasta. Tente excluir de novo daqui a pouco."
+    );
+    expect(estado.colecaoOcupada.has("A")).toBe(false);
+    // a fila chegou ao servidor: excluir de novo termina
     expect(await estado.excluirPasta("A")).toEqual({ ok: true });
     expect(servico.removerColecao).toHaveBeenCalledWith("u1", "A");
   });
