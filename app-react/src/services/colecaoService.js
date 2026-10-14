@@ -35,6 +35,48 @@ export async function garantirPastas(userId, nomes) {
   return data || [];
 }
 
+// ---------- Quais pastas o SERVIDOR ainda usa ----------
+// Para criar a linha de uma pasta antiga, ou apagar a de uma excluída, a
+// palavra final é do servidor e não das obras do aparelho: um celular
+// com a estante de ontem no cache ainda tem as obras na pasta que o PC
+// acabou de excluir, e a traria de volta (revisão do PR #348).
+//
+// Uma consulta por nome, com `eq`, e não um `in`: o `in` do postgrest-js
+// não escapa aspas, e nome de pasta é texto livre. São poucos nomes —
+// só os que faltam linha.
+/** @param {string} userId @param {string[]} nomes */
+export async function pastasEmUso(userId, nomes) {
+  const usadas = await Promise.all(
+    nomes.map(async (nome) => {
+      const { data, error } = await sb
+        .from("obras")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("serie", nome)
+        .limit(1);
+      if (error) throw error;
+      return data?.length ? nome : null;
+    })
+  );
+  return new Set(usadas.filter(Boolean));
+}
+
+// Tira da pasta, no servidor, as obras que o aparelho não vê (postas
+// nela em outro aparelho). Só o `excluirPasta` usa, e só depois de as
+// obras que ele vê já terem saído pelo caminho de sempre. Devolve
+// quantas saíram.
+/** @param {string} userId @param {string} nome */
+export async function tirarObrasDaPasta(userId, nome) {
+  const { data, error } = await sb
+    .from("obras")
+    .update({ serie: null, updated_at: new Date().toISOString() })
+    .eq("user_id", userId)
+    .eq("serie", nome)
+    .select("id");
+  if (error) throw error;
+  return data?.length || 0;
+}
+
 // ---------- Publicar, agora em três estados ----------
 // `upsert` porque os casos são o mesmo gesto para quem usa: publicar
 // pela primeira vez (não há linha) e mudar de estado (há linha). O

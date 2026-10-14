@@ -6,6 +6,8 @@ const servico = vi.hoisted(() => ({
   definirVisibilidadeColecao: vi.fn(),
   removerColecao: vi.fn(),
   apagarEventosDaLista: vi.fn(),
+  pastasEmUso: vi.fn(),
+  tirarObrasDaPasta: vi.fn(),
 }));
 vi.mock("../services/colecaoService", () => servico);
 import { criarColecoesSlice } from "./colecoesSlice";
@@ -31,6 +33,8 @@ beforeEach(() => {
   servico.garantirPastas.mockImplementation(async (_user, nomes) =>
     nomes.map((nome) => pasta(nome))
   );
+  // por padrão o servidor ainda tem obras em todas as pastas perguntadas
+  servico.pastasEmUso.mockImplementation(async (_user, nomes) => new Set(nomes));
   estado = {
     user: { id: "u1" },
     versaoDaSessao: 1,
@@ -112,6 +116,37 @@ describe("pastas independentes das obras", () => {
     consulta.resolver([]);
     await carga;
     expect(estado.colecoes).toContainEqual(pasta("Antiga"));
+  });
+
+  // Revisão do PR #348: o celular com a estante de ontem no cache ainda
+  // tem as obras na pasta que o PC excluiu, e a trazia de volta.
+  it("um nome que só as obras do aparelho têm não vira pasta", async () => {
+    estado.obras = [{ serie: "Excluída no PC" }, { serie: "Antiga" }];
+    servico.pastasEmUso.mockResolvedValue(new Set(["Antiga"]));
+    expect(await estado.carregarPastas(true)).toBe(true);
+    expect(servico.pastasEmUso).toHaveBeenCalledWith("u1", ["Antiga", "Excluída no PC"]);
+    expect(servico.garantirPastas).toHaveBeenCalledTimes(1);
+    expect(servico.garantirPastas).toHaveBeenCalledWith("u1", ["Antiga"]);
+    expect(estado.colecoes).toEqual([pasta("Antiga")]);
+  });
+
+  // Revisão das correções: a estante chama a carga a cada mudança nas
+  // obras, e o nome velho era perguntado de novo toda vez.
+  it("um nome que o servidor já recusou não é perguntado de novo logo em seguida", async () => {
+    estado.obras = [{ serie: "Velha" }];
+    servico.pastasEmUso.mockResolvedValue(new Set());
+    await estado.carregarPastas(true);
+    await estado.carregarPastas();
+    await estado.carregarPastas();
+    expect(servico.pastasEmUso).toHaveBeenCalledTimes(1);
+  });
+
+  it("sem nenhum nome em uso no servidor, a carga termina sem gravar", async () => {
+    estado.obras = [{ serie: "Velha" }];
+    servico.pastasEmUso.mockResolvedValue(new Set());
+    expect(await estado.carregarPastas(true)).toBe(true);
+    expect(servico.pastasEmUso).toHaveBeenCalledTimes(1);
+    expect(servico.garantirPastas).not.toHaveBeenCalled();
   });
 
   it("cria uma pasta privada sem criar ou alterar obras", async () => {
@@ -211,13 +246,18 @@ describe("excluir uma pasta", () => {
       ordem.push("linha");
     });
     servico.apagarEventosDaLista.mockResolvedValue();
+    // o servidor recebeu tudo o que o aparelho gravou
+    servico.pastasEmUso.mockImplementation(
+      async (_user, nomes) =>
+        new Set(nomes.filter((nome) => estado.obras.some((o) => o.serie === nome)))
+    );
   });
 
   it("tira as obras da pasta antes de apagar a linha", async () => {
     estado.pastaAberta = "A";
     expect(await estado.excluirPasta("A")).toEqual({ ok: true });
     expect(ordem).toEqual(["obra 1", "obra 2", "linha"]);
-    expect(estado.salvarCampos).toHaveBeenCalledWith("1", { serie: null }, "pasta");
+    expect(estado.salvarCampos).toHaveBeenCalledWith("1", { serie: null }, "campo Pasta");
     expect(estado.obras.map((o) => o.serie)).toEqual([null, null, "B"]);
     expect(estado.colecoes.map((c) => c.nome)).toEqual(["B"]);
     expect(estado.fecharPasta).toHaveBeenCalled();
@@ -228,8 +268,21 @@ describe("excluir uma pasta", () => {
   });
 
   // Sem conexão a mudança das obras vai para a fila: elas saem da pasta.
-  it("obras guardadas na fila contam como fora da pasta", async () => {
+  // Revisão do PR #348: com a mudança ainda na fila (ou só na memória),
+  // o servidor continua com as obras na pasta; apagada a linha, outro
+  // aparelho a recriaria.
+  it("a linha só sai quando o servidor não tem mais obra na pasta", async () => {
     estado.salvarCampos.mockResolvedValue(PENDENTE);
+    servico.pastasEmUso.mockResolvedValueOnce(new Set(["A"]));
+    expect(await estado.excluirPasta("A")).toEqual({ erro: "obras" });
+    expect(servico.removerColecao).not.toHaveBeenCalled();
+    expect(servico.tirarObrasDaPasta).not.toHaveBeenCalled();
+    expect(estado.colecoes.map((c) => c.nome)).toEqual(["A", "B"]);
+    expect(estado.mostrarToast).toHaveBeenCalledWith(
+      "As obras ainda estão saindo da pasta. Tente excluir de novo daqui a pouco."
+    );
+    expect(estado.colecaoOcupada.has("A")).toBe(false);
+    // a fila chegou ao servidor: excluir de novo termina
     expect(await estado.excluirPasta("A")).toEqual({ ok: true });
     expect(servico.removerColecao).toHaveBeenCalledWith("u1", "A");
   });
@@ -269,6 +322,36 @@ describe("excluir uma pasta", () => {
     expect(await estado.excluirPasta("A")).toEqual({ ok: true });
     expect(estado.salvarCampos).not.toHaveBeenCalled();
     expect(estado.mostrarToast).toHaveBeenCalledWith('Pasta "A" excluída.');
+  });
+
+  // Revisão das correções: com uma obra posta na pasta em outro aparelho
+  // (sem eventos em segundo plano, este não soube), o "tente de novo"
+  // nunca terminaria. Tudo deste aparelho chegou: sai pelo servidor.
+  it("obras que só o servidor vê na pasta saem por ele, e a pasta é excluída", async () => {
+    estado.obras = [{ id: "3", serie: "B" }];
+    servico.pastasEmUso.mockResolvedValueOnce(new Set(["A"]));
+    servico.tirarObrasDaPasta.mockResolvedValueOnce(1);
+    expect(await estado.excluirPasta("A")).toEqual({ ok: true });
+    expect(servico.tirarObrasDaPasta).toHaveBeenCalledWith("u1", "A");
+    expect(servico.removerColecao).toHaveBeenCalledWith("u1", "A");
+    expect(estado.mostrarToast).toHaveBeenCalledWith('Pasta "A" excluída. A obra ficou sem pasta.');
+  });
+
+  // Achado do Codex no PR #348: uma carga em voo guarda os nomes do
+  // começo ("legadas") e, voltando depois da exclusão, recriava a linha.
+  it("uma carga de pastas em voo não traz a pasta excluída de volta", async () => {
+    const consulta = adiada();
+    servico.listarColecoes.mockReturnValue(consulta.promessa);
+    const carga = estado.carregarPastas(true);
+    const exclusao = estado.excluirPasta("A");
+    await vi.waitFor(() => expect(estado.salvarCampos).toHaveBeenCalledTimes(2));
+    await new Promise((r) => setTimeout(r, 0));
+    consulta.resolver([pasta("A"), pasta("B")]);
+    await carga;
+    expect(await exclusao).toEqual({ ok: true });
+    await estado.carregarPastas();
+    expect(servico.garantirPastas).not.toHaveBeenCalled();
+    expect(estado.colecoes.map((c) => c.nome)).toEqual(["B"]);
   });
 
   it("duas exclusões da mesma pasta não correm juntas", async () => {

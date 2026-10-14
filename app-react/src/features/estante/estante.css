@@ -918,12 +918,14 @@
   .pasta-excluir-botao svg { width: 15px; height: 15px; flex-shrink: 0; }
   .pasta-excluir-botao[aria-expanded="true"] { background: var(--red); color: var(--sobre-acento); }
   .pasta-excluir-botao.compacto { margin-left: 0; justify-content: center; width: 44px; height: 44px; padding: 0; }
+  /* só o ícone: no tamanho do `.icon-btn` */
+  .pasta-excluir-botao.compacto svg { width: 18px; height: 18px; }
   .pasta-excluir-confirma { flex-basis: 100%; margin: 4px 0 8px; padding: 12px 14px; border: 2px dashed var(--red); border-radius: 10px; background: var(--surface-1); }
   .pasta-excluir-confirma p { margin: 0; font-size: 13px; line-height: 1.6; }
   .pasta-excluir-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
   .pasta-excluir-acoes [aria-disabled="true"] { opacity: 0.6; cursor: default; }
   @media (pointer: coarse) { .pasta-excluir-botao { min-height: 44px; } }
-  .pastas-lista svg { width: 20px; height: 20px; flex-shrink: 0; }
+  .pastas-lista .pastas-abrir svg { width: 20px; height: 20px; flex-shrink: 0; }
   .pastas-nome { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 800; }
   .pastas-lista .mono { color: var(--muted); font-size: 12px; flex-shrink: 0; }
   .pasta-vazia-icone { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; color: var(--muted); }

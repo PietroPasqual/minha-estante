@@ -47,7 +47,9 @@ import {
   listaPublica,
   listarColecoes,
   garantirPastas,
+  pastasEmUso,
   removerColecao,
+  tirarObrasDaPasta,
 } from "./colecaoService";
 
 const EU = "eu-1";
@@ -103,6 +105,34 @@ describe("nada vaza para fora da conta", () => {
     expect(filtros()).toEqual([
       ["user_id", EU],
       ["nome", "Clássicos"],
+    ]);
+  });
+
+  // A resposta decide se uma pasta excluída volta: precisa olhar só as
+  // obras daquela pessoa, com o nome exato (aspas e vírgulas incluídas).
+  it("conferir as pastas em uso olha só as obras daquela pessoa, nome a nome", async () => {
+    resposta = { data: [{ id: "o1" }], error: null };
+    expect(await pastasEmUso(EU, ['Clássicos, "anos 90"'])).toEqual(
+      new Set(['Clássicos, "anos 90"'])
+    );
+    expect(chamadas[0]).toEqual(["from", "obras"]);
+    expect(filtros()).toEqual([
+      ["user_id", EU],
+      ["serie", 'Clássicos, "anos 90"'],
+    ]);
+    chamadas.length = 0;
+    resposta = { data: [], error: null };
+    expect(await pastasEmUso(EU, ["Vazia"])).toEqual(new Set());
+  });
+
+  it("tirar obras da pasta mexe só nas obras daquela pessoa, naquela pasta", async () => {
+    resposta = { data: [{ id: "o1" }, { id: "o2" }], error: null };
+    expect(await tirarObrasDaPasta(EU, "Clássicos")).toBe(2);
+    expect(chamadas[0]).toEqual(["from", "obras"]);
+    expect(chamadas.find((c) => c[0] === "update")[1]).toMatchObject({ serie: null });
+    expect(filtros()).toEqual([
+      ["user_id", EU],
+      ["serie", "Clássicos"],
     ]);
   });
 
@@ -163,6 +193,8 @@ describe("erro do banco não é engolido", () => {
     ["definirVisibilidadeColecao (privada)", () => definirVisibilidadeColecao(EU, "x", "privada")],
     ["removerColecao", () => removerColecao(EU, "x")],
     ["apagarEventosDaLista", () => apagarEventosDaLista(EU, "x")],
+    ["pastasEmUso", () => pastasEmUso(EU, ["x"])],
+    ["tirarObrasDaPasta", () => tirarObrasDaPasta(EU, "x")],
     ["listaPublica", () => listaPublica("tok")],
   ])("%s deixa o erro subir", async (_nome, chamar) => {
     resposta = { data: null, error: new Error("42P01") };

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useCampos } from "../../store/useCampos";
 import { useStore } from "../../store/useStore";
 import { guardaDeConta } from "../../lib/conta";
@@ -31,6 +31,8 @@ export default function PastasModal() {
   const [nome, setNome] = useState("");
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
+  const lista = useRef(null);
+  const campoNome = useRef(null);
   const pastas = useMemo(() => nomesDasPastas(obras, colecoes), [obras, colecoes]);
   const quantidades = useMemo(() => {
     const contagem = new Map();
@@ -43,6 +45,17 @@ export default function PastasModal() {
   useEffect(() => {
     carregarPastas();
   }, [carregarPastas]);
+
+  // Excluir tira da janela a linha que tinha o foco. Ele passa para a
+  // linha que ficou no lugar dela (ou a de cima, se era a última) e, sem
+  // pasta nenhuma, para o campo do nome — sem roubar o foco de quem já
+  // foi para outro lugar enquanto a exclusão corria.
+  const focarDepoisDeExcluir = (indice) =>
+    setTimeout(() => {
+      if (document.activeElement !== document.body) return;
+      const linhas = lista.current?.querySelectorAll(".pastas-abrir") || [];
+      (linhas[Math.min(indice, linhas.length - 1)] || campoNome.current)?.focus();
+    }, 0);
 
   const criar = async (e) => {
     e.preventDefault();
@@ -68,6 +81,7 @@ export default function PastasModal() {
         <div className="field">
           <label htmlFor="pasta-nome">Nome da nova pasta</label>
           <input
+            ref={campoNome}
             id="pasta-nome"
             value={nome}
             onChange={(e) => {
@@ -89,8 +103,8 @@ export default function PastasModal() {
         </button>
       </form>
       {pastas.length > 0 && (
-        <ul className="pastas-lista" aria-label="Suas pastas">
-          {pastas.map((pasta) => {
+        <ul className="pastas-lista" aria-label="Suas pastas" ref={lista}>
+          {pastas.map((pasta, indice) => {
             const quantidade = quantidades.get(pasta) || 0;
             return (
               <li key={pasta}>
@@ -109,7 +123,11 @@ export default function PastasModal() {
                   </span>
                   <IconChevronDir />
                 </button>
-                <ExcluirPasta nome={pasta} compacto />
+                <ExcluirPasta
+                  nome={pasta}
+                  compacto
+                  aoExcluir={() => focarDepoisDeExcluir(indice)}
+                />
               </li>
             );
           })}
