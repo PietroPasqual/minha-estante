@@ -6,12 +6,18 @@ import { eventoDeLista } from "../lib/feed";
 import { guardaDeConta } from "../lib/conta";
 import { nomesDasPastas } from "../lib/pastas";
 import { trocarVarias } from "../lib/obras";
-import { RECUSADO } from "../lib/resultado-gravacao";
+import { CONFIRMADO, RECUSADO } from "../lib/resultado-gravacao";
 
 let colecoesBuscadasEm = 0;
 
 export const criarColecoesSlice = (set, get) => {
   let cargaDePastas = null;
+  // Nomes que o servidor disse não usar mais, por conta, com a hora da
+  // resposta. A estante chama `carregarPastas` a cada mudança nas obras, e
+  // um nome velho no aparelho seria perguntado de novo a cada capítulo
+  // marcado; a mesma janela de 30s das `colecoes` vale aqui.
+  const semUso = { conta: null, nomes: new Map() };
+  const JANELA_SEM_USO_MS = 30000;
   return {
     // `null` é "ainda não busquei" e `[]` é "busquei e não há nenhuma".
     // A tela precisa separar os dois, como no feed: sem isso, o controle
@@ -74,8 +80,9 @@ export const criarColecoesSlice = (set, get) => {
       if (!user) return Promise.resolve(false);
       const carga = { minha: guardaDeConta(get), promessa: null };
       const legadas = nomesDasPastas(get().obras, []);
-      // Nomes que o servidor já disse não usar mais (ver `pastasEmUso`).
-      const descartadas = new Set();
+      if (semUso.conta !== user.id) Object.assign(semUso, { conta: user.id, nomes: new Map() });
+      const descartada = (nome) =>
+        Date.now() - (semUso.nomes.get(nome) ?? -Infinity) < JANELA_SEM_USO_MS;
       cargaDePastas = carga;
       carga.promessa = (async () => {
         try {
@@ -83,9 +90,7 @@ export const criarColecoesSlice = (set, get) => {
           while (carga.minha()) {
             const conhecidas = new Set((get().colecoes || []).map((c) => c.nome));
             const nomes = [...new Set([...legadas, ...nomesDasPastas(get().obras, [])])];
-            const candidatas = nomes.filter(
-              (nome) => !conhecidas.has(nome) && !descartadas.has(nome)
-            );
+            const candidatas = nomes.filter((nome) => !conhecidas.has(nome) && !descartada(nome));
             if (!candidatas.length) return true;
             // As obras deste aparelho podem estar velhas (cache, outra aba,
             // eventos perdidos): só vira linha o nome que o servidor ainda
@@ -93,7 +98,7 @@ export const criarColecoesSlice = (set, get) => {
             // aparelho voltava na próxima abertura deste.
             const emUso = await colecaoService.pastasEmUso(user.id, candidatas);
             if (!carga.minha()) return false;
-            candidatas.forEach((nome) => emUso.has(nome) || descartadas.add(nome));
+            candidatas.forEach((nome) => emUso.has(nome) || semUso.nomes.set(nome, Date.now()));
             const faltam = candidatas.filter((nome) => emUso.has(nome));
             if (!faltam.length) continue;
             const novas = await colecaoService.garantirPastas(user.id, faltam);
@@ -250,6 +255,10 @@ export const criarColecoesSlice = (set, get) => {
         const membros = get()
           .obras.filter((o) => o.serie === nome)
           .map((o) => o.id);
+        // alguma saída ainda não chegou ao servidor (fila ou só memória)
+        let pendentes = false;
+        // obras que o servidor tinha na pasta e este aparelho não via
+        let alheias = 0;
         if (membros.length) {
           const mapa = Object.fromEntries(membros.map((id) => [id, { serie: null }]));
           get().definirObras(trocarVarias(get().obras, mapa));
@@ -266,6 +275,7 @@ export const criarColecoesSlice = (set, get) => {
             );
             return { erro: "obras" };
           }
+          pendentes = resultados.some((r) => r !== CONFIRMADO);
         }
 
         // Uma carga de pastas que começou com o nome ainda nas obras o
@@ -282,11 +292,20 @@ export const criarColecoesSlice = (set, get) => {
           // (TEMPORARIO) ainda não chegou lá, e com a linha apagada outro
           // aparelho veria o nome nas obras e recriaria a pasta.
           if ((await colecaoService.pastasEmUso(user.id, [nome])).has(nome)) {
-            if (minha())
-              get().mostrarToast(
-                "As obras ainda estão saindo da pasta. Tente excluir de novo daqui a pouco."
-              );
-            return { erro: "obras" };
+            if (pendentes) {
+              if (minha())
+                get().mostrarToast(
+                  "As obras ainda estão saindo da pasta. Tente excluir de novo daqui a pouco."
+                );
+              return { erro: "obras" };
+            }
+            // Tudo deste aparelho chegou e ainda há obra na pasta: foi
+            // posta nela em outro aparelho, e este não ficou sabendo (sem
+            // eventos em segundo plano). Pedir para tentar de novo não
+            // adiantaria nunca — sai pelo servidor, que é quem as vê
+            // (revisão das correções do PR #348).
+            if (!minha()) return { erro: "conta" };
+            alheias = await colecaoService.tirarObrasDaPasta(user.id, nome);
           }
           await colecaoService.removerColecao(user.id, nome);
         } catch (e) {
@@ -306,12 +325,13 @@ export const criarColecoesSlice = (set, get) => {
 
         set({ colecoes: (get().colecoes || []).filter((c) => c.nome !== nome) });
         if (get().pastaAberta === nome) get().fecharPasta();
+        const saidas = membros.length + alheias;
         get().mostrarToast(
-          membros.length === 0
+          saidas === 0
             ? `Pasta "${nome}" excluída.`
-            : membros.length === 1
+            : saidas === 1
               ? `Pasta "${nome}" excluída. A obra ficou sem pasta.`
-              : `Pasta "${nome}" excluída. As ${membros.length} obras ficaram sem pasta.`
+              : `Pasta "${nome}" excluída. As ${saidas} obras ficaram sem pasta.`
         );
         return { ok: true };
       } finally {

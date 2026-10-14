@@ -63,8 +63,11 @@ export default function ExcluirPasta({ nome, compacto = false, aoExcluir }) {
     if (excluindo || ocupada) return;
     setExcluindo(vivo);
     const resultado = await excluirPasta(nome);
-    if (resultado?.ok) aoExcluir?.();
-    else setExcluindo(null);
+    setExcluindo(null);
+    if (!resultado?.ok) return;
+    // em geral o componente já sumiu com a pasta; se não, não fica aberto
+    setConfirmando(false);
+    aoExcluir?.();
   };
   const teclaEscape = (e) => {
     if (e.key !== "Escape" || !confirmando) return;

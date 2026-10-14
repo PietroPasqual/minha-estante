@@ -49,6 +49,7 @@ import {
   garantirPastas,
   pastasEmUso,
   removerColecao,
+  tirarObrasDaPasta,
 } from "./colecaoService";
 
 const EU = "eu-1";
@@ -124,6 +125,17 @@ describe("nada vaza para fora da conta", () => {
     expect(await pastasEmUso(EU, ["Vazia"])).toEqual(new Set());
   });
 
+  it("tirar obras da pasta mexe só nas obras daquela pessoa, naquela pasta", async () => {
+    resposta = { data: [{ id: "o1" }, { id: "o2" }], error: null };
+    expect(await tirarObrasDaPasta(EU, "Clássicos")).toBe(2);
+    expect(chamadas[0]).toEqual(["from", "obras"]);
+    expect(chamadas.find((c) => c[0] === "update")[1]).toMatchObject({ serie: null });
+    expect(filtros()).toEqual([
+      ["user_id", EU],
+      ["serie", "Clássicos"],
+    ]);
+  });
+
   it("apagar os anúncios pega só os `listou` daquela lista", async () => {
     await apagarEventosDaLista(EU, "Clássicos");
     expect(chamadas[0]).toEqual(["from", "atividades"]);
@@ -182,6 +194,7 @@ describe("erro do banco não é engolido", () => {
     ["removerColecao", () => removerColecao(EU, "x")],
     ["apagarEventosDaLista", () => apagarEventosDaLista(EU, "x")],
     ["pastasEmUso", () => pastasEmUso(EU, ["x"])],
+    ["tirarObrasDaPasta", () => tirarObrasDaPasta(EU, "x")],
     ["listaPublica", () => listaPublica("tok")],
   ])("%s deixa o erro subir", async (_nome, chamar) => {
     resposta = { data: null, error: new Error("42P01") };

@@ -7,6 +7,7 @@ const servico = vi.hoisted(() => ({
   removerColecao: vi.fn(),
   apagarEventosDaLista: vi.fn(),
   pastasEmUso: vi.fn(),
+  tirarObrasDaPasta: vi.fn(),
 }));
 vi.mock("../services/colecaoService", () => servico);
 import { criarColecoesSlice } from "./colecoesSlice";
@@ -127,6 +128,17 @@ describe("pastas independentes das obras", () => {
     expect(servico.garantirPastas).toHaveBeenCalledTimes(1);
     expect(servico.garantirPastas).toHaveBeenCalledWith("u1", ["Antiga"]);
     expect(estado.colecoes).toEqual([pasta("Antiga")]);
+  });
+
+  // Revisão das correções: a estante chama a carga a cada mudança nas
+  // obras, e o nome velho era perguntado de novo toda vez.
+  it("um nome que o servidor já recusou não é perguntado de novo logo em seguida", async () => {
+    estado.obras = [{ serie: "Velha" }];
+    servico.pastasEmUso.mockResolvedValue(new Set());
+    await estado.carregarPastas(true);
+    await estado.carregarPastas();
+    await estado.carregarPastas();
+    expect(servico.pastasEmUso).toHaveBeenCalledTimes(1);
   });
 
   it("sem nenhum nome em uso no servidor, a carga termina sem gravar", async () => {
@@ -264,6 +276,7 @@ describe("excluir uma pasta", () => {
     servico.pastasEmUso.mockResolvedValueOnce(new Set(["A"]));
     expect(await estado.excluirPasta("A")).toEqual({ erro: "obras" });
     expect(servico.removerColecao).not.toHaveBeenCalled();
+    expect(servico.tirarObrasDaPasta).not.toHaveBeenCalled();
     expect(estado.colecoes.map((c) => c.nome)).toEqual(["A", "B"]);
     expect(estado.mostrarToast).toHaveBeenCalledWith(
       "As obras ainda estão saindo da pasta. Tente excluir de novo daqui a pouco."
@@ -309,6 +322,19 @@ describe("excluir uma pasta", () => {
     expect(await estado.excluirPasta("A")).toEqual({ ok: true });
     expect(estado.salvarCampos).not.toHaveBeenCalled();
     expect(estado.mostrarToast).toHaveBeenCalledWith('Pasta "A" excluída.');
+  });
+
+  // Revisão das correções: com uma obra posta na pasta em outro aparelho
+  // (sem eventos em segundo plano, este não soube), o "tente de novo"
+  // nunca terminaria. Tudo deste aparelho chegou: sai pelo servidor.
+  it("obras que só o servidor vê na pasta saem por ele, e a pasta é excluída", async () => {
+    estado.obras = [{ id: "3", serie: "B" }];
+    servico.pastasEmUso.mockResolvedValueOnce(new Set(["A"]));
+    servico.tirarObrasDaPasta.mockResolvedValueOnce(1);
+    expect(await estado.excluirPasta("A")).toEqual({ ok: true });
+    expect(servico.tirarObrasDaPasta).toHaveBeenCalledWith("u1", "A");
+    expect(servico.removerColecao).toHaveBeenCalledWith("u1", "A");
+    expect(estado.mostrarToast).toHaveBeenCalledWith('Pasta "A" excluída. A obra ficou sem pasta.');
   });
 
   // Achado do Codex no PR #348: uma carga em voo guarda os nomes do

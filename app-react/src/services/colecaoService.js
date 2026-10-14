@@ -61,6 +61,22 @@ export async function pastasEmUso(userId, nomes) {
   return new Set(usadas.filter(Boolean));
 }
 
+// Tira da pasta, no servidor, as obras que o aparelho não vê (postas
+// nela em outro aparelho). Só o `excluirPasta` usa, e só depois de as
+// obras que ele vê já terem saído pelo caminho de sempre. Devolve
+// quantas saíram.
+/** @param {string} userId @param {string} nome */
+export async function tirarObrasDaPasta(userId, nome) {
+  const { data, error } = await sb
+    .from("obras")
+    .update({ serie: null, updated_at: new Date().toISOString() })
+    .eq("user_id", userId)
+    .eq("serie", nome)
+    .select("id");
+  if (error) throw error;
+  return data?.length || 0;
+}
+
 // ---------- Publicar, agora em três estados ----------
 // `upsert` porque os casos são o mesmo gesto para quem usa: publicar
 // pela primeira vez (não há linha) e mudar de estado (há linha). O
