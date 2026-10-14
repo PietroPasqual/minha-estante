@@ -5,6 +5,8 @@ import * as colecaoService from "../services/colecaoService";
 import { eventoDeLista } from "../lib/feed";
 import { guardaDeConta } from "../lib/conta";
 import { nomesDasPastas } from "../lib/pastas";
+import { trocarVarias } from "../lib/obras";
+import { RECUSADO } from "../lib/resultado-gravacao";
 
 let colecoesBuscadasEm = 0;
 
@@ -201,6 +203,86 @@ export const criarColecoesSlice = (set, get) => {
             ? "Não foi possível despublicar a lista."
             : "Não foi possível publicar a lista."
         );
+      } finally {
+        if (minha()) {
+          const restante = new Set(get().colecaoOcupada);
+          restante.delete(nome);
+          set({ colecaoOcupada: restante });
+        }
+      }
+    },
+
+    // ---------- Excluir uma pasta ----------
+    // Pedido do dono (13/10): não havia como apagar pasta nenhuma. A pasta
+    // é a linha em `colecoes` MAIS o nome em `obras.serie` — e o
+    // `carregarPastas` recria a linha de qualquer nome que ainda esteja
+    // numa obra. Então apagar só a linha não adianta: as obras saem da
+    // pasta primeiro (continuam na estante, sem pasta), e só depois a
+    // linha vai embora.
+    //
+    // Nessa ordem a falha é segura: se a linha não puder ser apagada (sem
+    // conexão), a pasta fica vazia e excluir de novo termina o serviço.
+    // Na ordem contrária, uma obra ainda com o nome traria a pasta de
+    // volta no próximo `carregarPastas`.
+    //
+    // As obras saem pelo `salvarCampos`, o caminho de sempre: sem conexão
+    // a mudança vai para a fila do aparelho.
+    excluirPasta: async (nome) => {
+      const { user } = get();
+      if (!user || !nome || get().colecaoOcupada.has(nome)) return { erro: "ocupada" };
+
+      const minha = guardaDeConta(get);
+      set({ colecaoOcupada: new Set(get().colecaoOcupada).add(nome) });
+      try {
+        const membros = get()
+          .obras.filter((o) => o.serie === nome)
+          .map((o) => o.id);
+        if (membros.length) {
+          const mapa = Object.fromEntries(membros.map((id) => [id, { serie: null }]));
+          get().definirObras(trocarVarias(get().obras, mapa));
+          const resultados = await Promise.all(
+            membros.map((id) => get().salvarCampos(id, { serie: null }, "pasta"))
+          );
+          if (!minha()) return { erro: "conta" };
+          const recusadas = resultados.filter((r) => r === RECUSADO).length;
+          if (recusadas) {
+            get().mostrarToast(
+              recusadas === 1
+                ? "Uma obra não saiu da pasta, e ela continua. Tente de novo."
+                : `${recusadas} obras não saíram da pasta, e ela continua. Tente de novo.`
+            );
+            return { erro: "obras" };
+          }
+        }
+
+        const linha = (get().colecoes || []).find((c) => c.nome === nome);
+        try {
+          await colecaoService.removerColecao(user.id, nome);
+        } catch (e) {
+          if (minha())
+            get().mostrarToast(
+              membros.length
+                ? "As obras saíram da pasta, mas não foi possível excluí-la agora. Tente de novo."
+                : "Não foi possível excluir a pasta agora. Tente de novo."
+            );
+          return { erro: "linha" };
+        }
+        // Publicada por link, ela foi anunciada no feed; o anúncio sai
+        // junto, como no despublicar (ver `definirColecao`).
+        if (linha?.visibilidade === "link")
+          colecaoService.apagarEventosDaLista(user.id, nome).catch(() => {});
+        if (!minha()) return { erro: "conta" };
+
+        set({ colecoes: (get().colecoes || []).filter((c) => c.nome !== nome) });
+        if (get().pastaAberta === nome) get().fecharPasta();
+        get().mostrarToast(
+          membros.length === 0
+            ? `Pasta "${nome}" excluída.`
+            : membros.length === 1
+              ? `Pasta "${nome}" excluída. A obra ficou sem pasta.`
+              : `Pasta "${nome}" excluída. As ${membros.length} obras ficaram sem pasta.`
+        );
+        return { ok: true };
       } finally {
         if (minha()) {
           const restante = new Set(get().colecaoOcupada);

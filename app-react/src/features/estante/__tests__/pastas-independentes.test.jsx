@@ -376,8 +376,87 @@ describe("criação de pastas separada da obra", () => {
     fireEvent.click(screen.getByRole("button", { name: "Criar pasta" }));
     await waitFor(() => expect(criarPasta).toHaveBeenCalledWith("Nova"));
     expect(salvarObra).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: /Antiga/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Antiga/ }));
     expect(useStore.getState().pastaAberta).toBe("Antiga");
     expect(useStore.getState().pastasAberto).toBe(false);
+  });
+});
+
+// ---------- o botão de excluir (pedido do dono, 13/10) ----------
+describe("excluir pasta pela tela", () => {
+  const excluirPasta = vi.fn(async () => ({ ok: true }));
+  beforeEach(() => {
+    excluirPasta.mockClear();
+    useStore.setState({ excluirPasta, colecaoOcupada: new Set() });
+  });
+
+  it("na tela da pasta, confirma dizendo o que acontece com as obras", () => {
+    useStore.setState({
+      obras: [obra("1", "Antiga"), obra("2", "Antiga")],
+      colecoes: [{ nome: "Antiga", visibilidade: "link" }],
+      pastaAberta: "Antiga",
+    });
+    render(<Estante />);
+    const gatilho = screen.getByRole("button", { name: "Excluir pasta" });
+    fireEvent.click(gatilho);
+    expect(gatilho.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText(/As 2 obras dela continuam na estante, sem pasta\./)).toBeTruthy();
+    expect(screen.getByText(/A lista publicada sai do ar\./)).toBeTruthy();
+    // o foco vai para o lado seguro
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Cancelar" }));
+    expect(excluirPasta).not.toHaveBeenCalled();
+    const confirmar = screen
+      .getAllByRole("button", { name: "Excluir pasta" })
+      .find((b) => b !== gatilho);
+    fireEvent.click(confirmar);
+    expect(excluirPasta).toHaveBeenCalledWith("Antiga");
+  });
+
+  it("cancelar fecha a confirmação e devolve o foco ao botão", () => {
+    useStore.setState({ obras: [], colecoes: [{ nome: "Vazia" }], pastaAberta: "Vazia" });
+    render(<Estante />);
+    const gatilho = screen.getByRole("button", { name: "Excluir pasta" });
+    fireEvent.click(gatilho);
+    expect(screen.getByText(/Ela está vazia\./)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByText(/Ela está vazia\./)).toBeNull();
+    expect(document.activeElement).toBe(gatilho);
+  });
+
+  // Na janela Pastas o Escape fecharia a janela inteira.
+  it("na janela Pastas, cada linha exclui a sua e o Escape fecha só a confirmação", () => {
+    const fecharPastas = vi.fn();
+    useStore.setState({
+      obras: [obra("1", "Antiga")],
+      colecoes: [{ nome: "Vazia" }],
+      pastasAberto: true,
+      fecharPastas,
+    });
+    render(<PastasModal />);
+    fireEvent.click(screen.getByRole("button", { name: "Excluir pasta Antiga" }));
+    expect(screen.getByText(/A obra dela continua na estante, sem pasta\./)).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("button", { name: "Cancelar" }), { key: "Escape" });
+    expect(screen.queryByText(/A obra dela continua/)).toBeNull();
+    expect(fecharPastas).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Excluir pasta Vazia" }));
+    fireEvent.click(screen.getByRole("button", { name: "Excluir pasta", exact: true }));
+    expect(excluirPasta).toHaveBeenCalledWith("Vazia");
+  });
+
+  it("enquanto exclui, os botões não repetem a ação nem fecham a confirmação", () => {
+    useStore.setState({
+      obras: [],
+      colecoes: [{ nome: "Vazia" }],
+      pastaAberta: "Vazia",
+      colecaoOcupada: new Set(["Vazia"]),
+    });
+    render(<Estante />);
+    fireEvent.click(screen.getByRole("button", { name: "Excluir pasta" }));
+    const excluindo = screen.getByRole("button", { name: "Excluindo…" });
+    expect(excluindo.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(excluindo);
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(excluirPasta).not.toHaveBeenCalled();
+    expect(screen.getByText(/Ela está vazia\./)).toBeTruthy();
   });
 });

@@ -906,8 +906,23 @@
   .pastas-criar { margin-top: 20px; }
   .pastas-criar .btn-primary { width: 100%; }
   .pastas-lista { list-style: none; padding: 0; margin: 24px 0 0; }
+  .pastas-lista li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
   .pastas-lista li + li { border-top: 1px solid rgba(var(--ink-rgb), 0.15); }
-  .pastas-lista button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 12px 0; background: none; border: 0; color: var(--ink); text-align: left; cursor: pointer; }
+  .pastas-lista .pastas-abrir { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 12px 0; background: none; border: 0; color: var(--ink); text-align: left; cursor: pointer; }
+  /* ---------- excluir pasta (ExcluirPasta.jsx) ----------
+     Vermelho de PERIGO (`--red`), e não o acento: é a regra do
+     `vermelho-semantico.test.js` — quem escolheu outra cor de destaque
+     continua vendo "excluir" em vermelho. A confirmação ocupa a linha de
+     baixo inteira do cabeçalho da pasta e da linha da janela Pastas. */
+  .pasta-excluir-botao { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 7px 11px; border: 2px solid var(--red); border-radius: 8px; background: var(--surface); color: var(--red); font-size: 12px; font-weight: 800; text-transform: uppercase; cursor: pointer; }
+  .pasta-excluir-botao svg { width: 15px; height: 15px; flex-shrink: 0; }
+  .pasta-excluir-botao[aria-expanded="true"] { background: var(--red); color: var(--sobre-acento); }
+  .pasta-excluir-botao.compacto { margin-left: 0; justify-content: center; width: 44px; height: 44px; padding: 0; }
+  .pasta-excluir-confirma { flex-basis: 100%; margin: 4px 0 8px; padding: 12px 14px; border: 2px dashed var(--red); border-radius: 10px; background: var(--surface-1); }
+  .pasta-excluir-confirma p { margin: 0; font-size: 13px; line-height: 1.6; }
+  .pasta-excluir-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .pasta-excluir-acoes [aria-disabled="true"] { opacity: 0.6; cursor: default; }
+  @media (pointer: coarse) { .pasta-excluir-botao { min-height: 44px; } }
   .pastas-lista svg { width: 20px; height: 20px; flex-shrink: 0; }
   .pastas-nome { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 800; }
   .pastas-lista .mono { color: var(--muted); font-size: 12px; flex-shrink: 0; }

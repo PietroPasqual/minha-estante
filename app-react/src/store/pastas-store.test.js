@@ -4,9 +4,12 @@ const servico = vi.hoisted(() => ({
   listarColecoes: vi.fn(),
   garantirPastas: vi.fn(),
   definirVisibilidadeColecao: vi.fn(),
+  removerColecao: vi.fn(),
+  apagarEventosDaLista: vi.fn(),
 }));
 vi.mock("../services/colecaoService", () => servico);
 import { criarColecoesSlice } from "./colecoesSlice";
+import { CONFIRMADO, PENDENTE, RECUSADO } from "../lib/resultado-gravacao";
 
 let estado;
 const pasta = (nome, visibilidade = "privada") => ({
@@ -176,5 +179,102 @@ describe("pastas independentes das obras", () => {
     consulta.resolver([pasta("A")]);
     await carga;
     expect(estado.colecoes).toEqual([publicada, pasta("Nova")]);
+  });
+});
+
+// ---------- excluir uma pasta (pedido do dono, 13/10) ----------
+// A pasta é a linha em `colecoes` e o nome em `obras.serie`; o
+// `carregarPastas` recria a linha de qualquer nome que ainda esteja numa
+// obra. Por isso as obras saem primeiro e só então a linha vai embora.
+describe("excluir uma pasta", () => {
+  const ordem = [];
+  beforeEach(() => {
+    ordem.length = 0;
+    estado.obras = [
+      { id: "1", serie: "A" },
+      { id: "2", serie: "A" },
+      { id: "3", serie: "B" },
+    ];
+    estado.colecoes = [pasta("A"), pasta("B")];
+    estado.pastaAberta = null;
+    estado.definirObras = (obras) => {
+      estado.obras = obras;
+    };
+    estado.fecharPasta = vi.fn(() => {
+      estado.pastaAberta = null;
+    });
+    estado.salvarCampos = vi.fn(async (id) => {
+      ordem.push("obra " + id);
+      return CONFIRMADO;
+    });
+    servico.removerColecao.mockImplementation(async () => {
+      ordem.push("linha");
+    });
+    servico.apagarEventosDaLista.mockResolvedValue();
+  });
+
+  it("tira as obras da pasta antes de apagar a linha", async () => {
+    estado.pastaAberta = "A";
+    expect(await estado.excluirPasta("A")).toEqual({ ok: true });
+    expect(ordem).toEqual(["obra 1", "obra 2", "linha"]);
+    expect(estado.salvarCampos).toHaveBeenCalledWith("1", { serie: null }, "pasta");
+    expect(estado.obras.map((o) => o.serie)).toEqual([null, null, "B"]);
+    expect(estado.colecoes.map((c) => c.nome)).toEqual(["B"]);
+    expect(estado.fecharPasta).toHaveBeenCalled();
+    expect(estado.mostrarToast).toHaveBeenCalledWith(
+      'Pasta "A" excluída. As 2 obras ficaram sem pasta.'
+    );
+    expect(estado.colecaoOcupada.has("A")).toBe(false);
+  });
+
+  // Sem conexão a mudança das obras vai para a fila: elas saem da pasta.
+  it("obras guardadas na fila contam como fora da pasta", async () => {
+    estado.salvarCampos.mockResolvedValue(PENDENTE);
+    expect(await estado.excluirPasta("A")).toEqual({ ok: true });
+    expect(servico.removerColecao).toHaveBeenCalledWith("u1", "A");
+  });
+
+  // Com uma obra ainda com o nome, apagar a linha não adiantaria: o
+  // `carregarPastas` a traria de volta.
+  it("se uma obra é recusada, a linha fica e a pessoa é avisada", async () => {
+    estado.salvarCampos.mockResolvedValueOnce(RECUSADO);
+    expect(await estado.excluirPasta("A")).toEqual({ erro: "obras" });
+    expect(servico.removerColecao).not.toHaveBeenCalled();
+    expect(estado.colecoes.map((c) => c.nome)).toEqual(["A", "B"]);
+    expect(estado.mostrarToast).toHaveBeenCalledWith(
+      "Uma obra não saiu da pasta, e ela continua. Tente de novo."
+    );
+  });
+
+  it("sem conseguir apagar a linha, a pasta fica vazia e excluir de novo termina", async () => {
+    servico.removerColecao.mockRejectedValueOnce(new Error("offline"));
+    expect(await estado.excluirPasta("A")).toEqual({ erro: "linha" });
+    expect(estado.obras.filter((o) => o.serie === "A")).toEqual([]);
+    expect(estado.colecoes.map((c) => c.nome)).toEqual(["A", "B"]);
+    expect(estado.mostrarToast).toHaveBeenCalledWith(
+      "As obras saíram da pasta, mas não foi possível excluí-la agora. Tente de novo."
+    );
+    expect(await estado.excluirPasta("A")).toEqual({ ok: true });
+    expect(estado.colecoes.map((c) => c.nome)).toEqual(["B"]);
+  });
+
+  it("a pasta publicada por link leva junto o anúncio do feed", async () => {
+    estado.colecoes = [pasta("A", "link")];
+    await estado.excluirPasta("A");
+    expect(servico.apagarEventosDaLista).toHaveBeenCalledWith("u1", "A");
+  });
+
+  it("a pasta vazia é só apagada", async () => {
+    estado.obras = [];
+    expect(await estado.excluirPasta("A")).toEqual({ ok: true });
+    expect(estado.salvarCampos).not.toHaveBeenCalled();
+    expect(estado.mostrarToast).toHaveBeenCalledWith('Pasta "A" excluída.');
+  });
+
+  it("duas exclusões da mesma pasta não correm juntas", async () => {
+    const primeira = estado.excluirPasta("A");
+    expect(await estado.excluirPasta("A")).toEqual({ erro: "ocupada" });
+    await primeira;
+    expect(servico.removerColecao).toHaveBeenCalledTimes(1);
   });
 });
