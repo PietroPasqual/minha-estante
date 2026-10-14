@@ -255,6 +255,13 @@ export const criarColecoesSlice = (set, get) => {
           }
         }
 
+        // Uma carga de pastas que começou com o nome ainda nas obras o
+        // guarda ("legadas") e recriaria a linha se voltasse depois de ela
+        // sumir (achado do Codex no PR #348). Esperá-la basta: uma carga
+        // nova já começa com as obras fora da pasta.
+        await cargaDePastas?.promessa;
+        if (!minha()) return { erro: "conta" };
+
         const linha = (get().colecoes || []).find((c) => c.nome === nome);
         try {
           await colecaoService.removerColecao(user.id, nome);

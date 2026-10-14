@@ -271,6 +271,23 @@ describe("excluir uma pasta", () => {
     expect(estado.mostrarToast).toHaveBeenCalledWith('Pasta "A" excluída.');
   });
 
+  // Achado do Codex no PR #348: uma carga em voo guarda os nomes do
+  // começo ("legadas") e, voltando depois da exclusão, recriava a linha.
+  it("uma carga de pastas em voo não traz a pasta excluída de volta", async () => {
+    const consulta = adiada();
+    servico.listarColecoes.mockReturnValue(consulta.promessa);
+    const carga = estado.carregarPastas(true);
+    const exclusao = estado.excluirPasta("A");
+    await vi.waitFor(() => expect(estado.salvarCampos).toHaveBeenCalledTimes(2));
+    await new Promise((r) => setTimeout(r, 0));
+    consulta.resolver([pasta("A"), pasta("B")]);
+    await carga;
+    expect(await exclusao).toEqual({ ok: true });
+    await estado.carregarPastas();
+    expect(servico.garantirPastas).not.toHaveBeenCalled();
+    expect(estado.colecoes.map((c) => c.nome)).toEqual(["B"]);
+  });
+
   it("duas exclusões da mesma pasta não correm juntas", async () => {
     const primeira = estado.excluirPasta("A");
     expect(await estado.excluirPasta("A")).toEqual({ erro: "ocupada" });
