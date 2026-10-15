@@ -44,6 +44,8 @@ const zerarLoja = () =>
     roletaAberta: false,
     guiaAberto: false,
     novoPostAberto: false,
+    fichaAberta: null,
+    retrospectivaAberta: null,
     formAberto: null,
     historicoObra: null,
     recomendando: null,
@@ -624,5 +626,60 @@ describe("a subtela de Configurações", () => {
 
     expect(useStore.getState().secao).toBe("perfil");
     expect(useStore.getState().painelConfig).toBe("aparencia");
+  });
+});
+
+// O Avançar pode alcançar camadas cujo contexto foi perdido ao voltar.
+// O endereço precisa descrever a tela real, sem inventar uma obra vazia.
+describe("Avançar sem o contexto da camada", () => {
+  it.each([
+    ["form", "formAberto"],
+    ["ficha", "fichaAberta"],
+    ["historico", "historicoObra"],
+    ["recomendar", "recomendando"],
+    ["legenda", "legendaAberto"],
+    ["comentarios", "comentandoEm"],
+    ["amigo", "amigoAberto"],
+    ["amigo-perfil", "amigoPerfilAberto"],
+  ])("remove %s da URL sem empilhar ou perder o restante do endereço", async (modal, campo) => {
+    irPara("/estante?origem=teste#livros");
+    render(<Bancada />);
+    act(() => useStore.setState({ [campo]: { id: "obra-teste" } }));
+    await assentar();
+    expect(new URLSearchParams(location.search).get("modal")).toBe(modal);
+    const tamanho = history.length;
+    const estado = { ...history.state, outroDado: "preservado" };
+    history.replaceState(estado, "");
+
+    let chegou = esperarPopstate();
+    history.back();
+    await act(async () => {
+      await chegou;
+    });
+    expect(useStore.getState()[campo]).toBeNull();
+
+    chegou = esperarPopstate();
+    history.forward();
+    await act(async () => {
+      await chegou;
+    });
+    await deixarPassar();
+    expect(useStore.getState()[campo]).toBeNull();
+    expect(location.pathname + location.search + location.hash).toBe(
+      "/estante?origem=teste#livros"
+    );
+    expect(history.length).toBe(tamanho);
+    expect(history.state).toEqual(estado);
+
+    // A entrada seguinte continua funcional após a normalização.
+    act(() => useStore.getState().abrirStats());
+    await assentar();
+    chegou = esperarPopstate();
+    act(() => useStore.getState().fecharStats());
+    await act(async () => {
+      await chegou;
+    });
+    expect(location.search).toBe("?origem=teste");
+    expect(useStore.getState().statsAberto).toBe(false);
   });
 });

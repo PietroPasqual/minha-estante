@@ -356,7 +356,13 @@ export function useRota(ativo = true) {
   // ---------- endereço → loja ----------
   useEffect(() => {
     if (!ligar) return undefined;
-    const aoVoltar = () => aplicar(lerRota(location.search));
+    const aoVoltar = () => {
+      const pedida = lerRota(location.search);
+      aplicar(pedida);
+      // Uma camada sem contexto não reabre no Avançar. Corrige só esta
+      // entrada, preservando a profundidade e o restante do histórico.
+      if (!igual(pedida, ultima)) history.replaceState(history.state, "", enderecoCom(ultima));
+    };
     window.addEventListener("popstate", aoVoltar);
     return () => window.removeEventListener("popstate", aoVoltar);
   }, [ligar]);
