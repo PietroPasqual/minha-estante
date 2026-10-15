@@ -7,6 +7,7 @@ import { MOLDURAS, IDS_DAS_MOLDURAS } from "../../lib/molduras";
 import MolduraArte from "../../components/MolduraArte";
 import Avatar from "../../components/Avatar";
 import { useStore } from "../../store/useStore";
+import fumacaVampiro from "../../assets/molduras/vampiro-fumaca.webp";
 
 const css = readFileSync(resolve(process.cwd(), "src/features/perfil/perfil.css"), "utf8");
 const REGRAS = analisarCss(css);
@@ -21,7 +22,7 @@ const REGRAS = analisarCss(css);
 // O desenho virou SVG embutido (`components/MolduraArte.jsx`), e o que
 // este arquivo cobra mudou junto. O que NÃO mudou é o que ele protege:
 // toda moldura existe, pinta com a cor de quem é dono dela, não usa o
-// vermelho semântico, não baixa arquivo e não empurra o layout.
+// vermelho semântico, não busca imagem de terceiros e não empurra o layout.
 
 const desenho = (id) => {
   const { container } = render(<MolduraArte id={id} />);
@@ -81,16 +82,21 @@ describe("todas pintam com o acento", () => {
   });
 });
 
-// ---------- nada de imagem externa ----------
-// Dez PNG seriam dez arquivos baixados por quem abre um feed com dez
-// autores, cada um em versão clara, escura e retina. SVG embutido viaja
-// no pedaço do perfil, que já é adiado, e é pintado com a cor de cada
-// pessoa sem baixar nada.
-describe("desenhadas, e não baixadas", () => {
-  it.each(IDS_DAS_MOLDURAS)("%s não pede arquivo", (id) => {
-    const { html } = desenho(id);
+// ---------- nada de imagem de terceiros ----------
+// A fumaça escolhida para o Vampiro é uma textura local compartilhada,
+// versionada pelo build. As demais molduras continuam só com SVG.
+// Nenhuma pode adicionar um pedido externo, mesmo em um avatar público.
+describe("os recursos das molduras são locais", () => {
+  it.each(IDS_DAS_MOLDURAS)("%s usa só recursos conhecidos", (id) => {
+    const { svg, html } = desenho(id);
+    const imagens = [...svg.querySelectorAll("image")];
     cleanup();
-    expect(html).not.toMatch(/<image/i);
+    if (id === "vampiro") {
+      expect(imagens.length).toBeGreaterThan(0);
+      expect(imagens.every((imagem) => imagem.getAttribute("href") === fumacaVampiro)).toBe(true);
+    } else {
+      expect(imagens).toHaveLength(0);
+    }
     // O único `url(` que pode aparecer é o `url(#id)` de um filtro do
     // próprio SVG, que não é rede.
     const externos = (html.match(/url\((?!#)/g) || []).length;
@@ -126,7 +132,7 @@ describe("o filtro é de cada instância", () => {
 // Cantos as estrelas piscam e a faixa da onda atravessa o quadro; na
 // Grade, as peças voam pelas paredes do túnel; na Soneca, o desenho
 // inteiro troca de pose a cada 1,2 s — o céu, quem dorme e os Z; na
-// Árvore, as folhas caem; no Vampiro, o morcego bate as asas. Nem
+// Árvore, as folhas caem; no Vampiro, só a aura se move e os morcegos ficam parados. Nem
 // canvas nem SMIL obedecem à regra global de `prefers-reduced-motion` do
 // CSS — quem garante que eles somem é o componente, e estes testes
 // guardam isso.

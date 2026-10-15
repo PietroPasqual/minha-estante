@@ -10,6 +10,7 @@ SVGs, imagens locais, ícones, fontes.
 - **public/** → arquivos servidos diretamente pela URL, sem processamento
   (ex.: `manifest.json`, `sw.js`, `favicon`). Reservado só pra isso.
 
-Por enquanto o app usa emojis como ícones (📚, 📺, 🌸...) e não tem imagens
-locais — as capas das obras vêm de URLs externas. Quando precisar de um logo
-ou ícone SVG próprio, coloque aqui.
+O app usa emojis em alguns ícones (📚, 📺, 🌸...) e as capas das obras vêm
+de URLs externas. A textura local da aura do Vampiro fica em `molduras/`,
+com sua origem e uso documentados no README da pasta. Novos recursos visuais
+importados pelo código também devem ficar aqui.
