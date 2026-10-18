@@ -58,6 +58,21 @@ describe("trocar de amigo rápido não deixa curtidas velhas sobrescreverem as n
     montar();
     const { container, rerender } = render(<EstanteAmigo />);
 
+    // ---------- a corrida precisa ser MONTADA, não torcida ----------
+    // O efeito tem duas checagens de `vivo`: uma depois de
+    // `obrasDoAmigo`, outra depois de `curtidasDe`. Quem este teste
+    // guarda é a SEGUNDA — a que impede o mapa de curtidas do amigo
+    // anterior de sobrescrever o do novo.
+    //
+    // Para chegar até ela, a primeira busca de A tem de ter terminado
+    // ANTES da troca; senão a primeira checagem barra tudo e a segunda
+    // nunca roda. Sem esta espera o teste dependia de quando o React
+    // resolve o efeito, e isso mudou: no React 18 a primeira busca de A
+    // terminava a tempo por acidente de agendamento, e no 19 não —
+    // `curtidasDe` passava a ser chamado só para B, e o teste quebrava
+    // sem que nada no app tivesse regredido.
+    await waitFor(() => expect(curtidasDe).toHaveBeenCalledWith(["A-obra1"], "eu"));
+
     await act(async () => {
       useStore.setState({ amigoAberto: { id: "B", nome: "Amigo B" } });
       rerender(<EstanteAmigo />);
