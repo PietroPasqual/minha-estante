@@ -7,6 +7,14 @@ Isso funciona sem nenhuma configuração.
 Para receber aviso **com o app fechado**, é preciso a parte do servidor.
 São quatro passos:
 
+> **Onde isto está em produção (conferido em 22/10/2026):** a tabela
+> `push_inscricoes` existe e está **vazia** (0 inscritos); a Edge Function
+> `avisar-capitulos` **não está publicada**; não há segredo
+> `cron_secret_avisar_capitulos` no Vault nem job `avisar-capitulos-*` no
+> `pg_cron`; e a extensão `pg_net` **não está ligada**. Ou seja: o passo 1
+> rodou e os passos 2 a 4 não. O aviso local continua funcionando. Ver o
+> item 3 do `PENDENTE.md`.
+
 ## 1. Criar a tabela
 
 No painel do Supabase → SQL Editor, rode o conteúdo de `push-setup.sql`.

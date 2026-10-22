@@ -6,7 +6,7 @@ decisões de produto. Cada item diz o que trava, o comando exato quando há
 um, e o que acontece se ficar como está.
 
 Atualizado em 22/10/2026, com a auditoria de produção de 21–22/10/2026:
-o índice, as premissas, notas datadas nos itens 7, 9, 11, 13 e 19, o
+o índice, as premissas, notas datadas nos itens 5, 7, 9, 11, 13 e 19, o
 39 e o 42 riscados (os dois já estavam resolvidos em produção), e seis
 itens novos, do 43 ao 48. A atualização anterior foi em 2026-10-07
 (itens 13 e 26).
@@ -108,10 +108,10 @@ fato que precisa de dono.
 |---|---|---|---|---|
 | `pg_cron` instalado e ativo | **sim**, com três jobs ativos: `em-alta-de-hora-em-hora` (`7 * * * *`), `interno-limites-faxina` (`41 4 * * *`) e `interno-catalogo-faxina` (`47 4 * * *`). Nenhum comando com `Bearer` nem chamada HTTP. **Não** existe `erros-faxina-diaria`. Em 03/09/2026 era só o primeiro | 22/10/2026 | `select jobname, schedule, active, command from cron.job;` | 3, 4, 19 |
 | alguém inscrito para receber aviso | **não** — `push_inscricoes` com 0 linhas | 02/09/2026 | `select count(*) from public.push_inscricoes;` | 3 |
-| tamanho do acervo | 28 perfis, 886 obras | 02/09/2026 | `select count(*) from public.perfis;` e `from public.obras;` | 6, 10, 11, 12.1 |
+| tamanho do acervo | 50 perfis, 1.050 obras; a maior estante tem 736; o banco inteiro tem 19 MB. Em 02/09/2026 eram 28 perfis e 886 obras | 22/10/2026 | `select count(*) from public.perfis;` e `from public.obras;` | 6, 10, 11, 12.1 |
 | quantas tabelas há em `public` | **26 — e não fecha**, ver o item 10 | 02/09/2026 | `select count(*) from information_schema.tables where table_schema='public';` | 10, 13.1 |
 | obras ligadas ao catálogo | 130 de 886, em 87 mídias | 03/09/2026 | `select count(*) from public.obras where midia_id is not null;` | 6, 12.1, 12.3 |
-| `denunciante_id` aceita nulo | **não** — é `not null` | 03/09/2026 | `\d public.denuncias` | 5 |
+| `denunciante_id` aceita nulo | **sim** — o `denuncias-denunciante-anulavel.sql` rodou. Em 03/09/2026 era `not null` | 22/10/2026 | `\d public.denuncias` | 5 |
 | os seis segredos da sonda | **faltam os seis** — anotação "A sonda de RLS NÃO rodou" no CI da `main`, run 38649663595 (commit `cfdfc25`). Em 07/10/2026, a mesma coisa na run 37646695828 | 14/10/2026, lido em 22/10/2026 | a anotação do job `Sonda de RLS` na última execução do CI na `main` | 13 |
 | nada impede o React 19 | nenhuma dependência direta exige o 18 | 10/09/2026 | `npm ls react` e os `peerDependencies` de `motion`, `zustand` e `@testing-library/react` | 16 |
 | quantas linhas há em `erros`, e de quantos erros | **27 linhas, 21 mensagens distintas**; a mais antiga de 08/08/2026, a mais recente de 01/10/2026, nenhuma fora dos 90 dias (a primeira passa em 06/11/2026). Até 22/10 a resposta era "desconhecido, nunca medido" | 22/10/2026 | a seção 0 do `supabase/erros-retencao.sql` | 19 |
@@ -338,6 +338,11 @@ escritas lá:
   produção, não dá para saber daqui** (`\d denuncias` no banco
   responde). O arquivo existir não é o mesmo que ele ter rodado, e esta
   linha já errou uma vez por confundir as duas coisas.
+
+  *Conferido em 22/10/2026, no banco de produção:* rodou —
+  `denuncias.denunciante_id` aceita nulo (`is_nullable = YES`). E a
+  função `apagar-conta` está publicada desde 06/09/2026 (v1, com
+  `verify_jwt`).
 
 Com isso o plano de exclusão de conta deixa de depender de decisão e
 passa a depender só de trabalho.

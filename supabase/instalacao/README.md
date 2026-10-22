@@ -27,6 +27,11 @@ Ou, do `app-react`, com a mesma URL na variável de ambiente:
 DATABASE_URL_TESTE="$DB" npm run instalacao-limpa
 ```
 
+**Última execução conferida:** 22/10/2026, num Postgres 16 local, com
+`DATABASE_URL_TESTE` — 114 testes verdes no `instalacao-limpa.test.js`,
+as três provas incluídas. Foi a validação da reescrita das cinco
+políticas do `depoimentos.sql` (instalação 8.12) com `(select auth.uid())`.
+
 ## Os arquivos
 
 | Arquivo | O que é |
