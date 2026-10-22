@@ -214,5 +214,5 @@ export const DICAS = [
   'Em Perfil › Configurações você escolhe quem vê sua estante — e "Só eu" fecha até para os amigos.',
   'Numa pasta, "No meu perfil" mostra a lista para quem já vê sua estante, sem precisar mandar link.',
   'Perfil e estante os dois em "Qualquer pessoa" é o que faz você aparecer nas sugestões de quem lê o mesmo.',
-  "Na aba Em alta você vê o que mais gente mexeu na semana — no app inteiro, não só entre seus amigos.",
+  "Na seção For you você vê o que mais gente mexeu na semana — no app inteiro, não só entre seus amigos.",
 ];
