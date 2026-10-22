@@ -274,10 +274,16 @@ const abrirPagina = async (w, h) => {
   });
   await ctx.route(`${HOST}/**`, (r) => {
     const u = r.request().url();
+    // A estante chega em páginas (`lerPaginas` no estanteService), e a
+    // segunda pede `id=gt.<última>`. Devolver as mesmas 39 de novo faz o
+    // app acusar cursor parado e abortar a carga: estante vazia, o
+    // onboarding abre por cima de tudo e todo clique da varredura expira.
     const d = u.includes("/auth/v1/")
       ? SESSAO
       : u.includes("/rest/v1/obras?")
-        ? OBRAS
+        ? u.includes("id=gt.")
+          ? []
+          : OBRAS
         : u.includes("/rest/v1/perfis")
           ? [{ user_id: "u1", username: "p", share_enabled: true }]
           : [];
@@ -378,7 +384,8 @@ const CASOS = [
   // cabeçalho entre 560 e 1200, rail acima disso. Um seletor de classe
   // cobria duas das três, e a do meio é a que menos gente olha.
   { nome: "social", agir: porNome(/^Social$/i) },
-  { nome: "em-alta", agir: porNome(/^Em alta$/i) },
+  // O rótulo virou "For you" (BottomNav.jsx); só o id ficou "alta".
+  { nome: "em-alta", agir: porNome(/^(Em alta|For you)$/i) },
   { nome: "perfil", agir: porNome(/^Perfil$/i) },
   // ---------- dois estados que mudam o layout, não a tela ----------
   // O arquivo troca a lista inteira por outra; a seleção acende uma
