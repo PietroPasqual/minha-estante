@@ -5,7 +5,11 @@ por mim: publicação de Edge Function, segredo, rotação de chave e as
 decisões de produto. Cada item diz o que trava, o comando exato quando há
 um, e o que acontece se ficar como está.
 
-Atualizado em 2026-10-07 (itens 13 e 26).
+Atualizado em 22/10/2026, com a auditoria de produção de 21–22/10/2026:
+o índice, as premissas, notas datadas nos itens 7, 9, 11, 13 e 19, o
+39 e o 42 riscados (os dois já estavam resolvidos em produção), e seis
+itens novos, do 43 ao 48. A atualização anterior foi em 2026-10-07
+(itens 13 e 26).
 
 **Duas regras deste arquivo, e a segunda é nova.** A primeira é antiga e
 está no que ele guarda: o raciocínio DESCARTADO fica, marcado com a data
@@ -20,22 +24,38 @@ um teste consegue guardar.
 
 ## O que está aberto HOJE
 
-A lista abaixo tem trinta e três itens e a maioria já está riscada. Este
-índice existe porque quem abre o arquivo não deveria ter de varrer
-trinta e três seções para descobrir o que sobrou.
+A lista abaixo tem quarenta e oito itens e a maioria já está riscada.
+Este índice existe porque quem abre o arquivo não deveria ter de varrer
+quarenta e oito seções para descobrir o que sobrou. (Quando esta frase
+foi escrita eram trinta e três; o número foi acertado em 22/10/2026.)
 
 | o que | quem faz | onde |
 |---|---|---|
-| **Seis segredos da sonda de RLS** | você (painel + GitHub) | [13](#13-a-sonda-de-rls-está-ligada-no-ci-e-espera-seis-segredos) — conferido em 07/10: os seis continuam faltando |
-| **Proteção contra senha vazada** | você (decisão de plano) | [7](#7-ligar-a-proteção-contra-senha-vazada) — um botão, mas só do plano Pro em diante; em 24/09 a organização está no Free |
-| **Versionar os depoimentos no repositório** | quem escreveu a funcionalidade | existem em produção (tabela `depoimentos`, 4 gatilhos, `depoimentos_ocultar_entre`, `pode_ver_perfil`, 5 políticas) e em nenhuma branch — achado do pré-voo de 24/09 ([checklist, seção 1](docs/SECURITY-PRODUCTION-CHECKLIST.md)) |
+| **Seis segredos da sonda de RLS** | você (painel + GitHub) | [13](#13-a-sonda-de-rls-está-ligada-no-ci-e-espera-seis-segredos) — reconferido em 22/10/2026 na última execução do CI na `main` (14/10): os seis continuam faltando |
+| **Proteção contra senha vazada** | você (decisão de plano) | [7](#7-ligar-a-proteção-contra-senha-vazada) — um botão, mas só do plano Pro em diante; em 24/09 a organização está no Free. Em 21/10/2026 o advisor ainda a acusa desligada |
 | **Apagar a conta de teste do relatório externo de 15–16/09** | você (painel → Authentication → Users) | [checklist, seção 8](docs/SECURITY-PRODUCTION-CHECKLIST.md) — e NÃO aplicar a seção 7.1 daquele relatório (`user_id` + `truncate` em `buscas`) |
 | **React 18: a fixação é deliberada?** | você (escrever o motivo) | [16](#16-react-1831--nada-bloqueia-o-19-e-a-decisão-não-está-escrita) |
-| **Rodar o `erros-retencao.sql`** | você (editor do painel) | [19](#19-a-retenção-da-tabela-erros-está-escrita-e-espera-uma-execução) — a seção 0 mede, a 1 agenda a faxina |
+| **Rodar o `erros-retencao.sql`** | você (editor do painel) | [19](#19-a-retenção-da-tabela-erros-está-escrita-e-espera-uma-execução) — a seção 0 foi medida em 22/10/2026 (27 linhas); as seções 1 e 2 continuam NÃO aplicadas — a tentativa do assistente em 22/10 parou no modo de permissão da sessão, não no banco |
 | **Rodar o `finalizadas-no-fim.sql`** | você (editor do painel) | [21](#21-as-obras-já-marcadas-como-finalizado-que-ficaram-no-meio) — o passo 1 mostra a amostra antes de gravar |
 | **A resenha da "Obra da vez" desce para quem visita?** | você (decisão de produto) | [32](#32-a-obra-da-vez-mostra-a-resenha-só-para-o-dono-e-isso-é-uma-pergunta) |
-| **Publicar o app com o status Dropado e o ranking de mangás** | você (deploy) | [42](#42-o-status-dropado-e-o-ranking-mangásmanhwas-esperam-o-status-dropadosql--rodado-em-30092026-falta-publicar-o-app) — o `status-dropado.sql` já rodou em 30/09 e a conferência bateu; o app deste branch pode subir |
-| **Rodar o `depoimentos.sql`** | você (editor do painel) | [39](#39-a-etapa-10-depoimentos-espera-o-depoimentossql) — sem ele o bloco não aparece e escrever avisa que falta a migração |
+| **Web Analytics da Cloudflare bloqueado pela CSP** | você (decisão: painel da Cloudflare ou `_headers`) | [43](#43-o-web-analytics-da-cloudflare-é-bloqueado-pela-csp-em-toda-visita--decisão-sua) — dois erros no console em toda visita, e o Analytics não registra nada |
+| **Rodar de novo o `rls-uma-vez-por-consulta.sql`** | você (editor do painel) | [44](#44-as-cinco-políticas-dos-depoimentos-ainda-leem-authuid-linha-a-linha-em-produção) — as cinco políticas de `depoimentos` ainda avaliam `auth.uid()` por linha em produção; o arquivo do repositório já foi corrigido em 22/10 |
+| **Mergear o conserto da varredura de layout** | você (merge) | [45](#45-a-varredura-de-layout-falhou-no-main-em-1910-e-o-conserto-espera-merge) — commit `50c5d98` da branch `ccr-012c5581-1xv2p3`; a execução agendada de 19/10 falhou no `main` |
+| **Orçamento do bundle com 0,5 kB de folga** | quem fizer a próxima entrega que toque a entrada | [46](#46-o-orçamento-do-bundle-tem-05-kb-de-folga) — não é pendência de ninguém ainda; é o aviso de que a próxima estoura |
+| **HSTS de 30 dias e o vermelho do rodapé a 4,24:1** | você (duas decisões pequenas) | [47](#47-duas-decisões-pequenas-o-hsts-de-30-dias-e-o-vermelho-do-rodapé) |
+| **Mergear o PR #345 (Dependabot, `vite`)** | você (merge) | [48](#48-o-pr-345-está-verde-e-tira-o-high-do-vite-do-npm-audit) — CI verde em 19/10; tira o `high` do `vite` (os outros três `high` de desenvolvimento são de dependências transitivas, não conferidos) |
+
+**Saíram daqui em 22/10/2026**, e ficam riscados abaixo para o registro
+não sumir. Dois deles diziam o contrário um do outro desde 24/09, lado a
+lado neste índice: um pedia para rodar o `depoimentos.sql`, o outro
+registrava que os depoimentos já estavam em produção. É o defeito do
+item 3 outra vez, agora dentro do lugar que existe para resumir.
+
+| o que | quem fazia | onde |
+|---|---|---|
+| ~~**Versionar os depoimentos no repositório**~~ | quem escreveu a funcionalidade | **RESOLVIDO** — o `supabase/depoimentos.sql` entrou no `main` com o PR #312 (merge de 24/09/2026, commit `d74dee9`) e é a instalação 8.12 da `supabase/instalacao/ordem.txt`. O achado, como estava: existem em produção (tabela `depoimentos`, 4 gatilhos, `depoimentos_ocultar_entre`, `pode_ver_perfil`, 5 políticas) e em nenhuma branch — achado do pré-voo de 24/09 ([checklist, seção 1](docs/SECURITY-PRODUCTION-CHECKLIST.md)) |
+| ~~**Rodar o `depoimentos.sql`**~~ | você (editor do painel) | **RESOLVIDO** — em produção e completo, conferido em 21/10/2026: [39](#39-a-etapa-10-depoimentos-espera-o-depoimentossql--em-produção-conferido-em-21102026). Como estava: sem ele o bloco não aparece e escrever avisa que falta a migração |
+| ~~**Publicar o app com o status Dropado e o ranking de mangás**~~ | você (deploy) | **RESOLVIDO** — o site no ar é o `main` (`cfdfc25`, PR #349) e a demonstração mostra a aba DROPADOS, conferido em 21/10/2026: [42](#42-o-status-dropado-e-o-ranking-mangásmanhwas-esperam-o-status-dropadosql--rodado-em-30092026-e-publicado-conferido-em-21102026) |
 
 
 E dois que **não** são para fazer agora, com o gatilho escrito em cada
@@ -86,18 +106,23 @@ fato que precisa de dono.
 
 | premissa | valor | medido em | como reconferir | quem se apoia nela |
 |---|---|---|---|---|
-| `pg_cron` instalado e ativo | **sim**, `em-alta-de-hora-em-hora`, `7 * * * *` | 03/09/2026 | `select jobname, schedule, command from cron.job;` | 3, 4 |
+| `pg_cron` instalado e ativo | **sim**, com três jobs ativos: `em-alta-de-hora-em-hora` (`7 * * * *`), `interno-limites-faxina` (`41 4 * * *`) e `interno-catalogo-faxina` (`47 4 * * *`). Nenhum comando com `Bearer` nem chamada HTTP. **Não** existe `erros-faxina-diaria`. Em 03/09/2026 era só o primeiro | 22/10/2026 | `select jobname, schedule, active, command from cron.job;` | 3, 4, 19 |
 | alguém inscrito para receber aviso | **não** — `push_inscricoes` com 0 linhas | 02/09/2026 | `select count(*) from public.push_inscricoes;` | 3 |
 | tamanho do acervo | 28 perfis, 886 obras | 02/09/2026 | `select count(*) from public.perfis;` e `from public.obras;` | 6, 10, 11, 12.1 |
 | quantas tabelas há em `public` | **26 — e não fecha**, ver o item 10 | 02/09/2026 | `select count(*) from information_schema.tables where table_schema='public';` | 10, 13.1 |
 | obras ligadas ao catálogo | 130 de 886, em 87 mídias | 03/09/2026 | `select count(*) from public.obras where midia_id is not null;` | 6, 12.1, 12.3 |
 | `denunciante_id` aceita nulo | **não** — é `not null` | 03/09/2026 | `\d public.denuncias` | 5 |
-| os seis segredos da sonda | **faltam os seis** — aviso explícito no CI da `main`, run 37646695828 | 07/10/2026 | o passo "Sondar a RLS" da última execução do CI na `main` | 13 |
+| os seis segredos da sonda | **faltam os seis** — anotação "A sonda de RLS NÃO rodou" no CI da `main`, run 38649663595 (commit `cfdfc25`). Em 07/10/2026, a mesma coisa na run 37646695828 | 14/10/2026, lido em 22/10/2026 | a anotação do job `Sonda de RLS` na última execução do CI na `main` | 13 |
 | nada impede o React 19 | nenhuma dependência direta exige o 18 | 10/09/2026 | `npm ls react` e os `peerDependencies` de `motion`, `zustand` e `@testing-library/react` | 16 |
-| quantas linhas há em `erros`, e de quantos erros | **desconhecido** | nunca medido | a seção 0 do `supabase/erros-retencao.sql` | 19 |
-| a ENTRADA cabe no teto do `orcamento.json` | **sim** — 239,1 kB contra um teto de 246,1, com 7,0 de folga. Desde 16/09 é ela que o teto cobra, e não a pasta | 16/09/2026 | `cd app-react && npm run build && npm run orcamento` — é a primeira linha do relatório | 25, 28 |
-| quanto código existe ao todo | 334,5 kB em 53 arquivos. **Não é cobrado por teto nenhum** — a diferença para a entrada é pedaço adiado, e isso foi escolha registrada no `orcamento.json` | 16/09/2026 | `cd app-react && npm run build && npm run orcamento` — é a segunda linha do relatório | 28 |
-| o CI consegue alugar runner | **sim** — `Testes e build` e `Tipos das Edge Functions` concluídos com sucesso na `main`, run 37646695828 | 07/10/2026 | abrir a última execução em Actions e olhar os steps e a conclusão de cada job | 26, e toda linha deste arquivo que diga "verificado no CI" |
+| quantas linhas há em `erros`, e de quantos erros | **27 linhas, 21 mensagens distintas**; a mais antiga de 08/08/2026, a mais recente de 01/10/2026, nenhuma fora dos 90 dias (a primeira passa em 06/11/2026). Até 22/10 a resposta era "desconhecido, nunca medido" | 22/10/2026 | a seção 0 do `supabase/erros-retencao.sql` | 19 |
+| a ENTRADA cabe no teto do `orcamento.json` | **sim, por 0,5 kB** — 251,5 kB contra um teto de 252,0 (`teto_entrada_gzip_bytes: 258000`), com o build feito com as variáveis de mentira do CI. Sem elas, o mesmo código mede 252,1 e reprova. Em 16/09/2026 eram 239,1 contra 246,1 | 21/10/2026, reconferido em 22/10/2026 | `cd app-react && VITE_SUPABASE_URL=https://ci.invalid VITE_SUPABASE_ANON_KEY=chave-de-ci npm run build && npm run orcamento` — é a primeira linha do relatório | 25, 28, 46 |
+| quanto código existe ao todo | 436,9 kB em 81 arquivos. **Não é cobrado por teto nenhum** — a diferença para a entrada é pedaço adiado, e isso foi escolha registrada no `orcamento.json`. Em 16/09/2026 eram 334,5 kB em 53 | 22/10/2026 | o mesmo comando da linha de cima — é a segunda linha do relatório | 28 |
+| o CI consegue alugar runner | **sim** — `Testes e build`, `Sonda de RLS` e `Tipos das Edge Functions` concluídos com sucesso na `main`, run 38649663595 (commit `cfdfc25`); e os checks do PR #345 rodaram verdes em 19/10/2026 | 14/10/2026, lido em 22/10/2026 | abrir a última execução em Actions e olhar os steps e a conclusão de cada job | 26, e toda linha deste arquivo que diga "verificado no CI" |
+| proteção contra senha vazada | **desligada** — o advisor de segurança acusa `auth_leaked_password_protection` | 21/10/2026 | o advisor de segurança do painel, ou o `get_advisors` do conector do Supabase com o tipo `security` | 7 |
+| políticas que avaliam `auth.uid()` por linha | **5**, todas de `depoimentos` (advisor `auth_rls_initplan`) — instaladas depois da última execução do `rls-uma-vez-por-consulta.sql` | 21/10/2026 | o `get_advisors` do conector do Supabase com o tipo `performance` | 39, 44 |
+| o que está no ar em estanty.com.br | o `main` em `cfdfc25` (PR #349): o CSS publicado é byte a byte o do build local do `main`. Os commits `50c5d98` e `0fe3378` desta branch NÃO estão lá | 21/10/2026 | comparar o CSS servido pelo site com o do `npm run build` do `main` | 42, 45 |
+| a CSP deixa o Web Analytics da Cloudflare carregar | **não** — dois "Refused to load the script" no console em toda visita | 21/10/2026 | abrir https://estanty.com.br com o console do navegador aberto | 43 |
+| quanto dura o HSTS | `max-age=2592000` (30 dias), sem `includeSubDomains` nem `preload` | 21/10/2026 | `curl -sI https://estanty.com.br` e ler a linha `strict-transport-security` | 47 |
 
 **Três dessas oito são conferíveis sem o banco** (as duas últimas e a
 contagem de tabelas do repositório), e foram reconferidas em 10/09. As
@@ -359,6 +384,9 @@ apontado pelo advisor de segurança do próprio painel.
 É um botão, não muda dado nenhum, e só vale para senha NOVA: quem já tem
 conta não é obrigado a trocar.
 
+**Reconferido em 21/10/2026:** continua desligada (o advisor de segurança
+ainda acusa `auth_leaked_password_protection`).
+
 ## 8. ~~Um defeito conhecido~~ — CORRIGIDO em 02/09/2026 (#219)
 
 A comparação de notas com os amigos **nunca aparecia**. O `NotasCard` faz
@@ -382,6 +410,9 @@ estante dele.
   (`leituras_invalidas_backup`, `obras_capitulo_invalido_backup`) estão
   exatamente como devem: RLS ligada sem política nenhuma significa que
   ninguém além do `service_role` lê. Era o objetivo ao guardá-las.
+  Em 21/10/2026 continuam lá, com 85 e 1 linhas, e são as duas que o
+  advisor de desempenho aponta sem chave primária. Quando ninguém mais
+  precisar delas, `drop table` nas duas fecha os dois avisos.
 - **A extensão `unaccent` no schema `public`** é aviso de organização, não
   de segurança. Ela interessa por outro motivo: **existe**, o que abre a
   porta de casar nomes de obra no banco — que é justamente a decisão da
@@ -391,6 +422,11 @@ estante dele.
 ## 11. Os índices das chaves estrangeiras — de propósito NÃO criados
 
 O advisor de desempenho aponta **8 chaves estrangeiras sem índice**:
+
+> Em 21/10/2026 são **11** (`interno.catalogo_log`, `interno.catalogo_votos`,
+> três na `atividades`, `comentarios`, `curtidas`, `grupo_mensagens`,
+> `grupos`, `obras.compartilhada_de` e `obras_notas`). O raciocínio abaixo
+> não mudou: nenhuma dessas tabelas tem tamanho que peça índice ainda.
 
 | tabela | chave | linhas hoje |
 |---|---|---|
@@ -769,6 +805,9 @@ porque a sonda entra com duas contas de verdade e senha não mora no
 repositório. Enquanto os segredos não existirem, o job passa em verde com
 um aviso amarelo na aba de Actions e um resumo dizendo o que falta — de
 propósito, e não é o mesmo que estar guardando.
+
+**Reconferido em 22/10/2026:** a última execução do CI na `main` (run
+38649663595, commit `cfdfc25`, de 14/10) ainda anota que faltam os seis.
 
 **O que trava: só quem tem o painel pode fazer.**
 
@@ -1209,6 +1248,24 @@ contagem.
 **Se ficar como está:** a tabela cresce sem faxina e sem ninguém
 olhando, que é onde estávamos — com a diferença de que agora o arquivo
 existe e a faxina é uma execução, não um lembrete.
+
+### 19.1 A seção 0 foi medida em 22/10/2026, e o resto não rodou
+
+```
+linhas | erros_distintos | mais_antigo | mais_recente | fora_da_retencao
+27     | 21              | 08/08/2026  | 01/10/2026  | 0
+```
+
+Vinte e sete linhas. Com esse número, o teto da seção 3 continua sem
+justificativa — é o caso "se devolver algo como quatro linhas, NÃO rode"
+que o próprio arquivo descreve. A faxina ainda não tem o que apagar: a
+primeira linha passa dos 90 dias em 06/11/2026.
+
+As seções 1 e 2 **não estão aplicadas**: em produção não existe o job
+`erros-faxina-diaria` nem a view `erros_resumo`. O assistente tentou
+aplicá-las em 22/10/2026 pelo conector do Supabase e a tentativa parou no
+modo de permissão da sessão dele — não no banco. Falta colar as duas
+seções no editor SQL do painel (ou liberar a escrita para a sessão).
 
 ---
 
@@ -2816,7 +2873,18 @@ reais.
   `Camada` mede uma vez, na montagem. Sem `key={miniPerfil.id}` no
   `App.jsx`, o segundo cartão nasceria colado no avatar do primeiro.
 
-## 39. A Etapa 10 (depoimentos) espera o `depoimentos.sql`
+## 39. ~~A Etapa 10 (depoimentos) espera o `depoimentos.sql`~~ — EM PRODUÇÃO, conferido em 21/10/2026
+
+**Resolvido, conferido em 21/10/2026 no banco de produção:** a tabela
+`public.depoimentos` existe (2 linhas), com os quatro gatilhos
+(`depoimentos_antes_de_inserir` e `depoimentos_antes_de_atualizar` nela,
+`depoimentos_ao_desfazer_amizade` na `amizades`, `depoimentos_ao_bloquear`
+na `bloqueios`), as funções `depoimentos_*` e as cinco políticas. O que
+sobrou dele é desempenho, não funcionamento: as cinco políticas ainda
+avaliam `auth.uid()` linha a linha — ver o item
+[44](#44-as-cinco-políticas-dos-depoimentos-ainda-leem-authuid-linha-a-linha-em-produção).
+
+O registro abaixo fica como estava antes de rodar.
 
 **Uma migração nova, `supabase/depoimentos.sql`, e ela é a primeira
 desta fase que cria TABELA.** Só você roda, no editor SQL do painel,
@@ -3114,7 +3182,7 @@ gatilho que consulta `molduras_cedidas` a cada gravação, e o ganho não
 paga o custo.
 
 
-## 42. ~~O status Dropado e o ranking "Mangás/Manhwas" esperam o `status-dropado.sql`~~ — RODADO em 30/09/2026; falta publicar o app
+## 42. ~~O status Dropado e o ranking "Mangás/Manhwas" esperam o `status-dropado.sql`~~ — RODADO em 30/09/2026 e PUBLICADO, conferido em 21/10/2026
 
 **Rodado por você no painel, em 30/09/2026**, na versão com as duas
 mudanças de 27/09 (Dropado sem exigir progresso e o mínimo de 2 mangás
@@ -3129,9 +3197,11 @@ anon_executa   | false
 logado_executa | true
 ```
 
-**O que falta é o passo 3: publicar o app** deste branch. Com o banco já
+~~**O que falta é o passo 3: publicar o app** deste branch. Com o banco já
 aceitando `dropado`, a janela da quarentena (ver abaixo) não existe mais:
-o app pode subir quando você quiser.
+o app pode subir quando você quiser.~~ **Publicado.** Em 21/10/2026 o site
+no ar é o `main` (`cfdfc25`, PR #349) e a demonstração mostra a aba
+DROPADOS.
 
 O registro abaixo fica como estava antes de rodar.
 
@@ -3381,3 +3451,118 @@ dividem a linha (`flex: 1 1 auto`, `nowrap`), e abaixo de 380px os
 ícones saem. Remedido: uma linha só de 320 a 800px, nenhum texto
 cortado, nenhuma rolagem lateral. Uma quarta aba pede medir de novo — o
 comentário no `index.css` diz por quê.
+
+
+---
+
+## 43. O Web Analytics da Cloudflare é bloqueado pela CSP em toda visita — decisão sua
+
+**Medido em 21/10/2026, no navegador, em estanty.com.br.** A Cloudflare
+Pages injeta o Web Analytics no HTML na borda, depois do build:
+
+```html
+<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='…'></script>
+```
+
+O `script-src` da CSP só aceita `'self'` e os hashes dos três scripts
+embutidos (ver o `app-react/public/_headers`), então o navegador recusa:
+**dois "Refused to load the script" no console em toda visita**, em
+todas as larguras e nos dois temas. E o Analytics não registra nada.
+
+Ninguém decidiu isso — o painel ligou uma coisa e o arquivo de
+cabeçalhos desligou outra, cada um sem saber do outro. Os dois caminhos:
+
+| | o que fazer | o que muda |
+|---|---|---|
+| **desligar** | Painel da Cloudflare → Pages → o projeto → Web Analytics → desligar a injeção automática | os dois erros somem; nada é medido, como hoje |
+| **liberar** | acrescentar `https://static.cloudflareinsights.com` ao `script-src` e `https://cloudflareinsights.com` ao `connect-src` do `_headers` | o Analytics passa a contar visitas; é ferramenta de medição em produção, e o `docs/PRIVACIDADE-RASCUNHO.md` precisa dizer isso |
+
+O risco de liberar é pequeno — a Cloudflare já serve o site inteiro —,
+mas é **uma decisão de privacidade**, e é sua.
+
+**Se ficar como está:** o console de toda visita traz dois erros que não
+são do app, e quem for depurar outra coisa vai tropeçar neles primeiro.
+
+## 44. As cinco políticas dos depoimentos ainda leem `auth.uid()` linha a linha em produção
+
+O advisor de desempenho (`0003_auth_rls_initplan`) acusou **cinco
+políticas em 21/10/2026, todas da `depoimentos`**. Elas foram instaladas
+depois da última execução do `supabase/rls-uma-vez-por-consulta.sql`, e
+por isso escaparam da correção que todas as outras receberam.
+
+Hoje são 2 linhas na tabela, então o custo é zero. Mas a correção é
+de graça e o arquivo já existe:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/rls-uma-vez-por-consulta.sql
+```
+
+Ele é idempotente e lê o catálogo, então só mexe nas cinco. A conferência
+do fim tem de sair com `por_linha = 0`.
+
+**No repositório já está corrigido (22/10/2026):** o `supabase/depoimentos.sql`
+escreve as cinco com `(select auth.uid())`, para que rodá-lo de novo não
+traga a forma lenta de volta. A instalação do zero num Postgres 16 local
+passou (`instalacao-limpa.test.js` com `DATABASE_URL_TESTE`, 114 testes),
+com as cinco saindo como `( SELECT auth.uid() AS uid)`.
+
+A tentativa de rodar em produção em 22/10/2026 parou no modo de permissão
+da sessão do assistente, como a do item 19.
+
+## 45. A varredura de layout falhou no `main` em 19/10, e o conserto espera merge
+
+A execução agendada de 19/10/2026 (`.github/workflows/varredura.yml`)
+falhou: quase todo caso deu `locator.click: Timeout 4000ms exceeded`,
+mais um "CABEÇALHO PRESO" em 1920×1000.
+
+**Não era defeito do app.** A estante passou a carregar em páginas
+(`lerPaginas` no `estanteService.js`: 500 por vez, a seguinte pedindo
+`id=gt.<último>`). O dublê de rede da varredura devolvia as mesmas 39
+obras para a segunda página; o app acusava cursor parado e abortava a
+carga — que é a trava certa. Com a estante vazia, o onboarding "Primeiros
+passos" abria por cima de tudo, e nenhum clique chegava. O "cabeçalho
+preso" era efeito disso. E o caso `em-alta` era pulado nas oito larguras,
+porque o botão virou "For you".
+
+**Consertado no commit `50c5d98` da branch `ccr-012c5581-1xv2p3`:** o
+dublê devolve `[]` quando a URL traz `id=gt.`, e o caso aceita
+`/^(Em alta|For you)$/i`. Medido local: 120 casos, "nada a relatar".
+
+**O que trava:** o merge. Até lá, a varredura de toda segunda continua
+vermelha no `main`.
+
+## 46. O orçamento do bundle tem 0,5 kB de folga
+
+Em 21/10/2026: **251,5 kB de entrada contra o teto de 252,0 kB** do
+`app-react/orcamento.json`. Não é pendência de ninguém ainda — é o aviso
+de que a próxima entrega que acrescentar código à entrada vai reprovar o
+`npm run orcamento` no CI.
+
+Quando acontecer, as duas saídas são as de sempre: adiar o pedaço novo
+(import dinâmico) ou subir o teto numa linha visível do diff, com o
+motivo no commit — como foi feito em 24/09.
+
+## 47. Duas decisões pequenas: o HSTS de 30 dias e o vermelho do rodapé
+
+- **HSTS.** O site responde `strict-transport-security: max-age=2592000`
+  (30 dias), sem `includeSubDomains`. É configuração da Cloudflare
+  (SSL/TLS → Edge Certificates), não do repositório. Seis a doze meses é
+  o usual para um site que não vai voltar a servir HTTP.
+- **Contraste do rodapé.** Os links vermelhos pequenos ("Ajuda",
+  "Contato", "Sobre seus dados") e o "Reiniciar exemplos" da demonstração
+  medem **4,24:1** (`#db392d` sobre `#fbf7ef`), abaixo dos 4,5:1 do WCAG
+  AA para texto pequeno. No tema escuro passam. Escurecer um pouco o
+  vermelho só nesse uso resolve.
+
+## 48. O PR #345 está verde e tira o `high` do `vite` do `npm audit`
+
+O Dependabot abriu o #345 (`vite` 8.2.2 → 8.3.4, `@vitejs/plugin-react`
+6.1.2) e o CI passou em 19/10/2026. Em 21/10 o `npm audit` com as
+dependências de desenvolvimento acusa 4 `high` e 3 `moderate` — **todos
+de desenvolvimento**, nenhum no que vai para o navegador
+(`npm audit --omit=dev` dá zero, e é essa trava que o CI aplica). O #345
+resolve o do `vite` (8.2.0–8.2.2); os outros três (`undici`,
+`brace-expansion`, `source-map-js`) são transitivos e não foram
+conferidos contra a árvore dele.
+
+**O que trava:** o merge. É o mais barato da lista.
