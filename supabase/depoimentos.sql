@@ -362,6 +362,12 @@ create trigger depoimentos_antes_de_atualizar
 -- ------------------------------------------------------------
 -- 5) Quem alcança o quê
 -- ------------------------------------------------------------
+-- `(select auth.uid())`, e não `auth.uid()` solto: entre parênteses de
+-- subconsulta ela é avaliada uma vez por consulta, e não uma por linha.
+-- O valor é o mesmo. É a forma que o `rls-uma-vez-por-consulta.sql`
+-- impõe nas outras tabelas; escrita aqui direto, rodar este arquivo de
+-- novo não devolve a forma lenta (advisor 0003_auth_rls_initplan, que
+-- acusou estas cinco em 21/10/2026).
 -- ---------- SELECT ----------
 -- Dono vê todos os seus (é ele quem modera); autor vê os próprios (é
 -- ele quem edita); o resto do mundo vê só `aprovado`, e só se pode ver
@@ -370,14 +376,14 @@ create trigger depoimentos_antes_de_atualizar
 -- perfil de um amigo em comum.
 drop policy if exists "dono e autor veem o depoimento" on public.depoimentos;
 create policy "dono e autor veem o depoimento" on public.depoimentos
-  for select using (auth.uid() = dono_id or auth.uid() = autor_id);
+  for select using ((select auth.uid()) = dono_id or (select auth.uid()) = autor_id);
 
 drop policy if exists "aprovado aparece para quem ve o perfil" on public.depoimentos;
 create policy "aprovado aparece para quem ve o perfil" on public.depoimentos
   for select using (
     status = 'aprovado'
     and public.pode_ver_perfil(dono_id)
-    and not public.ha_bloqueio(auth.uid(), autor_id)
+    and not public.ha_bloqueio((select auth.uid()), autor_id)
   );
 
 -- ---------- INSERT ----------
@@ -385,7 +391,7 @@ create policy "aprovado aparece para quem ve o perfil" on public.depoimentos
 -- gatilho da seção 3, que roda depois desta conferência.
 drop policy if exists "amigo escreve o proprio depoimento" on public.depoimentos;
 create policy "amigo escreve o proprio depoimento" on public.depoimentos
-  for insert with check (auth.uid() = autor_id);
+  for insert with check ((select auth.uid()) = autor_id);
 
 -- ---------- UPDATE ----------
 -- Dono e autor alcançam a linha; O QUE cada um pode mudar é o gatilho
@@ -395,8 +401,8 @@ create policy "amigo escreve o proprio depoimento" on public.depoimentos
 drop policy if exists "dono e autor atualizam" on public.depoimentos;
 create policy "dono e autor atualizam" on public.depoimentos
   for update
-  using (auth.uid() = dono_id or auth.uid() = autor_id)
-  with check (auth.uid() = dono_id or auth.uid() = autor_id);
+  using ((select auth.uid()) = dono_id or (select auth.uid()) = autor_id)
+  with check ((select auth.uid()) = dono_id or (select auth.uid()) = autor_id);
 
 -- ---------- DELETE ----------
 -- Os dois: o autor tira o que escreveu, o dono tira o que está no
@@ -404,7 +410,7 @@ create policy "dono e autor atualizam" on public.depoimentos
 -- `recusado`.
 drop policy if exists "dono e autor apagam" on public.depoimentos;
 create policy "dono e autor apagam" on public.depoimentos
-  for delete using (auth.uid() = dono_id or auth.uid() = autor_id);
+  for delete using ((select auth.uid()) = dono_id or (select auth.uid()) = autor_id);
 
 
 -- ------------------------------------------------------------
