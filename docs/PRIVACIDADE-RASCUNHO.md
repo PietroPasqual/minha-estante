@@ -63,6 +63,39 @@ enviados a cada um, locais de armazenamento, eventuais transferências
 internacionais e links de suas políticas. Este rascunho não afirma que
 os fornecedores guardam dados somente no Brasil.
 
+## Inventário medido em 21–22/10/2026 (nota para quem for aprovar)
+
+Esta seção não é texto da política: é o levantamento que a lista de
+decisões pendentes pede antes de afirmar qualquer coisa sobre rastreamento.
+Conferido no código do `main` e no site no ar.
+
+- **Cookies.** O código do app não grava cookie nenhum (não há
+  `document.cookie` em `app-react/src`). A sessão do Supabase fica no
+  `localStorage`, não em cookie.
+- **Armazenamento do navegador.** `localStorage` com a sessão
+  (`sb-<ref>-auth-token`), o tema, preferências da estante (aba, vista,
+  filtros), a meta semanal, cópias locais da estante e das buscas
+  (`cache:*`), a fila de escrita offline (`sync:fila…`) e marcas de
+  conquistas e de onboarding. O service worker (`public/sw.js`) guarda no
+  Cache Storage os arquivos do próprio app, para abrir offline. Nada disso
+  sai do aparelho por conta própria; o que sobe para o Supabase é o que a
+  pessoa salva.
+- **Ferramenta de medição: Cloudflare Web Analytics.** A hospedagem
+  (Cloudflare Pages) injeta no HTML o script
+  `static.cloudflareinsights.com/beacon.min.js`. **Hoje ele não roda**: a
+  política de segurança de conteúdo do site o recusa em toda visita, e
+  nada é medido. Se o dono decidir liberá-lo (item 43 do `PENDENTE.md`),
+  esta política precisa dizer que há medição de visitas pela Cloudflare.
+- **Capas de terceiros.** As capas vêm de AniList, MangaDex, TMDB, Open
+  Library ou de qualquer endereço que a pessoa cole. Cada servidor de capa
+  recebe o pedido da imagem — e, como `Referer`, só a origem
+  (`https://estanty.com.br`), sem o caminho nem o `?share=` (cabeçalho
+  `Referrer-Policy: strict-origin-when-cross-origin`).
+- **Registro de erros.** Erros de tela vão para a tabela `erros` do
+  Supabase (mensagem, tela, contexto), também sem conta. Em 22/10/2026
+  havia 27 linhas; a faxina de 90 dias está escrita
+  (`supabase/erros-retencao.sql`) e ainda não foi agendada em produção.
+
 ## Acesso, cópia e exclusão
 
 Para uma cópia das informações disponíveis da conta, use Perfil ›

@@ -153,6 +153,11 @@ que ela achou moravam exatamente lá.
    é a largura **intrínseca** da imagem. Por isso as capas do harness são
    1200×1800 e não miniaturas: com miniaturas, a primeira varredura
    passou verde por cima do defeito.
+3. **O cabeçalho preso cortou no lugar certo?** Onde o cabeçalho gruda
+   com `top` negativo (parte sobe, parte fica), nada da marca pode sobrar
+   no alto, e a faixa que fica tem de medir o que `--mast-faixa` promete.
+   Entrou depois das duas primeiras; o porquê está no comentário de
+   `CABECALHO_PRESO` no próprio harness.
 
 ```
 cd app-react
@@ -162,10 +167,44 @@ npx vite preview --port 4173 --host 127.0.0.1 &
 node ../docs/telas/varredura.mjs
 ```
 
+Se o Playwright não estiver em `app-react/node_modules` (o fluxo do CI
+o instala com `npm i --no-save playwright`), aponte o `PLAYWRIGHT_MODULE`
+para o `index.mjs` dele — por exemplo, um Playwright global:
+`PLAYWRIGHT_MODULE=$(npm root -g)/playwright/index.mjs node ../docs/telas/varredura.mjs`.
+
 Ele imprime uma linha por caso no `stderr` (para dizer onde parou, se
 parar) e o relatório no `stdout`. Casos marcados `(pulado)` são portas
 que aquela largura não tem — a lupa do celular no PC, o `⋯ Mais` acima de
-1200px —, e não defeitos.
+1200px —, e não defeitos. Em 22/10/2026, com tudo verde, sobravam
+exatamente estes: `busca` em 5 larguras, `paleta` em 2 e `mais` em 2.
+Um caso pulado em TODAS as larguras é sinal de outra coisa: o botão
+mudou de nome e o harness parou de achá-lo.
+
+### O dublê de rede, e a falha de 19/10/2026
+
+A varredura não fala com o Supabase: o `abrirPagina` intercepta tudo que
+vai para o `HOST` e responde com uma sessão, 39 obras e um perfil de
+mentira. Esse dublê precisa acompanhar o jeito como o app PEDE os dados,
+e em 19/10/2026 ele tinha ficado para trás.
+
+A estante passou a chegar em páginas (`lerPaginas` no
+`services/estanteService.js`: 500 por vez, ordenadas por `id`, e a
+seguinte pedindo `id=gt.<último>`). O dublê devolvia as mesmas 39 obras
+para a segunda página; o app viu um cursor que não avançava e abortou a
+carga — que é a trava certa. Com a estante vazia, o onboarding "Primeiros
+passos" abriu por cima de tudo, e quase todo caso da execução agendada
+deu `locator.click: Timeout 4000ms exceeded`. Até um "CABEÇALHO PRESO" em
+1920×1000 apareceu, efeito da página sem conteúdo. No mesmo dia, o caso
+`em-alta` era pulado nas oito larguras: o botão tinha virado "For you".
+
+O conserto (commit `50c5d98`, 22/10/2026) é de duas linhas no harness: o
+dublê devolve `[]` quando a URL traz `id=gt.`, e o caso aceita
+`/^(Em alta|For you)$/i`. Medido local: 120 casos, "nada a relatar".
+
+A lição vale para a próxima: **quando a varredura inteira expira de uma
+vez, olhe primeiro o que está por cima da tela**, não o layout. Um modal
+aberto intercepta todo clique, e o Playwright diz isso no log do erro
+("… subtree intercepts pointer events").
 
 ### Ela roda sozinha, num fluxo próprio
 

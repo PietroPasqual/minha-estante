@@ -68,7 +68,9 @@ Supabase):**
   permissões certas; entraram na matriz com a classe que já têm (a
   `pode_ver_perfil` de logado, as outras de ninguém), então a matriz não
   muda nada nelas. **Versionar essa funcionalidade no repositório** é
-  pendência de quem a escreveu;
+  pendência de quem a escreveu; *(resolvido: o `supabase/depoimentos.sql`
+  entrou no `main` com o PR #312, commit `d74dee9`, e é a instalação 8.12
+  da `ordem.txt` — conferido em 22/10/2026)*
 - `estante_publica` e `resumo_publico` em produção já escondiam a obra
   arquivada, com um cuidado a mais (tags nulas contam como "sem tag");
   as versões do repositório passaram a ter o mesmo cuidado, para o
@@ -170,6 +172,51 @@ desfeita): a conta de testes lê as 10 suas; outra conta lê 0; o
 visitante e as duas contas, ao tentar se dar uma moldura, recebem
 **42501**. O app que lê a tabela sai com o merge deste PR; até lá nada
 muda na tela.
+
+### Registro de produção — 21–22/10/2026 (só leitura)
+
+Auditoria do site e do banco, pelo navegador, pelo `curl` e pelo conector
+do Supabase. Nada foi escrito em produção: as duas escritas tentadas
+(itens 1 e 2 de "O que ficou aberto") pararam no modo de permissão da
+sessão do assistente.
+
+**O site.**
+- No ar está o `main` (`cfdfc25`, PR #349). `estanty.com`,
+  `www.estanty.com.br` e `http://` respondem 301 para
+  `https://estanty.com.br/`. `.env` e `.git/config` respondem 404.
+- Cabeçalhos: CSP com `script-src` por hash (sem `'unsafe-inline'`),
+  `frame-ancestors 'none'` e `X-Frame-Options: DENY`, `nosniff`,
+  `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`.
+  **HSTS de 30 dias** (`max-age=2592000`, sem `includeSubDomains`).
+- **A CSP recusa o Web Analytics que a Cloudflare injeta**
+  (`static.cloudflareinsights.com/beacon.min.js`): dois erros no console
+  em toda visita, e nada medido. Decisão do dono — `PENDENTE.md` item 43.
+- `security.txt` válido até 01/08/2027.
+
+**O banco** (projeto `tyeaxmbsndzmjxnreklm`, Postgres 17.6).
+- 75 contas. RLS ligada em **toda** tabela de `public`.
+- Edge Functions publicadas, todas com `verify_jwt: true`:
+  `buscar-mangadex` (v5), `buscar-mangaupdates` (v6), `buscar-tmdb` (v6),
+  `apagar-conta` (v1), `catalogo-verificado` (v2). No repositório e não
+  publicadas: `avisar-capitulos` e `buscar-trakt`.
+- `pg_cron`: `em-alta-de-hora-em-hora`, `interno-limites-faxina` e
+  `interno-catalogo-faxina`. **Não** há `erros-faxina-diaria`.
+- Depoimentos completos em produção: tabela (2 linhas), quatro gatilhos,
+  funções e as cinco políticas.
+- Security Advisor: RLS sem política **13** (as 12 de 24/09 + mais uma
+  de `interno`), definer por `anon` **6** (as mesmas), definer por
+  `authenticated` **30**, senha vazada **desligada**.
+- Performance Advisor: `auth_rls_initplan` **5** — as cinco políticas
+  de `depoimentos`, instaladas depois da última execução do
+  `rls-uma-vez-por-consulta.sql`; FKs sem índice 11; índices não usados
+  10; os dois `_backup` sem chave primária (85 e 1 linhas).
+
+**O que ficou aberto** (detalhe no `PENDENTE.md`):
+1. rodar as seções 1 e 2 do `supabase/erros-retencao.sql` (item 19; a
+   seção 0 deu 27 linhas em 22/10/2026);
+2. rodar de novo o `supabase/rls-uma-vez-por-consulta.sql` (item 44; o
+   `depoimentos.sql` do repositório já escreve as cinco na forma certa);
+3. a decisão do Web Analytics (item 43) e o HSTS (item 47).
 
 ### Fase 1 — SQL que serve ao app de hoje e ao novo
 
@@ -635,7 +682,11 @@ e a senha vazada; os demais desta tabela não aparecem mais.
 | RLS enabled, no policy (INFO) | `em_alta`, os dois `_backup` | **12**: esses 3 + `buscas` + as 8 tabelas de `interno` | **sim** | tabelas lidas só por função definer; `interno` sem USAGE para a API; backups sem acesso de cliente |
 | Security definer executável por `anon` | as públicas | **6**: estante_publica, colecao_publica, resumo_publico, aparencia_publica, registrar_visita_share, nick_disponivel | **sim** | link público e cadastro; o uuid do link é a credencial |
 | Security definer executável por `authenticated` | dezenas | **30** depois do corte (**32** antes dele): as 23 só de quem tem conta (classes A/B da seção 4) + `pode_ver_perfil` (dos depoimentos, que só existem em produção — seção 1) + as 6 públicas; as 2 do servidor e as 2 portas antigas fora. Num banco montado só pelo repositório, sem os depoimentos: 29 (31 antes do corte) | **sim** | são a API do app; cada uma valida `auth.uid()`, é portão de política, ou é pública por link |
-| RLS policy always true | `erros` (INSERT para qualquer um) | **não listado** pelo Advisor de 24/09 — a política continua `with check (true)` para INSERT | **sim** | registro de erro antes do login; tem teto de tamanho e retenção de 90 dias |
+| RLS policy always true | `erros` (INSERT para qualquer um) | **não listado** pelo Advisor de 24/09 — a política continua `with check (true)` para INSERT | **sim** | registro de erro antes do login; tem teto de tamanho. A retenção de 90 dias está escrita no `erros-retencao.sql`, mas **não estava agendada** em 22/10/2026 (`PENDENTE.md` item 19) |
+
+Reconferido em 21/10/2026: os mesmos quatro avisos de segurança, com a
+contagem de "RLS sem política" em 13. Os números de desempenho estão no
+registro de 21–22/10/2026, na seção 1.
 
 Os dois `_backup` (`leituras_invalidas_backup`,
 `obras_capitulo_invalido_backup`) **não são vazamento**: RLS ligada e
