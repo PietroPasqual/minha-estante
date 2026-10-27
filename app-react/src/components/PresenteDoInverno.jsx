@@ -252,15 +252,20 @@ const BEATRICE = {
 //
 // A primeira versão tinha as mangas como dois tubos grossos por cima de
 // um corpo quadrado. A segunda acertou o tecido, mas o corpo era um morro
-// de 54 de largura — mais largo que a cabeça com o cabelo —, e o dono viu
-// o que isso fazia: "parece que ela é uma bola". Esta tem o corpo de uma
-// MENINA: o tronco estreito (28, mais estreito que a cabeça), os braços
-// saindo dos ombros pelos lados — o de cima desce rente ao corpo e o
-// antebraço dobra para dentro, segurando o Puck pela barriga —, e embaixo
-// da barra os pezinhos, de sapato vinho e meia listrada, como os dela.
+// de 54 de largura, e o dono viu: "parece que ela é uma bola". A terceira
+// estreitou o tronco, mas os braços eram duas placas largas coladas nos
+// lados, que se fundiam com o corpo e davam cara de mochila, e as mãos
+// seguravam o Puck pelas laterais, de um jeito que ninguém segura.
+//
+// Esta é um ABRAÇO: cada braço é uma manga de verdade, um tubo de largura
+// constante que sai do ombro, desce até o cotovelo e volta pela frente,
+// cruzando a barriga do Puck — com o contorno próprio, separado do corpo,
+// a sombra embaixo e as dobrinhas do cotovelo. As mãos pousam na barriga
+// dele, e a cabeça dele fica por cima dos braços. Embaixo da barra, os
+// pezinhos, de sapato vinho e meia listrada, como os dela.
 //
 // O braço da esquerda é desenhado; o da direita é o mesmo, espelhado em
-// volta do meio do Puck (BRACO_DA_DIREITA).
+// volta do meio do Puck e um tico mais baixo (BRACO_DA_DIREITA).
 const MOLETOM = {
   corpo:
     "M -13.4 26.4 C -14.4 20 -14.6 12 -14.4 6 C -14.2 1.6 -13.2 -2 -10.4 -3.8 C -7.4 -5.2 -4 -5.6 0 -5.6 C 4 -5.6 7.4 -5.2 10.4 -3.8 C 13.2 -2 14.2 1.6 14.4 6 C 14.6 12 14.4 20 13.4 26.4 C 6 27.6 -6 27.6 -13.4 26.4 Z",
@@ -278,28 +283,29 @@ const MOLETOM = {
   // a gola redonda canelada, e os cordões do capuz caindo dela
   gola: "M -9.6 -4.8 C -6.2 -1.4 6.2 -1.4 9.6 -4.8",
   cordoes: "M -2.6 -2.4 C -3 -0.6 -3.2 1 -3.2 2.6 M 2.6 -2.4 C 3 -0.6 3.2 1 3.2 2.6",
-  // o braço da esquerda inteiro: o ombro (a costura raglan vem do
-  // pescoço), o braço de cima descendo rente ao corpo, o cotovelo e o
-  // antebraço dobrando para dentro até o punho
+  // o braço da esquerda: a linha do meio da manga, do ombro ao punho —
+  // ela é desenhada como um traço gordo, e por isso tem a largura igual
+  // do começo ao fim, como um braço
   braco:
-    "M -9.4 -4.8 C -12.6 -4.2 -15.4 -2.6 -17 0 C -18.8 3 -19.6 8.6 -19.8 14 C -20 18.6 -19.2 22.6 -16.6 24.6 C -14.6 25.8 -12.4 25.4 -10.4 25 L -10.6 18.8 C -12.4 19 -13.8 18.6 -14.6 17.6 C -14.8 13 -14.6 7 -13.6 2.2 C -12.8 -0.8 -11.2 -3.2 -9.4 -4.8 Z",
-  // a luz no ombro, a sombra embaixo do antebraço, e as dobrinhas: a do
-  // braço de cima e a do cotovelo
-  luzDoBraco: "M -17.6 3.6 C -16.8 1.2 -15.2 -1 -13 -2.6",
-  sombraDoBraco:
-    "M -10.5 22.6 C -12.8 23 -15.6 23.2 -17.8 22 C -17.4 23.4 -17 24 -16.6 24.6 C -14.6 25.8 -12.4 25.4 -10.4 25 Z",
-  dobrinhas: "M -19.2 7.6 C -18 8.6 -17.4 9.8 -17.4 11 M -19.6 15.6 C -18 16.6 -17 18 -16.8 19.6",
-  // o punho canelado e a mãozinha que sai dele
-  punho: [-10.6, 21.9, -4],
-  mao: [-8.4, 21.8],
+    "M -13 -1 C -16.2 2.6 -17.6 8.2 -17.2 13.4 C -16.6 18.4 -13 21.4 -8 21.6 C -6.8 21.7 -5.8 21.6 -5 21.4",
+  // a grossura da manga: o contorno, o tecido, e o tecido mais claro de
+  // cima (o que sobra embaixo é a sombra)
+  manga: { contorno: 7.8, tecido: 6, luz: 4.4, desvio: "translate(-0.5 -0.7)" },
+  // as dobrinhas: a do cotovelo, por dentro, e duas no antebraço
+  dobrinhas:
+    "M -14.6 11.6 C -13.8 12.8 -13.6 14.2 -14 15.4 M -14.4 18 C -13.6 19 -13.2 20.2 -13.4 21.4 M -10.6 19.4 C -10 20.4 -10 21.8 -10.4 23",
+  // o punho canelado (x, y, giro) e a mãozinha pousada na barriga do Puck
+  punho: [-4.8, 21.4, -4],
+  mao: [-2.2, 21.4],
   // os pezinhos: o sapato vinho e a meia listrada, embaixo da barra
   pes: [
     [-5.4, 31.6],
     [6.4, 31.6],
   ],
 };
-// o braço da direita: o da esquerda espelhado em volta do meio do Puck
-const BRACO_DA_DIREITA = "translate(1.2 0) scale(-1 1)";
+// o braço da direita: o da esquerda espelhado em volta do meio do Puck, e
+// um tico mais baixo, para as duas mãos não ficarem de régua
+const BRACO_DA_DIREITA = "translate(1.2 0.8) scale(-1 1)";
 
 // ---------- o Puck, de pelúcia ----------
 // A primeira versão era o Puck do desenho, de tufos e pontas, e a 84px
@@ -609,44 +615,34 @@ export default function PresenteDoInverno({ cor, contorno, traco, vivo, balanca 
       <path d={P.boca} fill="none" {...contorno} strokeWidth="0.35" />
     </g>
   );
-  // um braço: a manga inteira, a luz do ombro, a sombra e as dobrinhas, o
-  // punho canelado e a mãozinha segurando o Puck
+  // um braço: a manga (o contorno gordo por baixo, o tecido na sombra e,
+  // por cima, um tico deslocado para a luz, o tecido claro), as dobrinhas,
+  // o punho canelado e a mãozinha
   const braco = (lado) => (
     <g key={lado} transform={lado > 0 ? BRACO_DA_DIREITA : undefined}>
-      <g transform={`translate(${M.mao[0]} ${M.mao[1]})`}>
-        <ellipse rx="1.9" ry="2.3" fill={cor.pele} {...contorno} strokeWidth={traco.detalhe} />
-        <path d="M 0 -0.7 H 1.6 M 0 0.7 H 1.6" fill="none" {...contorno} strokeWidth="0.3" />
+      <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+        <path d={M.braco} stroke={contorno.stroke} strokeWidth={M.manga.contorno} />
+        <path d={M.braco} stroke={K.sombraDoMoletom} strokeWidth={M.manga.tecido} />
+        <path d={M.braco} transform={M.manga.desvio} stroke={K.moletom} strokeWidth={M.manga.luz} />
+        <path d={M.dobrinhas} stroke={K.sombraDoMoletom} strokeWidth="0.7" />
       </g>
-      <path d={M.braco} fill={K.moletom} />
-      <path d={M.sombraDoBraco} fill={K.sombraDoMoletom} />
-      <path
-        d={M.luzDoBraco}
-        fill="none"
-        stroke={K.luzDoMoletom}
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-      <path
-        d={M.dobrinhas}
-        fill="none"
-        stroke={K.sombraDoMoletom}
-        strokeWidth="0.7"
-        strokeLinecap="round"
-      />
-      <path d={M.braco} fill="none" {...contorno} strokeWidth={traco.rosto} />
+      <g transform={`translate(${M.mao[0]} ${M.mao[1]})`}>
+        <ellipse rx="2.2" ry="1.9" fill={cor.pele} {...contorno} strokeWidth={traco.detalhe} />
+        <path d="M 0.4 -0.9 V 0.9 M 1.4 -0.7 V 0.7" fill="none" {...contorno} strokeWidth="0.3" />
+      </g>
       <g transform={`translate(${M.punho[0]} ${M.punho[1]}) rotate(${M.punho[2]})`}>
         <rect
-          x="-1.5"
-          y="-3.4"
-          width="3"
-          height="6.8"
+          x="-1.4"
+          y="-3.6"
+          width="2.8"
+          height="7.2"
           rx="1.2"
           fill={K.canelado}
           {...contorno}
           strokeWidth={traco.detalhe}
         />
         <path
-          d="M -0.5 -2.8 V 2.8 M 0.5 -2.8 V 2.8"
+          d="M -0.45 -3 V 3 M 0.45 -3 V 3"
           fill="none"
           stroke={K.sombraDoMoletom}
           strokeWidth="0.35"
