@@ -450,7 +450,7 @@ describe("o Inverno mostra a Beatrice só a quem tem a cortesia", () => {
     expect(fonte).toMatch(/lazy\(\(\) => import\("\.\/PresenteDoInverno"\)\)/);
     expect(fonte).not.toMatch(/^import .*PresenteDoInverno/m);
     expect(fonte, "a Beatrice voltou para o arquivo que todo mundo baixa").not.toMatch(
-      /voltasDoCacho|alcas:/
+      /noEixo|fundoDaIris/
     );
   });
 });

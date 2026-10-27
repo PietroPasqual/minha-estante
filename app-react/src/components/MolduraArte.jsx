@@ -2625,6 +2625,19 @@ const COR_DO_INVERNO = {
   sombraDoLaco: "oklch(from var(--purple) 0.62 0.17 calc(h + 45))",
   coroa: "oklch(from var(--purple) 0.56 0.19 calc(h + 72))",
   olho: "oklch(from var(--purple) 0.62 0.14 calc(h - 60))",
+  // pela pelúcia: o cabelo da cabeça é dourado, mais forte que o creme dos
+  // cachos, que passam ao rosa por um pêssego; o olho tem o fundo
+  // verde-água, a pálpebra marrom e a borboleta clara; e o vinho do
+  // vestido aparece na coroa
+  dourado: "oklch(from var(--gold) 0.88 0.12 calc(h + 20))",
+  sombraDoDourado: "oklch(from var(--gold) 0.78 0.13 calc(h + 8))",
+  meioDoCacho: "oklch(from var(--gold) 0.9 0.07 calc(h - 20))",
+  sombraDoMeio: "oklch(from var(--gold) 0.82 0.09 calc(h - 25))",
+  olhoClaro: "oklch(from var(--purple) 0.82 0.1 calc(h - 105))",
+  borboleta: "oklch(from var(--purple) 0.92 0.06 calc(h + 50))",
+  palpebra: "oklch(from var(--gold) 0.32 0.05 calc(h - 20))",
+  sobrancelha: "oklch(from var(--gold) 0.6 0.08 calc(h - 15))",
+  vestido: "oklch(from var(--purple) 0.48 0.17 calc(h + 50))",
 };
 
 // As tintas de cada cor do céu: [borda, fio claro, recheio].
@@ -5007,6 +5020,7 @@ const ARTE = {
                 cor={C}
                 contorno={contorno}
                 traco={T}
+                vivo={vivo}
                 balanca={balanca}
                 cobertor={cobertor}
                 livro={livro}
