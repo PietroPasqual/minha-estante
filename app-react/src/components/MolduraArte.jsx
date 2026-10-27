@@ -2607,40 +2607,14 @@ const COR_DO_INVERNO = {
   sombraDaCapa: "oklch(from var(--purple) 0.36 0.06 calc(h - 40))",
   ouro: "oklch(from var(--gold) 0.8 0.13 calc(h + 10))",
   paginas: "oklch(from var(--gold) 0.97 0.03 calc(h + 20))",
-  // o rosto: pele, bochecha e o rosa das bochechas
-  pele: "oklch(from var(--gold) 0.97 0.025 calc(h - 15))",
-  sombraDaPele: "oklch(from var(--purple) 0.9 0.035 calc(h + 40))",
+  // o rosa das bochechas (do ursinho e da Beatrice, que tem as outras cores
+  // dela em PresenteDoInverno.jsx)
   bochecha: "oklch(from var(--purple) 0.8 0.11 calc(h + 56))",
   // o ursinho: pelo caramelo, focinho creme
   pelo: "oklch(from var(--gold) 0.7 0.09 calc(h - 8))",
   sombraDoPelo: "oklch(from var(--gold) 0.6 0.09 calc(h - 12))",
   focinho: "oklch(from var(--gold) 0.93 0.04 calc(h + 10))",
   miolo: "oklch(from var(--purple) 0.82 0.08 calc(h + 50))",
-  // a Beatrice: o cabelo creme que fica rosa na ponta dos cachos, os laços
-  // rosa de listra branca, a coroinha vermelha e os olhos azuis
-  cabelo: "oklch(from var(--gold) 0.95 0.075 calc(h + 28))",
-  sombraDoCabelo: "oklch(from var(--gold) 0.86 0.095 calc(h + 16))",
-  luzDoCabelo: "oklch(from var(--gold) 0.99 0.03 calc(h + 30))",
-  pontaDoCabelo: "oklch(from var(--purple) 0.85 0.085 calc(h + 50))",
-  sombraDaPonta: "oklch(from var(--purple) 0.75 0.12 calc(h + 50))",
-  laco: "oklch(from var(--purple) 0.74 0.16 calc(h + 45))",
-  sombraDoLaco: "oklch(from var(--purple) 0.62 0.17 calc(h + 45))",
-  coroa: "oklch(from var(--purple) 0.56 0.19 calc(h + 72))",
-  olho: "oklch(from var(--purple) 0.62 0.14 calc(h - 60))",
-  // pela pelúcia: o cabelo da cabeça é dourado, mais forte que o creme dos
-  // cachos, que passam ao rosa por um pêssego; o olho tem o fundo
-  // verde-água, a pálpebra marrom e a borboleta clara; e o vinho do
-  // vestido aparece na coroa
-  dourado: "oklch(from var(--gold) 0.91 0.1 calc(h + 22))",
-  sombraDoDourado: "oklch(from var(--gold) 0.78 0.13 calc(h + 8))",
-  meioDoCacho: "oklch(from var(--gold) 0.9 0.07 calc(h - 20))",
-  sombraDoMeio: "oklch(from var(--gold) 0.82 0.09 calc(h - 25))",
-  olhoClaro: "oklch(from var(--purple) 0.82 0.1 calc(h - 105))",
-  borboleta: "oklch(from var(--purple) 0.92 0.06 calc(h + 50))",
-  palpebra: "oklch(from var(--gold) 0.32 0.05 calc(h - 20))",
-  sobrancelha: "oklch(from var(--gold) 0.6 0.08 calc(h - 15))",
-  vestido: "oklch(from var(--purple) 0.48 0.17 calc(h + 50))",
-  olhoEscuro: "oklch(from var(--purple) 0.45 0.13 calc(h - 55))",
 };
 
 // As tintas de cada cor do céu: [borda, fio claro, recheio].
