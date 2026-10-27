@@ -441,7 +441,9 @@ describe("o Inverno mostra a Beatrice só a quem tem a cortesia", () => {
       );
     }
     const ids = [...container.querySelectorAll("clipPath, filter")].map((c) => c.id);
-    expect(ids.length).toBeGreaterThan(2);
+    // no mínimo o filtro de adesivo de cada avatar (a Beatrice de moletom
+    // não usa o recorte do cobertor, que é do ursinho)
+    expect(ids.length).toBeGreaterThanOrEqual(2);
     expect(new Set(ids).size).toBe(ids.length);
   });
 

@@ -2553,11 +2553,12 @@ const MORCEGO = {
 // ---------- quem se enrola depende de quem olha ----------
 // A Beatrice é personagem registrada, como a Kuromi, e segue o mesmo
 // caminho da Soneca (ver "quem dorme depende de quem olha" em "o
-// quarto"): id neutro (`inverno`), só de cortesia do painel, e a cabeça
-// no cobertor muda com quem OLHA. Quem tem a cortesia `inverno` vê a
-// Beatrice (PresenteDoInverno.jsx, baixada à parte); todo o resto vê o
-// ursinho, um personagem original. O cobertor, o livro e o céu são os
-// mesmos para os dois.
+// quarto"): id neutro (`inverno`), só de cortesia do painel, e quem
+// fica no canto muda com quem OLHA. Quem tem a cortesia `inverno` vê a
+// Beatrice (PresenteDoInverno.jsx, baixada à parte) — que, a pedido do
+// dono, trocou o cobertor por um moletom rosa e o livro pelo Puck no
+// colo —; todo o resto vê o ursinho, um personagem original, enrolado no
+// cobertor com o livro. O céu é o mesmo para os dois.
 //
 // ---------- o que ela tem ----------
 //   o céu       uma estrela amarela grande no canto de cima à esquerda e
@@ -2566,12 +2567,11 @@ const MORCEGO = {
 //               e lilás, cruzinhas amarelas em X, brilhos de quatro pontas
 //               e pontinhos. O canto de baixo à esquerda é de quem se
 //               enrola, e o de baixo à direita tem só um floco e miúdos
-//   o cobertor  um embrulho fofo no matiz da pessoa, com a aba cruzada
-//               na frente e estrelinhas no tecido
-//   o livro     quem se enrola segura um livro aberto por cima do
-//               cobertor — o da Beatrice tem a capa da referência (azul
-//               com os círculos dourados), e numa estante ele é de todo
-//               mundo
+//   o cobertor  o do ursinho: um embrulho fofo no matiz da pessoa, com
+//               capuz, a aba cruzada na frente e estrelinhas no tecido
+//               (ver "a manta")
+//   o livro     o ursinho segura um livro por cima do cobertor — numa
+//               estante, ele é de todo mundo
 //
 // O traço é o da Soneca: as peças do céu em três tons (borda, fio claro,
 // recheio), uma tinta só para o embrulho, e a borda branca de adesivo em
@@ -4851,8 +4851,8 @@ const ARTE = {
   // ---------- 14. Inverno ----------
   // O céu de neve e alguém enrolado no cobertor — ver "o inverno" lá em
   // cima. Como na Soneca, `comPresente` é quem OLHA ter a cortesia
-  // (`inverno`): com ela, quem se enrola é a Beatrice; sem ela, o ursinho.
-  // Enquanto o pedaço da Beatrice desce, o cobertor fica sem ninguém.
+  // (`inverno`): com ela, quem fica no canto é a Beatrice; sem ela, o
+  // ursinho. Enquanto o pedaço da Beatrice desce, o canto fica vazio.
   //
   // Viva, as estrelas, as cruzinhas e os brilhos pulsam cada um na sua
   // hora, os pontinhos piscam, os flocos giram devagar (um sexto de volta,
@@ -5121,9 +5121,6 @@ const ARTE = {
                 traco={T}
                 vivo={vivo}
                 balanca={balanca}
-                capuz={capuz}
-                cobertor={cobertor}
-                livro={livro}
               />
             </Suspense>
           ) : (
