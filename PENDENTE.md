@@ -3397,9 +3397,11 @@ inverno_aceito | antigas_ok | voce_tem
 true           | true       | true
 ```
 
-A outra conta que tem a Soneca **não** ganhou o Inverno: a cortesia é
-pessoal, e ela só sai com o seu pedido. Para ceder, o `insert` do passo 2
-com o e-mail dela.
+No mesmo dia, a seu pedido, a cortesia foi cedida a **mais uma conta**
+(pelo conector do Supabase, achada pelo @ do perfil). A outra conta que
+tem a Soneca **não** ganhou o Inverno: a cortesia é pessoal, e só sai com
+o seu pedido. Quem tem o Inverno se confere no painel, com
+`select user_id from public.molduras_cedidas where moldura = 'inverno'`.
 
 O registro abaixo fica como estava antes de rodar.
 
