@@ -29,7 +29,8 @@ import { useId } from "react";
 //             capacete. Agora a franja abre do meio em duas, com pontinhas
 //             de mecha na linha do cabelo, os fios na cor da sombra e o
 //             anel de brilho; as mechas do rosto descem até o ombro e
-//             terminam no cachinho enrolado da figura;
+//             terminam numa ponta fina virada para fora (um cachinho em
+//             gancho, ali, lia como ponto de interrogação);
 //   o rosto   redondo de chibi, com os olhos grandes e BAIXOS (a testa
 //             grande dela fica, mas a cara não fica comprida);
 //   a cena    as pernas, os tênis e os cachões na frente carregavam o
@@ -169,20 +170,15 @@ const CABECA = {
   // meio ela virava capuz), com uma pontinha de mecha de cada lado, e cada
   // lado desce pela face como mecha até o ombro
   franja:
-    "M 0 -34.4 C -9.2 -34.4 -16.6 -28.8 -16.4 -18 C -16.2 -12.4 -16 -7.6 -15.4 -3.8 C -14.2 -3.2 -12.8 -3.4 -12 -4.2 C -12.2 -8 -12.4 -11.4 -12.2 -14.6 L -11 -17.6 L -10.2 -16.2 C -9.6 -20.6 -7 -24.6 -3 -26.4 C -1.8 -26.9 -0.8 -26.7 0 -25.8 C 0.8 -26.7 1.8 -26.9 3 -26.4 C 7 -24.6 9.6 -20.6 10.2 -16.2 L 11 -17.6 L 12.2 -14.6 C 12.4 -11.4 12.2 -8 12 -4.2 C 12.8 -3.4 14.2 -3.2 15.4 -3.8 C 16 -7.6 16.2 -12.4 16.4 -18 C 16.6 -28.8 9.2 -34.4 0 -34.4 Z",
+    "M 0 -34.4 C -9.2 -34.4 -16.6 -28.8 -16.4 -18 C -16.2 -12.4 -16 -7.6 -15.6 -3.6 C -15.8 -1.8 -16.4 -0.2 -17.2 1.2 C -15 0.4 -13 -1.6 -12 -4.2 C -12.2 -8 -12.4 -11.4 -12.2 -14.6 L -11 -17.6 L -10.2 -16.2 C -9.6 -20.6 -7 -24.6 -3 -26.4 C -1.8 -26.9 -0.8 -26.7 0 -25.8 C 0.8 -26.7 1.8 -26.9 3 -26.4 C 7 -24.6 9.6 -20.6 10.2 -16.2 L 11 -17.6 L 12.2 -14.6 C 12.4 -11.4 12.2 -8 12 -4.2 C 13 -1.6 15 0.4 17.2 1.2 C 16.4 -0.2 15.8 -1.8 15.6 -3.6 C 16 -7.6 16.2 -12.4 16.4 -18 C 16.6 -28.8 9.2 -34.4 0 -34.4 Z",
   // os fios: na cor da sombra, e não na tinta
-  fios: "M -3.4 -33.2 C -9 -31.6 -12.8 -27 -14 -20.4 M -7.4 -32.6 C -11.6 -30 -14.4 -25.4 -15 -19.6 M -14.2 -14 C -14.4 -10.4 -14.2 -7.2 -13.8 -4.6 M 3.4 -33.2 C 9 -31.6 12.8 -27 14 -20.4 M 7.4 -32.6 C 11.6 -30 14.4 -25.4 15 -19.6 M 14.2 -14 C 14.4 -10.4 14.2 -7.2 13.8 -4.6",
+  fios: "M -3.4 -33.2 C -9 -31.6 -12.8 -27 -14 -20.4 M -7.4 -32.6 C -11.6 -30 -14.4 -25.4 -15 -19.6 M -14.2 -14 C -14.4 -10.4 -14.4 -6.4 -15 -1.6 M 3.4 -33.2 C 9 -31.6 12.8 -27 14 -20.4 M 7.4 -32.6 C 11.6 -30 14.4 -25.4 15 -19.6 M 14.2 -14 C 14.4 -10.4 14.4 -6.4 15 -1.6",
   // o anel de brilho, dos dois lados da risca
   brilho:
     "M -12.8 -25.6 C -10.4 -29.4 -6.8 -31.4 -2.6 -32 M 2.6 -32 C 6.8 -31.4 10.4 -29.4 12.8 -25.6",
   // a sombra da franja na testa
   sombraNaTesta:
     "M -12 -15 L -11 -17.6 L -10.2 -16.2 C -9.6 -20.6 -7 -24.6 -3 -26.4 C -1.8 -26.9 -0.8 -26.7 0 -25.8 C 0.8 -26.7 1.8 -26.9 3 -26.4 C 7 -24.6 9.6 -20.6 10.2 -16.2 L 11 -17.6 L 12 -15",
-  // o cachinho na ponta de cada mecha, enrolado para dentro (desenhado
-  // para o lado da direita; o da esquerda é o mesmo, espelhado)
-  cachinho:
-    "M 15.4 -4.4 C 16.8 -1.6 16.6 1.6 14.6 2.8 C 13 3.8 11 2.8 11.4 1.2 C 11.8 0 13.4 0 13.4 1.2 C 14.2 0.4 14.2 -1.6 12 -4.4 Z",
-  sombraDoCachinho: "M 14.6 -1.6 C 14.8 0 14.4 1.2 13.6 1.8",
   // os olhos: o centro de cada um, e o olho em (0,0), desenhado para o da
   // direita (o da esquerda é o mesmo, espelhado)
   olhos: [
@@ -300,32 +296,31 @@ const MOLETOM = {
     return `${d} Z`;
   })(),
   ziper: "M 0 0 V 27.6",
-  // o capuz caído atrás do pescoço: a borda magenta e o forro branco,
-  // que emoldura o queixo
+  // o capuz caído atrás do pescoço: a borda magenta e o forro branco
+  // numa faixa fina em volta do pescoço (maior, ele virava um babador)
   capuz:
-    "M -13.2 -5.6 C -12 2.6 -6 5.6 0 5.6 C 6 5.6 12 2.6 13.2 -5.6 C 10.2 -8.8 -10.2 -8.8 -13.2 -5.6 Z",
+    "M -11.6 -5.6 C -10.4 -1 -5.6 1.6 0 1.6 C 5.6 1.6 10.4 -1 11.6 -5.6 C 9 -8 -9 -8 -11.6 -5.6 Z",
   forro:
-    "M -11.4 -5.4 C -10.2 1.4 -5 4 0 4 C 5 4 10.2 1.4 11.4 -5.4 C 8.6 -7.8 -8.6 -7.8 -11.4 -5.4 Z",
+    "M -10.2 -5.4 C -9 -1.8 -4.8 0.4 0 0.4 C 4.8 0.4 9 -1.8 10.2 -5.4 C 7.8 -7.2 -7.8 -7.2 -10.2 -5.4 Z",
   // o laço lilás, os cordões e os pompons
-  laco: "M 0 4.6 C -1.2 2 -4.2 1.8 -4.4 4 C -4.4 6 -1.6 5.8 0 4.6 Z M 0 4.6 C 1.2 2 4.2 1.8 4.4 4 C 4.4 6 1.6 5.8 0 4.6 Z",
-  cordoes: "M -0.6 5.2 C -1.8 6 -2.6 6.6 -3.4 7.4 M 0.6 5.2 C 1.8 6 2.6 6.6 3.4 7.4",
+  laco: "M 0 1.4 C -1.2 -1.2 -4.2 -1.4 -4.4 0.8 C -4.4 2.8 -1.6 2.6 0 1.4 Z M 0 1.4 C 1.2 -1.2 4.2 -1.4 4.4 0.8 C 4.4 2.8 1.6 2.6 0 1.4 Z",
+  cordoes: "M -0.6 2 C -1.6 3 -2.2 3.8 -2.8 4.8 M 0.6 2 C 1.6 3 2.2 3.8 2.8 4.8",
   pompons: [
-    [-3.6, 7.8],
-    [3.6, 7.8],
+    [-2.9, 5.4],
+    [2.9, 5.4],
   ],
   // o antebraço da esquerda: sai do cotovelo (emendado na silhueta do
   // casaco) e vem para a frente até o punho, por cima do Puck
   antebraco:
-    "M -18.4 11.2 C -15.8 12 -13.2 13.8 -10.9 15.8 L -10.3 22 C -12.6 23 -15.6 22.6 -17.4 20.6 C -18.6 19 -18.9 15.2 -18.4 11.2 Z",
+    "M -16.8 12.2 C -14.6 12.8 -12.6 14.2 -10.8 15.8 L -10.2 21.8 C -12.4 22.6 -14.8 22.2 -16.2 20.6 C -17.4 19 -17.6 15.6 -16.8 12.2 Z",
   // a dobra por onde o antebraço passa por cima do braço de cima, e a
   // sombra embaixo dele
-  dobraDoCotovelo: "M -18.4 11.2 C -15.8 12 -13.2 13.8 -10.9 15.8",
+  dobraDoCotovelo: "M -16.8 12.2 C -14.6 12.8 -12.6 14.2 -10.8 15.8",
   sombraDoAntebraco:
-    "M -10.5 19.8 C -13 20.8 -15.6 20.4 -17.8 18.8 C -17.7 19.6 -17.6 20.1 -17.4 20.6 C -15.6 22.6 -12.6 23 -10.3 22 Z",
-  rugas:
-    "M -16 13.4 C -15.4 14.8 -15.2 16.2 -15.6 17.6 M -13.2 14.6 C -12.6 15.8 -12.4 17 -12.8 18.2",
+    "M -10.4 19.8 C -12.6 20.6 -14.8 20.2 -16.6 18.8 C -16.5 19.5 -16.4 20.1 -16.2 20.6 C -14.8 22.2 -12.4 22.6 -10.2 21.8 Z",
+  rugas: "M -14.6 13.6 C -14 14.8 -13.8 16 -14.2 17.2",
   // o punho listrado (x, y, giro) e a mãozinha segurando o Puck
-  punho: [-10, 18.9, -8],
+  punho: [-10.2, 18.8, -14],
   mao: [-7.8, 18.9],
 };
 // o antebraço da direita: o da esquerda espelhado
@@ -375,12 +370,13 @@ const PUCK = {
   barriga: [0, 9.8, 3.2, 3.2],
 };
 
-// O rabo do Puck, já no sistema dela (e não no dele): sai da barriga dele
-// pela direita, passa pela barra do moletom e sobe por fora da manga da
-// direita, terminando na ponta branca.
+// O rabo do Puck, já no sistema dela (e não no dele): sai da barriga dele,
+// desce por baixo da barra do casaco e vira para cima do lado de fora,
+// terminando na ponta branca. (Subindo por fora da manga, ele cruzava o
+// punho e a lateral do casaco, e o canto embolava.)
 const RABO = {
-  todo: "M 6.4 24.6 C 11 27.4 17.6 26.8 21 23.4 C 22.8 21.6 23.4 18.8 22.8 16.4",
-  ponta: "M 23.4 19.4 C 23.4 18.4 23.2 17.4 22.8 16.4",
+  todo: "M 5.6 25.8 C 8.4 30 14.4 31.4 18.6 29.8 C 20.8 29 22 27.2 21.8 25",
+  ponta: "M 22 27.2 C 22.1 26.4 22 25.6 21.8 25",
 };
 
 // As cores dela e do Puck — tiradas do roxo e do ouro do app, como todas.
@@ -596,12 +592,6 @@ export default function PresenteDoInverno({ cor, contorno, traco, vivo, balanca 
       />
     </g>
   );
-  const cachinho = (lado) => (
-    <g key={lado} transform={lado < 0 ? "scale(-1 1)" : undefined}>
-      <path d={H.cachinho} fill={K.cabelo} {...contorno} strokeWidth={traco.detalhe} />
-      <path d={H.sombraDoCachinho} {...fio(K.sombraDoCabelo, 0.8)} />
-    </g>
-  );
   // a cabeça inteira, tombada: o cabelo de trás, o rosto, a franja com os
   // fios e o brilho, o rosto (olhos, sobrancelhas,
   // bochechas, boca), os laços e a coroa
@@ -659,7 +649,7 @@ export default function PresenteDoInverno({ cor, contorno, traco, vivo, balanca 
       {/* o laço lilás, os cordões e os pompons */}
       <path d={M.cordoes} {...fio(K.lilas, 0.7)} />
       <path d={M.laco} fill={K.lilas} {...contorno} strokeWidth="0.35" />
-      <circle cy="4.6" r="0.8" fill={K.lilas} {...contorno} strokeWidth="0.3" />
+      <circle cy="1.4" r="0.8" fill={K.lilas} {...contorno} strokeWidth="0.3" />
       {M.pompons.map(([x, y]) => (
         <circle key={x} cx={x} cy={y} r="1.4" fill={cor.neve} {...contorno} strokeWidth="0.35" />
       ))}
@@ -790,15 +780,6 @@ export default function PresenteDoInverno({ cor, contorno, traco, vivo, balanca 
       {antebraco(-1)}
       {antebraco(1)}
       {rabo}
-      {/* os cachinhos das pontas das mechas caem por cima dos ombros, e
-          por isso vêm depois das mangas */}
-      {balanca(
-        <g transform={INCLINADA}>
-          {cachinho(-1)}
-          {cachinho(1)}
-        </g>,
-        "cachinhos"
-      )}
     </g>
   );
 }
