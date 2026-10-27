@@ -229,34 +229,29 @@ const CABECA = {
 // lilás com os dois pompons, e as mangas bufantes de punho listrado, que
 // abraçam o Puck.
 //
-// ---------- os braços são do casaco ----------
-// Nas versões anteriores cada manga era uma peça à parte — um tubo ou um
-// arco ao lado do corpo —, e o dono viu: "parece um espaguete, não conecta
-// ao corpo". Aqui o casaco é UMA silhueta só, com os braços dentro dela:
-// dos ombros caídos, a manga bufante desce pelo lado de fora até o
-// cotovelo, e dali o casaco fecha na barra. (Na primeira versão assim, a
-// silhueta era um círculo de 42 de largura, e o dono: "parece uma bola".
-// Agora os ombros são estreitos, há uma cintura logo abaixo do cotovelo, e
-// o casaco abre em A até a barra, mais comprida.) A costura do ombro e a sombra
-// por dentro da manga dizem onde acaba o braço. O antebraço sai do
-// cotovelo dessa mesma silhueta e vem para a frente, por cima do Puck — na
-// mesma cor, emendado no cotovelo, com a dobra aparecendo por onde ele
-// passa. O antebraço da esquerda é desenhado; o da direita é o mesmo,
-// espelhado.
+// ---------- os braços ----------
+// Os braços foram o que mais custou. Um tubo fino passando por cima do
+// corpo virou "espaguete"; um arco ao lado, "não conecta ao corpo"; os
+// braços dentro da silhueta do casaco deixaram ela "uma bola", e quando a
+// silhueta estreitou, o braço de cima virou só uma sombra pintada no
+// casaco, com o antebraço saindo como uma asinha.
+//
+// Aqui cada braço é como se desenha chibi: uma peça INTEIRA, com o
+// contorno próprio, por cima do corpo. O alto dela é o ombro — a curva
+// sai do pescoço e faz a linha do ombro, então o braço nasce do corpo, e
+// não ao lado dele —; daí desce pelo lado de fora, grosso e bufante como
+// manga de moletom, dobra no cotovelo, e o antebraço volta para dentro até
+// o punho listrado e a mãozinha no Puck. O tronco ficou mais estreito por
+// baixo dele, e é o braço que dá a largura. O da esquerda é desenhado; o
+// da direita é o mesmo, espelhado.
 const MOLETOM = {
-  // o casaco inteiro, com os braços de cima: os ombros, as mangas
-  // estufando até o cotovelo, e a barra
+  // o tronco do casaco: dos ombros, abrindo em A até a barra (os braços
+  // vêm por cima, e dão a largura)
   corpo:
-    "M -6.6 -4.6 C -9 -4 -11 -3 -12.4 -1.4 C -15.6 1 -17.6 6 -18.2 11.4 C -18.6 15.4 -18 18.4 -16.4 19.6 C -15.4 20.2 -14.4 20.2 -13.8 19.8 C -14.4 22.4 -15.2 25 -15.4 27.2 C -8 28.4 8 28.4 15.4 27.2 C 15.2 25 14.4 22.4 13.8 19.8 C 14.4 20.2 15.4 20.2 16.4 19.6 C 18 18.4 18.6 15.4 18.2 11.4 C 17.6 6 15.6 1 12.4 -1.4 C 11 -3 9 -4 6.6 -4.6 Z",
-  // a costura de cada ombro, descendo por dentro da manga, e a sombra
-  // entre a manga e o corpo
-  costuras: "M -12.2 -1 C -11.4 2.6 -11.4 6.6 -12.2 10.8 M 12.2 -1 C 11.4 2.6 11.4 6.6 12.2 10.8",
-  sombraDasMangas:
-    "M -12.2 -1 C -11.4 2.6 -11.4 6.6 -12.2 10.8 C -13.4 10 -14 7.6 -13.8 4.8 C -13.6 2.6 -13 0.6 -12.2 -1 Z M 12.2 -1 C 11.4 2.6 11.4 6.6 12.2 10.8 C 13.4 10 14 7.6 13.8 4.8 C 13.6 2.6 13 0.6 12.2 -1 Z",
-  // a sombra do lado longe da luz, e a luz no ombro da esquerda
+    "M -6.6 -4.6 C -9 -4.2 -11 -3.2 -12 -1.6 C -13.4 1.4 -13.6 6 -13.6 10.4 C -13.8 15.6 -14.6 21.6 -15.4 27.2 C -8 28.4 8 28.4 15.4 27.2 C 14.6 21.6 13.8 15.6 13.6 10.4 C 13.6 6 13.4 1.4 12 -1.6 C 11 -3.2 9 -4.2 6.6 -4.6 Z",
+  // a sombra do lado longe da luz
   sombra:
-    "M 14.6 0.6 C 16.8 3.6 18 7.4 18.2 11.4 C 18.6 15.4 18 18.4 16.4 19.6 L 15.2 20 C 16.6 13.6 16.6 6.4 14.6 0.6 Z M 13.8 19.8 C 14.4 22.4 15.2 25 15.4 27.2 L 12.6 27.6 C 13.4 24.6 13.6 22 13.8 19.8 Z",
-  luz: "M -15.4 2 C -16.8 4.6 -17.4 7.6 -17.4 10.6",
+    "M 10.4 -3.2 C 12.6 -0.8 13.6 4 13.6 10.4 C 13.8 15.6 14.6 21.6 15.4 27.2 L 12.4 27.6 C 12.2 18 12 6 10.4 -3.2 Z",
   // o franzido da barra, perto do babado
   franzido:
     "M -12.4 24.8 C -12 25.8 -11.8 26.6 -11.8 27.6 M 12.4 24.8 C 12 25.8 11.8 26.6 11.8 27.6",
@@ -309,22 +304,25 @@ const MOLETOM = {
     [-2.9, 5.4],
     [2.9, 5.4],
   ],
-  // o antebraço da esquerda: sai do cotovelo (emendado na silhueta do
-  // casaco) e vem para a frente até o punho, por cima do Puck
-  antebraco:
-    "M -16.8 12.2 C -14.6 12.8 -12.6 14.2 -10.8 15.8 L -10.2 21.8 C -12.4 22.6 -14.8 22.2 -16.2 20.6 C -17.4 19 -17.6 15.6 -16.8 12.2 Z",
-  // a dobra por onde o antebraço passa por cima do braço de cima, e a
-  // sombra embaixo dele
-  dobraDoCotovelo: "M -16.8 12.2 C -14.6 12.8 -12.6 14.2 -10.8 15.8",
-  sombraDoAntebraco:
-    "M -10.4 19.8 C -12.6 20.6 -14.8 20.2 -16.6 18.8 C -16.5 19.5 -16.4 20.1 -16.2 20.6 C -14.8 22.2 -12.4 22.6 -10.2 21.8 Z",
-  rugas: "M -14.6 13.6 C -14 14.8 -13.8 16 -14.2 17.2",
+  // o braço da esquerda inteiro: do pescoço, a curva do ombro; desce pelo
+  // lado de fora até o cotovelo; o antebraço volta para dentro até o
+  // punho; e a borda de dentro sobe de volta pelo vão do cotovelo e pela
+  // axila
+  braco:
+    "M -8.4 -3.4 C -13.4 -3.2 -17 0.2 -18.2 5.6 C -19.4 10.8 -19.2 15.6 -17.6 18.6 C -16 21.4 -12.8 21.8 -10.2 21.2 L -10.8 15 C -12.6 15.4 -13.8 14.8 -14.2 13.4 C -14.6 10.4 -13.8 6.4 -12.6 3.6 C -11.8 1.6 -10.4 -0.6 -8.4 -3.4 Z",
+  // a sombra por dentro da manga (na axila e embaixo do antebraço), a luz
+  // no ombro, e as dobrinhas do cotovelo
+  sombraDoBraco:
+    "M -14.2 13.4 C -14.6 10.4 -13.8 6.4 -12.6 3.6 C -13.8 6.8 -15.4 10.4 -15.4 13.4 Z M -10.4 19 C -12.8 19.8 -15.6 19.4 -17.8 17.6 C -17.8 18 -17.7 18.3 -17.6 18.6 C -16 21.4 -12.8 21.8 -10.2 21.2 Z",
+  luzDoBraco: "M -16.4 2 C -17.4 4 -17.9 6.4 -18 8.8",
+  dobrinhas:
+    "M -18.2 12.4 C -17 13.2 -16.4 14.4 -16.4 15.6 M -16.2 16.8 C -15.2 17.4 -14.6 18.2 -14.4 19",
   // o punho listrado (x, y, giro) e a mãozinha segurando o Puck
-  punho: [-10.2, 18.8, -14],
-  mao: [-7.8, 18.9],
+  punho: [-10.4, 18.1, -6],
+  mao: [-8.2, 18.2],
 };
-// o antebraço da direita: o da esquerda espelhado
-const ANTEBRACO_DA_DIREITA = "scale(-1 1)";
+// o braço da direita: o da esquerda espelhado
+const BRACO_DA_DIREITA = "scale(-1 1)";
 
 // ---------- o Puck, de pelúcia ----------
 // Um boneco de olhos de botão (o dono pediu assim, depois que o Puck do
@@ -626,7 +624,6 @@ export default function PresenteDoInverno({ cor, contorno, traco, vivo, balanca 
       <path d={M.babado} fill={K.canelado} {...contorno} strokeWidth={traco.detalhe} />
       <path d={M.corpo} fill={K.moletom} />
       <path d={M.sombra} fill={K.sombraDoMoletom} />
-      <path d={M.sombraDasMangas} fill={K.sombraDoMoletom} />
       <clipPath id={`${id}-casaco`}>
         <path d={M.corpo} />
       </clipPath>
@@ -636,8 +633,6 @@ export default function PresenteDoInverno({ cor, contorno, traco, vivo, balanca 
         opacity="0.6"
         clipPath={`url(#${id}-casaco)`}
       />
-      <path d={M.luz} {...fio(K.luzDoMoletom, 1.8)} />
-      <path d={M.costuras} {...fio(K.sombraDoMoletom, 0.7)} />
       <path d={M.franzido} {...fio(K.sombraDoMoletom, 0.6)} />
       <path d={M.corpo} fill="none" {...contorno} strokeWidth={traco.silhueta} />
       {/* a faixa roxa de borda ondulada, com o fio lilás e o zíper */}
@@ -718,19 +713,19 @@ export default function PresenteDoInverno({ cor, contorno, traco, vivo, balanca 
       <path d={P.boca} fill="none" {...contorno} strokeWidth="0.35" />
     </g>
   );
-  // um antebraço: o tecido emendado no cotovelo, a sombra embaixo, as
-  // rugas, a dobra por onde ele passa por cima do braço, o punho listrado
-  // e a mãozinha segurando o Puck
-  const antebraco = (lado) => (
-    <g key={lado} transform={lado > 0 ? ANTEBRACO_DA_DIREITA : undefined}>
+  // um braço: o tecido, a sombra por dentro, a luz no ombro, as
+  // dobrinhas, o contorno, o punho listrado e a mãozinha segurando o Puck
+  const braco = (lado) => (
+    <g key={lado} transform={lado > 0 ? BRACO_DA_DIREITA : undefined}>
       <g transform={`translate(${M.mao[0]} ${M.mao[1]})`}>
         <ellipse rx="2" ry="2.3" fill={K.pele} {...contorno} strokeWidth={traco.detalhe} />
         <path d="M 0.4 -0.9 H 1.8 M 0.4 0.5 H 1.8" {...fio(K.sombraDaPele, 0.4)} />
       </g>
-      <path d={M.antebraco} fill={K.moletom} />
-      <path d={M.sombraDoAntebraco} fill={K.sombraDoMoletom} />
-      <path d={M.rugas} {...fio(K.sombraDoMoletom, 0.7)} />
-      <path d={M.antebraco} fill="none" {...contorno} strokeWidth={traco.rosto} />
+      <path d={M.braco} fill={K.moletom} />
+      <path d={M.sombraDoBraco} fill={K.sombraDoMoletom} />
+      <path d={M.luzDoBraco} {...fio(K.luzDoMoletom, 1.6)} />
+      <path d={M.dobrinhas} {...fio(K.sombraDoMoletom, 0.7)} />
+      <path d={M.braco} fill="none" {...contorno} strokeWidth={traco.rosto} />
       <g transform={`translate(${M.punho[0]} ${M.punho[1]}) rotate(${M.punho[2]})`}>
         <rect
           x="-1.3"
@@ -775,10 +770,12 @@ export default function PresenteDoInverno({ cor, contorno, traco, vivo, balanca 
         "atras"
       )}
       {moletom}
-      {balanca(cabeca, "cabeca")}
       {puck}
-      {antebraco(-1)}
-      {antebraco(1)}
+      {braco(-1)}
+      {braco(1)}
+      {/* a cabeça vem depois dos braços: as pontas das mechas caem por
+          cima dos ombros */}
+      {balanca(cabeca, "cabeca")}
       {rabo}
     </g>
   );
