@@ -3396,7 +3396,7 @@ registrada, então seguiu o caminho da Soneca ([41](#41-a-moldura-soneca-espera-
 |---|---|
 | **id neutro** | `inverno` — é o que o banco guarda e o que a API devolve a quem visita; "beatrice" não aparece em nada que chega a outra pessoa |
 | **só de presente** | não se ganha por conquista nem sequência; só aparece na grade, e só pode ser escolhida, por quem a recebeu em `molduras_cedidas` |
-| **quem fica no canto depende de quem olha** | quem tem a cortesia `inverno` vê a Beatrice, de moletom rosa com o Puck no colo; amigos, feed, link público e quem saiu da conta veem um ursinho original enrolado num cobertor |
+| **quem fica no canto depende de quem olha** | quem tem a cortesia `inverno` vê a Beatrice, de moletom rosa com um Puck de pelúcia no colo; amigos, feed, link público e quem saiu da conta veem um ursinho original enrolado num cobertor |
 | **o desenho dela é baixado à parte** | `PresenteDoInverno.jsx`, por `lazy()` — ela e o Puck: o navegador de quem não tem a cortesia nunca pede esse pedaço |
 | **cortesias separadas** | ter a Soneca não mostra a Beatrice, e ter o Inverno não mostra a Kuromi |
 
