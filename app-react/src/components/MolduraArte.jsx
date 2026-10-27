@@ -2631,7 +2631,7 @@ const COR_DO_INVERNO = {
   // cachos, que passam ao rosa por um pêssego; o olho tem o fundo
   // verde-água, a pálpebra marrom e a borboleta clara; e o vinho do
   // vestido aparece na coroa
-  dourado: "oklch(from var(--gold) 0.88 0.12 calc(h + 20))",
+  dourado: "oklch(from var(--gold) 0.91 0.1 calc(h + 22))",
   sombraDoDourado: "oklch(from var(--gold) 0.78 0.13 calc(h + 8))",
   meioDoCacho: "oklch(from var(--gold) 0.9 0.07 calc(h - 20))",
   sombraDoMeio: "oklch(from var(--gold) 0.82 0.09 calc(h - 25))",
