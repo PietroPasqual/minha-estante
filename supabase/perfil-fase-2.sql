@@ -155,7 +155,8 @@ as $$
     'sombra',
     'soneca',
     'arvore',
-    'vampiro'
+    'vampiro',
+    'inverno'
   )
 $$;
 

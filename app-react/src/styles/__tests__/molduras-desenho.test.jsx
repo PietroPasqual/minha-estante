@@ -126,7 +126,8 @@ describe("o filtro é de cada instância", () => {
 // Cantos as estrelas piscam e a faixa da onda atravessa o quadro; na
 // Grade, as peças voam pelas paredes do túnel; na Soneca, o desenho
 // inteiro troca de pose a cada 1,2 s — o céu, quem dorme e os Z; na
-// Árvore, as folhas caem; no Vampiro, o morcego bate as asas. Nem
+// Árvore, as folhas caem; no Vampiro, o morcego bate as asas; no
+// Inverno, os flocos giram, as estrelas pulsam e quem se enrola balança. Nem
 // canvas nem SMIL obedecem à regra global de `prefers-reduced-motion` do
 // CSS — quem garante que eles somem é o componente, e estes testes
 // guardam isso.
@@ -145,6 +146,7 @@ describe("a moldura viva", () => {
     "soneca",
     "arvore",
     "vampiro",
+    "inverno",
   ];
   const comMenosMovimento = (sim) =>
     vi.stubGlobal("matchMedia", (q) => ({ matches: sim && q.includes("reduce"), media: q }));
@@ -384,9 +386,78 @@ describe("a Soneca mostra a Kuromi só a quem tem a cortesia", () => {
   });
 });
 
+// ---------- o Inverno: quem se enrola nele depende de quem olha ----------
+// A Beatrice (Re:Zero) é personagem registrada, e o Inverno segue o
+// caminho da Soneca (ver "o inverno" em MolduraArte.jsx): quem tem a
+// cortesia `inverno` vê a Beatrice no cobertor; todo o resto vê o
+// ursinho. E o desenho dela também mora num pedaço à parte.
+describe("o Inverno mostra a Beatrice só a quem tem a cortesia", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    useStore.setState({ moldurasCedidas: [] });
+  });
+
+  it("sem a cortesia, quem se enrola é o ursinho", () => {
+    useStore.setState({ moldurasCedidas: [] });
+    const { container } = render(<MolduraArte id="inverno" />);
+    expect(container.querySelector("[data-quem='ursinho']")).toBeTruthy();
+    expect(container.querySelector("[data-quem='beatrice']")).toBeNull();
+  });
+
+  it("com a cortesia, é a Beatrice — e o ursinho não aparece nem antes", async () => {
+    useStore.setState({ moldurasCedidas: ["inverno"] });
+    const { container } = render(<MolduraArte id="inverno" />);
+    expect(container.querySelector("[data-quem='ursinho']")).toBeNull();
+    await waitFor(() => expect(container.querySelector("[data-quem='beatrice']")).toBeTruthy());
+  });
+
+  // As duas de presente são cortesias separadas: quem ganhou uma não vê o
+  // personagem da outra.
+  it("a cortesia da Soneca não abre a Beatrice, nem a do Inverno a Kuromi", () => {
+    useStore.setState({ moldurasCedidas: ["soneca"] });
+    const inverno = render(<MolduraArte id="inverno" />);
+    expect(inverno.container.querySelector("[data-quem='ursinho']")).toBeTruthy();
+    cleanup();
+    useStore.setState({ moldurasCedidas: ["inverno"] });
+    const soneca = render(<MolduraArte id="soneca" />);
+    expect(soneca.container.querySelector("[data-quem='diabrete']")).toBeTruthy();
+  });
+
+  it.each([
+    ["o ursinho", []],
+    ["a Beatrice", ["inverno"]],
+  ])("com %s, dois avatares não dividem recorte", async (_, cedidas) => {
+    useStore.setState({ moldurasCedidas: cedidas });
+    const { container } = render(
+      <>
+        <MolduraArte id="inverno" />
+        <MolduraArte id="inverno" />
+      </>
+    );
+    if (cedidas.length) {
+      await waitFor(() =>
+        expect(container.querySelectorAll("[data-quem='beatrice']")).toHaveLength(2)
+      );
+    }
+    const ids = [...container.querySelectorAll("clipPath, filter")].map((c) => c.id);
+    expect(ids.length).toBeGreaterThan(2);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("o desenho dela mora num pedaço à parte", () => {
+    const fonte = readFileSync(resolve(process.cwd(), "src/components/MolduraArte.jsx"), "utf8");
+    expect(fonte).toMatch(/lazy\(\(\) => import\("\.\/PresenteDoInverno"\)\)/);
+    expect(fonte).not.toMatch(/^import .*PresenteDoInverno/m);
+    expect(fonte, "a Beatrice voltou para o arquivo que todo mundo baixa").not.toMatch(
+      /voltasDoCacho|alcas:/
+    );
+  });
+});
+
 describe("o catálogo e a arte não divergem em número", () => {
-  it("são treze", () => {
-    expect(MOLDURAS).toHaveLength(13);
+  it("são catorze", () => {
+    expect(MOLDURAS).toHaveLength(14);
   });
 });
 

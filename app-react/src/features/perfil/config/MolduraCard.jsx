@@ -17,8 +17,8 @@ import { PALETA_PERFIL, classeDeAcento, estiloDeAcento } from "../../../lib/pale
 // ---------- A grade de molduras ----------
 // Irmã da paleta de cores, e com uma diferença que é o ponto: a cor está
 // aberta desde o primeiro dia; a moldura se GANHA. Por isso esta grade
-// mostra todas, e não só as liberadas. (Menos as de presente, como a
-// Soneca: essas só aparecem para quem as ganhou — ver `moldurasNaGrade`.)
+// mostra todas, e não só as liberadas. (Menos as de presente, a Soneca e
+// o Inverno: essas só aparecem para quem as ganhou — ver `moldurasNaGrade`.)
 //
 // ---------- por que a trancada aparece ----------
 // Esconder o que não se tem faz a grade parecer completa e some com o
@@ -36,6 +36,7 @@ const MIGRACAO_DA_MOLDURA = {
   soneca: "moldura-soneca.sql",
   arvore: "moldura-arvore.sql",
   vampiro: "moldura-vampiro.sql",
+  inverno: "moldura-inverno.sql",
 };
 
 export default function MolduraCard() {
@@ -74,7 +75,7 @@ export default function MolduraCard() {
       // cor recusa (23514) — e a mensagem aponta o arquivo certo.
       const corNova =
         String(e && e.code) === "23514" && /_cor(_destaque)?_valida/.test(String(e && e.message));
-      // A Soneca, a Árvore e o Vampiro chegaram depois das outras dez: sem a migração
+      // A Soneca, a Árvore, o Vampiro e o Inverno chegaram depois das outras dez: sem a migração
       // de cada uma, é o CHECK da própria moldura que recusa, e o aviso
       // aponta o arquivo pequeno dela — e não o perfil-fase-2.sql inteiro,
       // que é o de quem não tem moldura nenhuma.
