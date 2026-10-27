@@ -53,10 +53,10 @@ import { useId } from "react";
 const CACHO = {
   eixo: [
     [15.6, -26.4],
-    [26.6, -20],
-    [21.4, 13.6],
+    [26, -20],
+    [21, 9.4],
   ],
-  voltas: 4.6,
+  voltas: 4.2,
   // o raio no alto e na ponta; os últimos 12% afinam até a pontinha
   raio: [6.2, 4.4],
   // quanto da profundidade vira altura (a câmera um pouco acima)
@@ -248,28 +248,22 @@ const MOLETOM = {
   // o tronco do casaco: dos ombros, abrindo em A até a barra (os braços
   // vêm por cima, e dão a largura)
   corpo:
-    "M -6.6 -4.6 C -9 -4.2 -11 -3.2 -12 -1.6 C -13.4 1.4 -13.6 6 -13.6 10.4 C -13.8 15.6 -14.6 21.6 -15.4 27.2 C -8 28.4 8 28.4 15.4 27.2 C 14.6 21.6 13.8 15.6 13.6 10.4 C 13.6 6 13.4 1.4 12 -1.6 C 11 -3.2 9 -4.2 6.6 -4.6 Z",
+    "M -6 -4 C -9.6 -3.4 -12.4 -1.6 -13.4 1.6 C -14.4 5.6 -14.6 10.6 -14.4 15 C -14.4 17 -14.2 18.6 -14 20 L 14 20 C 14.2 18.6 14.4 17 14.4 15 C 14.6 10.6 14.4 5.6 13.4 1.6 C 12.4 -1.6 9.6 -3.4 6 -4 Z",
   // a sombra do lado longe da luz
   sombra:
-    "M 10.4 -3.2 C 12.6 -0.8 13.6 4 13.6 10.4 C 13.8 15.6 14.6 21.6 15.4 27.2 L 12.4 27.6 C 12.2 18 12 6 10.4 -3.2 Z",
-  // o franzido da barra, perto do babado
-  franzido:
-    "M -12.4 24.8 C -12 25.8 -11.8 26.6 -11.8 27.6 M 12.4 24.8 C 12 25.8 11.8 26.6 11.8 27.6",
-  // o babado da barra: nove ondinhas, por baixo do casaco
-  babado: (() => {
-    let d = "M -14.6 26.8";
-    for (let i = 0; i < 11; i++) {
-      const x = -14.6 + (i * 29.2) / 11;
-      d += ` Q ${n1(x + 14.6 / 11)} 30.6 ${n1(x + 29.2 / 11)} 27.6`;
-    }
-    return `${d} L 14.6 26.6 C 8 27.6 -8 27.6 -14.6 26.6 Z`;
-  })(),
+    "M 9.4 -3.2 C 12.2 -1.2 13.6 2.4 14 6 C 14.4 10.4 14.4 15.6 14 20 L 11.6 20 C 12.6 13 12.4 4.6 9.4 -3.2 Z",
+  // a barra canelada, logo abaixo do Puck, e os frisos dela
+  barra: "M -14.6 19.4 L 14.6 19.4 L 14.2 23.2 C 6 24.2 -6 24.2 -14.2 23.2 Z",
+  frisos: Array.from({ length: 14 }, (_, i) => {
+    const x = -13 + i * 2;
+    return `M ${x} 20 V ${n1(23.2 + 0.6 - (x * x) / 300)}`;
+  }).join(" "),
   // o tricô: fileiras de pontinhos em V, bem de leve
   trico: (() => {
     let d = "";
-    for (let y = -2.2; y < 27; y += 2.2) {
+    for (let y = -2.2; y < 20; y += 2.2) {
       const desvio = Math.round(y / 2.2) % 2 ? 1.2 : 0;
-      for (let x = -18.4 + desvio; x < 18.4; x += 2.4) {
+      for (let x = -14.6 + desvio; x < 14.6; x += 2.4) {
         d += `M ${n1(x)} ${n1(y)} l 0.6 0.6 l 0.6 -0.6 `;
       }
     }
@@ -278,7 +272,7 @@ const MOLETOM = {
   // a faixa roxa do meio, de borda ondulada, e o zíper
   faixa: (() => {
     const ondas = 10;
-    const [y0, y1] = [-0.6, 27.6];
+    const [y0, y1] = [-0.6, 19.6];
     const h = (y1 - y0) / ondas;
     let d = `M -2 ${y0}`;
     for (let i = 0; i < ondas; i++) {
@@ -290,7 +284,7 @@ const MOLETOM = {
     }
     return `${d} Z`;
   })(),
-  ziper: "M 0 0 V 27.6",
+  ziper: "M 0 0 V 19.6",
   // o capuz caído atrás do pescoço: a borda magenta e o forro branco
   // numa faixa fina em volta do pescoço (maior, ele virava um babador)
   capuz:
@@ -304,25 +298,25 @@ const MOLETOM = {
     [-2.9, 5.4],
     [2.9, 5.4],
   ],
-  // o braço da esquerda inteiro: do pescoço, a curva do ombro; desce pelo
-  // lado de fora até o cotovelo; o antebraço volta para dentro até o
-  // punho; e a borda de dentro sobe de volta pelo vão do cotovelo e pela
-  // axila
+  // o braço da esquerda: a manga larga de moletom, inteira — do ombro
+  // (a curva sai do pescoço e faz a linha do ombro), descendo pelo lado
+  // do corpo e fechando por baixo do Puck, num abraço; a borda de dentro
+  // sobe pelo vão do braço até a axila
   braco:
-    "M -8.4 -3.4 C -13.4 -3.2 -17 0.2 -18.2 5.6 C -19.4 10.8 -19.2 15.6 -17.6 18.6 C -16 21.4 -12.8 21.8 -10.2 21.2 L -10.8 15 C -12.6 15.4 -13.8 14.8 -14.2 13.4 C -14.6 10.4 -13.8 6.4 -12.6 3.6 C -11.8 1.6 -10.4 -0.6 -8.4 -3.4 Z",
-  // a sombra por dentro da manga (na axila e embaixo do antebraço), a luz
-  // no ombro, e as dobrinhas do cotovelo
+    "M -8.6 -3.6 C -12.6 -3.4 -15.6 -1.2 -16.8 2.6 C -18 6.6 -18.2 11.4 -17.2 15 C -16.2 18.6 -13 20.2 -9.6 20 L -7.4 19.8 L -7.6 14.2 C -9.6 14.2 -11.2 13.6 -12 12 C -12.8 9 -12.6 5.4 -11.6 2.6 C -10.8 0.4 -9.8 -1.6 -8.6 -3.6 Z",
+  // a sombra por dentro da manga (no vão do braço e embaixo), a luz no
+  // ombro e as dobrinhas do cotovelo
   sombraDoBraco:
-    "M -14.2 13.4 C -14.6 10.4 -13.8 6.4 -12.6 3.6 C -13.8 6.8 -15.4 10.4 -15.4 13.4 Z M -10.4 19 C -12.8 19.8 -15.6 19.4 -17.8 17.6 C -17.8 18 -17.7 18.3 -17.6 18.6 C -16 21.4 -12.8 21.8 -10.2 21.2 Z",
-  luzDoBraco: "M -16.4 2 C -17.4 4 -17.9 6.4 -18 8.8",
+    "M -12 12 C -12.8 9 -12.6 5.4 -11.6 2.6 C -13 5.6 -13.8 9 -13.6 12.6 Z M -7.5 17.6 C -10.6 18.4 -14 17.8 -16.6 15.6 C -16.5 16.2 -16.3 16.8 -16 17.4 C -14.4 19.6 -11.8 20.2 -9.6 20 L -7.4 19.8 Z",
+  luzDoBraco: "M -15.4 1.6 C -16.6 3.8 -17.2 6.6 -17.2 9.4",
   dobrinhas:
-    "M -18.2 12.4 C -17 13.2 -16.4 14.4 -16.4 15.6 M -16.2 16.8 C -15.2 17.4 -14.6 18.2 -14.4 19",
-  // o punho listrado (x, y, giro) e a mãozinha segurando o Puck
-  punho: [-10.4, 18.1, -6],
-  mao: [-8.2, 18.2],
+    "M -17.4 11.6 C -16.2 12.4 -15.6 13.6 -15.6 14.8 M -14.8 14.4 C -14 15.2 -13.6 16.2 -13.6 17.2",
+  // o punho canelado (x, y, giro) e a pontinha da mão saindo dele, no Puck
+  punho: [-7.6, 17, 0],
+  mao: [-5.6, 17.2],
 };
-// o braço da direita: o da esquerda espelhado
-const BRACO_DA_DIREITA = "scale(-1 1)";
+// o braço da direita: o da esquerda espelhado em volta do meio do Puck
+const BRACO_DA_DIREITA = "translate(0.8 0) scale(-1 1)";
 
 // ---------- o Puck, de pelúcia ----------
 // Um boneco de olhos de botão (o dono pediu assim, depois que o Puck do
@@ -331,8 +325,8 @@ const BRACO_DA_DIREITA = "scale(-1 1)";
 // manchinhas da testa de feltro, a boca bordada, os olhos de botão
 // verde-água com a linha cruzada, e o rabo de tecido à mostra. Com o
 // centro da cabeça em (0,0), e posto no colo dela (PUCK_NO_COLO).
-const ESCALA_DO_PUCK = 1.1;
-const PUCK_NO_COLO = `translate(0.4 12.4) scale(${ESCALA_DO_PUCK})`;
+const ESCALA_DO_PUCK = 1.05;
+const PUCK_NO_COLO = `translate(0.4 9.2) scale(${ESCALA_DO_PUCK})`;
 const PUCK = {
   // a orelha em pé, à esquerda, e o miolo rosa dela
   orelha: "M -5.6 -3.8 C -6.8 -6.8 -6.8 -9.6 -5.6 -11.2 C -3.8 -9.6 -2.4 -7.6 -1.6 -5.8 Z",
@@ -373,8 +367,8 @@ const PUCK = {
 // terminando na ponta branca. (Subindo por fora da manga, ele cruzava o
 // punho e a lateral do casaco, e o canto embolava.)
 const RABO = {
-  todo: "M 5.6 25.8 C 8.4 30 14.4 31.4 18.6 29.8 C 20.8 29 22 27.2 21.8 25",
-  ponta: "M 22 27.2 C 22.1 26.4 22 25.6 21.8 25",
+  todo: "M 5.4 22 C 8 25.6 13.6 26.8 17.4 25.4 C 19.4 24.6 20.4 23 20.2 21",
+  ponta: "M 20.4 23 C 20.5 22.3 20.4 21.6 20.2 21",
 };
 
 // As cores dela e do Puck — tiradas do roxo e do ouro do app, como todas.
@@ -621,7 +615,6 @@ export default function PresenteDoInverno({ cor, contorno, traco, vivo, balanca 
   );
   const moletom = (
     <g key="moletom">
-      <path d={M.babado} fill={K.canelado} {...contorno} strokeWidth={traco.detalhe} />
       <path d={M.corpo} fill={K.moletom} />
       <path d={M.sombra} fill={K.sombraDoMoletom} />
       <clipPath id={`${id}-casaco`}>
@@ -633,8 +626,9 @@ export default function PresenteDoInverno({ cor, contorno, traco, vivo, balanca 
         opacity="0.6"
         clipPath={`url(#${id}-casaco)`}
       />
-      <path d={M.franzido} {...fio(K.sombraDoMoletom, 0.6)} />
       <path d={M.corpo} fill="none" {...contorno} strokeWidth={traco.silhueta} />
+      <path d={M.barra} fill={K.canelado} {...contorno} strokeWidth={traco.rosto} />
+      <path d={M.frisos} {...fio(K.sombraDoMoletom, 0.45)} />
       {/* a faixa roxa de borda ondulada, com o fio lilás e o zíper */}
       <path d={M.faixa} fill={K.faixa} stroke={K.bordaDaFaixa} strokeWidth="0.6" />
       <path d={M.ziper} {...fio(cor.neve, 0.5)} />
@@ -718,8 +712,8 @@ export default function PresenteDoInverno({ cor, contorno, traco, vivo, balanca 
   const braco = (lado) => (
     <g key={lado} transform={lado > 0 ? BRACO_DA_DIREITA : undefined}>
       <g transform={`translate(${M.mao[0]} ${M.mao[1]})`}>
-        <ellipse rx="2" ry="2.3" fill={K.pele} {...contorno} strokeWidth={traco.detalhe} />
-        <path d="M 0.4 -0.9 H 1.8 M 0.4 0.5 H 1.8" {...fio(K.sombraDaPele, 0.4)} />
+        <ellipse rx="1.7" ry="2" fill={K.pele} {...contorno} strokeWidth={traco.detalhe} />
+        <path d="M 0.2 -0.7 H 1.4 M 0.2 0.5 H 1.4" {...fio(K.sombraDaPele, 0.35)} />
       </g>
       <path d={M.braco} fill={K.moletom} />
       <path d={M.sombraDoBraco} fill={K.sombraDoMoletom} />
@@ -728,11 +722,11 @@ export default function PresenteDoInverno({ cor, contorno, traco, vivo, balanca 
       <path d={M.braco} fill="none" {...contorno} strokeWidth={traco.rosto} />
       <g transform={`translate(${M.punho[0]} ${M.punho[1]}) rotate(${M.punho[2]})`}>
         <rect
-          x="-1.3"
-          y="-3.4"
-          width="2.6"
-          height="6.8"
-          rx="1"
+          x="-1.1"
+          y="-3"
+          width="2.2"
+          height="6"
+          rx="0.9"
           fill={K.canelado}
           {...contorno}
           strokeWidth={traco.detalhe}
