@@ -36,7 +36,6 @@ trinta e três seções para descobrir o que sobrou.
 | **A resenha da "Obra da vez" desce para quem visita?** | você (decisão de produto) | [32](#32-a-obra-da-vez-mostra-a-resenha-só-para-o-dono-e-isso-é-uma-pergunta) |
 | **Publicar o app com o status Dropado e o ranking de mangás** | você (deploy) | [42](#42-o-status-dropado-e-o-ranking-mangásmanhwas-esperam-o-status-dropadosql--rodado-em-30092026-falta-publicar-o-app) — o `status-dropado.sql` já rodou em 30/09 e a conferência bateu; o app deste branch pode subir |
 | **Rodar o `depoimentos.sql`** | você (editor do painel) | [39](#39-a-etapa-10-depoimentos-espera-o-depoimentossql) — sem ele o bloco não aparece e escrever avisa que falta a migração |
-| **Rodar o `moldura-inverno.sql` e ceder o Inverno** | você (editor do painel) | [43](#43-a-moldura-inverno-espera-o-moldura-invernosql-e-a-cortesia) — a moldura da Beatrice; sem os dois passos ela não aparece para ninguém |
 
 
 E dois que **não** são para fazer agora, com o gatilho escrito em cada
@@ -3384,7 +3383,26 @@ cortado, nenhuma rolagem lateral. Uma quarta aba pede medir de novo — o
 comentário no `index.css` diz por quê.
 
 
-## 43. A moldura Inverno espera o `moldura-inverno.sql` e a cortesia
+## 43. ~~A moldura Inverno espera o `moldura-inverno.sql` e a cortesia~~ — RODADO em 27/10/2026
+
+**Rodado a seu pedido, pelo conector do Supabase, em 27/10/2026**, no
+projeto minhaEstante: a lista nova da `moldura_valida` (como migração
+`moldura_inverno`) e a cortesia `inverno` para a sua conta. A conferência
+veio verdadeira nas três colunas — o Inverno aceito, as molduras antigas
+intactas e a cortesia na sua conta:
+
+```
+inverno_aceito | antigas_ok | voce_tem
+---------------+------------+---------
+true           | true       | true
+```
+
+A outra conta que tem a Soneca **não** ganhou o Inverno: a cortesia é
+pessoal, e ela só sai com o seu pedido. Para ceder, o `insert` do passo 2
+com o e-mail dela.
+
+O registro abaixo fica como estava antes de rodar.
+
 
 **Uma moldura nova, a décima quarta, e a segunda que só vem de
 presente.** Você mandou uma decoração do Discord (a Kuromi enrolada num
