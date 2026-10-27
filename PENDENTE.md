@@ -3381,3 +3381,81 @@ dividem a linha (`flex: 1 1 auto`, `nowrap`), e abaixo de 380px os
 ícones saem. Remedido: uma linha só de 320 a 800px, nenhum texto
 cortado, nenhuma rolagem lateral. Uma quarta aba pede medir de novo — o
 comentário no `index.css` diz por quê.
+
+
+## 43. ~~A moldura Inverno espera o `moldura-inverno.sql` e a cortesia~~ — RODADO em 27/10/2026
+
+**Rodado a seu pedido, pelo conector do Supabase, em 27/10/2026**, no
+projeto minhaEstante: a lista nova da `moldura_valida` (como migração
+`moldura_inverno`) e a cortesia `inverno` para a sua conta. A conferência
+veio verdadeira nas três colunas — o Inverno aceito, as molduras antigas
+intactas e a cortesia na sua conta:
+
+```
+inverno_aceito | antigas_ok | voce_tem
+---------------+------------+---------
+true           | true       | true
+```
+
+No mesmo dia, a seu pedido, a cortesia foi cedida a **mais uma conta**
+(pelo conector do Supabase, achada pelo @ do perfil). A outra conta que
+tem a Soneca **não** ganhou o Inverno: a cortesia é pessoal, e só sai com
+o seu pedido. Quem tem o Inverno se confere no painel, com
+`select user_id from public.molduras_cedidas where moldura = 'inverno'`.
+
+O registro abaixo fica como estava antes de rodar.
+
+
+**Uma moldura nova, a décima quarta, e a segunda que só vem de
+presente.** Você mandou uma decoração do Discord (a Kuromi enrolada num
+cobertor no canto, com estrelas e flocos de neve em volta) e pediu a
+mesma ideia com a Beatrice, de Re:Zero. Ela também é personagem
+registrada, então seguiu o caminho da Soneca ([41](#41-a-moldura-soneca-espera-o-moldura-sonecasql-e-a-cortesia--rodado-em-25092026)):
+
+| | o quê |
+|---|---|
+| **id neutro** | `inverno` — é o que o banco guarda e o que a API devolve a quem visita; "beatrice" não aparece em nada que chega a outra pessoa |
+| **só de presente** | não se ganha por conquista nem sequência; só aparece na grade, e só pode ser escolhida, por quem a recebeu em `molduras_cedidas` |
+| **quem fica no canto depende de quem olha** | quem tem a cortesia `inverno` vê a Beatrice, no casaco de tricô magenta da figura dela, com um Puck de pelúcia no colo; amigos, feed, link público e quem saiu da conta veem um ursinho original enrolado num cobertor |
+| **o desenho dela é baixado à parte** | `PresenteDoInverno.jsx`, por `lazy()` — ela e o Puck: o navegador de quem não tem a cortesia nunca pede esse pedaço |
+| **cortesias separadas** | ter a Soneca não mostra a Beatrice, e ter o Inverno não mostra a Kuromi |
+
+O desenho está em `MolduraArte.jsx` ("o inverno").
+
+**Dois passos, os dois seus, no editor SQL do painel:**
+
+1. a lista fechada da `moldura_valida`, com o Inverno:
+
+   ```bash
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/moldura-inverno.sql
+   ```
+
+   É um `create or replace` da função: não apaga dado e roda duas vezes
+   sem reclamar. Traz a lista inteira (as catorze), como os arquivos da
+   Soneca, da Árvore e do Vampiro, que também ganharam o Inverno.
+
+2. a cortesia para a sua conta — o `insert` está no fim do mesmo
+   arquivo, comentado, esperando o seu e-mail. Sem ele o Inverno não
+   aparece para ninguém.
+
+Para conferir, as duas colunas têm de sair `t`:
+
+```sql
+select public.moldura_valida('inverno') as inverno_aceito,
+       exists (select 1 from public.molduras_cedidas
+                where moldura = 'inverno') as alguem_tem;
+```
+
+### 43.1 Se ficar como está
+
+O app **não quebra**. Sem a cortesia, ninguém vê o Inverno na grade. Com
+a cortesia e sem a lista nova, escolhê-lo mostra "Esta moldura precisa
+da migração do banco (supabase/moldura-inverno.sql)", e a escolha volta
+ao que era.
+
+### 43.2 O que isto não impede
+
+O mesmo do [41.2](#412-o-que-isto-não-impede): o banco guarda a escolha
+e não confere a cortesia. Quem escrever `moldura = 'inverno'` direto pela
+API mostra o ursinho para quem o visita; só quem tem a cortesia veria a
+Beatrice ali, na própria tela.

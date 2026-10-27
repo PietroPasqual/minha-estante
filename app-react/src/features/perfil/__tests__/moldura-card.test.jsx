@@ -71,10 +71,12 @@ describe("as oito aparecem, liberadas ou não", () => {
   // ---------- menos a de presente ----------
   // A Soneca não se conquista (ver lib/molduras.js): trancada na grade,
   // ela seria um convite para algo que não há como ganhar.
+  // O Inverno também (ver o fim deste arquivo).
   it("a de presente não aparece para quem não a ganhou", () => {
     montar();
     const nomes = [...document.querySelectorAll(".moldura-nome")].map((n) => n.textContent);
     expect(nomes).not.toContain("Soneca");
+    expect(nomes).not.toContain("Inverno");
   });
 
   it("e aparece, liberada, para quem ganhou", () => {
@@ -262,6 +264,29 @@ describe("o Vampiro", () => {
     montar({ obras: leuMuito() });
     fireEvent.click(opcao("Vampiro"));
     await waitFor(() => expect(toast()).toMatch(/moldura-vampiro\.sql/));
+    expect(useStore.getState().perfil.moldura).toBe(null);
+  });
+});
+
+// ---------- o Inverno ----------
+// Só de presente, como a Soneca. Banco sem a `supabase/moldura-inverno.sql`
+// recusa pelo CHECK da moldura, e o aviso aponta esse arquivo.
+describe("o Inverno", () => {
+  it("aparece, liberado, para quem ganhou — e salva", async () => {
+    montar({ obras: [], cedidas: ["inverno"] });
+    expect(opcao("Inverno").disabled).toBe(false);
+    fireEvent.click(opcao("Inverno"));
+    await waitFor(() => expect(salvarAparencia).toHaveBeenCalledWith("eu", { moldura: "inverno" }));
+  });
+
+  it("sem a migração dele, desfaz a escolha e aponta o arquivo", async () => {
+    salvarAparencia.mockRejectedValue({
+      code: "23514",
+      message: 'new row for relation "perfis" violates check constraint "perfis_moldura_valida"',
+    });
+    montar({ obras: [], cedidas: ["inverno"] });
+    fireEvent.click(opcao("Inverno"));
+    await waitFor(() => expect(toast()).toMatch(/moldura-inverno\.sql/));
     expect(useStore.getState().perfil.moldura).toBe(null);
   });
 });

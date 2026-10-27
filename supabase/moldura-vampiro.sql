@@ -17,6 +17,7 @@
 -- Como a da Soneca e a da Árvore: os três arquivos trocam a MESMA lista,
 -- e cada um traz as treze. Se trouxesse só a sua, o que rodasse por
 -- último apagaria as outras (foi o que aconteceu em 26/09 com a Árvore).
+-- Desde o Inverno (`moldura-inverno.sql`), os quatro trazem as catorze.
 
 create or replace function public.moldura_valida(id text)
 returns boolean
@@ -36,7 +37,8 @@ as $$
     'sombra',
     'soneca',
     'arvore',
-    'vampiro'
+    'vampiro',
+    'inverno'
   )
 $$;
 

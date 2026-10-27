@@ -14,6 +14,8 @@ import {
 // A Kuromi da Soneca desce à parte, e só para quem tem a cortesia — ver
 // CabecaDePresente.jsx.
 const CabecaDePresente = lazy(() => import("./CabecaDePresente"));
+// E a Beatrice do Inverno, pelo mesmo motivo — ver PresenteDoInverno.jsx.
+const PresenteDoInverno = lazy(() => import("./PresenteDoInverno"));
 
 // ---------- O desenho das molduras ----------
 // Elas nasceram em CSS puro — degradê e sombra —, e isso tem um teto que
@@ -2541,6 +2543,274 @@ const MORCEGO = {
   pes: "M -1 3.8 q -0.2 0.9 -0.7 1.6 M -0.5 4 q 0 0.9 -0.2 1.6 M 1 3.8 q 0.2 0.9 0.7 1.6 M 0.5 4 q 0 0.9 0.2 1.6",
 };
 
+// ---------- o inverno (Inverno) ----------
+// Referência: uma decoração de avatar do Discord que o dono mandou — a
+// Kuromi enrolada num cobertor no canto de baixo à esquerda, e o resto da
+// moldura salpicado de estrelas, flocos de neve, cruzinhas e pontinhos,
+// mais cheio nos cantos de cima. Ele pediu a mesma ideia com a Beatrice
+// (Re:Zero) no cobertor.
+//
+// ---------- quem se enrola depende de quem olha ----------
+// A Beatrice é personagem registrada, como a Kuromi, e segue o mesmo
+// caminho da Soneca (ver "quem dorme depende de quem olha" em "o
+// quarto"): id neutro (`inverno`), só de cortesia do painel, e quem
+// fica no canto muda com quem OLHA. Quem tem a cortesia `inverno` vê a
+// Beatrice (PresenteDoInverno.jsx, baixada à parte) — que, a pedido do
+// dono, trocou o cobertor por um moletom rosa e o livro pelo Puck no
+// colo —; todo o resto vê o ursinho, um personagem original, enrolado no
+// cobertor com o livro. O céu é o mesmo para os dois.
+//
+// ---------- o que ela tem ----------
+//   o céu       uma estrela amarela grande no canto de cima à esquerda e
+//               um floco de neve grande no de cima à direita, como na
+//               referência; em volta, flocos menores, estrelinhas brancas
+//               e lilás, cruzinhas amarelas em X, brilhos de quatro pontas
+//               e pontinhos. O canto de baixo à esquerda é de quem se
+//               enrola, e o de baixo à direita tem só um floco e miúdos
+//   o cobertor  o do ursinho: um embrulho fofo no matiz da pessoa, com
+//               capuz, a aba cruzada na frente e estrelinhas no tecido
+//               (ver "a manta")
+//   o livro     o ursinho segura um livro por cima do cobertor — numa
+//               estante, ele é de todo mundo
+//
+// O traço é o da Soneca: as peças do céu em três tons (borda, fio claro,
+// recheio), uma tinta só para o embrulho, e a borda branca de adesivo em
+// volta dele.
+//
+// ---------- as cores ----------
+// Como as da Soneca, nenhuma à mão: o amarelo sai do ouro do app, o lilás
+// e o branco-neve do roxo, e o cobertor e os flocos grandes do acento da
+// pessoa, na claridade pastel da referência.
+const COR_DO_INVERNO = {
+  // o céu
+  amarelo: "oklch(from var(--gold) 0.94 0.11 calc(h + 22))",
+  amareloBorda: "oklch(from var(--gold) 0.84 0.14 calc(h + 8))",
+  amareloFio: "oklch(from var(--gold) 0.985 0.05 calc(h + 25))",
+  lilas: "oklch(from var(--purple) 0.83 0.09 h)",
+  lilasBorda: "oklch(from var(--purple) 0.66 0.15 h)",
+  lilasFio: "oklch(from var(--purple) 0.92 0.045 h)",
+  neve: "oklch(from var(--purple) 0.985 0.012 h)",
+  neveBorda: "oklch(from var(--purple) 0.76 0.09 h)",
+  neveFio: "oklch(from var(--purple) 0.995 0.005 h)",
+  floco: `oklch(from ${A} 0.86 min(c, 0.07) h)`,
+  flocoBorda: `oklch(from ${A} 0.62 min(c, 0.14) h)`,
+  // o cobertor, no matiz da pessoa
+  cobertor: `oklch(from ${A} 0.76 min(c, 0.1) h)`,
+  sombraDoCobertor: `oklch(from ${A} 0.66 min(c, 0.11) h)`,
+  luzDoCobertor: `oklch(from ${A} 0.86 min(c, 0.07) h)`,
+  // o forro da manta, no barrado: bem claro, quase creme
+  forro: `oklch(from ${A} 0.95 min(c, 0.03) h)`,
+  // a tinta do traço: uma só para o embrulho e quem se enrola
+  tinta: `oklch(from ${A} 0.33 min(c, 0.1) h)`,
+  // o livro: capa azul-ardósia com o ouro, e as páginas creme
+  capa: "oklch(from var(--purple) 0.45 0.07 calc(h - 40))",
+  sombraDaCapa: "oklch(from var(--purple) 0.36 0.06 calc(h - 40))",
+  ouro: "oklch(from var(--gold) 0.8 0.13 calc(h + 10))",
+  paginas: "oklch(from var(--gold) 0.97 0.03 calc(h + 20))",
+  // o rosa das bochechas (do ursinho e da Beatrice, que tem as outras cores
+  // dela em PresenteDoInverno.jsx)
+  bochecha: "oklch(from var(--purple) 0.8 0.11 calc(h + 56))",
+  // o ursinho: pelo caramelo, focinho creme
+  pelo: "oklch(from var(--gold) 0.7 0.09 calc(h - 8))",
+  sombraDoPelo: "oklch(from var(--gold) 0.6 0.09 calc(h - 12))",
+  focinho: "oklch(from var(--gold) 0.93 0.04 calc(h + 10))",
+  miolo: "oklch(from var(--purple) 0.82 0.08 calc(h + 50))",
+};
+
+// As tintas de cada cor do céu: [borda, fio claro, recheio].
+const TINTA_DO_INVERNO = {
+  amarelo: ["amareloBorda", "amareloFio", "amarelo"],
+  lilas: ["lilasBorda", "lilasFio", "lilas"],
+  neve: ["neveBorda", "neveFio", "neve"],
+  floco: ["flocoBorda", "floco", "floco"],
+};
+
+/**
+ * O floco de neve: seis braços, cada um com dois raminhos em V perto da
+ * ponta e um mais curto no meio. É traço, e não forma — quem desenha
+ * passa duas vezes, a borda grossa e o miolo claro por cima.
+ */
+function flocoDeNeve(r) {
+  let d = "";
+  for (let i = 0; i < 6; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 3;
+    const ponto = (dist, desvio = 0, comp = 0) => [
+      r1(Math.cos(a) * dist + Math.cos(a + desvio) * comp),
+      r1(Math.sin(a) * dist + Math.sin(a + desvio) * comp),
+    ];
+    const [px, py] = ponto(r);
+    d += ` M 0 0 L ${px} ${py}`;
+    for (const [onde, comp] of [
+      [0.58, 0.32],
+      [0.3, 0.2],
+    ]) {
+      const [bx, by] = ponto(r * onde);
+      for (const lado of [-1, 1]) {
+        const [tx, ty] = ponto(r * onde, lado * 0.85, r * comp);
+        d += ` M ${bx} ${by} L ${tx} ${ty}`;
+      }
+    }
+  }
+  return d.trim();
+}
+
+// O céu, peça por peça: [peça, x, y, tamanho, cor, giro]. Na estrela e no
+// floco o tamanho é o raio; na cruzinha e no brilho, os meios-braços [de
+// pé, deitado]; no ponto, o raio. As cruzinhas com giro 45 são os X
+// amarelos da referência.
+const CEU_DO_INVERNO = [
+  // o canto de cima à esquerda: a estrela grande
+  ["estrela", -7, -6, 12.5, "amarelo", -12],
+  ["estrela", 14, -13, 4.6, "neve", 10],
+  ["cruzinha", 9.5, 0.5, [2.8, 2.8], "amarelo", 45],
+  ["brilho", -17, 15, [4.6, 3.4], "lilas", 0],
+  ["ponto", 24, -6, 1, "neve", 0],
+  ["ponto", -6, 25, 0.9, "neve", 0],
+  ["estrela", -15, 39, 4.4, "lilas", -8],
+  ["ponto", -8, 51, 0.8, "neve", 0],
+  // o alto, no meio
+  ["ponto", 37, -9, 0.9, "neve", 0],
+  ["estrela", 52, -14, 3.6, "lilas", 6],
+  ["brilho", 65, -6, [3.2, 2.4], "amarelo", 0],
+  // o canto de cima à direita: o floco grande
+  ["floco", 92, -6, 11.5, "floco", 0],
+  ["floco", 76, -16, 4.8, "neve", 15],
+  ["floco", 111, 12, 6.4, "neve", 8],
+  ["estrela", 115, -13, 3.8, "neve", -6],
+  ["ponto", 106, -18, 1, "neve", 0],
+  ["cruzinha", 104, 27, [2.6, 2.6], "amarelo", 45],
+  // a direita
+  ["estrela", 111, 44, 4.2, "lilas", 12],
+  ["ponto", 105, 58, 0.9, "neve", 0],
+  ["brilho", 115, 70, [4, 3], "amarelo", 0],
+  // o canto de baixo à direita
+  ["estrela", 117, 90, 3.6, "neve", 4],
+  ["floco", 104, 104, 8, "floco", 20],
+  ["cruzinha", 88, 114, [2.4, 2.4], "amarelo", 45],
+  ["ponto", 76, 112, 1, "neve", 0],
+  // embaixo, no meio
+  ["estrela", 58, 113, 4, "lilas", -10],
+  ["ponto", 66, 119, 0.8, "neve", 0],
+  ["cruzinha", 45, 117, [2.2, 2.2], "amarelo", 45],
+].map(([peca, x, y, tam, cor, giro], i) => ({
+  peca,
+  x,
+  y,
+  tam,
+  cor,
+  giro,
+  semente: 307 + i * 11,
+  // viva, cada peça brilha na sua hora, e não todas juntas
+  atraso: r1((i * 0.37) % 2.4),
+}));
+
+// ---------- o embrulho ----------
+// Desenhado com o pescoço em (0,0) e depois posto no canto (EMBRULHO_NO_
+// CANTO). Quem se enrola tem a cabeça em cima do pescoço, com o centro em
+// (0,-14); o cobertor desce até 26, e o livro fica na frente, no meio.
+const EMBRULHO_NO_CANTO = "translate(8 94) scale(0.88)";
+const EMBRULHO = {
+  // ---------- a manta ----------
+  // A primeira era uma bolha lisa com um risco na diagonal, e não lia como
+  // cobertor. A segunda abria na frente e mostrava a roupa; o dono pediu
+  // fechada, como a da referência. A terceira fechou, mas ainda era um
+  // sino de base reta, com as mãos saindo do nada. Esta tem o que faz um
+  // embrulho ler como embrulho:
+  //
+  //   o capuz   a manta sobe por trás da cabeça, e o forro claro aparece
+  //             na borda dele — é o que a referência tem de mais marcante;
+  //   o casulo  o corpo é redondo e mais largo embaixo, de barra curva;
+  //   a aba     a da direita cruza por cima até a barra, com o forro na borda;
+  //   as mangas os braços saem de DENTRO da manta: duas mangas do próprio
+  //             pano, dobradas na frente, com a boca clara de onde saem as
+  //             mãos que seguram o livro.
+  cobertor:
+    "M -21 29 C -26.4 25 -27.6 14 -24.4 6 C -22 0 -17 -3.6 -10 -4.6 C -4 -5.4 4 -5.4 10 -4.6 C 17 -3.6 22 0 24.4 6 C 27.6 14 26.4 25 21 29 C 10 31.6 -10 31.6 -21 29 Z",
+  // o capuz, por trás da cabeça (do tamanho da cabeça da Beatrice; a do
+  // ursinho é menor, e o capuz encolhe junto), e o forro na borda dele
+  capuz:
+    "M -18.6 -1.6 C -24.6 -7 -26 -19 -22.8 -28.6 C -19.4 -38.6 -10.8 -43.6 0 -43.6 C 10.8 -43.6 19.4 -38.6 22.8 -28.6 C 26 -19 24.6 -7 18.6 -1.6 Z",
+  bordaDoCapuz:
+    "M -19.8 -4 C -23.4 -11 -23.6 -21 -20.6 -28.6 C -17.2 -37 -9.6 -41.2 0 -41.2 C 9.6 -41.2 17.2 -37 20.6 -28.6 C 23.6 -21 23.4 -11 19.8 -4",
+  // a aba de cima: do ombro da direita, cruzando na frente até a barra
+  // do lado esquerdo — e tudo o que fica à direita dela
+  aba: "M 7 -5 C 4 4 -1 15 -10.6 30.6",
+  abaDeCima: "M 7 -5 C 4 4 -1 15 -10.6 30.6 L 30 32 L 30 -8 Z",
+  // a sombra que a aba faz na de baixo, junto da borda
+  sombraDaAba: "M 7 -5 C 4 4 -1 15 -10.6 30.6 L -14.6 30.2 C -4.6 15 -0.6 4 3.2 -5.2 Z",
+  barra: "M -21 29 C -10 31.6 10 31.6 21 29",
+  // a sombra do lado longe da luz (a estrela grande fica em cima à
+  // esquerda) e as dobras que o peso da manta faz
+  sombra:
+    "M 13 -4 C 21 -1.6 26 6 26.2 16 C 26.4 22 24.6 26.6 21 29 C 18.6 29.8 16 30.2 13.4 30.4 C 19 20 19.4 8 13 -4 Z",
+  dobras:
+    "M -21.6 14 C -22.6 19 -22.4 23.6 -20.6 27.6 M -15.8 17 C -16.6 21.6 -16.2 25.6 -14.8 29 M 11.6 17 C 10.8 21.6 10.8 25.6 11.6 29.6 M 20.6 14 C 21.6 19 21.4 23.6 19.8 27.4",
+  // o luar na borda de cima à esquerda
+  luz: "M -25.2 16 C -25.6 9 -22.6 2.6 -16 -1.4",
+  // as mangas: o caminho de cada braço, de dentro da manta até a boca, por
+  // onde sai a mão (começa por dentro do contorno, senão a ponta redonda
+  // do tubo vira um calombo no ombro); a boca (x, y, giro) e a dobra do
+  // cotovelo
+  mangas: "M -20.2 5.2 C -20.6 9.6 -15.6 12 -9.6 11.2 M 20.2 5 C 20.4 8.8 15.8 10 10 9",
+  bocas: [
+    [-9.2, 11.2, 0],
+    [9.6, 9, 10],
+  ],
+  cotovelos: "M -18.6 8.6 C -17.4 9.4 -16.4 10.6 -16 12 M 18.6 8 C 17.6 8.8 16.6 9.6 16.2 10.6",
+  // as estrelinhas do tecido: [x, y, raio]
+  estampa: [
+    [-20.6, 7.6, 1.5],
+    [-12.6, 2, 1.2],
+    [-21.6, 21.6, 1.2],
+    [-12.4, 20.6, 1.3],
+    [6.6, 21.6, 1.3],
+    [22.4, 12.6, 1.5],
+    [1.2, 27.6, 1],
+    [17.6, 23.6, 1.1],
+    [-4.4, 1.6, 1],
+  ],
+  // o livro, um pouco torto, e as duas mãos segurando as bordas
+  livro: "translate(0.5 9) rotate(-7)",
+  // em coordenadas do livro: as mãos seguram as bordas dos lados
+  maos: [
+    [-6.8, 1],
+    [6.2, 0.2],
+  ],
+};
+
+// a estrelinha de quatro pontas da estampa do cobertor
+const ESTRELINHA = (r) =>
+  `M 0 ${-r} Q ${r1(r * 0.2)} ${r1(-r * 0.2)} ${r} 0 Q ${r1(r * 0.2)} ${r1(r * 0.2)} 0 ${r} Q ${r1(-r * 0.2)} ${r1(r * 0.2)} ${-r} 0 Q ${r1(-r * 0.2)} ${r1(-r * 0.2)} 0 ${-r} Z`;
+
+// O balanço de quem se enrola, viva: a cabeça tomba um pouco para o lado
+// e volta, em volta do pescoço — devagar, de quem está quentinho.
+const BALANCO_DO_INVERNO = { dur: "3.6s", valores: "0 0 0;-4 0 0;0 0 0;3 0 0;0 0 0" };
+const CICLO_DO_CEU = "2.4s";
+
+// ---------- o ursinho ----------
+// Quem se enrola no Inverno para quem não tem a cortesia. Original:
+// cabeça redonda caramelo, orelhas redondas com o miolo rosa, focinho
+// creme, olhos fechados de contente. Mesmo sistema da Beatrice: o
+// pescoço em (0,0) e o centro da cabeça em (0,-14).
+const URSINHO = {
+  orelhas: [
+    [-9.6, -23.2],
+    [9.6, -23.2],
+  ],
+  cabeca:
+    "M -12 -13 C -12 -21.5 -6.6 -26 0 -26 C 6.6 -26 12 -21.5 12 -13 C 12 -6 6.6 -2 0 -2 C -6.6 -2 -12 -6 -12 -13 Z",
+  luz: [-3.5, -16, 11.5, 12],
+  bordaDaLuz: "M -12 -13 C -12 -21.5 -6.6 -26 0 -26",
+  focinho: [0, -8.6, 5.2, 3.9],
+  nariz: [0, -10.2, 1.7, 1.15],
+  boca: "M -2 -7.4 Q -1 -6.2 0 -7.6 Q 1 -6.2 2 -7.4",
+  olhos: "M -7.4 -14.6 Q -5.4 -12.6 -3.4 -14.6 M 3.4 -14.6 Q 5.4 -12.6 7.4 -14.6",
+  bochechas: [
+    [-8, -9.6],
+    [8, -9.6],
+  ],
+};
+
 const ARTE = {
   // ---------- 1. Anel ----------
   // A primeira que se ganha, e a única que continua sendo linha. Duas
@@ -4552,6 +4822,345 @@ const ARTE = {
       </>
     );
   },
+  // ---------- 14. Inverno ----------
+  // O céu de neve e alguém enrolado no cobertor — ver "o inverno" lá em
+  // cima. Como na Soneca, `comPresente` é quem OLHA ter a cortesia
+  // (`inverno`): com ela, quem fica no canto é a Beatrice; sem ela, o
+  // ursinho. Enquanto o pedaço da Beatrice desce, o canto fica vazio.
+  //
+  // Viva, as estrelas, as cruzinhas e os brilhos pulsam cada um na sua
+  // hora, os pontinhos piscam, os flocos giram devagar (um sexto de volta,
+  // que no floco é o desenho de novo) e a cabeça de quem se enrola tomba
+  // de um lado para o outro.
+  inverno: ({ idFiltro, vivo, comPresente }) => {
+    const C = COR_DO_INVERNO;
+    const contorno = { stroke: C.tinta, strokeLinejoin: "round", strokeLinecap: "round" };
+    const T = { silhueta: 1.1, rosto: 0.85, detalhe: 0.55 };
+    const pulso = (p) =>
+      vivo && (
+        <animateTransform
+          attributeName="transform"
+          type="scale"
+          values="1;0.78;1"
+          keyTimes="0;0.5;1"
+          calcMode="spline"
+          keySplines=".45 0 .55 1;.45 0 .55 1"
+          dur={CICLO_DO_CEU}
+          begin={`-${p.atraso}s`}
+          repeatCount="indefinite"
+        />
+      );
+    const pecaDoCeu = (p) => {
+      const [borda, fio, recheio] = TINTA_DO_INVERNO[p.cor].map((k) => C[k]);
+      let desenho;
+      if (p.peca === "estrela") {
+        const grossa = r1(Math.min(2.2, p.tam * 0.3));
+        const dentro = r1(Math.min(1.7, p.tam * 0.22));
+        desenho = (
+          <>
+            <path
+              d={estrelaFofa(p.tam, p.semente)}
+              fill={fio}
+              stroke={borda}
+              strokeWidth={grossa}
+              strokeLinejoin="round"
+            />
+            <path d={estrelaFofa(p.tam - dentro, p.semente)} fill={recheio} />
+            {pulso(p)}
+          </>
+        );
+      } else if (p.peca === "floco") {
+        const d = flocoDeNeve(p.tam);
+        desenho = (
+          <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+            <path d={d} stroke={borda} strokeWidth={r1(Math.min(2.8, p.tam * 0.27))} />
+            <path d={d} stroke={recheio} strokeWidth={r1(Math.min(1.3, p.tam * 0.12))} />
+            {vivo && (
+              <animateTransform
+                attributeName="transform"
+                type="rotate"
+                values="0;60"
+                dur="9s"
+                repeatCount="indefinite"
+              />
+            )}
+          </g>
+        );
+      } else if (p.peca === "ponto") {
+        desenho = (
+          <circle r={p.tam} fill={recheio} stroke={borda} strokeWidth="0.45">
+            {vivo && (
+              <animate
+                attributeName="opacity"
+                values="1;0.2;1"
+                dur={CICLO_DO_CEU}
+                begin={`-${p.atraso}s`}
+                repeatCount="indefinite"
+              />
+            )}
+          </circle>
+        );
+      } else {
+        desenho = (
+          <>
+            <path
+              d={p.peca === "cruzinha" ? cruzinha(...p.tam) : brilho(...p.tam)}
+              fill={recheio}
+              stroke={borda}
+              strokeWidth="0.7"
+              strokeLinejoin="round"
+            />
+            {pulso(p)}
+          </>
+        );
+      }
+      return (
+        <g key={`${p.x} ${p.y}`} transform={`translate(${p.x} ${p.y}) rotate(${p.giro})`}>
+          <g>{desenho}</g>
+        </g>
+      );
+    };
+    // a cabeça (e o que vai com ela) tomba em volta do pescoço
+    const balanca = (desenho, chave) => (
+      <g key={chave}>
+        {vivo && (
+          <animateTransform
+            attributeName="transform"
+            type="rotate"
+            values={BALANCO_DO_INVERNO.valores}
+            dur={BALANCO_DO_INVERNO.dur}
+            calcMode="spline"
+            keyTimes="0;0.25;0.5;0.75;1"
+            keySplines=".45 0 .55 1;.45 0 .55 1;.45 0 .55 1;.45 0 .55 1"
+            repeatCount="indefinite"
+          />
+        )}
+        {desenho}
+      </g>
+    );
+    const E = EMBRULHO;
+    // O capuz é desenhado por quem se enrola, ANTES da cabeça (ele fica
+    // atrás dela), e no tamanho da cabeça de cada um.
+    const capuz = (escala) => (
+      <g key="capuz" transform={escala === 1 ? undefined : `scale(${escala})`}>
+        <path d={E.capuz} fill={C.cobertor} {...contorno} strokeWidth={T.silhueta / escala} />
+        <path
+          d={E.bordaDoCapuz}
+          fill="none"
+          stroke={C.tinta}
+          strokeWidth={3.6 / escala}
+          strokeLinecap="round"
+        />
+        <path
+          d={E.bordaDoCapuz}
+          fill="none"
+          stroke={C.forro}
+          strokeWidth={2.3 / escala}
+          strokeLinecap="round"
+        />
+      </g>
+    );
+    const cobertor = (
+      <g key="cobertor">
+        <path d={E.cobertor} fill={C.cobertor} />
+        <clipPath id={`${idFiltro}-cobertor`}>
+          <path d={E.cobertor} />
+        </clipPath>
+        <g clipPath={`url(#${idFiltro}-cobertor)`}>
+          <path d={E.sombraDaAba} fill={C.sombraDoCobertor} />
+          <path d={E.abaDeCima} fill={C.cobertor} />
+          <path d={E.sombra} fill={C.sombraDoCobertor} />
+          <path
+            d={E.luz}
+            fill="none"
+            stroke={C.luzDoCobertor}
+            strokeWidth="2.6"
+            strokeLinecap="round"
+          />
+          {E.estampa.map(([x, y, r]) => (
+            <path
+              key={`${x} ${y}`}
+              d={ESTRELINHA(r)}
+              transform={`translate(${x} ${y})`}
+              fill={C.amarelo}
+              stroke={C.amareloBorda}
+              strokeWidth="0.3"
+            />
+          ))}
+          <path
+            d={E.dobras}
+            fill="none"
+            stroke={C.sombraDoCobertor}
+            strokeWidth="0.8"
+            strokeLinecap="round"
+          />
+          {/* o forro: o barrado claro na borda da aba e na barra */}
+          <g fill="none" strokeLinecap="round">
+            <path d={`${E.aba} ${E.barra}`} stroke={C.tinta} strokeWidth="3.6" />
+            <path d={`${E.aba} ${E.barra}`} stroke={C.forro} strokeWidth="2.3" />
+          </g>
+        </g>
+        <path d={E.cobertor} fill="none" {...contorno} strokeWidth={T.silhueta} />
+        {/* as mangas: um tubo do próprio pano (o traço por baixo, gordo, faz
+            o contorno), a dobra do cotovelo e a boca clara de cada uma */}
+        <g fill="none" strokeLinecap="round">
+          <path d={E.mangas} stroke={C.tinta} strokeWidth="7.8" />
+          <path d={E.mangas} stroke={C.cobertor} strokeWidth="5.8" />
+          <path d={E.cotovelos} stroke={C.sombraDoCobertor} strokeWidth="0.8" />
+        </g>
+        {E.bocas.map(([x, y, giro]) => (
+          <ellipse
+            key={x}
+            cx={x}
+            cy={y}
+            rx="1.5"
+            ry="3.2"
+            transform={`rotate(${giro} ${x} ${y})`}
+            fill={C.forro}
+            {...contorno}
+            strokeWidth={T.detalhe}
+          />
+        ))}
+      </g>
+    );
+    const livro = (corDasMaos) => (
+      <g key="livro" transform={E.livro}>
+        {/* as páginas aparecem na borda de cima e na da direita */}
+        <rect
+          x="-5.4"
+          y="-6.6"
+          width="11.8"
+          height="13"
+          rx="1"
+          fill={C.paginas}
+          {...contorno}
+          strokeWidth={T.detalhe}
+        />
+        <rect
+          x="-6.4"
+          y="-6"
+          width="12"
+          height="13"
+          rx="1.2"
+          fill={C.capa}
+          {...contorno}
+          strokeWidth={T.rosto}
+        />
+        <rect x="-6.4" y="-6" width="2.4" height="13" rx="1" fill={C.sombraDaCapa} />
+        <g fill="none" stroke={C.ouro} strokeWidth="0.45">
+          <path d="M -5.6 -4.4 H -4.4 M -5.6 5.4 H -4.4" />
+          <circle cx="0.8" cy="0.5" r="3.4" />
+          <circle cx="0.8" cy="0.5" r="1.8" />
+          <path d="M 0.8 -3.6 V 4.6" />
+        </g>
+        {E.maos.map(([x, y]) => (
+          <g key={x} transform={`translate(${x} ${y})`}>
+            <ellipse rx="2.1" ry="2.5" fill={corDasMaos} {...contorno} strokeWidth={T.detalhe} />
+            <path
+              d={x < 0 ? "M 0.2 -0.8 H 2 M 0.2 0.6 H 2" : "M -0.2 -0.8 H -2 M -0.2 0.6 H -2"}
+              fill="none"
+              {...contorno}
+              strokeWidth="0.35"
+            />
+          </g>
+        ))}
+      </g>
+    );
+    const U = URSINHO;
+    return (
+      <>
+        <defs>
+          <filter id={`${idFiltro}-adesivo`} x="-15%" y="-15%" width="130%" height="130%">
+            <feGaussianBlur in="SourceAlpha" stdDeviation={ADESIVO.desfoque} />
+            <feComponentTransfer result="gordo">
+              <feFuncA type="linear" slope={ADESIVO.corte} intercept={ADESIVO.nivel} />
+            </feComponentTransfer>
+            <feFlood floodColor="#fff" />
+            <feComposite in2="gordo" operator="in" result="borda" />
+            <feMerge>
+              <feMergeNode in="borda" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+
+        <g data-ceu="inverno">{CEU_DO_INVERNO.map(pecaDoCeu)}</g>
+
+        <g transform={EMBRULHO_NO_CANTO} filter={`url(#${idFiltro}-adesivo)`}>
+          {comPresente ? (
+            <Suspense fallback={null}>
+              <PresenteDoInverno
+                cor={C}
+                contorno={contorno}
+                traco={T}
+                vivo={vivo}
+                balanca={balanca}
+              />
+            </Suspense>
+          ) : (
+            <g data-quem="ursinho">
+              {capuz(0.8)}
+              {balanca(
+                <>
+                  {U.orelhas.map(([x, y]) => (
+                    <g key={x}>
+                      <circle
+                        cx={x}
+                        cy={y}
+                        r="4.6"
+                        fill={C.pelo}
+                        {...contorno}
+                        strokeWidth={T.silhueta}
+                      />
+                      <circle cx={x} cy={y + 0.4} r="2.4" fill={C.miolo} />
+                    </g>
+                  ))}
+                  <path d={U.cabeca} fill={C.pelo} />
+                  <clipPath id={`${idFiltro}-urso`}>
+                    <path d={U.cabeca} />
+                  </clipPath>
+                  <g clipPath={`url(#${idFiltro}-urso)`}>
+                    <path
+                      d={`M -60 -60 H 60 V 60 H -60 Z M ${U.luz[0] - U.luz[2]} ${U.luz[1]} A ${U.luz[2]} ${U.luz[3]} 0 1 0 ${U.luz[0] + U.luz[2]} ${U.luz[1]} A ${U.luz[2]} ${U.luz[3]} 0 1 0 ${U.luz[0] - U.luz[2]} ${U.luz[1]} Z`}
+                      fill={C.sombraDoPelo}
+                      fillRule="evenodd"
+                    />
+                  </g>
+                  <path d={U.cabeca} fill="none" {...contorno} strokeWidth={T.silhueta} />
+                  <ellipse
+                    cx={U.focinho[0]}
+                    cy={U.focinho[1]}
+                    rx={U.focinho[2]}
+                    ry={U.focinho[3]}
+                    fill={C.focinho}
+                    {...contorno}
+                    strokeWidth={T.detalhe}
+                  />
+                  <g fill={C.bochecha} opacity="0.75">
+                    {U.bochechas.map(([x, y]) => (
+                      <ellipse key={x} cx={x} cy={y} rx="2" ry="1.2" />
+                    ))}
+                  </g>
+                  <ellipse
+                    cx={U.nariz[0]}
+                    cy={U.nariz[1]}
+                    rx={U.nariz[2]}
+                    ry={U.nariz[3]}
+                    fill={C.tinta}
+                  />
+                  <path d={U.boca} fill="none" {...contorno} strokeWidth={T.detalhe} />
+                  <path d={U.olhos} fill="none" {...contorno} strokeWidth={T.rosto} />
+                </>,
+                "cabeca"
+              )}
+              {cobertor}
+              {livro(C.pelo)}
+            </g>
+          )}
+        </g>
+      </>
+    );
+  },
 };
 
 // As molduras que se mexem dentro do próprio SVG (as outras vivas são
@@ -4565,6 +5174,7 @@ const VIVAS_EM_SVG = new Set([
   "soneca",
   "arvore",
   "vampiro",
+  "inverno",
 ]);
 
 /** Quem pediu menos movimento no sistema vê a moldura parada. */
@@ -4597,11 +5207,13 @@ export default function MolduraArte({ id, animar = false }) {
   // compartilhariam o `<filter>` do primeiro, e o segundo herdaria um
   // desfoque que não é dele quando o primeiro saísse da árvore.
   const idFiltro = useId().replace(/:/g, "");
-  // Quem OLHA tem a cortesia da Soneca? É o que decide quem dorme nela
-  // (ver "o quarto"). A loja guarda as cedidas da conta que está no
-  // aparelho; sem conta, a lista é vazia e ninguém vê a Kuromi.
+  // Quem OLHA tem a cortesia DESTA moldura? É o que decide quem dorme na
+  // Soneca e quem se enrola no Inverno (ver "o quarto" e "o inverno"). A
+  // loja guarda as cedidas da conta que está no aparelho; sem conta, a
+  // lista é vazia e ninguém vê a Kuromi nem a Beatrice. As outras
+  // molduras não leem isto.
   const comPresente = useStore(
-    (s) => Array.isArray(s.moldurasCedidas) && s.moldurasCedidas.includes("soneca")
+    (s) => Array.isArray(s.moldurasCedidas) && s.moldurasCedidas.includes(id)
   );
   const desenhar = id ? ARTE[id] : null;
   if (!desenhar) return null;

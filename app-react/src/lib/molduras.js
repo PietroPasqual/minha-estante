@@ -80,6 +80,16 @@ export const MOLDURAS = [
   // escuras são as de quem mais leu. O banco só a aceita depois de
   // `supabase/moldura-vampiro.sql`.
   { id: "vampiro", nome: "Vampiro", requisito: { conquista: "alem-do-horizonte" } },
+  // ---------- a segunda que só se ganha de presente ----------
+  // Pedida com uma decoração do Discord como referência (a Kuromi enrolada
+  // num cobertor no canto, e estrelas e flocos de neve em volta), com a
+  // Beatrice, de Re:Zero, no lugar dela. A Beatrice também é personagem
+  // registrada, e o Inverno segue o caminho da Soneca: só por cortesia do
+  // painel, fora da grade de quem não a tem, e quem se enrola depende de
+  // quem OLHA (ver "o inverno" em MolduraArte.jsx) — com a cortesia, a
+  // Beatrice; sem ela, um ursinho original. O banco só a aceita depois de
+  // `supabase/moldura-inverno.sql`.
+  { id: "inverno", nome: "Inverno", requisito: { cortesia: true } },
 ];
 
 export const IDS_DAS_MOLDURAS = MOLDURAS.map((m) => m.id);

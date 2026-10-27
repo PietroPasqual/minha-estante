@@ -101,6 +101,7 @@ cores-preto-e-branco.sql: atualização — a lista nova já está em aparencia-
 moldura-soneca.sql: atualização — a lista nova já está em perfil-fase-2.sql
 moldura-arvore.sql: atualização — a lista nova já está em perfil-fase-2.sql
 moldura-vampiro.sql: atualização — a lista nova já está em perfil-fase-2.sql
+moldura-inverno.sql: atualização — a lista nova já está em perfil-fase-2.sql
 limpar-capas-mangadex.sql: faxina — roda quando se decide rodar
 limpar-storage.sql: faxina — roda quando se decide rodar
 

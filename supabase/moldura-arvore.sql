@@ -19,7 +19,8 @@
 -- sua: rodados os dois, o último apagava a moldura do outro — foi o que
 -- aconteceu no banco de produção em 26/09, que ficou sem a Árvore. Agora
 -- os dois trazem as doze, e a ordem em que rodam não importa. Desde o
--- Vampiro (`moldura-vampiro.sql`), os três trazem as treze.
+-- Vampiro (`moldura-vampiro.sql`), os três trazem as treze; desde o
+-- Inverno (`moldura-inverno.sql`), os quatro trazem as catorze.
 
 create or replace function public.moldura_valida(id text)
 returns boolean
@@ -39,7 +40,8 @@ as $$
     'sombra',
     'soneca',
     'arvore',
-    'vampiro'
+    'vampiro',
+    'inverno'
   )
 $$;
 

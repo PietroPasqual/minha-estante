@@ -78,11 +78,11 @@ describe("liberar por conquista", () => {
   });
 });
 
-// ---------- a Soneca só vem de presente ----------
-// É a moldura da Kuromi, que o dono quer só para si (ver
-// lib/molduras.js): nenhuma conquista nem sequência a libera, e ela nem
-// aparece na grade de quem não a ganhou.
-describe("a moldura de presente", () => {
+// ---------- a Soneca e o Inverno só vêm de presente ----------
+// São as molduras da Kuromi e da Beatrice, que o dono quer só para si
+// (ver lib/molduras.js): nenhuma conquista nem sequência as libera, e
+// elas nem aparecem na grade de quem não as ganhou.
+describe.each(["soneca", "inverno"])("a moldura de presente %s", (id) => {
   const tudo = {
     totalObras: 999,
     diasEstante: 9999,
@@ -91,29 +91,31 @@ describe("a moldura de presente", () => {
   };
 
   it("não abre com conquista nem sequência nenhuma", () => {
-    expect(moldurasDisponiveis(tudo, seguidos(120))).not.toContain("soneca");
+    expect(moldurasDisponiveis(tudo, seguidos(120))).not.toContain(id);
   });
 
   it("abre com a cortesia", () => {
-    expect(moldurasDisponiveis(null, [], ["soneca"])).toContain("soneca");
+    expect(moldurasDisponiveis(null, [], [id])).toContain(id);
   });
 
-  it("some da grade de quem não a tem, e só dela", () => {
+  it("some da grade de quem não a tem, e só ela e a outra de presente", () => {
     const sem = moldurasNaGrade([]).map((m) => m.id);
-    expect(sem).not.toContain("soneca");
-    expect(sem).toHaveLength(MOLDURAS.length - 1);
-    expect(moldurasNaGrade(["soneca"]).map((m) => m.id)).toContain("soneca");
+    expect(sem).not.toContain(id);
+    expect(sem).toHaveLength(MOLDURAS.length - 2);
+    const com = moldurasNaGrade([id]).map((m) => m.id);
+    expect(com).toContain(id);
+    expect(com).toHaveLength(MOLDURAS.length - 1);
   });
 
   it("não tem barra de quanto falta, e diz que é presente", () => {
-    const soneca = MOLDURAS.find((m) => m.id === "soneca");
-    expect(progressoDaMoldura(soneca, tudo, [])).toBeNull();
-    expect(requisitoEmTexto(soneca)).toBe("Só de presente");
+    const m = MOLDURAS.find((m) => m.id === id);
+    expect(progressoDaMoldura(m, tudo, [])).toBeNull();
+    expect(requisitoEmTexto(m)).toBe("Só de presente");
   });
 
   it("escolhida sem a cortesia não é desenhada no avatar do dono", () => {
-    expect(molduraEmUso("soneca", tudo, seguidos(120))).toBeNull();
-    expect(molduraEmUso("soneca", tudo, [], ["soneca"])).toBe("soneca");
+    expect(molduraEmUso(id, tudo, seguidos(120))).toBeNull();
+    expect(molduraEmUso(id, tudo, [], [id])).toBe(id);
   });
 });
 
