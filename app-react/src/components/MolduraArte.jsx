@@ -2738,44 +2738,69 @@ const EMBRULHO_NO_CANTO = "translate(8 94) scale(0.88)";
 const EMBRULHO = {
   // ---------- a manta ----------
   // A primeira era uma bolha lisa com um risco na diagonal, e não lia como
-  // cobertor. A segunda abria na frente e mostrava a roupa, e o dono pediu
-  // fechada, como a da referência: o corpo todo embrulhado, a aba da
-  // direita cruzando por cima da da esquerda até a barra, com o forro claro
-  // aparecendo na borda dela, as dobras que o peso faz, a estampa de
-  // estrelinhas do céu, e só as mãos com o livro para fora.
+  // cobertor. A segunda abria na frente e mostrava a roupa; o dono pediu
+  // fechada, como a da referência. A terceira fechou, mas ainda era um
+  // sino de base reta, com as mãos saindo do nada. Esta tem o que faz um
+  // embrulho ler como embrulho:
+  //
+  //   o capuz   a manta sobe por trás da cabeça, e o forro claro aparece
+  //             na borda dele — é o que a referência tem de mais marcante;
+  //   o casulo  o corpo é redondo e mais largo embaixo, de barra curva;
+  //   a aba     a da direita cruza por cima até a barra, com o forro na borda;
+  //   as mangas os braços saem de DENTRO da manta: duas mangas do próprio
+  //             pano, dobradas na frente, com a boca clara de onde saem as
+  //             mãos que seguram o livro.
   cobertor:
-    "M -26 27 C -30.4 15 -27.4 2 -16.4 -2.4 C -10.4 -4.8 10.4 -4.8 16.4 -2.4 C 27.4 2 30.4 15 26 27 C 13 31.2 -13 31.2 -26 27 Z",
+    "M -21 29 C -26.4 25 -27.6 14 -24.4 6 C -22 0 -17 -3.6 -10 -4.6 C -4 -5.4 4 -5.4 10 -4.6 C 17 -3.6 22 0 24.4 6 C 27.6 14 26.4 25 21 29 C 10 31.6 -10 31.6 -21 29 Z",
+  // o capuz, por trás da cabeça (do tamanho da cabeça da Beatrice; a do
+  // ursinho é menor, e o capuz encolhe junto), e o forro na borda dele
+  capuz:
+    "M -18.6 -1.6 C -24.6 -7 -26 -19 -22.8 -28.6 C -19.4 -38.6 -10.8 -43.6 0 -43.6 C 10.8 -43.6 19.4 -38.6 22.8 -28.6 C 26 -19 24.6 -7 18.6 -1.6 Z",
+  bordaDoCapuz:
+    "M -19.8 -4 C -23.4 -11 -23.6 -21 -20.6 -28.6 C -17.2 -37 -9.6 -41.2 0 -41.2 C 9.6 -41.2 17.2 -37 20.6 -28.6 C 23.6 -21 23.4 -11 19.8 -4",
   // a aba de cima: do ombro da direita, cruzando na frente até a barra
   // do lado esquerdo — e tudo o que fica à direita dela
-  aba: "M 6.4 -4.2 C 3.6 5 -1.6 15.6 -11.4 29.6",
-  abaDeCima: "M 6.4 -4.2 C 3.6 5 -1.6 15.6 -11.4 29.6 L 30 30 L 30 -8 Z",
+  aba: "M 7 -5 C 4 4 -1 15 -10.6 30.6",
+  abaDeCima: "M 7 -5 C 4 4 -1 15 -10.6 30.6 L 30 32 L 30 -8 Z",
   // a sombra que a aba faz na de baixo, junto da borda
-  sombraDaAba: "M 6.4 -4.2 C 3.6 5 -1.6 15.6 -11.4 29.6 L -15.4 29.4 C -5 15 0 5 2.6 -4.4 Z",
-  barra: "M -26 27 C -13 31.2 13 31.2 26 27",
+  sombraDaAba: "M 7 -5 C 4 4 -1 15 -10.6 30.6 L -14.6 30.2 C -4.6 15 -0.6 4 3.2 -5.2 Z",
+  barra: "M -21 29 C -10 31.6 10 31.6 21 29",
   // a sombra do lado longe da luz (a estrela grande fica em cima à
   // esquerda) e as dobras que o peso da manta faz
-  sombra: "M 14 -3 C 24 1 28.6 12 26 27 C 22 28.4 18 29.2 14 29.6 C 18.6 20 19 9 14 -3 Z",
+  sombra:
+    "M 13 -4 C 21 -1.6 26 6 26.2 16 C 26.4 22 24.6 26.6 21 29 C 18.6 29.8 16 30.2 13.4 30.4 C 19 20 19.4 8 13 -4 Z",
   dobras:
-    "M -15.6 4 C -17.6 11 -18.2 18 -17.2 26.6 M -21 12 C -22 17 -22 22 -21.2 26 M 12.6 14 C 11 19 9.6 24 9.8 29 M 16.2 5 C 18 12 18.4 19 17.4 27 M 21.4 13 C 22.2 18 22.2 22 21.6 25.8",
+    "M -21.6 14 C -22.6 19 -22.4 23.6 -20.6 27.6 M -15.8 17 C -16.6 21.6 -16.2 25.6 -14.8 29 M 11.6 17 C 10.8 21.6 10.8 25.6 11.6 29.6 M 20.6 14 C 21.6 19 21.4 23.6 19.8 27.4",
   // o luar na borda de cima à esquerda
-  luz: "M -24.6 18 C -26 10 -23 3 -16 -0.6",
+  luz: "M -25.2 16 C -25.6 9 -22.6 2.6 -16 -1.4",
+  // as mangas: o caminho de cada braço, de dentro da manta até a boca, por
+  // onde sai a mão (começa por dentro do contorno, senão a ponta redonda
+  // do tubo vira um calombo no ombro); a boca (x, y, giro) e a dobra do
+  // cotovelo
+  mangas: "M -20.2 5.2 C -20.6 9.6 -15.6 12 -9.6 11.2 M 20.2 5 C 20.4 8.8 15.8 10 10 9",
+  bocas: [
+    [-9.2, 11.2, 0],
+    [9.6, 9, 10],
+  ],
+  cotovelos: "M -18.6 8.6 C -17.4 9.4 -16.4 10.6 -16 12 M 18.6 8 C 17.6 8.8 16.6 9.6 16.2 10.6",
   // as estrelinhas do tecido: [x, y, raio]
   estampa: [
-    [-19.6, 6, 1.6],
-    [-11, 2.6, 1.2],
-    [-21.6, 20.6, 1.2],
-    [-13.4, 18.6, 1.3],
-    [10.6, 21.6, 1.3],
-    [20.6, 9.6, 1.5],
-    [5.4, 26.4, 1],
-    [21, 22.6, 1.1],
+    [-20.6, 7.6, 1.5],
+    [-12.6, 2, 1.2],
+    [-21.6, 21.6, 1.2],
+    [-12.4, 20.6, 1.3],
+    [6.6, 21.6, 1.3],
+    [22.4, 12.6, 1.5],
+    [1.2, 27.6, 1],
+    [17.6, 23.6, 1.1],
+    [-4.4, 1.6, 1],
   ],
   // o livro, um pouco torto, e as duas mãos segurando as bordas
   livro: "translate(0.5 9) rotate(-7)",
-  // em coordenadas do livro
+  // em coordenadas do livro: as mãos seguram as bordas dos lados
   maos: [
-    [-6.6, -2.6],
-    [6.8, -3],
+    [-6.8, 1],
+    [6.2, 0.2],
   ],
 };
 
@@ -4940,6 +4965,27 @@ const ARTE = {
       </g>
     );
     const E = EMBRULHO;
+    // O capuz é desenhado por quem se enrola, ANTES da cabeça (ele fica
+    // atrás dela), e no tamanho da cabeça de cada um.
+    const capuz = (escala) => (
+      <g key="capuz" transform={escala === 1 ? undefined : `scale(${escala})`}>
+        <path d={E.capuz} fill={C.cobertor} {...contorno} strokeWidth={T.silhueta / escala} />
+        <path
+          d={E.bordaDoCapuz}
+          fill="none"
+          stroke={C.tinta}
+          strokeWidth={3.6 / escala}
+          strokeLinecap="round"
+        />
+        <path
+          d={E.bordaDoCapuz}
+          fill="none"
+          stroke={C.forro}
+          strokeWidth={2.3 / escala}
+          strokeLinecap="round"
+        />
+      </g>
+    );
     const cobertor = (
       <g key="cobertor">
         <path d={E.cobertor} fill={C.cobertor} />
@@ -4981,11 +5027,29 @@ const ARTE = {
           </g>
         </g>
         <path d={E.cobertor} fill="none" {...contorno} strokeWidth={T.silhueta} />
+        {/* as mangas: um tubo do próprio pano (o traço por baixo, gordo, faz
+            o contorno), a dobra do cotovelo e a boca clara de cada uma */}
+        <g fill="none" strokeLinecap="round">
+          <path d={E.mangas} stroke={C.tinta} strokeWidth="7.8" />
+          <path d={E.mangas} stroke={C.cobertor} strokeWidth="5.8" />
+          <path d={E.cotovelos} stroke={C.sombraDoCobertor} strokeWidth="0.8" />
+        </g>
+        {E.bocas.map(([x, y, giro]) => (
+          <ellipse
+            key={x}
+            cx={x}
+            cy={y}
+            rx="1.5"
+            ry="3.2"
+            transform={`rotate(${giro} ${x} ${y})`}
+            fill={C.forro}
+            {...contorno}
+            strokeWidth={T.detalhe}
+          />
+        ))}
       </g>
     );
-    // `manga` é a cor da manga de quem segura, quando há manga (o ursinho
-    // não tem): um punho por trás de cada mão, com a renda branca na borda
-    const livro = (corDasMaos, manga) => (
+    const livro = (corDasMaos) => (
       <g key="livro" transform={E.livro}>
         {/* as páginas aparecem na borda de cima e na da direita */}
         <rect
@@ -5016,24 +5080,10 @@ const ARTE = {
           <path d="M 0.8 -3.6 V 4.6" />
         </g>
         {E.maos.map(([x, y]) => (
-          <g key={x} transform={`translate(${x} ${y}) rotate(${x < 0 ? -8 : 8})`}>
-            {manga && (
-              <g transform={`translate(${x < 0 ? -1.8 : 1.8} 1.6)`}>
-                <ellipse rx="3" ry="2.6" fill={manga} {...contorno} strokeWidth={T.detalhe} />
-                <ellipse
-                  rx="2.5"
-                  ry="2.1"
-                  fill="none"
-                  stroke={C.neve}
-                  strokeWidth="0.9"
-                  strokeDasharray="0 1"
-                  strokeLinecap="round"
-                />
-              </g>
-            )}
-            <ellipse rx="2.3" ry="2" fill={corDasMaos} {...contorno} strokeWidth={T.detalhe} />
+          <g key={x} transform={`translate(${x} ${y})`}>
+            <ellipse rx="2.1" ry="2.5" fill={corDasMaos} {...contorno} strokeWidth={T.detalhe} />
             <path
-              d={x < 0 ? "M 0.4 -0.8 V 1.2 M 1.4 -0.6 V 1" : "M -0.4 -0.8 V 1.2 M -1.4 -0.6 V 1"}
+              d={x < 0 ? "M 0.2 -0.8 H 2 M 0.2 0.6 H 2" : "M -0.2 -0.8 H -2 M -0.2 0.6 H -2"}
               fill="none"
               {...contorno}
               strokeWidth="0.35"
@@ -5071,12 +5121,14 @@ const ARTE = {
                 traco={T}
                 vivo={vivo}
                 balanca={balanca}
+                capuz={capuz}
                 cobertor={cobertor}
                 livro={livro}
               />
             </Suspense>
           ) : (
             <g data-quem="ursinho">
+              {capuz(0.8)}
               {balanca(
                 <>
                   {U.orelhas.map(([x, y]) => (

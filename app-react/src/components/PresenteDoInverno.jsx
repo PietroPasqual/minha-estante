@@ -37,9 +37,10 @@
 //   os cachos tinham traço em cada borda de cada volta, e a 84px virava
 //     um rabisco. Agora o contorno é um só, por fora da silhueta inteira
 //     do cacho, e entre as voltas fica só a costura fina;
-//   e ela estava enrolada numa bolha. A manta agora é uma manta (a aba
-//     cruzada, o forro, as dobras), e das mãos saem os punhos vinho de
-//     renda do vestido — a cor dela, que é o que se reconhece de longe.
+//   e ela estava enrolada numa bolha. A manta agora é uma manta, com
+//     capuz, aba cruzada, forro, dobras e as mangas de onde saem as mãos
+//     (ver "a manta" no MolduraArte). A gola de pelo e os punhos do
+//     vestido saíram, a pedido do dono: enrolada, a roupa não aparece.
 //
 // Desenhada no sistema do embrulho: o pescoço em (0,0) e o centro da
 // cabeça em (0,-16).
@@ -165,7 +166,7 @@ const FITA = (() => {
 
 // A cabeça tomba um pouco para o lado, em volta do pescoço — em pé e reta
 // ela parecia boneca de vitrine, parada. Os cachos e os laços tombam
-// junto; a gola não.
+// junto; o capuz e a manta não.
 const INCLINADA = "rotate(-6 0 -2)";
 
 const BEATRICE = {
@@ -233,14 +234,6 @@ const BEATRICE = {
   coroa: "translate(-7 -36) rotate(-16)",
   estrela:
     "M 0 -6.6 L 0.6 -5.2 L 2 -5.1 L 0.9 -4.2 L 1.3 -2.8 L 0 -3.6 L -1.3 -2.8 L -0.9 -4.2 L -2 -5.1 L -0.6 -5.2 Z",
-  // a gola de pelo branco, por cima da manta: fofa na borda de baixo,
-  // com os dois pompons e o lacinho rosa no meio
-  gola: "M -11.6 -3.4 C -7 -5 7 -5 11.6 -3.4 C 12.6 -1.6 11.2 0.4 9.6 0.2 C 8.8 1.6 6.6 1.8 5.6 0.8 C 4.4 2.2 2 2.2 1 1.2 C 0 2 -1.4 2 -2.2 1.2 C -3.4 2.2 -5.6 2 -6.4 0.8 C -7.6 1.8 -9.6 1.4 -10 0.2 C -11.8 0.4 -12.8 -1.6 -11.6 -3.4 Z",
-  pompons: [
-    [-1.5, 2.6],
-    [1.5, 2.6],
-  ],
-  lacinho: "M 0 -0.4 L -2.2 -1.6 L -2.2 0.8 Z M 0 -0.4 L 2.2 -1.6 L 2.2 0.8 Z",
 };
 
 /**
@@ -255,8 +248,9 @@ const BEATRICE = {
  *   traco: { silhueta: number, rosto: number, detalhe: number },
  *   vivo: boolean,
  *   balanca: (desenho: import("react").ReactNode, chave: string) => import("react").ReactNode,
+ *   capuz: (escala: number) => import("react").ReactNode,
  *   cobertor: import("react").ReactNode,
- *   livro: (corDasMaos: string, manga?: string) => import("react").ReactNode,
+ *   livro: (corDasMaos: string) => import("react").ReactNode,
  * }} props
  */
 export default function PresenteDoInverno({
@@ -265,6 +259,7 @@ export default function PresenteDoInverno({
   traco,
   vivo,
   balanca,
+  capuz,
   cobertor,
   livro,
 }) {
@@ -374,6 +369,7 @@ export default function PresenteDoInverno({
   );
   return (
     <g data-quem="beatrice">
+      {capuz(1)}
       {balanca(
         <g transform={INCLINADA}>
           <path d={B.cabeloAtras} fill={cor.dourado} {...contorno} strokeWidth={traco.silhueta} />
@@ -447,19 +443,6 @@ export default function PresenteDoInverno({
       {cobertor}
       {balanca(
         <>
-          <path d={B.gola} fill={cor.neve} {...contorno} strokeWidth={traco.detalhe} />
-          <path d={B.lacinho} fill={cor.laco} {...contorno} strokeWidth="0.35" />
-          {B.pompons.map(([px, py]) => (
-            <circle
-              key={px}
-              cx={px}
-              cy={py}
-              r="1.3"
-              fill={cor.neve}
-              {...contorno}
-              strokeWidth="0.35"
-            />
-          ))}
           <g transform={INCLINADA}>
             {cacho(-1)}
             {cacho(1)}
@@ -500,7 +483,7 @@ export default function PresenteDoInverno({
         </>,
         "cachos"
       )}
-      {livro(cor.pele, cor.vestido)}
+      {livro(cor.pele)}
     </g>
   );
 }
