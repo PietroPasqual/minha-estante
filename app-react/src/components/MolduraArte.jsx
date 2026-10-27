@@ -2598,6 +2598,8 @@ const COR_DO_INVERNO = {
   cobertor: `oklch(from ${A} 0.76 min(c, 0.1) h)`,
   sombraDoCobertor: `oklch(from ${A} 0.66 min(c, 0.11) h)`,
   luzDoCobertor: `oklch(from ${A} 0.86 min(c, 0.07) h)`,
+  // o forro da manta, no barrado: bem claro, quase creme
+  forro: `oklch(from ${A} 0.95 min(c, 0.03) h)`,
   // a tinta do traço: uma só para o embrulho e quem se enrola
   tinta: `oklch(from ${A} 0.33 min(c, 0.1) h)`,
   // o livro: capa azul-ardósia com o ouro, e as páginas creme
@@ -2638,6 +2640,7 @@ const COR_DO_INVERNO = {
   palpebra: "oklch(from var(--gold) 0.32 0.05 calc(h - 20))",
   sobrancelha: "oklch(from var(--gold) 0.6 0.08 calc(h - 15))",
   vestido: "oklch(from var(--purple) 0.48 0.17 calc(h + 50))",
+  olhoEscuro: "oklch(from var(--purple) 0.45 0.13 calc(h - 55))",
 };
 
 // As tintas de cada cor do céu: [borda, fio claro, recheio].
@@ -2733,25 +2736,41 @@ const CEU_DO_INVERNO = [
 // (0,-14); o cobertor desce até 26, e o livro fica na frente, no meio.
 const EMBRULHO_NO_CANTO = "translate(8 94) scale(0.88)";
 const EMBRULHO = {
+  // ---------- a manta ----------
+  // A primeira era uma bolha lisa com um risco na diagonal, e não lia como
+  // cobertor. A segunda abria na frente e mostrava a roupa, e o dono pediu
+  // fechada, como a da referência: o corpo todo embrulhado, a aba da
+  // direita cruzando por cima da da esquerda até a barra, com o forro claro
+  // aparecendo na borda dela, as dobras que o peso faz, a estampa de
+  // estrelinhas do céu, e só as mãos com o livro para fora.
   cobertor:
-    "M -25 26 C -29.5 14 -26 1.5 -15.5 -2.6 C -9 -5 9 -5 15.5 -2.6 C 26 1.5 29.5 14 25 26 C 12 30.5 -12 30.5 -25 26 Z",
-  // a aba que cruza na frente, da gola à barra, e a sombra embaixo dela
-  aba: "M 7.5 -4.4 C 4 3 1.6 13 -8.5 28.6",
-  sombraDaAba: "M 7.5 -4.4 C 4 3 1.6 13 -8.5 28.6 L -3 29.6 C 5 18 8.5 6 11 -3.6 Z",
-  // a gola enrolada, em volta do pescoço
-  gola: "M -15.5 -2.6 C -9 -5 9 -5 15.5 -2.6",
-  // o luar do lado de cima à esquerda (a luz vem de onde está a estrela)
-  luz: "M -24 20 C -26 11 -23 2.5 -15.5 -1.2",
+    "M -26 27 C -30.4 15 -27.4 2 -16.4 -2.4 C -10.4 -4.8 10.4 -4.8 16.4 -2.4 C 27.4 2 30.4 15 26 27 C 13 31.2 -13 31.2 -26 27 Z",
+  // a aba de cima: do ombro da direita, cruzando na frente até a barra
+  // do lado esquerdo — e tudo o que fica à direita dela
+  aba: "M 6.4 -4.2 C 3.6 5 -1.6 15.6 -11.4 29.6",
+  abaDeCima: "M 6.4 -4.2 C 3.6 5 -1.6 15.6 -11.4 29.6 L 30 30 L 30 -8 Z",
+  // a sombra que a aba faz na de baixo, junto da borda
+  sombraDaAba: "M 6.4 -4.2 C 3.6 5 -1.6 15.6 -11.4 29.6 L -15.4 29.4 C -5 15 0 5 2.6 -4.4 Z",
+  barra: "M -26 27 C -13 31.2 13 31.2 26 27",
+  // a sombra do lado longe da luz (a estrela grande fica em cima à
+  // esquerda) e as dobras que o peso da manta faz
+  sombra: "M 14 -3 C 24 1 28.6 12 26 27 C 22 28.4 18 29.2 14 29.6 C 18.6 20 19 9 14 -3 Z",
+  dobras:
+    "M -15.6 4 C -17.6 11 -18.2 18 -17.2 26.6 M -21 12 C -22 17 -22 22 -21.2 26 M 12.6 14 C 11 19 9.6 24 9.8 29 M 16.2 5 C 18 12 18.4 19 17.4 27 M 21.4 13 C 22.2 18 22.2 22 21.6 25.8",
+  // o luar na borda de cima à esquerda
+  luz: "M -24.6 18 C -26 10 -23 3 -16 -0.6",
   // as estrelinhas do tecido: [x, y, raio]
   estampa: [
-    [-17, 8, 1.5],
-    [-9, 19, 1.3],
-    [17, 6, 1.4],
-    [19, 18, 1.2],
-    [-21, 19, 1.1],
-    [9, 22, 1.1],
+    [-19.6, 6, 1.6],
+    [-11, 2.6, 1.2],
+    [-21.6, 20.6, 1.2],
+    [-13.4, 18.6, 1.3],
+    [10.6, 21.6, 1.3],
+    [20.6, 9.6, 1.5],
+    [5.4, 26.4, 1],
+    [21, 22.6, 1.1],
   ],
-  // o livro, aberto e um pouco torto, e as duas mãos segurando as bordas
+  // o livro, um pouco torto, e as duas mãos segurando as bordas
   livro: "translate(0.5 9) rotate(-7)",
   // em coordenadas do livro
   maos: [
@@ -4929,11 +4948,13 @@ const ARTE = {
         </clipPath>
         <g clipPath={`url(#${idFiltro}-cobertor)`}>
           <path d={E.sombraDaAba} fill={C.sombraDoCobertor} />
+          <path d={E.abaDeCima} fill={C.cobertor} />
+          <path d={E.sombra} fill={C.sombraDoCobertor} />
           <path
             d={E.luz}
             fill="none"
             stroke={C.luzDoCobertor}
-            strokeWidth="3"
+            strokeWidth="2.6"
             strokeLinecap="round"
           />
           {E.estampa.map(([x, y, r]) => (
@@ -4941,16 +4962,30 @@ const ARTE = {
               key={`${x} ${y}`}
               d={ESTRELINHA(r)}
               transform={`translate(${x} ${y})`}
-              fill={C.luzDoCobertor}
+              fill={C.amarelo}
+              stroke={C.amareloBorda}
+              strokeWidth="0.3"
             />
           ))}
+          <path
+            d={E.dobras}
+            fill="none"
+            stroke={C.sombraDoCobertor}
+            strokeWidth="0.8"
+            strokeLinecap="round"
+          />
+          {/* o forro: o barrado claro na borda da aba e na barra */}
+          <g fill="none" strokeLinecap="round">
+            <path d={`${E.aba} ${E.barra}`} stroke={C.tinta} strokeWidth="3.6" />
+            <path d={`${E.aba} ${E.barra}`} stroke={C.forro} strokeWidth="2.3" />
+          </g>
         </g>
         <path d={E.cobertor} fill="none" {...contorno} strokeWidth={T.silhueta} />
-        <path d={E.aba} fill="none" {...contorno} strokeWidth={T.detalhe} />
-        <path d={E.gola} fill="none" {...contorno} strokeWidth={T.rosto} />
       </g>
     );
-    const livro = (corDasMaos) => (
+    // `manga` é a cor da manga de quem segura, quando há manga (o ursinho
+    // não tem): um punho por trás de cada mão, com a renda branca na borda
+    const livro = (corDasMaos, manga) => (
       <g key="livro" transform={E.livro}>
         {/* as páginas aparecem na borda de cima e na da direita */}
         <rect
@@ -4982,6 +5017,20 @@ const ARTE = {
         </g>
         {E.maos.map(([x, y]) => (
           <g key={x} transform={`translate(${x} ${y}) rotate(${x < 0 ? -8 : 8})`}>
+            {manga && (
+              <g transform={`translate(${x < 0 ? -1.8 : 1.8} 1.6)`}>
+                <ellipse rx="3" ry="2.6" fill={manga} {...contorno} strokeWidth={T.detalhe} />
+                <ellipse
+                  rx="2.5"
+                  ry="2.1"
+                  fill="none"
+                  stroke={C.neve}
+                  strokeWidth="0.9"
+                  strokeDasharray="0 1"
+                  strokeLinecap="round"
+                />
+              </g>
+            )}
             <ellipse rx="2.3" ry="2" fill={corDasMaos} {...contorno} strokeWidth={T.detalhe} />
             <path
               d={x < 0 ? "M 0.4 -0.8 V 1.2 M 1.4 -0.6 V 1" : "M -0.4 -0.8 V 1.2 M -1.4 -0.6 V 1"}

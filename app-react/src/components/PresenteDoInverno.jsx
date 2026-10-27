@@ -16,38 +16,36 @@
 // laços rosa de listra branca. Por isso eles descem por cima do cobertor,
 // dos dois lados, quase até a barra.
 //
-// ---------- a segunda passada: pela pelúcia ----------
-// A primeira tinha cara de mangá — olho meio fechado em risco, sorriso
-// torto — e o dono mandou fotos da pelúcia oficial dela pedindo a
-// aparência dali. O que a pelúcia tem, e a primeira não tinha:
+// ---------- as passadas ----------
+// A primeira tinha cara de mangá (olho em risco, sorriso torto). A
+// segunda seguiu as fotos da pelúcia oficial que o dono mandou, e a
+// terceira trocou os cachos por mola e tirou a pose dura. Na quarta o
+// dono disse, com razão, que ela ainda não parecia a Beatrice. O que
+// estava errado, olhando lado a lado com a pelúcia:
 //
-//   a cabeça grande e larga, de pelúcia, com o cabelo DOURADO em cúpula
-//     (mais forte que o creme dos cachos), repartido no meio, e as duas
-//     mechas lisas que descem retas pelos lados do rosto até sumir na gola;
-//   os OLHOS grandes: azuis, com o fundo verde-água, a pálpebra marrom
-//     reta cortando o alto (a cara de tédio dela) e a borboleta clara no
-//     meio da pupila — o detalhe dela;
-//   a boquinha pequena, quase um traço emburrado, e as sobrancelhas finas;
-//   os laços de leque: duas abas rosa de listra branca, com a renda
-//     branca na ponta;
-//   a coroinha creme de faixas vinho, com a estrelinha dourada no alto;
-//   a gola de pelo branco com os dois pompons e o lacinho rosa, por cima
-//     do cobertor;
-//   e os cachos passando do creme ao rosa por um tom de pêssego.
-//
-// ---------- a terceira: menos parada ----------
-// O dono achou que ela ainda parecia parada, e os cachos feios. Os
-// cachos viraram mola de verdade (ver "os cachos: uma mola" abaixo); a
-// cabeça tomba um pouco para o lado (INCLINADA); e, viva, cada cacho
-// balança no seu tempo e ela pisca.
+//   o rosto era COMPRIDO — a franja e as mechas comiam os lados e sobrava
+//     uma testa enorme num rosto estreito. A pelúcia tem o rosto mais
+//     largo que alto, de bochecha redonda, e a franja abre em arco;
+//   os olhos eram pequenos e a pálpebra uma barra grossa, que lia como
+//     óculos escuros. Na pelúcia os olhos ocupam quase metade do rosto: a
+//     íris alta em degradê (azul em cima, verde-água embaixo), a borboleta
+//     no meio, dois brilhos, e a pálpebra é um traço fino e reto, mais
+//     grosso só no canto de fora;
+//   o cabelo era chapado. Agora tem o anel de brilho no alto da cabeça e a
+//     sombra por dentro das mechas, que é o que faz cabelo de anime ler
+//     como cabelo;
+//   os cachos tinham traço em cada borda de cada volta, e a 84px virava
+//     um rabisco. Agora o contorno é um só, por fora da silhueta inteira
+//     do cacho, e entre as voltas fica só a costura fina;
+//   e ela estava enrolada numa bolha. A manta agora é uma manta (a aba
+//     cruzada, o forro, as dobras), e das mãos saem os punhos vinho de
+//     renda do vestido — a cor dela, que é o que se reconhece de longe.
 //
 // Desenhada no sistema do embrulho: o pescoço em (0,0) e o centro da
 // cabeça em (0,-16).
 
 // ---------- os cachos: uma mola, e não uma pilha ----------
-// Na primeira versão cada volta era um barril desenhado à mão e empilhado
-// numa reta: lia como cacho, mas duro, de régua — o dono achou feio. Um
-// cacho de verdade (o da pelúcia, que é de tecido enrolado) é uma FITA
+// Um cacho de verdade (o da pelúcia, que é de tecido enrolado) é uma FITA
 // enrolada em hélice: na frente de cada volta a fita aparece clara e
 // curvada para baixo; entre uma volta e a outra, do lado de trás, aparece
 // o avesso, mais escuro — é esse vão que faz o parafuso ler como parafuso.
@@ -64,23 +62,24 @@ const CACHO = {
   // o eixo: uma curva de Bézier quadrática — de onde sai, o puxão para
   // fora e onde acaba
   eixo: [
-    [19.4, -23.6],
-    [30, -17],
-    [23.4, 20.4],
+    [19.6, -24.4],
+    [31, -17],
+    [23.6, 20.4],
   ],
   voltas: 5,
   // o raio no alto e na ponta; os últimos 12% afinam até a pontinha
-  raio: [6.4, 4.6],
+  raio: [6.6, 4.6],
   // quanto da profundidade vira altura (a câmera um pouco acima)
   elevacao: 0.7,
   // a fita é mais estreita que o passo: entre uma volta e a outra
   // sobra o vão onde aparece o avesso
-  largura: 0.74,
+  largura: 0.8,
   passosPorVolta: 28,
 };
 
 const n1 = (v) => Math.round(v * 10) / 10;
 const ponto = ([x, y]) => `${n1(x)} ${n1(y)}`;
+const linha = (pts) => `M ${pts.map(ponto).join(" L ")}`;
 
 /** O ponto e a direção do eixo do cacho em `t` (0 no laço, 1 na ponta). */
 function noEixo(t) {
@@ -93,9 +92,10 @@ function noEixo(t) {
 }
 
 /**
- * A fita do cacho em trechos: `{ frente, t, d, meio }` — se o trecho é da
- * frente ou do avesso, onde ele fica no cacho (para a cor ir do creme ao
- * rosa), o contorno fechado e a linha do meio (onde bate o brilho).
+ * A fita do cacho em trechos: `{ frente, t, d, costura, brilho }` — se o
+ * trecho é da frente ou do avesso, onde ele fica no cacho (para a cor ir
+ * do creme ao rosa), o contorno fechado, a borda de baixo (a costura entre
+ * uma volta e a próxima) e a faixa do lado da luz, onde bate o brilho.
  */
 const FITA = (() => {
   // o comprimento do eixo, para o passo da hélice
@@ -120,6 +120,7 @@ const FITA = (() => {
     const meia = ((passo * CACHO.largura) / 2) * Math.max(0.35, afina);
     return {
       t,
+      cos,
       frente: sen > 0,
       c,
       cima: [c[0] - tan[0] * meia, c[1] - tan[1] * meia],
@@ -137,25 +138,27 @@ const FITA = (() => {
     }
   }
   return trechos.map((tr) => {
-    const frente = tr[Math.floor(tr.length / 2)].frente;
-    const ultimo = tr[tr.length - 1];
+    const meio = tr[Math.floor(tr.length / 2)];
+    // o brilho: a parte do trecho virada para o rosto, num terço da fita
+    // logo abaixo da borda de cima
+    const lado = tr.filter((q) => q.cos < -0.15);
     return {
-      frente,
-      t: tr[Math.floor(tr.length / 2)].t,
-      d: `M ${tr.map((q) => ponto(q.cima)).join(" L ")} L ${[...tr]
+      frente: meio.frente,
+      t: meio.t,
+      d: `${linha(tr.map((q) => q.cima))} L ${[...tr]
         .reverse()
         .map((q) => ponto(q.baixo))
         .join(" L ")} Z`,
-      // só as duas bordas da fita levam traço: o corte entre a frente e o
-      // avesso é a dobra dela, e um traço ali fazia cada volta virar caixa
-      bordas: `M ${tr.map((q) => ponto(q.cima)).join(" L ")} M ${tr
-        .map((q) => ponto(q.baixo))
-        .join(" L ")}`,
-      meio: `M ${tr
-        .slice(1, -1)
-        .map((q) => ponto([q.c[0] * 0.7 + q.cima[0] * 0.3, q.c[1] * 0.7 + q.cima[1] * 0.3]))
-        .join(" L ")}`,
-      ponta: ultimo.t === 1,
+      costura: linha(tr.map((q) => q.baixo)),
+      brilho:
+        lado.length > 2
+          ? linha(
+              lado.map((q) => [
+                q.cima[0] * 0.62 + q.baixo[0] * 0.38,
+                q.cima[1] * 0.62 + q.baixo[1] * 0.38,
+              ])
+            )
+          : null,
     };
   });
 })();
@@ -166,60 +169,71 @@ const FITA = (() => {
 const INCLINADA = "rotate(-6 0 -2)";
 
 const BEATRICE = {
-  // o cabelo de trás: a cúpula, e as mechas descendo atrás do rosto
+  // o cabelo de trás: a cúpula larga, e as mechas descendo atrás do rosto
   cabeloAtras:
-    "M -15.6 -14 C -16.4 -28 -9 -34 0 -34 C 9 -34 16.4 -28 15.6 -14 C 15.4 -8 15.6 -3 15 0 L -15 0 C -15.6 -3 -15.4 -8 -15.6 -14 Z",
+    "M -17.4 -15 C -18 -29.6 -9.8 -36 0 -36 C 9.8 -36 18 -29.6 17.4 -15 C 17.2 -9 17 -4 16.4 -0.6 L -16.4 -0.6 C -17 -4 -17.2 -9 -17.4 -15 Z",
+  // o rosto: mais largo que alto, de bochecha redonda
   rosto:
-    "M -13 -16.6 C -13 -26 -7.2 -30.4 0 -30.4 C 7.2 -30.4 13 -26 13 -16.6 C 13 -8.2 7.4 -3.6 0 -3.6 C -7.4 -3.6 -13 -8.2 -13 -16.6 Z",
-  // a franja de pelúcia: da risca no meio, em arco largo em volta da
-  // testa, e as mechas lisas descendo pelos lados até a gola
+    "M -14 -16.4 C -14 -25.6 -7.8 -29 0 -29 C 7.8 -29 14 -25.6 14 -16.4 C 14 -9 9 -3.6 0 -3.6 C -9 -3.6 -14 -9 -14 -16.4 Z",
+  // a franja: da risca no meio, abrindo em arco largo em volta da testa, e
+  // as mechas descendo pelos lados até a gola, com a ponta virando para
+  // dentro
   mechas:
-    "M -0.4 -34 C -9.4 -33.8 -16 -28 -16.2 -18 C -16.4 -11 -16 -5 -15.4 0.6 C -14 1.2 -12 1.2 -10.6 0.4 C -11 -5 -11.2 -10.6 -10.8 -16 C -10.4 -22.6 -6.8 -28 -0.4 -29.4 Z M 0.4 -34 C 9.4 -33.8 16 -28 16.2 -18 C 16.4 -11 16 -5 15.4 0.6 C 14 1.2 12 1.2 10.6 0.4 C 11 -5 11.2 -10.6 10.8 -16 C 10.4 -22.6 6.8 -28 0.4 -29.4 Z",
-  // as costuras de pelúcia nas mechas e a risca do meio
-  fios: "M 0 -33.6 V -29.8 M -4.4 -32.6 C -9.4 -31 -13 -26.6 -13.8 -20 M -13.6 -14 C -13.8 -9 -13.4 -4.4 -13 -0.6 M 4.4 -32.6 C 9.4 -31 13 -26.6 13.8 -20 M 13.6 -14 C 13.8 -9 13.4 -4.4 13 -0.6",
-  // a sombra da franja na testa
+    "M -0.3 -36 C -10.4 -35.8 -17.8 -29.4 -17.8 -18.4 C -17.8 -10.6 -17.4 -4.6 -16.6 0.4 C -15.6 1.8 -13 1.8 -12 0.2 C -12.4 -5 -12.4 -10.4 -12.2 -15.4 C -11.6 -22.8 -7.4 -28.4 -0.3 -30 Z M 0.3 -36 C 10.4 -35.8 17.8 -29.4 17.8 -18.4 C 17.8 -10.6 17.4 -4.6 16.6 0.4 C 15.6 1.8 13 1.8 12 0.2 C 12.4 -5 12.4 -10.4 12.2 -15.4 C 11.6 -22.8 7.4 -28.4 0.3 -30 Z",
+  // a sombra por dentro das mechas, junto do rosto, e a risca
+  sombraDasMechas:
+    "M -1.6 -30.4 C -7.6 -29 -11.4 -23.6 -12.2 -16.6 C -12.6 -10.6 -12.6 -5 -12.2 0 M 1.6 -30.4 C 7.6 -29 11.4 -23.6 12.2 -16.6 C 12.6 -10.6 12.6 -5 12.2 0",
+  risca: "M 0 -35.6 V -30.4",
+  // o anel de brilho no alto da cabeça, que o cabelo de anime tem
+  brilhoDoCabelo:
+    "M -12.6 -29 C -9.6 -32.6 -5.6 -34 -2 -34.2 M 2.4 -34.2 C 6 -34 9.8 -32.6 12.8 -29",
+  // a sombra que a franja faz na testa
   sombraNaTesta:
-    "M -10.8 -16 C -10.4 -22.6 -6.8 -28 -0.4 -29.4 M 0.4 -29.4 C 6.8 -28 10.4 -22.6 10.8 -16",
-  // os olhos: o centro de cada um, e o olho em (0,0) — a íris oval, o
-  // fundo verde-água, a pálpebra reta por cima (a íris fica cortada nela),
-  // a borboleta no meio e o brilho
+    "M -12.2 -15.4 C -11.6 -22.8 -7.4 -28.4 -0.3 -30 M 0.3 -30 C 7.4 -28.4 11.6 -22.8 12.2 -15.4",
+  // os olhos: o centro de cada um, e o olho em (0,0), desenhado para o da
+  // direita (o da esquerda é o mesmo, espelhado)
   olhos: [
-    [-6.3, -13.4],
-    [6.3, -13.4],
+    [-6, -12.8],
+    [6, -12.8],
   ],
-  iris: "M -3.3 -1.6 C -3.4 1.4 -1.8 3.7 0 3.7 C 1.8 3.7 3.4 1.4 3.3 -1.6 Z",
-  fundoDaIris:
-    "M -2.9 1 C -2.2 2.9 -1.1 3.5 0 3.5 C 1.1 3.5 2.2 2.9 2.9 1 C 1.6 1.7 -1.6 1.7 -2.9 1 Z",
-  // a pálpebra: grossa e reta, um tico caída para fora, com a ponta do
-  // canto de fora — desenhada para o olho da direita; o da esquerda é o
-  // mesmo, espelhado
-  palpebra: "M -3.9 -2.3 Q 0 -2.9 3.9 -2.1 L 4.6 -2.9 L 4.3 -1.2 Q 0 -1.7 -3.9 -1.3 Z",
-  dobra: "M -1.8 -3.3 Q 0 -3.7 1.6 -3.2",
+  // a íris: alta, com o alto reto, cortado pela pálpebra
+  iris: "M -3.6 -2.6 Q 0 -3.3 3.6 -2.6 C 3.9 1 2.3 4.4 0 4.4 C -2.3 4.4 -3.9 1 -3.6 -2.6 Z",
+  // a faixa escura logo abaixo da pálpebra, e o verde-água do fundo
+  sombraDaIris: "M -3.6 -2.6 Q 0 -3.3 3.6 -2.6 L 3.7 -1.1 Q 0 -2.1 -3.7 -1.1 Z",
+  fundoDaIris: "M -3.4 1.3 C -2.6 3.5 -1.2 4.2 0 4.2 C 1.2 4.2 2.6 3.5 3.4 1.3 Q 0 2.4 -3.4 1.3 Z",
+  // a borboleta no meio da pupila
   borboleta:
-    "M 0 0.5 C -0.4 -0.6 -1.5 -0.9 -1.5 -0.1 C -1.5 0.5 -0.8 0.6 0 0.5 C -0.8 0.6 -1.3 1.5 -0.6 1.7 C -0.1 1.8 0 1.1 0 0.5 C 0 1.1 0.1 1.8 0.6 1.7 C 1.3 1.5 0.8 0.6 0 0.5 C 0.8 0.6 1.5 0.5 1.5 -0.1 C 1.5 -0.9 0.4 -0.6 0 0.5 Z",
-  brilho: [-1.7, -0.3, 0.6],
-  sobrancelhas: "M -8.4 -19.4 Q -6.4 -19.9 -4.4 -19.2 M 4.4 -19.2 Q 6.4 -19.9 8.4 -19.4",
-  // a boquinha emburrada: um arco pequeno, para baixo
-  boca: "M -1 -6.6 Q 0 -7.4 1 -6.6",
-  bochechas: [
-    [-8.6, -9],
-    [8.6, -9],
+    "M 0 0.7 C -0.5 -0.6 -1.8 -1 -1.8 -0.1 C -1.8 0.6 -0.9 0.8 0 0.7 C -0.9 0.8 -1.5 1.8 -0.7 2 C -0.1 2.1 0 1.4 0 0.7 C 0 1.4 0.1 2.1 0.7 2 C 1.5 1.8 0.9 0.8 0 0.7 C 0.9 0.8 1.8 0.6 1.8 -0.1 C 1.8 -1 0.5 -0.6 0 0.7 Z",
+  brilhos: [
+    [-1.9, -0.9, 1, 0.75],
+    [1.9, 2.6, 0.5, 0.4],
   ],
-  corada: "M -9.4 -8.6 L -9 -9.5 M -8.4 -8.6 L -8 -9.5 M 8 -8.6 L 8.4 -9.5 M 9 -8.6 L 9.4 -9.5",
+  // a pálpebra: um traço fino e reto, que engrossa no canto de fora e
+  // termina num bico
+  palpebra: "M -3.9 -2.7 Q 0 -3.6 3.8 -2.9 L 5.2 -3.7 Q 4.9 -2.2 3.8 -2 Q 0 -2.6 -3.9 -2 Z",
+  // as sobrancelhas finas, e a boquinha emburrada
+  sobrancelhas: "M -8.6 -19.8 Q -6.6 -20.5 -4.4 -20 M 4.4 -20 Q 6.6 -20.5 8.6 -19.8",
+  boca: "M -1 -6 Q 0 -6.8 1 -6",
+  bochechas: [
+    [-9.4, -8.2],
+    [9.4, -8.2],
+  ],
+  corada:
+    "M -10.2 -7.8 L -9.8 -8.8 M -9.2 -7.8 L -8.8 -8.8 M 8.8 -7.8 L 9.2 -8.8 M 9.8 -7.8 L 10.2 -8.8",
   // os laços de leque: [x, y, giro], desenhados para o lado de fora (+x)
   lacos: [
-    [-15.4, -25.6, 4],
-    [15.4, -25.6, -4],
+    [-15.6, -26.4, 4],
+    [15.6, -26.4, -4],
   ],
-  abas: "M -1 -2.6 L 3.6 -10.6 L 10.8 -6.8 L 1.2 1 Z M -0.2 -1.6 L 11.4 -3.2 L 11.4 4.8 L -0.2 2.8 Z",
+  abas: "M -1 -2.6 Q 1.4 -7.4 3.6 -10.6 Q 7.4 -9.4 10.8 -6.8 Q 6 -3 1.2 1 Z M -0.2 -1.6 Q 5.8 -2.6 11.4 -3.2 Q 11.8 0.8 11.4 4.8 Q 5.8 3.6 -0.2 2.8 Z",
   // as duas listras brancas de cada aba, e a renda na ponta
   listras: "M 0.4 -2.2 L 4.6 -9.4 M 1.6 -0.2 L 9.8 -5.2 M 1 -0.6 L 11 -1.8 M 1 1.8 L 11 3.2",
-  renda: "M 3.6 -10.6 L 10.8 -6.8 M 11.4 -3.2 L 11.4 4.8",
+  renda: "M 3.6 -10.6 Q 7.4 -9.4 10.8 -6.8 M 11.4 -3.2 Q 11.8 0.8 11.4 4.8",
   // a coroinha: creme de faixas vinho, o friso dourado e a estrela
-  coroa: "translate(-6.4 -34.4) rotate(-16)",
+  coroa: "translate(-7 -36) rotate(-16)",
   estrela:
     "M 0 -6.6 L 0.6 -5.2 L 2 -5.1 L 0.9 -4.2 L 1.3 -2.8 L 0 -3.6 L -1.3 -2.8 L -0.9 -4.2 L -2 -5.1 L -0.6 -5.2 Z",
-  // a gola de pelo branco, por cima do cobertor: fofa na borda de baixo,
+  // a gola de pelo branco, por cima da manta: fofa na borda de baixo,
   // com os dois pompons e o lacinho rosa no meio
   gola: "M -11.6 -3.4 C -7 -5 7 -5 11.6 -3.4 C 12.6 -1.6 11.2 0.4 9.6 0.2 C 8.8 1.6 6.6 1.8 5.6 0.8 C 4.4 2.2 2 2.2 1 1.2 C 0 2 -1.4 2 -2.2 1.2 C -3.4 2.2 -5.6 2 -6.4 0.8 C -7.6 1.8 -9.6 1.4 -10 0.2 C -11.8 0.4 -12.8 -1.6 -11.6 -3.4 Z",
   pompons: [
@@ -230,8 +244,8 @@ const BEATRICE = {
 };
 
 /**
- * As cores, o contorno e as grossuras do traço vêm do `MolduraArte`, e o
- * cobertor e o livro também: são os mesmos para o ursinho, e uma segunda
+ * As cores, o contorno e as grossuras do traço vêm do `MolduraArte`, e a
+ * manta e o livro também: são os mesmos para o ursinho, e uma segunda
  * cópia deles aqui divergiria na primeira mudança. `balanca` é o tombo da
  * cabeça, viva (ver "o inverno" lá) — os cachos e os laços tombam junto.
  *
@@ -242,7 +256,7 @@ const BEATRICE = {
  *   vivo: boolean,
  *   balanca: (desenho: import("react").ReactNode, chave: string) => import("react").ReactNode,
  *   cobertor: import("react").ReactNode,
- *   livro: (corDasMaos: string) => import("react").ReactNode,
+ *   livro: (corDasMaos: string, manga?: string) => import("react").ReactNode,
  * }} props
  */
 export default function PresenteDoInverno({
@@ -263,12 +277,14 @@ export default function PresenteDoInverno({
   };
   const cacho = (lado) => {
     const [x, y] = CACHO.eixo[0];
+    const frente = FITA.filter((f) => f.frente).reverse();
+    const avesso = FITA.filter((f) => !f.frente);
     return (
       <g key={lado} transform={lado < 0 ? "scale(-1 1)" : undefined}>
         <g>
           {/* viva, cada cacho balança em volta do laço, no seu tempo — num
-            grupo de dentro, porque a animação troca o `transform` inteiro do
-            grupo dela, e o de fora é o espelho do cacho da esquerda */}
+              grupo de dentro, porque a animação troca o `transform` inteiro
+              do grupo dela, e o de fora é o espelho do cacho da esquerda */}
           {vivo && (
             <animateTransform
               attributeName="transform"
@@ -281,41 +297,52 @@ export default function PresenteDoInverno({
               repeatCount="indefinite"
             />
           )}
+          {/* o contorno é UM, por fora da silhueta inteira: a fita toda
+              pintada na tinta, um tico mais gorda, por baixo de tudo */}
+          <g fill={contorno.stroke} stroke={contorno.stroke} strokeWidth={traco.silhueta * 2}>
+            {FITA.map((f, i) => (
+              <path key={i} d={f.d} strokeLinejoin="round" />
+            ))}
+          </g>
           {/* o avesso primeiro, e depois a frente, de baixo para cima: a
-            volta de cima cobre a borda da de baixo */}
-          {FITA.filter((f) => !f.frente).map((f, i) => (
-            <g key={`a${i}`}>
+              volta de cima cobre a borda da de baixo */}
+          {avesso.map((f, i) => (
+            <path
+              key={`a${i}`}
+              d={f.d}
+              fill={tom(f.t, cor.sombraDoCabelo, cor.sombraDaPonta)}
+              stroke={tom(f.t, cor.sombraDoCabelo, cor.sombraDaPonta)}
+              strokeWidth="0.3"
+            />
+          ))}
+          {frente.map((f, i) => (
+            <g key={`f${i}`}>
               <path
                 d={f.d}
-                fill={tom(f.t, cor.sombraDoCabelo, cor.sombraDaPonta)}
-                stroke={tom(f.t, cor.sombraDoCabelo, cor.sombraDaPonta)}
+                fill={tom(f.t, cor.cabelo, cor.pontaDoCabelo)}
+                stroke={tom(f.t, cor.cabelo, cor.pontaDoCabelo)}
                 strokeWidth="0.3"
               />
-              <path d={f.bordas} fill="none" {...contorno} strokeWidth={traco.detalhe} />
-            </g>
-          ))}
-          {FITA.filter((f) => f.frente)
-            .reverse()
-            .map((f, i) => (
-              <g key={`f${i}`}>
+              {f.brilho && (
                 <path
-                  d={f.d}
-                  fill={tom(f.t, cor.cabelo, cor.pontaDoCabelo)}
-                  stroke={tom(f.t, cor.cabelo, cor.pontaDoCabelo)}
-                  strokeWidth="0.3"
-                />
-                <path d={f.bordas} fill="none" {...contorno} strokeWidth={traco.detalhe} />
-                <path
-                  d={f.meio}
+                  d={f.brilho}
                   fill="none"
                   stroke={cor.luzDoCabelo}
-                  strokeWidth="1"
+                  strokeWidth="1.3"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  opacity="0.8"
                 />
-              </g>
-            ))}
+              )}
+              <path
+                d={f.costura}
+                fill="none"
+                stroke={contorno.stroke}
+                strokeWidth="0.45"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </g>
+          ))}
         </g>
       </g>
     );
@@ -334,13 +361,15 @@ export default function PresenteDoInverno({
             repeatCount="indefinite"
           />
         )}
-        <path d={B.iris} fill={cor.olho} {...contorno} strokeWidth={traco.detalhe} />
+        <path d={B.iris} fill={cor.olho} stroke={cor.olhoEscuro} strokeWidth="0.45" />
         <path d={B.fundoDaIris} fill={cor.olhoClaro} />
+        <path d={B.sombraDaIris} fill={cor.olhoEscuro} />
         <path d={B.borboleta} fill={cor.borboleta} />
-        <circle cx={B.brilho[0]} cy={B.brilho[1]} r={B.brilho[2]} fill="#fff" />
-        <path d={B.palpebra} fill={cor.palpebra} stroke={cor.palpebra} strokeWidth="0.3" />
+        {B.brilhos.map(([bx, by, rx, ry]) => (
+          <ellipse key={bx} cx={bx} cy={by} rx={rx} ry={ry} fill="#fff" />
+        ))}
+        <path d={B.palpebra} fill={cor.palpebra} />
       </g>
-      <path d={B.dobra} fill="none" stroke={cor.olho} strokeWidth="0.5" strokeLinecap="round" />
     </g>
   );
   return (
@@ -353,21 +382,30 @@ export default function PresenteDoInverno({
             d={B.sombraNaTesta}
             fill="none"
             stroke={cor.sombraDaPele}
-            strokeWidth="2.4"
+            strokeWidth="2.6"
             strokeLinecap="round"
           />
           <path d={B.rosto} fill="none" {...contorno} strokeWidth={traco.rosto} />
-          <path d={B.mechas} fill={cor.dourado} {...contorno} strokeWidth={traco.rosto} />
+          <path d={B.mechas} fill={cor.dourado} />
           <path
-            d={B.fios}
+            d={B.sombraDasMechas}
             fill="none"
             stroke={cor.sombraDoDourado}
-            strokeWidth="0.8"
+            strokeWidth="1.8"
             strokeLinecap="round"
           />
-          <g fill={cor.bochecha} opacity="0.7">
-            {B.bochechas.map(([x, y]) => (
-              <ellipse key={x} cx={x} cy={y} rx="2" ry="1.1" />
+          <path
+            d={B.brilhoDoCabelo}
+            fill="none"
+            stroke={cor.luzDoCabelo}
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+          <path d={B.mechas} fill="none" {...contorno} strokeWidth={traco.rosto} />
+          <path d={B.risca} fill="none" {...contorno} strokeWidth={traco.detalhe} />
+          <g fill={cor.bochecha} opacity="0.6">
+            {B.bochechas.map(([bx, by]) => (
+              <ellipse key={bx} cx={bx} cy={by} rx="2.3" ry="1.25" />
             ))}
           </g>
           <path
@@ -411,11 +449,11 @@ export default function PresenteDoInverno({
         <>
           <path d={B.gola} fill={cor.neve} {...contorno} strokeWidth={traco.detalhe} />
           <path d={B.lacinho} fill={cor.laco} {...contorno} strokeWidth="0.35" />
-          {B.pompons.map(([x, y]) => (
+          {B.pompons.map(([px, py]) => (
             <circle
-              key={x}
-              cx={x}
-              cy={y}
+              key={px}
+              cx={px}
+              cy={py}
               r="1.3"
               fill={cor.neve}
               {...contorno}
@@ -425,10 +463,10 @@ export default function PresenteDoInverno({
           <g transform={INCLINADA}>
             {cacho(-1)}
             {cacho(1)}
-            {B.lacos.map(([x, y, giro]) => (
+            {B.lacos.map(([lx, ly, giro]) => (
               <g
-                key={x}
-                transform={`translate(${x} ${y}) rotate(${giro})${x < 0 ? " scale(-1 1)" : ""}`}
+                key={lx}
+                transform={`translate(${lx} ${ly}) rotate(${giro})${lx < 0 ? " scale(-1 1)" : ""}`}
               >
                 <path d={B.abas} fill={cor.laco} {...contorno} strokeWidth={traco.detalhe} />
                 <path
@@ -462,7 +500,7 @@ export default function PresenteDoInverno({
         </>,
         "cachos"
       )}
-      {livro(cor.pele)}
+      {livro(cor.pele, cor.vestido)}
     </g>
   );
 }
