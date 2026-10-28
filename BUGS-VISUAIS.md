@@ -19,8 +19,9 @@ Arquivadas, Cadastro, Chat, Ficha da obra, demais painéis de Configurações.
    uma pílula clara e funciona. Medido em 1024x800.
 2. **Nova obra: o botão "Buscar capítulo final e capa" encosta no campo Nome**
    (~2px de vão), enquanto o resto do formulário tem respiro. Visto em 390 e 1440.
-3. **Configurações > Conta (390): o título "Sua conta" cola no botão
-   "← Configurações"** acima dele, sem espaço.
+3. **Configurações, celular (390): o título do painel cola no botão
+   "← Configurações"** acima dele, sem espaço. Acontece em todos os painéis
+   (Conta, Privacidade, Aparência, Seus dados...).
 4. **Perfil, PC (1440): vão vazio de ~330px sob o card "Título"**, na coluna da
    esquerda, enquanto "No ar" ao lado é alto. Grade esticando em vez de empilhar.
 5. **Modal "Sortear" (1440): o traço vermelho sob o título fica à esquerda,
@@ -28,6 +29,25 @@ Arquivadas, Cadastro, Chat, Ficha da obra, demais painéis de Configurações.
    bate; só no Sortear destoa.
 6. **320px: o botão "⋯" da barra da estante fica estreito (~24px)** ao lado de
    "Filtros" e da pasta (~44px), que quebram para a segunda linha. Fica desigual.
+
+## Segunda rodada (Configurações, Selecionar, Arquivadas, Modo foco)
+
+13. **Título do painel de Configurações com caixa vermelha ao redor**
+    ("Sua conta", "Privacidade", "Notificações"...), em 390 e 1440, tema claro e
+    escuro. Parece o anel de foco de um título focado por código ao abrir o painel;
+    visualmente lembra um botão, mas não é clicável. Se for intencional (acessibilidade),
+    vale um estilo menos chamativo.
+14. **Configurações no PC (1440): as pílulas "Perfil" e "Configurações" ficam
+    esticadas na largura toda**, ao lado de "← Estante" pequeno. Desproporcional.
+15. **Configurações no PC: painel aberto (ex.: Notificações) ocupa um canto minúsculo**
+    e deixa o resto da tela vazio ao lado da lista, com o título alinhado um pouco
+    acima do topo da lista (295px contra 305px). Só cosmético.
+16. **Selecionar (390): a barra de ações fixa cobre o segundo card** e o ✓ de seleção
+    fica por cima da borda esquerda do card, encostado no selo de status.
+    Provavelmente aceitável, mas vale checar com vários cards marcados.
+
+Sem achado: Arquivadas (vazio), Modo foco e Configurações (Dados, Privacidade) não
+tiveram transbordo, texto cortado nem erro de JS.
 
 ## Suspeitos (precisam de olho humano / navegador real)
 
