@@ -11,6 +11,26 @@ Limite: o mock não tem amigos, feed, leituras, depoimentos nem notificações,
 então essas telas só foram vistas vazias. Não foram vistos: Modo foco, Selecionar,
 Arquivadas, Cadastro, Chat, Ficha da obra, demais painéis de Configurações.
 
+## Situação (correções)
+
+| item | situação |
+|---|---|
+| 1 ativo do cabeçalho no tema claro | **corrigido** — borda clara no ativo (`index.css`) |
+| 2 e 17 botão colado no campo Nome | **corrigido** — 10px entre o campo e o botão de baixo |
+| 3 e 13 título de Configurações | **corrigido** — sem anel no título focado por código; o vão de 12px reaparece |
+| 4 vão no Perfil (PC) | **corrigido** — "No ar" ocupa 3 fileiras; sobra ~90px entre os blocos curtos em vez de 330 |
+| 5 traço do Sortear | **corrigido** — centralizado; e a inicial da obra sem capa também (estava no canto) |
+| 6 "⋯" estreito em 320px | **corrigido** — piso de 44px abaixo de 720px |
+| 8 ícone do Guia | **corrigido** — SVG do botão Guia no lugar do emoji ❔ |
+| 9 Trilha vazia | **corrigido** — mesma caixa tracejada do Feed vazio |
+| 14 abas do Perfil esticadas (PC) | **corrigido** — medem o próprio texto a partir de 900px |
+| 7 "Dropado" com sombra | **não era bug** — hover do mouse do harness, que tinha acabado de clicar ali |
+| 15 painel pequeno no PC | não mexido — é o conteúdo curto do painel, não layout quebrado |
+| 16 barra de seleção | não mexido — comportamento esperado de barra fixa |
+| 11 "For you" em inglês | não mexido — é decisão de texto do produto |
+| 10 e 12 | não mexidos — parecem intencionais |
+| 18 e 19 fonte grande | **não corrigido** — exige trocar `px` por `rem` em boa parte do CSS; um `nowrap` no "Guia" foi testado e piorou (o botão passou a ser cortado na borda), então foi desfeito |
+
 ## Confirmados
 
 1. **Item ativo do menu some no tema claro (768–1199px).** O botão da seção atual

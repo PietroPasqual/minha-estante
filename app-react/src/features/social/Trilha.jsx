@@ -56,7 +56,9 @@ export default function Trilha() {
 
   if (!trilhas.length) {
     return (
-      <p className="con-vazio">
+      // A mesma caixa tracejada do Feed vazio: solta, a frase lia como um
+      // parágrafo esquecido no alto da aba, sem moldura de "estado vazio".
+      <p className="perfil-empty">
         Nenhuma obra em comum ainda. Quando você e um amigo acompanharem a mesma obra, ela aparece
         aqui com a comparação de capítulos.
       </p>
