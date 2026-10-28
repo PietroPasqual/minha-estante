@@ -46,6 +46,21 @@ Arquivadas, Cadastro, Chat, Ficha da obra, demais painéis de Configurações.
     fica por cima da borda esquerda do card, encostado no selo de status.
     Provavelmente aceitável, mas vale checar com vários cards marcados.
 
+## Terceira rodada (Editar obra, ficha, fonte grande)
+
+17. **Editar obra (390): o botão tracejado "Vincular ao catálogo" encosta no campo
+    Nome**, o mesmo defeito do item 2 (fica sem vão entre o campo e o botão logo abaixo).
+18. **Fonte do navegador grande (simulado com 200% no `html`): o texto dos botões da
+    barra não acompanha.** No PC, "Lista / Grade / Compacto" e os títulos dos cards
+    crescem, mas "Filtros", "Pastas", "+ Nova obra", as abas de status e o texto do rail
+    ficam no tamanho antigo. Parte do CSS usa `rem`, parte `px`; quem aumenta a fonte
+    nas configurações do sistema vê a tela desproporcional.
+19. **Mesma simulação, celular: o botão "Guia" do cabeçalho quebra em duas linhas**
+    (ícone "?" em cima, "GUIA" embaixo) e fica mais baixo que os vizinhos.
+
+Sem achado: Ficha da obra (For you) em 390 e 1440 estava limpa. Sem transbordo
+horizontal com a fonte a 200% em 320, 390 e 1440.
+
 Sem achado: Arquivadas (vazio), Modo foco e Configurações (Dados, Privacidade) não
 tiveram transbordo, texto cortado nem erro de JS.
 
