@@ -367,7 +367,7 @@ function TileDaPublica({ obra, minha }) {
 // A mesma ação da estante de um amigo (`importarDoAmigo`), sem dono
 // atribuído: o link público não diz QUEM é a pessoa, só o nome que ela
 // mostra. Obra que o visitante já tem não oferece nada para fazer.
-function AcaoDoVisitante({ obra, minha, importar }) {
+export function AcaoDoVisitante({ obra, minha, importar }) {
   if (minha) {
     return (
       <span className="publica-na-sua mono" title="Já está na sua estante">

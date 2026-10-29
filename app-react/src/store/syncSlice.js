@@ -24,6 +24,9 @@ import {
   filaAdd,
   filaConta,
   filaEnviar,
+  filaPresas,
+  filaLiberarPresas,
+  filaDescartarPresas,
   filaTamanho,
   filaProximoEnvio,
 } from "../lib/fila";
@@ -33,7 +36,27 @@ export const criarSyncSlice = (set, get) => ({
   pendentes: filaTamanho(),
   proximoEnvio: null,
   revisaoFila: 0,
-  atualizarFila: () => set({ pendentes: filaTamanho(), proximoEnvio: filaProximoEnvio() }),
+  atualizarFila: () =>
+    set({
+      pendentes: filaTamanho(),
+      proximoEnvio: filaProximoEnvio(),
+      presasNaFila: filaPresas(),
+    }),
+  presasNaFila: 0,
+
+  // Devolve as recusadas ao ciclo de envio (uma correção no banco pode
+  // ter resolvido) ou as descarta, e a estante volta a ser a do servidor.
+  tentarPresasDeNovo: () => {
+    filaLiberarPresas();
+    get().atualizarFila();
+    set((s) => ({ revisaoFila: s.revisaoFila + 1 }));
+    get().sincronizar();
+  },
+  descartarPresas: async () => {
+    filaDescartarPresas();
+    get().atualizarFila();
+    await get().carregarObras();
+  },
 
   // ---------- a gravação local pode simplesmente não acontecer ----------
   // Com a cota estourada ou o armazenamento bloqueado, a fila vive só no

@@ -6,6 +6,7 @@ import ConteudoSessao from "./ConteudoSessao";
 import PainelFlutuante from "./PainelFlutuante";
 import { fmtChap, tipoDe } from "../../lib/helpers";
 import { capTravado } from "../../lib/releitura";
+import { ritmoDaSessao } from "../../lib/ritmoDaSessao";
 import "./sessao.css";
 
 // ---------- A sessão de leitura, e quem manda na tela ----------
@@ -115,6 +116,15 @@ export default function SessaoLeituraGlobal() {
     };
   }, [reconciliar]);
 
+  // ---------- o fim do tempo também pergunta onde a pessoa parou ----------
+  // Quando o limite de leitura apita, a pessoa acabou de parar de ler — é
+  // o melhor momento para registrar onde, e não depois, de memória. Só
+  // para a leitura (a pausa terminando não tem progresso a registrar) e
+  // só com obra que ainda anda.
+  // A pergunta mora na loja (`perguntaFimDoTempo`), acesa no mesmo
+  // instante em que o limite termina — ver `reconciliarCronometrosSessao`.
+  const fimDoTempo = useStore((s) => s.perguntaFimDoTempo);
+  const fecharFimDoTempo = useStore((s) => s.fecharPerguntaFimDoTempo);
   useEffect(() => {
     if (!evento) return;
     avisarConclusao(evento, comSom);
@@ -166,6 +176,19 @@ export default function SessaoLeituraGlobal() {
         </Modal>
       )}
 
+      {fimDoTempo && !confirmarEncerrar && obra && !capTravado(obra) && (
+        <EncerrarSessao
+          fimDoTempo
+          obra={obra}
+          minutos={Math.max(0, Math.round((agora - (sessao.criadaEm || agora)) / 60000))}
+          onContinuar={fecharFimDoTempo}
+          onEncerrar={() => {
+            fecharFimDoTempo();
+            encerrar();
+          }}
+        />
+      )}
+
       {confirmarEncerrar && (
         <EncerrarSessao
           obra={obra}
@@ -206,24 +229,35 @@ export default function SessaoLeituraGlobal() {
 //
 // Sessão só de cronômetro (sem obra) e obra finalizada não têm o que
 // perguntar, e o modal volta a ser o de antes.
-function EncerrarSessao({ obra, minutos, onContinuar, onEncerrar }) {
+function EncerrarSessao({ obra, minutos, onContinuar, onEncerrar, fimDoTempo = false }) {
   const definirCap = useStore((s) => s.definirCap);
   const pergunta = obra && !capTravado(obra);
   const atual = Number(obra && obra.chapter) || 0;
   const [valor, setValor] = useState(String(atual));
   const t = obra ? tipoDe(obra) : null;
 
+  const mudou =
+    pergunta &&
+    valor !== "" &&
+    Number.isFinite(Number(valor)) &&
+    Number(valor) >= 0 &&
+    Number(valor) !== atual;
+  // Sem mudança, nada de `await`: encerrar tem de ser imediato (o
+  // painel some no mesmo toque).
+  const salvar = () => (mudou ? definirCap(obra.id, Number(valor)) : null);
   const encerrar = async () => {
-    const novo = Number(valor);
-    if (pergunta && valor !== "" && Number.isFinite(novo) && novo >= 0 && novo !== atual) {
-      await definirCap(obra.id, novo);
-    }
+    if (mudou) await salvar();
     onEncerrar();
   };
+  const ritmo = pergunta && ritmoDaSessao(minutos, atual, valor, obra.last_chapter, t.unidadeLonga);
 
   return (
-    <Modal onClose={onContinuar} className="pequeno" rotulo="Encerrar sessão de leitura">
-      <h2>Encerrar sessão?</h2>
+    <Modal
+      onClose={onContinuar}
+      className="pequeno"
+      rotulo={fimDoTempo ? "Tempo de leitura concluído" : "Encerrar sessão de leitura"}
+    >
+      <h2>{fimDoTempo ? "O tempo de leitura acabou" : "Encerrar sessão?"}</h2>
       {pergunta ? (
         <>
           <p>
@@ -252,6 +286,7 @@ function EncerrarSessao({ obra, minutos, onContinuar, onEncerrar }) {
               </button>
             ))}
           </div>
+          {ritmo && <p className="encerrar-ritmo">{ritmo}</p>}
           <p className="label-hint">
             Estava em {t.unidade} {fmtChap(atual)}
             {obra.last_chapter ? ` de ${fmtChap(obra.last_chapter)}` : ""}. Sem mudar o número, o
@@ -264,14 +299,35 @@ function EncerrarSessao({ obra, minutos, onContinuar, onEncerrar }) {
           alterado.
         </p>
       )}
-      <div className="modal-actions">
-        <button type="button" className="btn-ghost" onClick={onContinuar}>
-          Continuar
-        </button>
-        <button type="button" className="btn-primary danger" onClick={encerrar}>
-          {pergunta && Number(valor) !== atual && valor !== "" ? "Salvar e encerrar" : "Encerrar"}
-        </button>
-      </div>
+      {fimDoTempo ? (
+        // No fim do tempo, o principal é SALVAR e seguir: a sessão continua
+        // (dá para começar uma pausa ou outro limite). Encerrar é a outra
+        // porta, e também salva.
+        <div className="modal-actions">
+          <button type="button" className="btn-ghost" onClick={encerrar}>
+            Encerrar sessão
+          </button>
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={async () => {
+              if (mudou) await salvar();
+              onContinuar();
+            }}
+          >
+            {mudou ? "Salvar e continuar" : "Continuar"}
+          </button>
+        </div>
+      ) : (
+        <div className="modal-actions">
+          <button type="button" className="btn-ghost" onClick={onContinuar}>
+            Continuar
+          </button>
+          <button type="button" className="btn-primary danger" onClick={encerrar}>
+            {mudou ? "Salvar e encerrar" : "Encerrar"}
+          </button>
+        </div>
+      )}
     </Modal>
   );
 }

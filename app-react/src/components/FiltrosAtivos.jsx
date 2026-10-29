@@ -61,7 +61,14 @@ export default function FiltrosAtivos({
   return (
     <div className="tagbar" id={id} ref={barra} aria-label="Filtros ativos">
       {busca.trim() && chip("busca", `"${busca.trim()}"`, () => setBusca(""))}
-      {filtroTipo && chip("tipo", TIPOS[filtroTipo]?.label || filtroTipo, () => setFiltroTipo(""))}
+      {filtroTipo &&
+        chip(
+          "tipo",
+          TIPOS[filtroTipo]?.label ||
+            { leitura: "Leitura", video: "Vídeo" }[filtroTipo] ||
+            filtroTipo,
+          () => setFiltroTipo("")
+        )}
       {tagsAtivas.map((t) => chip(`tag-${t}`, `#${t}`, () => alternarTag(t)))}
       {notaMin > 0 && chip("nota", `★ ${notaMin}+`, () => setNotaMin(0))}
 

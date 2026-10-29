@@ -325,3 +325,17 @@ describe("encerrar a sessão grava onde a pessoa parou", () => {
     expect(screen.getByText(/O progresso da obra não será alterado/)).toBeTruthy();
   });
 });
+
+// ---------- o fim do tempo também pergunta onde a pessoa parou ----------
+describe("quando o limite de leitura termina", () => {
+  it("pergunta o capítulo; salvar mantém a sessão", async () => {
+    useStore.setState({ perguntaFimDoTempo: true, modoFocoAberto: false });
+    render(<SessaoLeituraGlobal />);
+    expect(screen.getByRole("dialog", { name: "Tempo de leitura concluído" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "+2" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar e continuar" }));
+    await vi.waitFor(() => expect(useStore.getState().obras[0].chapter).toBe(14));
+    expect(useStore.getState().sessaoLeitura, "a sessão continua").not.toBeNull();
+    await vi.waitFor(() => expect(useStore.getState().perguntaFimDoTempo).toBe(false));
+  });
+});

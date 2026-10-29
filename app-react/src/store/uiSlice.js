@@ -736,6 +736,9 @@ export const criarUiSlice = (set, get) => ({
   // carregar a lista inteira para a loja. Um número que só cresce é
   // isso: o cartão o tem como dependência do efeito e relê.
   depoimentosVersao: 0,
+  // Quantos depoimentos esperam a SUA aprovação: a bolinha do Perfil
+  // na navegação (ver hooks/useDepoimentosPendentes.js).
+  depoimentosPendentes: 0,
 
   marcarDepoimentosMudaram: () => set({ depoimentosVersao: get().depoimentosVersao + 1 }),
 

@@ -696,3 +696,28 @@ describe("populares-de-sempre.sql", () => {
     expect(sql).not.toMatch(/cron\.schedule/i);
   });
 });
+
+// ---------- filme: "Já assisti" ----------
+describe("o filme na descoberta", () => {
+  it("ganha “✓ Já assisti”, que adiciona já como visto", async () => {
+    const { default: BotaoQueroComecar } = await import("../BotaoQueroComecar");
+    const aoAdicionar = vi.fn(async () => {});
+    const { getByRole } = render(
+      <BotaoQueroComecar midia={{ titulo: "Parasita", tipo: "filme" }} aoAdicionar={aoAdicionar} />
+    );
+    fireEvent.click(getByRole("button", { name: "Marcar Parasita como já assistido" }));
+    await waitFor(() =>
+      expect(aoAdicionar).toHaveBeenCalledWith(expect.objectContaining({ titulo: "Parasita" }), {
+        jaVisto: true,
+      })
+    );
+  });
+
+  it("o que não é filme continua só com “＋ Fila”", async () => {
+    const { default: BotaoQueroComecar } = await import("../BotaoQueroComecar");
+    const { queryByRole } = render(
+      <BotaoQueroComecar midia={{ titulo: "Berserk", tipo: "manga" }} aoAdicionar={vi.fn()} />
+    );
+    expect(queryByRole("button", { name: /já assistido/ })).toBeNull();
+  });
+});

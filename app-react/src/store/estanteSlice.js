@@ -174,7 +174,7 @@ function avisarObraExistente(get, midia) {
 // A conferência e o vínculo ficam em `adicionarDoCatalogo`, sob a mesma
 // trava. Esta parte grava no banco ou na fila com a guarda de conta
 // capturada ANTES do vínculo; não inicia uma nova identidade de sessão.
-async function adicionarMidia(get, { midia, nome, user, minha }) {
+async function adicionarMidia(get, { midia, nome, user, minha, jaVisto = false }) {
   const tipo = midia.tipo || "manga";
   const tmp = idTemporario();
   let tentado = false;
@@ -190,6 +190,11 @@ async function adicionarMidia(get, { midia, nome, user, minha }) {
     chapter: 0,
     status: "comecar",
     cover_url: midia.capa_url || null,
+    // ---------- "Já assisti": o filme que se cataloga depois ----------
+    // Quase ninguém registra um filme minuto a minuto: ele é catalogado
+    // DEPOIS de visto. Com `jaVisto`, a obra nasce Finalizada, carimbada
+    // como qualquer obra terminada (lib/releitura.js).
+    ...(jaVisto ? carimbarFim(null, { status: "finalizado" }) : {}),
     // Nulo é valor legítimo: a estante inteira funciona sem vínculo.
     midia_id: midia.midia_id || null,
   };
@@ -240,7 +245,7 @@ async function adicionarMidia(get, { midia, nome, user, minha }) {
     // existe porque adicionar de uma seção que NÃO é a estante deixa a
     // pessoa longe do que ela acabou de guardar — e voltar na mão é
     // seção, aba e rolagem.
-    get().mostrarToast("Adicionado na Fila", null, 5000, {
+    get().mostrarToast(jaVisto ? "Marcado como assistido" : "Adicionado na Fila", null, 5000, {
       label: "Ver na estante",
       onClick: () => get().irParaObra(nova),
     });
@@ -1757,7 +1762,7 @@ export const criarEstanteSlice = (set, get) => ({
   // valor mais fresco era 19), e um total errado marca a obra como
   // terminada quando ela não está. O botão de buscar capítulos pergunta
   // ao catálogo e acerta; aqui fica nulo, como em qualquer obra nova.
-  adicionarDoCatalogo: async (midia) => {
+  adicionarDoCatalogo: async (midia, { jaVisto = false } = {}) => {
     const { user } = get();
     if (!midia || !user) return;
     // Antes do PRIMEIRO await: vincular também espera rede. Capturar
@@ -1841,7 +1846,7 @@ export const criarEstanteSlice = (set, get) => ({
           travas.push(canonica);
         }
       }
-      await adicionarMidia(get, { midia: resolvida, nome, user, minha });
+      await adicionarMidia(get, { midia: resolvida, nome, user, minha, jaVisto });
     } finally {
       for (const chave of travas) adicionandoDoCatalogo.delete(chave);
     }

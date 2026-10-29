@@ -66,6 +66,7 @@ export default function RailNav() {
     amizades,
     user,
     naoLidas,
+    depoimentosPendentes,
     idioma,
     abrirStats,
     abrirRoleta,
@@ -100,6 +101,7 @@ export default function RailNav() {
     "amizades",
     "user",
     "naoLidas",
+    "depoimentosPendentes",
     "idioma",
     "perfil",
     "streak",
@@ -327,7 +329,15 @@ export default function RailNav() {
             )}
           </>
         )}
-        {item("perfil", abrirPerfil, IconPerfil, t("Perfil"))}
+        {item(
+          "perfil",
+          abrirPerfil,
+          IconPerfil,
+          t("Perfil"),
+          depoimentosPendentes > 0 && (
+            <span className="rail-ponto" aria-label="Depoimento esperando sua aprovação" />
+          )
+        )}
       </div>
 
       {/* ---------- os destinos que o ⋯ escondia ----------

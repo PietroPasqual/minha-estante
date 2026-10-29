@@ -6,6 +6,7 @@ import { useRealtimeObras } from "./hooks/useRealtimeObras";
 import { useMensagens } from "./hooks/useMensagens";
 import { useNovidades } from "./hooks/useNovidades";
 import { useObrasDaDemonstracao } from "./hooks/useObrasDaDemonstracao";
+import { useDepoimentosPendentes } from "./hooks/useDepoimentosPendentes";
 import { useRota } from "./hooks/useRota";
 import { useIdiomaDoDocumento } from "./hooks/useIdiomaDoDocumento";
 import { useAtualizacao } from "./hooks/useAtualizacao";
@@ -75,6 +76,8 @@ export default function App() {
   useNovidades();
   // Quem montou obras na demonstração e acabou de criar a conta.
   useObrasDaDemonstracao();
+  // A bolinha do Perfil quando há depoimento esperando aprovação.
+  useDepoimentosPendentes();
   // A URL passa a descrever a seção, a aba social e a camada aberta, e o
   // Voltar do aparelho passa a fechar o modal em vez de fechar o app. Só
   // vale com sessão: ver o `ativo` em hooks/useRota.js.

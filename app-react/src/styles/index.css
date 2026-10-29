@@ -7671,6 +7671,7 @@
     scrollbar-width: none;
   }
   .segmentado::-webkit-scrollbar { display: none; }
+  .filtro-midia { margin-top: 12px; }
   .seg-item {
     position: relative;
     display: inline-flex;

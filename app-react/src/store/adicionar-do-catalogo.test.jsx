@@ -545,3 +545,21 @@ describe("adicionarDoCatalogo", () => {
     });
   });
 });
+
+// ---------- "Já assisti": o filme que se cataloga depois ----------
+describe("adicionarDoCatalogo com jaVisto", () => {
+  it("o filme nasce Finalizado e carimbado, e o aviso diz isso", async () => {
+    await useStore
+      .getState()
+      .adicionarDoCatalogo({ ...MIDIA, titulo: "Parasita", tipo: "filme" }, { jaVisto: true });
+    const criada = criarObra.mock.calls[0][0];
+    expect(criada.status).toBe("finalizado");
+    expect(criada.finalizacoes).toHaveLength(1);
+    expect(aviso()).toBe("Marcado como assistido");
+  });
+
+  it("sem a opção, continua indo para a Fila", async () => {
+    await useStore.getState().adicionarDoCatalogo({ ...MIDIA, tipo: "filme" });
+    expect(criarObra.mock.calls[0][0].status).toBe("comecar");
+  });
+});

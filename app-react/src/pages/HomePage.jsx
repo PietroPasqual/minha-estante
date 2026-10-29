@@ -13,6 +13,7 @@ import MetaBar from "../features/estante/MetaBar";
 import BarraSelecao from "../features/estante/BarraSelecao";
 import Tagbar from "../components/Tagbar";
 import Tipbar from "../components/Tipbar";
+import FiltroMidia from "../components/FiltroMidia";
 import { adiar } from "../lib/adiado";
 import { classeDeAcento, estiloDeAcento } from "../lib/paletaPerfil";
 import { useCorDaTela } from "../hooks/useCorDaTela";
@@ -46,6 +47,7 @@ const EstanteAmigo = lazy(() => adiar(() => import("../features/social/EstanteAm
 // O aviso de capas faltando é raro de aparecer e não precisa entrar na
 // abertura do app.
 const AvisoCapas = lazy(() => adiar(() => import("../components/AvisoCapas")));
+const AvisoPresas = lazy(() => adiar(() => import("../components/AvisoPresas")));
 const PerfilAmigo = lazy(() => adiar(() => import("../features/social/PerfilAmigo")));
 const Perfil = lazy(() => adiar(() => import("../features/perfil/Perfil")));
 
@@ -88,6 +90,8 @@ export default function HomePage() {
   // tudo abaixo dela) redesenhar a cada capítulo marcado; o número só
   // muda quando uma obra entra ou sai.
   const temObras = useStore((s) => s.obras.length > 0);
+  // Alteração offline recusada pelo servidor: o aviso só baixa quando há.
+  const presasNaFila = useStore((s) => s.presasNaFila);
 
   // ---------- de quem é a cor desta tela ----------
   // O acento é do DONO da estante que está aberta (ver useCorDaTela), e a
@@ -293,6 +297,11 @@ export default function HomePage() {
               {/* A `Tagbar` continua: ela é o ESTADO do filtro, e numa
                   estante vazia por causa de um filtro ela é justamente o
                   caminho de volta. */}
+              {presasNaFila > 0 && (
+                <Suspense fallback={null}>
+                  <AvisoPresas />
+                </Suspense>
+              )}
               {temObras && (
                 <Suspense fallback={null}>
                   <AvisoCapas />
@@ -300,6 +309,7 @@ export default function HomePage() {
               )}
               {temObras && <Tipbar />}
               {temObras && <MetaBar />}
+              {temObras && <FiltroMidia />}
               <Tagbar />
               {/* `display: contents` na base: abaixo de 1600px este
                   invólucro não existe para o layout, e a estante

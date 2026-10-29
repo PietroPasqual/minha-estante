@@ -1,9 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { listaPublica } from "../../services/colecaoService";
 import { fmtChap, tipoDe, statusLabel, tempoRel, totalLido } from "../../lib/helpers";
 import { IconeTipo, IconEstrela } from "../../components/Icons";
 import Capa from "../../components/Capa";
 import Marca from "../../components/Marca";
+import { combinaComBusca } from "../../lib/filtros";
+import { indiceDaEstante } from "../../lib/vinculoCatalogo";
+import { useCampos } from "../../store/useCampos";
+import { AcaoDoVisitante } from "./EstantePublica";
+import "./publica.css";
 
 // ---------- Lista pública (?lista=...) ----------
 // O outro lado do link que o botão da pasta gera. Aberta sem login, só
@@ -24,6 +29,45 @@ export default function ListaPublica({ shareId }) {
   const [dono, setDono] = useState("");
   const [colecao, setColecao] = useState("");
   const [estado, setEstado] = useState("carregando"); // carregando | ok | vazia
+  const [busca, setBusca] = useState("");
+  const [salvando, setSalvando] = useState(false);
+
+  // ---------- a lista vira recomendação que se leva ----------
+  // Quem recebe uma lista no WhatsApp e já tem conta queria guardar o que
+  // gostou, e a página só mostrava. Logado, cada obra ganha "＋ Fila" (ou
+  // onde você já está nela) e a lista inteira pode ir de uma vez — só o
+  // que você ainda não tem. O dono vendo a própria lista não vê nada
+  // disso: ele reconhece a lista pelo token, que está nas coleções dele.
+  const {
+    user,
+    colecoes,
+    obras: minhas,
+    importarDoAmigo,
+    mostrarToast,
+  } = useCampos("user", "colecoes", "obras", "importarDoAmigo", "mostrarToast");
+  const logado = Boolean(user && user.id);
+  const ehDono = logado && (colecoes || []).some((c) => c.share_id === shareId);
+  const visitante = logado && !ehDono;
+  const indice = useMemo(() => indiceDaEstante(visitante ? minhas : []), [visitante, minhas]);
+  const faltam = useMemo(
+    () => (visitante ? obras.filter((o) => !indice.obraDe(o)) : []),
+    [visitante, obras, indice]
+  );
+  const mostradas = useMemo(
+    () => (busca.trim() ? obras.filter((o) => combinaComBusca(o, busca)) : obras),
+    [obras, busca]
+  );
+
+  const salvarTodas = async () => {
+    setSalvando(true);
+    for (const o of faltam) await importarDoAmigo(o, null);
+    setSalvando(false);
+    mostrarToast(
+      faltam.length === 1
+        ? "A obra foi para a sua Fila."
+        : `${faltam.length} obras foram para a sua Fila.`
+    );
+  };
 
   useEffect(() => {
     let vivo = true;
@@ -100,8 +144,35 @@ export default function ListaPublica({ shareId }) {
             <p className="publica-numeros mono">
               {totalLido(obras) ? `${totalLido(obras)} lidos` : " "}
             </p>
+            {obras.length > 6 && (
+              <div className="publica-busca">
+                <input
+                  className="publica-search"
+                  type="search"
+                  placeholder="Buscar nesta lista…"
+                  aria-label="Buscar obra nesta lista"
+                  autoComplete="off"
+                  value={busca}
+                  onChange={(e) => setBusca(e.target.value)}
+                />
+              </div>
+            )}
+            {visitante && faltam.length > 0 && (
+              <div className="publica-controles">
+                <button type="button" className="con-btn" onClick={salvarTodas} disabled={salvando}>
+                  {salvando
+                    ? "Salvando…"
+                    : `＋ Salvar ${faltam.length === obras.length ? "a lista" : faltam.length === 1 ? "a que falta" : `as ${faltam.length} que faltam`} na minha Fila`}
+                </button>
+                {faltam.length < obras.length && (
+                  <span className="publica-comum mono">
+                    {obras.length - faltam.length} já na sua estante
+                  </span>
+                )}
+              </div>
+            )}
             <div className="cards">
-              {obras.map((o) => (
+              {mostradas.map((o) => (
                 <article className={`card st-${o.status}`} key={o.id}>
                   <div className="card-top">
                     <span className={`status-static ${o.status}`}>{statusLabel(o, o.status)}</span>
@@ -135,6 +206,16 @@ export default function ListaPublica({ shareId }) {
                     <span className="cap-num-static display">{fmtChap(o.chapter)}</span>
                     {o.last_chapter != null && (
                       <span className="cap-total mono">/ {fmtChap(o.last_chapter)}</span>
+                    )}
+                    {visitante && (
+                      <>
+                        <span className="spacer" />
+                        <AcaoDoVisitante
+                          obra={o}
+                          minha={indice.obraDe(o)}
+                          importar={importarDoAmigo}
+                        />
+                      </>
                     )}
                   </div>
                 </article>
