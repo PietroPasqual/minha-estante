@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, cleanup, waitFor, fireEvent } from "@testing-library/react";
 import { useStore } from "../../../store/useStore";
 import ObraForm from "../ObraForm";
+import { inteiro } from "./obraFormInteiro";
 
 const buscarSugestoes = vi.fn(async () => []);
 const esperaDoAniList = vi.fn(() => 0);
@@ -28,7 +29,7 @@ const abrir = (tipo = "manga", nome = "Chainsaw Man") => {
   // o tipo nasce "manga" e o nome, vazio. Escolher e digitar é o único
   // caminho, e é o mesmo da pessoa de verdade.
   useStore.setState({ formAberto: {}, user: { id: "u1" }, salvarObra });
-  render(<ObraForm />);
+  inteiro(render(<ObraForm />));
   if (tipo !== "manga") fireEvent.click(document.querySelector(`.chip-tipo[data-tipo="${tipo}"]`));
   fireEvent.change(screen.getByPlaceholderText(/Solo Leveling/i), { target: { value: nome } });
 };
@@ -643,7 +644,7 @@ describe("vincular obra já existente ao catálogo", () => {
       user: { id: "u1" },
       salvarObra,
     });
-    render(<ObraForm />);
+    inteiro(render(<ObraForm />));
   };
 
   const botaoVincular = () => screen.queryByRole("button", { name: /vincular ao catálogo/i });
@@ -733,5 +734,56 @@ describe("vincular obra já existente ao catálogo", () => {
     fireEvent.click(screen.getByRole("button", { name: /fechar sugestões/i }));
     expect(document.querySelector(".sug-item")).toBeNull();
     expect(botaoVincular()).toBeTruthy();
+  });
+});
+
+// ---------- obra nova começa pela busca no catálogo ----------
+describe("a obra nova começa pela busca", () => {
+  const abrirEmBranco = () => {
+    useStore.setState({ formAberto: {}, user: { id: "u1" }, salvarObra });
+    render(<ObraForm />);
+  };
+
+  it("em branco, mostra o nome e esconde os campos manuais", () => {
+    abrirEmBranco();
+    expect(screen.getByPlaceholderText(/Solo Leveling/i)).toBeTruthy();
+    expect(screen.queryByLabelText("Link do site")).toBeNull();
+    expect(screen.getByRole("button", { name: "Preencher à mão" })).toBeTruthy();
+  });
+
+  it("escolher uma sugestão abre o resto, já preenchido", async () => {
+    buscarSugestoes.mockResolvedValueOnce([
+      { id: "s1", titulo: "Chainsaw Man", capa: null, total: 160, fonte: "anilist" },
+    ]);
+    abrirEmBranco();
+    fireEvent.change(screen.getByPlaceholderText(/Solo Leveling/i), {
+      target: { value: "Chainsaw" },
+    });
+    const sug = await ate(() => screen.getByRole("button", { name: /Chainsaw Man/ }));
+    fireEvent.click(sug);
+    expect(screen.getByLabelText("Link do site")).toBeTruthy();
+  });
+
+  it("“Preencher à mão” mostra tudo", () => {
+    abrirEmBranco();
+    fireEvent.click(screen.getByRole("button", { name: "Preencher à mão" }));
+    expect(screen.getByLabelText("Link do site")).toBeTruthy();
+  });
+
+  it("editar uma obra abre o formulário inteiro", () => {
+    useStore.setState({
+      formAberto: {
+        id: "o1",
+        name: "Berserk",
+        tipo: "manga",
+        chapter: 3,
+        status: "lendo",
+        tags: [],
+      },
+      user: { id: "u1" },
+      salvarObra,
+    });
+    render(<ObraForm />);
+    expect(screen.getByLabelText("Link do site")).toBeTruthy();
   });
 });

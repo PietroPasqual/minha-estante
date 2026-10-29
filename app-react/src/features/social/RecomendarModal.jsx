@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { useCampos } from "../../store/useCampos";
+import { TETO_DO_RECADO } from "../../lib/recomendacao";
 import Modal from "../../components/Modal";
 import { outroLado } from "../../services/socialService";
 // O CSS do social viaja no pedaço do social: cada porta adiada da
@@ -17,6 +19,11 @@ export default function RecomendarModal() {
     "enviarRecomendacao"
   );
   const amigos = amizades.filter((a) => a.status === "aceita");
+  // ---------- um recado junto ----------
+  // Tocar no amigo enviava na hora, sem chance de dizer "assiste esse fim
+  // de semana!". O recado é opcional: quem não escreve nada envia com um
+  // toque, como antes.
+  const [recado, setRecado] = useState("");
 
   return (
     <Modal onClose={fecharRecomendar} rotulo="Recomendar obra">
@@ -24,6 +31,20 @@ export default function RecomendarModal() {
       <p className="sub">
         Enviar <strong>{recomendando.name}</strong> no chat de qual amigo?
       </p>
+
+      <div className="field">
+        <label htmlFor="recomendar-recado">
+          Recado <span className="label-hint">(opcional)</span>
+        </label>
+        <textarea
+          id="recomendar-recado"
+          rows={2}
+          maxLength={TETO_DO_RECADO}
+          value={recado}
+          onChange={(e) => setRecado(e.target.value)}
+          placeholder="Por que você está recomendando?"
+        />
+      </div>
 
       <div className="conexoes">
         {/* sem amigos a lista ficava só um vazio silencioso embaixo da
@@ -40,7 +61,7 @@ export default function RecomendarModal() {
             <button
               key={uid}
               className="con-item con-escolha"
-              onClick={() => enviarRecomendacao(uid, recomendando, nome)}
+              onClick={() => enviarRecomendacao(uid, recomendando, nome, recado)}
             >
               <span className="ini display">{(nome.trim()[0] || "?").toUpperCase()}</span>
               <span className="con-nome">{nome}</span>

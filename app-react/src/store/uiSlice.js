@@ -701,6 +701,10 @@ export const criarUiSlice = (set, get) => ({
   fecharRecomendar: () => set({ recomendando: null }),
 
   abrirHistorico: (obra) => set({ historicoObra: obra }),
+  // O passo de nota e resenha ao terminar uma obra (ConclusaoModal).
+  conclusaoObra: null,
+  abrirConclusao: (obra) => set({ conclusaoObra: obra }),
+  fecharConclusao: () => set({ conclusaoObra: null }),
 
   fecharHistorico: () => set({ historicoObra: null }),
 

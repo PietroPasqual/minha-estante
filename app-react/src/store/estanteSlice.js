@@ -1394,7 +1394,13 @@ export const criarEstanteSlice = (set, get) => ({
         get().fecharToast();
         get().definirObras(trocarObra(get().obras, id, volta));
         get().salvarOpcional(id, volta, "status");
-      }
+      },
+      // Um pouco mais de tempo que o padrão: agora há duas coisas para
+      // ler e escolher no aviso.
+      7000,
+      // ---------- terminou: a nota e a resenha, na hora ----------
+      // Ver ConclusaoModal.jsx. O Desfazer continua no mesmo aviso.
+      { label: "Dar nota", onClick: () => (get().fecharToast(), get().abrirConclusao(obra)) }
     );
     return resultado;
   },
@@ -1560,7 +1566,9 @@ export const criarEstanteSlice = (set, get) => ({
         get().fecharToast();
         get().definirObras(trocarObra(get().obras, id, volta));
         get().salvarOpcional(id, volta, "status");
-      }
+      },
+      7000,
+      { label: "Dar nota", onClick: () => (get().fecharToast(), get().abrirConclusao(obra)) }
     );
   },
 

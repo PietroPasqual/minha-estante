@@ -563,3 +563,27 @@ describe("adicionarDoCatalogo com jaVisto", () => {
     expect(criarObra.mock.calls[0][0].status).toBe("comecar");
   });
 });
+
+// ---------- terminou: o aviso oferece "Dar nota" ----------
+describe("o aviso de fim", () => {
+  it("chegar ao último capítulo oferece dar nota, sem perder o Desfazer", async () => {
+    useStore.setState({
+      obras: [
+        {
+          id: "o1",
+          name: "Monster",
+          tipo: "manga",
+          status: "lendo",
+          chapter: 161,
+          last_chapter: 162,
+        },
+      ],
+    });
+    await useStore.getState().finalizarSozinha("o1");
+    const toast = useStore.getState().toast;
+    expect(typeof toast.desfazer).toBe("function");
+    expect(toast.acao.label).toBe("Dar nota");
+    toast.acao.onClick();
+    expect(useStore.getState().conclusaoObra?.id).toBe("o1");
+  });
+});

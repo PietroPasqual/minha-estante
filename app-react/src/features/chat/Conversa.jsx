@@ -11,6 +11,8 @@ import MenuAcoes from "../../components/MenuAcoes";
 import SpoilerBlur from "../../components/SpoilerBlur";
 import ClubeDoGrupo from "./ClubeDoGrupo";
 import { cobrirSpoiler } from "../../lib/clube";
+import { lerRecomendacao } from "../../lib/recomendacao";
+import "./recomendacao.css";
 import { indiceDaEstante } from "../../lib/vinculoCatalogo";
 
 const hora = (iso) => {
@@ -37,6 +39,7 @@ export default function Conversa() {
   const membrosGrupo = useStore((s) => s.membrosGrupo);
   const carregarSocial = useStore((s) => s.carregarSocial);
   const minhasObras = useStore((s) => s.obras);
+  const importarDoAmigo = useStore((s) => s.importarDoAmigo);
 
   const [lista, setLista] = useState({ chave: null, msgs: [] });
   const [caixa, setCaixa] = useState(null); // { chat, texto }
@@ -281,7 +284,13 @@ export default function Conversa() {
                   {!minha && grupo && grupo.obra_nome && cobrirSpoiler(m.texto, meuCapNoClube) ? (
                     <SpoilerBlur>{m.texto}</SpoilerBlur>
                   ) : (
-                    m.texto
+                    <CorpoDaMensagem
+                      texto={m.texto}
+                      deOutro={!minha}
+                      autor={m.de}
+                      minhasObras={minhasObras}
+                      importar={importarDoAmigo}
+                    />
                   )}
                   <span className="hora mono">{hora(m.created_at)}</span>
                 </div>
@@ -347,5 +356,44 @@ export default function Conversa() {
         </button>
       </div>
     </div>
+  );
+}
+
+// ---------- a recomendação vira cartão ----------
+// Quem recebia "📚 Recomendo: Berserk" tinha de sair do chat e procurar a
+// obra para guardá-la. A mensagem no formato de lib/recomendacao.js vira
+// um cartão com o recado em destaque e "＋ Fila" — ou "✓ Na sua estante"
+// quando a pessoa já tem. Qualquer outra mensagem continua texto puro.
+function CorpoDaMensagem({ texto, deOutro, autor, minhasObras, importar }) {
+  const rec = lerRecomendacao(texto);
+  if (!rec) return texto;
+  const jaTem =
+    deOutro && indiceDaEstante(minhasObras).obraDe({ name: rec.name, tipo: rec.tipo || "manga" });
+  return (
+    <span className="msg-rec">
+      <span className="msg-rec-rotulo mono">Recomendação</span>
+      <strong className="msg-rec-nome">{rec.name}</strong>
+      {rec.nota != null && <span className="msg-rec-nota mono">★ {rec.nota}/10</span>}
+      {rec.recado && <span className="msg-rec-recado">“{rec.recado}”</span>}
+      {rec.link && (
+        <a className="msg-rec-link" href={rec.link} target="_blank" rel="noopener noreferrer">
+          Ler ↗
+        </a>
+      )}
+      {deOutro &&
+        (jaTem ? (
+          <span className="msg-rec-ja mono">✓ Na sua estante</span>
+        ) : (
+          <button
+            type="button"
+            className="con-btn msg-rec-add"
+            onClick={() =>
+              importar({ name: rec.name, tipo: rec.tipo || "manga", link: rec.link }, autor)
+            }
+          >
+            ＋ Fila
+          </button>
+        ))}
+    </span>
   );
 }

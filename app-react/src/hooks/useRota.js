@@ -67,6 +67,13 @@ const CAMADAS = {
   // recarregado depois de EDITAR uma obra abriria uma obra nova em
   // branco, com cara de ser a que estava aberta.
   form: { aberto: (s) => Boolean(s.formAberto), abrir: null, fechar: (a) => a.fecharForm() },
+  // O passo de nota e resenha ao terminar uma obra: depende de QUAL obra,
+  // então, como o histórico, não volta de um link colado.
+  conclusao: {
+    aberto: (s) => Boolean(s.conclusaoObra),
+    abrir: null,
+    fechar: (a) => a.fecharConclusao(),
+  },
   historico: {
     aberto: (s) => Boolean(s.historicoObra),
     abrir: null,

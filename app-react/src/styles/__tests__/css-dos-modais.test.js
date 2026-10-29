@@ -59,8 +59,10 @@ const FOLHAS = [
   },
   {
     nome: "features/estante/historico.css",
-    dono: ["features/estante/HistoricoModal.jsx"],
-    componentes: ["features/estante/HistoricoModal.jsx"],
+    // O passo de nota e resenha ao terminar (ConclusaoModal) usa a mesma
+    // marca de spoiler da resenha do histórico, e importa a folha.
+    dono: ["features/estante/HistoricoModal.jsx", "features/estante/ConclusaoModal.jsx"],
+    componentes: ["features/estante/HistoricoModal.jsx", "features/estante/ConclusaoModal.jsx"],
   },
   // A sessão de leitura não é um modal raro como os de cima — ela tem
   // Modo Foco E painel flutuante. Entra aqui pelo mesmo motivo que eles:

@@ -86,6 +86,12 @@ const CAPAS_QUE_ESTICAM = [
     grade: ".onboarding-grade",
     onde: "as populares do primeiro passo do onboarding",
   },
+  // As capas encontradas para escolher, no formulário da obra.
+  {
+    capa: ".escolher-capa-op img",
+    grade: ".escolher-capa-grade",
+    onde: "a escolha de capa no formulário",
+  },
 ];
 
 describe("capa que estica não arrasta a página para o lado", () => {

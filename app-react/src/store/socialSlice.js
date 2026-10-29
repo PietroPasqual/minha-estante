@@ -37,6 +37,7 @@ import { cursorDe, temMais } from "../lib/feed";
 import { ultimaDeCada } from "../lib/trilha";
 import { lerCache, gravarCache } from "../lib/cache";
 import { guardaDeConta } from "../lib/conta";
+import { textoDaRecomendacao } from "../lib/recomendacao";
 
 // ---------- o relógio é POR CONTA ----------
 // Era um número só. Trocar de conta em menos de 30 segundos fazia a carga
@@ -729,12 +730,11 @@ export const criarSocialSlice = (set, get) => ({
   },
 
   // Envia a recomendação como mensagem no chat com o amigo.
-  enviarRecomendacao: async (amigoId, obra, nomeAmigo) => {
+  enviarRecomendacao: async (amigoId, obra, nomeAmigo, recado = "") => {
     const minha = guardaDeConta(get);
-    const texto =
-      `📚 Recomendo: ${obra.name}` +
-      (obra.rating ? ` (dei ${obra.rating}/10)` : "") +
-      (obra.link ? `\n${obra.link}` : "");
+    // O formato mora em lib/recomendacao.js, junto com quem o lê na
+    // conversa — o cartão com "＋ Fila" depende dos dois concordarem.
+    const texto = textoDaRecomendacao(obra, recado);
     try {
       await chatService.enviarMensagem(amigoId, texto);
       if (!minha()) return;

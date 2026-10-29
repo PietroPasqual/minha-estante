@@ -1,0 +1,28 @@
+/* ---------- escolher a capa entre as encontradas ----------
+   Folha própria: o formulário entra por `lazy()`. Colunas com piso
+   explícito (`minmax(0, 1fr)`): a capa estica em porcentagem, e sem piso
+   a largura intrínseca da imagem arrastaria o modal para o lado — ver
+   `capa-nao-arrasta-a-pagina.test.js`. */
+.escolher-capa { margin-top: 8px; }
+.escolher-capa-grade {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+  max-width: 360px;
+}
+.escolher-capa-op {
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 7px;
+  background: var(--cover-bg);
+  cursor: pointer;
+  overflow: hidden;
+}
+.escolher-capa-op img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+}
+.escolher-capa-op.on { outline: 3px solid var(--acento); outline-offset: 2px; }

@@ -43,6 +43,7 @@ const RecoveryModal = lazy(() => adiar(() => import("./features/auth/RecoveryMod
 const GuiaModal = lazy(() => adiar(() => import("./features/guia/GuiaModal")));
 const RecomendarModal = lazy(() => adiar(() => import("./features/social/RecomendarModal")));
 const HistoricoModal = lazy(() => adiar(() => import("./features/estante/HistoricoModal")));
+const ConclusaoModal = lazy(() => adiar(() => import("./features/estante/ConclusaoModal")));
 const LegendaModal = lazy(() => adiar(() => import("./features/estante/LegendaModal")));
 const ComentariosModal = lazy(() => adiar(() => import("./features/social/ComentariosModal")));
 const DenunciarModal = lazy(() => adiar(() => import("./features/social/DenunciarModal")));
@@ -107,6 +108,7 @@ export default function App() {
   const guiaAberto = useStore((s) => s.guiaAberto);
   const recomendando = useStore((s) => s.recomendando);
   const historicoObra = useStore((s) => s.historicoObra);
+  const conclusaoObra = useStore((s) => s.conclusaoObra);
   const legendaAberto = useStore((s) => s.legendaAberto);
   const comentandoEm = useStore((s) => s.comentandoEm);
   const denunciaAberta = useStore((s) => s.denunciaAberta);
@@ -253,6 +255,11 @@ export default function App() {
             {historicoObra && (
               <ErrorBoundary aoFechar={() => useStore.getState().fecharHistorico()}>
                 <HistoricoModal key={historicoObra.id} />
+              </ErrorBoundary>
+            )}
+            {conclusaoObra && (
+              <ErrorBoundary aoFechar={() => useStore.getState().fecharConclusao()}>
+                <ConclusaoModal key={conclusaoObra.id} />
               </ErrorBoundary>
             )}
             {legendaAberto && (
