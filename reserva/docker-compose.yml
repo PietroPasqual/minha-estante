@@ -1,0 +1,115 @@
+# ============================================================
+#  Estanty — reserva própria. Sobe o banco e a API inteira.
+#
+#      cp .env.example .env   # ou: node scripts/gerar-chaves.mjs
+#      docker compose up -d --build
+#
+#  Só o Caddy publica porta (80/443). Tudo mais fala na rede interna.
+# ============================================================
+name: estanty-reserva
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina no .env}
+      POSTGRES_DB: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  postgrest:
+    image: postgrest/postgrest:v12.2.3
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${AUTHENTICATOR_SENHA:?defina no .env}@postgres:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${JWT_SECRET:?defina no .env}
+      PGRST_DB_MAX_ROWS: "1000"
+      PGRST_DB_POOL: "10"
+      PGRST_SERVER_PORT: "3000"
+
+  funcoes:
+    image: denoland/deno:alpine-2.1.4
+    restart: unless-stopped
+    working_dir: /app
+    command: ["run", "-A", "/app/runner.ts"]
+    environment:
+      SUPABASE_URL: http://api:8080
+      SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY:?defina no .env}
+      SUPABASE_ANON_KEY: ${ANON_KEY:?defina no .env}
+      CRON_SECRET: ${CRON_SECRET:-}
+      TMDB_KEY: ${TMDB_KEY:-}
+      TRAKT_CLIENT_ID: ${TRAKT_CLIENT_ID:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:contato@estanty.com.br}
+      FUNCOES_DIR: /app/functions
+      DENO_DIR: /deno-dir
+    volumes:
+      - ./funcoes/runner.ts:/app/runner.ts:ro
+      - ../supabase/functions:/app/functions:ro
+      - denocache:/deno-dir
+
+  api:
+    build: ./api
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+      postgrest: { condition: service_started }
+    environment:
+      PORT: "8080"
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/postgres
+      POSTGREST_URL: http://postgrest:3000
+      FUNCOES_URL: http://funcoes:9000
+      JWT_SECRET: ${JWT_SECRET}
+      API_URL_PUBLICA: https://${API_DOMINIO:?defina no .env}
+      SITE_URLS: ${SITE_URLS:-https://estanty.com.br,https://estanty.com}
+      CONFIRMAR_EMAIL: ${CONFIRMAR_EMAIL:-false}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_DE: ${EMAIL_DE:-Estanty <nao-responda@estanty.com.br>}
+      CRON_SECRET: ${CRON_SECRET:-}
+      ARQUIVOS_DIR: /dados/arquivos
+    volumes:
+      - arquivos:/dados/arquivos
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [api]
+    ports: ["80:80", "443:443"]
+    environment:
+      API_DOMINIO: ${API_DOMINIO}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+
+  # Caixa de ferramentas (psql, pg_dump, bash) na rede do compose. Não sobe
+  # sozinha: `docker compose run --rm ferramentas …` (ver scripts/).
+  ferramentas:
+    image: postgres:17
+    profiles: ["ferramentas"]
+    entrypoint: ["bash"]
+    working_dir: /repo
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      AUTHENTICATOR_SENHA: ${AUTHENTICATOR_SENHA}
+      ORIGEM_DB_URL: ${ORIGEM_DB_URL:-}
+    volumes:
+      - ..:/repo:ro
+      - ./.backups:/backups
+      - arquivos:/dados/arquivos
+
+volumes:
+  pgdata:
+  arquivos:
+  denocache:
+  caddydata:

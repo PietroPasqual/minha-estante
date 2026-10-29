@@ -27,3 +27,8 @@ Thumbs.db
 
 # backups do banco (nunca versionar: contém dado de usuário)
 backups/
+
+# reserva: segredos e cópias
+reserva/.env
+reserva/.backups/
+reserva/api/node_modules/

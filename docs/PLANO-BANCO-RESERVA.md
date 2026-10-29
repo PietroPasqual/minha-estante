@@ -1,5 +1,13 @@
 # Plano: banco reserva para poder desligar o Supabase
 
+> **ATUALIZAÇÃO (29/10/2026): a reserva já está construída em [`reserva/`](../reserva/README.md).**
+> Este documento é o raciocínio original (níveis 0/1/2). O que foi feito:
+> **Nível 1 com auth próprio (1B)** — gateway Node (`reserva/api`, auth + storage +
+> realtime + funções + cron, 41 testes com o `supabase-js` real), Postgres montado
+> pelo `supabase/instalacao`, PostgREST, Caddy, Deno, scripts de migração com
+> conferência e o roteiro "virar em ~15 min". O CSP já libera `api.estanty.com.br`.
+> **Falta o ensaio com Docker** (ver "O que foi testado" no README da reserva).
+
 Objetivo: se o Supabase for desligado (pausa, cobrança, perda de conta,
 decisão sua), o Estanty volta ao ar **com os mesmos dados e as mesmas
 contas**, numa infraestrutura que você controla.

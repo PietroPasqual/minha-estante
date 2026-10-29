@@ -1,0 +1,10 @@
+[
+  { "nome": "em-alta-de-hora-em-hora", "cron": "7 * * * *", "sql": "select public.recalcular_em_alta()" },
+  { "nome": "interno-limites-faxina", "cron": "41 4 * * *", "sql": "delete from interno.limites where janela < now() - interval '7 days'" },
+  {
+    "nome": "interno-catalogo-faxina",
+    "cron": "47 4 * * *",
+    "sql": "delete from interno.catalogo_votos where em < now() - interval '365 days'; delete from interno.catalogo_log where em < now() - interval '180 days'"
+  },
+  { "nome": "avisar-capitulos", "cron": "13 11 * * *", "funcao": "avisar-capitulos" }
+]

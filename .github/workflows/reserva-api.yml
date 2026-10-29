@@ -1,0 +1,31 @@
+# Testes da API da reserva (reserva/api). Só roda quando algo dela muda.
+# Os testes usam o supabase-js de verdade como cliente, sem banco.
+name: Reserva — API
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ["reserva/api/**", ".github/workflows/reserva-api.yml"]
+  push:
+    branches: [main]
+    paths: ["reserva/api/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: reserva/api
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: reserva/api/package-lock.json
+      - run: npm ci
+      - run: npm test

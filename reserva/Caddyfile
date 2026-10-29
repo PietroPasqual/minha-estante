@@ -1,0 +1,12 @@
+# HTTPS automático (Let's Encrypt). Só o gateway fica exposto; Postgres,
+# PostgREST e funções vivem na rede interna do compose.
+{$API_DOMINIO} {
+	encode zstd gzip
+	request_body {
+		max_size 12MB
+	}
+	reverse_proxy api:8080 {
+		# WebSocket do Realtime passa direto
+		flush_interval -1
+	}
+}

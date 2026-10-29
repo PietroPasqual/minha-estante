@@ -74,6 +74,18 @@ describe("os cabeçalhos de borda continuam de pé", () => {
       /wss:\/\/\*\.supabase\.co/
     );
   });
+
+  // ---------- a reserva (reserva/README.md) ----------
+  // Se o Supabase sair do ar, a virada é trocar VITE_SUPABASE_URL no
+  // Cloudflare para https://api.estanty.com.br. Sem este host na CSP o
+  // navegador bloqueia TODA chamada ao banco novo e a virada "não pega"
+  // — e o erro parece de rede, não de política. Fica liberado de
+  // antemão, ao lado do Supabase, para a troca ser só de variável.
+  it("a API da reserva já está liberada, HTTP e WebSocket", () => {
+    const c = diretiva("connect-src");
+    expect(c).toContain("https://api.estanty.com.br");
+    expect(c).toContain("wss://api.estanty.com.br");
+  });
 });
 
 // ---------- e a lista bate com o que o app REALMENTE chama ----------
