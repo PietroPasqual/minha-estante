@@ -36,8 +36,6 @@ trinta e três seções para descobrir o que sobrou.
 | **A resenha da "Obra da vez" desce para quem visita?** | você (decisão de produto) | [32](#32-a-obra-da-vez-mostra-a-resenha-só-para-o-dono-e-isso-é-uma-pergunta) |
 | **Publicar o app com o status Dropado e o ranking de mangás** | você (deploy) | [42](#42-o-status-dropado-e-o-ranking-mangásmanhwas-esperam-o-status-dropadosql--rodado-em-30092026-falta-publicar-o-app) — o `status-dropado.sql` já rodou em 30/09 e a conferência bateu; o app deste branch pode subir |
 | **Rodar o `depoimentos.sql`** | você (editor do painel) | [39](#39-a-etapa-10-depoimentos-espera-o-depoimentossql) — sem ele o bloco não aparece e escrever avisa que falta a migração |
-| **Rodar o `ranking-semanal.sql`** | você (editor do painel) | [44](#44-o-ranking-da-semana-e-o-clube-de-leitura-esperam-dois-sql) — sem ele a aba Ranking › Esta semana diz que o placar ainda não está disponível |
-| **Rodar o `grupo-clube.sql`** | você (editor do painel) | [44](#44-o-ranking-da-semana-e-o-clube-de-leitura-esperam-dois-sql) — sem ele o dono de um grupo vê o seletor de obra do clube, mas fixar avisa que não deu certo |
 
 
 E dois que **não** são para fazer agora, com o gatilho escrito em cada
@@ -3462,7 +3460,15 @@ e não confere a cortesia. Quem escrever `moldura = 'inverno'` direto pela
 API mostra o ursinho para quem o visita; só quem tem a cortesia veria a
 Beatrice ali, na própria tela.
 
-## 44. O ranking da semana e o clube de leitura esperam dois SQL
+## 44. ~~O ranking da semana e o clube de leitura esperam dois SQL~~ — RODADOS em 29/10/2026
+
+**Rodados em 29/10/2026**, a pedido do dono, pelo conector do Supabase
+(migrações `ranking_semanal` e `grupo_clube`). Conferido logo depois: a
+função existe, é `security definer`, o `anon` não executa e o logado
+executa; as colunas `obra_nome` e `obra_tipo` e as duas restrições
+(`grupos_obra_nome_tamanho`, `grupos_obra_tipo_valido`) estão em
+`grupos`. O texto abaixo é o registro de antes de rodar.
+
 
 Entraram no app em 29/10/2026, junto com a estante pública com abas e
 Grade, o fim do Modo Foco que pergunta onde a pessoa parou, a grade de
