@@ -103,3 +103,20 @@ describe("o nome fica inteiro", () => {
     expect(container.querySelector(".rank-dados .rank-nome")).toBeNull();
   });
 });
+
+// ---------- quem está na frente, a um toque ----------
+describe("o nome no ranking abre o mini-perfil", () => {
+  it("tocar no amigo abre o mini-perfil dele", async () => {
+    const abrirMiniPerfil = vi.fn();
+    useStore.setState({ abrirMiniPerfil });
+    const { getByRole } = await montar([obra(1)], { a: [obra(500)] }, { a: { nome: "Ana" } });
+    getByRole("button", { name: /Ana/ }).click();
+    expect(abrirMiniPerfil).toHaveBeenCalledWith("a", "Ana", expect.anything());
+  });
+
+  it("a sua própria linha não vira botão", async () => {
+    useStore.setState({ abrirMiniPerfil: vi.fn() });
+    const { container } = await montar([obra(1)], { a: [obra(500)] }, { a: { nome: "Ana" } });
+    expect(container.querySelector(".rank-linha.eu .rank-quem")).toBeNull();
+  });
+});

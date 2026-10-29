@@ -81,6 +81,7 @@ export default function Ranking() {
   const nomes = useStore((s) => s.nomes);
   const perfil = useStore((s) => s.perfil);
   const obras = useStore((s) => s.obras);
+  const abrirMiniPerfil = useStore((s) => s.abrirMiniPerfil);
 
   // `resumos` é o caminho novo (o banco soma); `estantes` é o antigo (o
   // navegador soma, baixando a estante inteira de cada amigo). Só um dos
@@ -177,6 +178,18 @@ export default function Ranking() {
     return entraNoRecorte(meu) ? 0 : RECORTE_MANGAS.minimo - meu.mangas;
   }, [querMangas, obras]);
 
+  const nomeDa = (l) => (
+    <NomeComSelo
+      classeNome="rank-nome"
+      nome={l.nome}
+      titulo={(l.eu ? perfil && perfil.titulo : nomes[l.uid] && nomes[l.uid].titulo) || null}
+      cor={(l.eu ? perfil && perfil.cor_destaque : nomes[l.uid] && nomes[l.uid].cor) || null}
+      insignias={insigniasGuardadas(
+        l.eu ? perfil && perfil.insignias : nomes[l.uid] && nomes[l.uid].insignias
+      )}
+    />
+  );
+
   return (
     <section className="rank-pagina" aria-label="Ranking entre amigos">
       <Segmentado
@@ -245,20 +258,23 @@ export default function Ranking() {
                     cada uma não pode escorrer para a linha de baixo. A
                     sua própria linha usa o seu perfil, que está na
                     memória — ver o mesmo par no FeedCard. */}
-                <NomeComSelo
-                  classeNome="rank-nome"
-                  nome={l.nome}
-                  titulo={
-                    (l.eu ? perfil && perfil.titulo : nomes[l.uid] && nomes[l.uid].titulo) || null
-                  }
-                  cor={
-                    (l.eu ? perfil && perfil.cor_destaque : nomes[l.uid] && nomes[l.uid].cor) ||
-                    null
-                  }
-                  insignias={insigniasGuardadas(
-                    l.eu ? perfil && perfil.insignias : nomes[l.uid] && nomes[l.uid].insignias
-                  )}
-                />
+                {/* ---------- quem está na frente, a um toque ----------
+                    A linha era só leitura: ver o líder exigia sair do
+                    ranking e procurá-lo nos amigos. O nome abre o
+                    mini-perfil, como numa sugestão ou num comentário.
+                    A sua própria linha fica como estava — abrir você
+                    mesmo não responde nada. */}
+                {l.eu ? (
+                  nomeDa(l)
+                ) : (
+                  <button
+                    type="button"
+                    className="rank-quem"
+                    onClick={(e) => abrirMiniPerfil(l.uid, l.nome, e.currentTarget)}
+                  >
+                    {nomeDa(l)}
+                  </button>
+                )}
                 {/* Cada número numa pílula. Numa frase mono só, a linha
                     "200987 cap. · 49 ep. · 1 min · 15 obras · 2 ativas"
                     quebrava no meio de um par número/unidade. O " · "

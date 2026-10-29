@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useCampos } from "../../store/useCampos";
 import * as social from "../../services/socialService";
 import AmigosBar from "../../components/AmigosBar";
@@ -8,6 +8,7 @@ import Capa from "../../components/Capa";
 import MenuAcoes from "../../components/MenuAcoes";
 import NomeComSelo from "../../components/NomeComSelo";
 import { relacaoCom, podeVerEstante } from "../../lib/relacao";
+import { indiceDaEstante } from "../../lib/vinculoCatalogo";
 import { classeDeAcento, estiloDeAcento } from "../../lib/paletaPerfil";
 // O CSS do social viaja no pedaço do social: cada porta adiada da
 // feature importa a folha, e o Vite a entrega uma vez só.
@@ -29,6 +30,7 @@ export default function EstanteAmigo() {
     garantirPerfilDe,
     aparencias,
     garantirAparenciaDe,
+    obras: minhasObras,
   } = useCampos(
     "amigoAberto",
     "fecharEstanteAmigo",
@@ -41,9 +43,14 @@ export default function EstanteAmigo() {
     "seguindo",
     "garantirPerfilDe",
     "aparencias",
-    "garantirAparenciaDe"
+    "garantirAparenciaDe",
+    "obras"
   );
   const [obras, setObras] = useState([]);
+  // A mesma conferência da aba Em alta: pelo vínculo do catálogo quando
+  // há, pelo nome e tipo quando não. Montado uma vez por mudança na MINHA
+  // estante, e não por card.
+  const indice = useMemo(() => indiceDaEstante(minhasObras), [minhasObras]);
   const [carregando, setCarregando] = useState(true);
   const [curtidas, setCurtidas] = useState({});
 
@@ -219,13 +226,28 @@ export default function EstanteAmigo() {
                 >
                   {curtidas[o.id]?.eu ? "❤" : "♡"} {curtidas[o.id]?.n || 0}
                 </button>
-                <button
-                  className="con-btn"
-                  onClick={() => importarDoAmigo(o, amigoAberto.id)}
-                  title="Adicionar à minha estante"
-                >
-                  ＋ Adicionar
-                </button>
+                {/* ---------- "＋ Adicionar" só no que ainda não é seu ----------
+                    O botão aparecia em toda obra, inclusive na que a
+                    pessoa acompanha há dois anos — e tocar nele só
+                    rendia o toast de "já está na sua estante". No lugar,
+                    onde cada um está: é a comparação que a pessoa veio
+                    buscar na estante do amigo. */}
+                {(() => {
+                  const minha = indice.obraDe(o);
+                  return minha ? (
+                    <span className="na-sua-estante mono" title="Já está na sua estante">
+                      ✓ você: {tipoDe(minha).unidade} {fmtChap(minha.chapter)}
+                    </span>
+                  ) : (
+                    <button
+                      className="con-btn"
+                      onClick={() => importarDoAmigo(o, amigoAberto.id)}
+                      title="Adicionar à minha estante"
+                    >
+                      ＋ Adicionar
+                    </button>
+                  );
+                })()}
               </div>
             </article>
           ))}

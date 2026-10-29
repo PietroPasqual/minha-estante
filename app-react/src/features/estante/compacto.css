@@ -1,0 +1,49 @@
+/* ---------- o que a linha do compacto ganhou para ser clicável ----------
+   Folha própria: o compacto entra por `lazy()`, e o `estante.css` é do
+   pacote de entrada — quem nunca abre o compacto não paga por isto. */
+
+/* O nome virou botão sem deixar de parecer texto: o recorte com
+   reticência do `.lc-nome-txt` continua valendo. */
+button.lc-nome-txt {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  button.lc-nome-txt:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+.lc-ler {
+  flex: none;
+  color: var(--acento);
+  font-weight: 800;
+  text-decoration: none;
+  padding: 2px 4px;
+}
+.lc-num-btn {
+  border: none;
+  background: none;
+  font-family: inherit;
+  color: inherit;
+  border-bottom: 2px dashed rgba(var(--ink-rgb), 0.35);
+  border-radius: 0;
+  padding: 2px 0;
+  cursor: text;
+}
+.lc-num-input {
+  width: 64px;
+  font: inherit;
+  font-weight: 800;
+  text-align: center;
+  padding: 4px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+}

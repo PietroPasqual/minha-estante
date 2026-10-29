@@ -109,3 +109,22 @@ describe("estante fechada", () => {
     expect(obrasDoAmigo).not.toHaveBeenCalled();
   });
 });
+
+// ---------- "＋ Adicionar" só no que ainda não é seu ----------
+// O botão aparecia em toda obra do amigo, inclusive na que a pessoa já
+// acompanha — e tocar nele só rendia o toast de "já está na sua
+// estante". No lugar, onde ela está: é a comparação que veio buscar.
+describe("a obra do amigo que você já tem", () => {
+  it("troca o “＋ Adicionar” por onde você está nela", async () => {
+    obrasDoAmigo.mockResolvedValue([
+      { id: "x1", name: "Berserk", tipo: "manga", status: "lendo", chapter: 210 },
+      { id: "x2", name: "Vagabond", tipo: "manga", status: "lendo", chapter: 30 },
+    ]);
+    curtidasDe.mockResolvedValue({});
+    montar({ obras: [{ id: "m1", name: "Berserk", tipo: "manga", chapter: 374 }] });
+    const { container, getAllByText } = render(<EstanteAmigo />);
+    await waitFor(() => expect(container.textContent).toContain("Vagabond"));
+    expect(container.querySelector(".na-sua-estante").textContent).toBe("✓ você: cap. 374");
+    expect(getAllByText("＋ Adicionar"), "só a obra que você não tem oferece").toHaveLength(1);
+  });
+});

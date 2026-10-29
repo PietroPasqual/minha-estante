@@ -97,6 +97,14 @@
      contadores, e o `word-break` que existe para nomes compridos passava
      a quebrar QUALQUER nome no meio — "Você" virava "Vo / cê". */
   .rank-corpo { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 3px; }
+  /* O nome de um amigo no ranking abre o mini-perfil: botão sem cara de
+     botão, para a linha continuar lendo como a de antes. */
+  .rank-quem {
+    align-self: flex-start; max-width: 100%;
+    border: none; background: none; padding: 0;
+    font: inherit; color: inherit; text-align: left; cursor: pointer;
+  }
+  @media (hover: hover) { .rank-quem:hover .rank-nome { text-decoration: underline; text-underline-offset: 3px; } }
   .rank-nome { font-weight: 800; font-size: 15px; line-height: 1.2; }
   .rank-dados { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 3px; }
   /* O " · " fica no texto e sai da tela: a pílula já separa. */
@@ -256,6 +264,9 @@
     cursor: pointer;
   }
   .curtir-chip.eu { background: var(--acento); color: var(--sobre-acento); }
+  /* Na estante do amigo, a obra que você JÁ tem: no lugar do "＋ Adicionar",
+     onde você está nela. Texto, não botão — não há o que fazer. */
+  .na-sua-estante { font-size: 11px; font-weight: 800; color: var(--muted); white-space: nowrap; }
   .grupo-emoji-input { max-width: 64px; text-align: center; }
   .amigos-switcher {
     display: flex;

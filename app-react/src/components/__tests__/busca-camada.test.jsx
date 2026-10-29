@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { useStore } from "../../store/useStore";
 import BuscaCamada from "../BuscaCamada";
@@ -152,5 +152,53 @@ describe("BuscaCamada", () => {
     fireEvent.keyDown(screen.getByLabelText("Buscar por nome, tag ou pasta"), { key: "Enter" });
     expect(fechou).toBe(true);
     expect(useStore.getState().busca, "fechar não pode limpar o que foi digitado").toBe("berserk");
+  });
+});
+
+// ---------- a obra achada, com o +1 ali mesmo ----------
+// Avançar um capítulo pela lupa eram cinco toques: lupa, digitar, "Ver
+// na estante", achar o card, "+". Com a obra listada na própria folha,
+// são dois.
+describe("BuscaCamada — as obras achadas na própria folha", () => {
+  it("lista as obras achadas, até três", () => {
+    montar({
+      obras: [1, 2, 3, 4].map((n) => ({ id: String(n), name: `Saga ${n}`, status: "lendo" })),
+      busca: "saga",
+    });
+    render(<BuscaCamada onFechar={() => {}} />);
+    expect(document.querySelectorAll(".busca-camada-item")).toHaveLength(3);
+    expect(
+      screen.getByText("4 obras encontradas"),
+      "a contagem continua sendo a real"
+    ).toBeTruthy();
+  });
+
+  it("o +1 avança a obra certa sem fechar a folha", () => {
+    const mudarCap = vi.fn();
+    const onFechar = vi.fn();
+    montar({ busca: "vinland", mudarCap });
+    render(<BuscaCamada onFechar={onFechar} />);
+    fireEvent.click(screen.getByRole("button", { name: "Mais um capítulo em Vinland Saga" }));
+    expect(mudarCap).toHaveBeenCalledWith("2", 1);
+    expect(onFechar).not.toHaveBeenCalled();
+  });
+
+  it("tocar no nome fecha a folha e abre a obra", () => {
+    const irParaObra = vi.fn();
+    const onFechar = vi.fn();
+    montar({ busca: "frieren", irParaObra });
+    render(<BuscaCamada onFechar={onFechar} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Frieren/ }));
+    expect(onFechar).toHaveBeenCalled();
+    expect(irParaObra).toHaveBeenCalledWith(expect.objectContaining({ id: "3" }));
+  });
+
+  it("obra finalizada não ganha +1, como no card", () => {
+    montar({
+      obras: [{ id: "9", name: "Monster", status: "finalizado", chapter: 162, last_chapter: 162 }],
+      busca: "monster",
+    });
+    render(<BuscaCamada onFechar={() => {}} />);
+    expect(screen.queryByRole("button", { name: /Mais um/ })).toBeNull();
   });
 });

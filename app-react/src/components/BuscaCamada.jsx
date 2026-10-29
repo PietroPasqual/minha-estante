@@ -5,6 +5,14 @@ import { useCampos } from "../store/useCampos";
 import { estaArquivada, tagsVisiveis } from "../lib/arquivo";
 import { combinaComBusca } from "../lib/filtros";
 import { IconBusca, IconEtiqueta } from "./Icons";
+import { fmtChap, tipoDe } from "../lib/helpers";
+import { capTravado } from "../lib/releitura";
+import "./busca-camada.css";
+
+// Quantas obras a folha mostra com ação própria. Três cabem acima do
+// teclado num telefone de 568px; mais que isso é a estante, e o "Ver na
+// estante" continua lá para ela.
+const NA_FOLHA = 3;
 
 // ---------- A busca como destino ----------
 // No celular ela era um `<input>` no meio de uma barra de seis
@@ -37,7 +45,17 @@ export default function BuscaCamada({ onFechar }) {
     irParaCatalogo,
     obras: acervo,
     mostrarArquivadas,
-  } = useCampos("busca", "setBusca", "irParaCatalogo", "obras", "mostrarArquivadas");
+    mudarCap,
+    irParaObra,
+  } = useCampos(
+    "busca",
+    "setBusca",
+    "irParaCatalogo",
+    "obras",
+    "mostrarArquivadas",
+    "mudarCap",
+    "irParaObra"
+  );
   const obras = useMemo(
     () => acervo.filter((obra) => estaArquivada(obra) === mostrarArquivadas),
     [acervo, mostrarArquivadas]
@@ -56,10 +74,11 @@ export default function BuscaCamada({ onFechar }) {
   // a pergunta é "existe isso na minha estante?", e não "isso passa nos
   // filtros que estão ligados". Misturar as duas faria o número dizer
   // zero para uma obra que existe e está numa aba fechada.
-  const achadas = useMemo(() => {
+  const encontradas = useMemo(() => {
     if (!busca.trim()) return null;
-    return obras.filter((obra) => combinaComBusca(obra, busca)).length;
+    return obras.filter((obra) => combinaComBusca(obra, busca));
   }, [obras, busca]);
+  const achadas = encontradas && encontradas.length;
 
   // Fecha a camada e leva o termo para a busca do catálogo, na seção "Em
   // alta". A ordem importa: o `irParaCatalogo` troca de seção, e fechar
@@ -116,6 +135,44 @@ export default function BuscaCamada({ onFechar }) {
             />
           ) : (
             <>
+              {/* ---------- a obra achada, com o +1 ali mesmo ----------
+                  Avançar um capítulo pela lupa eram cinco toques: lupa,
+                  digitar, "Ver na estante", achar o card, "+". Aqui são
+                  dois. O nome abre a obra; o "+1" é o mesmo `mudarCap`
+                  do card, com a mesma trava de obra finalizada. */}
+              <ul className="busca-camada-lista">
+                {encontradas.slice(0, NA_FOLHA).map((obra) => {
+                  const t = tipoDe(obra);
+                  return (
+                    <li key={obra.id} className="busca-camada-item">
+                      <button
+                        type="button"
+                        className="busca-camada-nome"
+                        onClick={() => {
+                          onFechar();
+                          irParaObra(obra);
+                        }}
+                      >
+                        <span className="busca-camada-titulo-obra">{obra.name}</span>
+                        <span className="mono">
+                          {t.unidade} {fmtChap(obra.chapter)}
+                          {obra.last_chapter ? ` / ${fmtChap(obra.last_chapter)}` : ""}
+                        </span>
+                      </button>
+                      {!capTravado(obra) && (
+                        <button
+                          type="button"
+                          className="busca-camada-mais"
+                          aria-label={`Mais um ${t.unidadeLonga.toLowerCase()} em ${obra.name}`}
+                          onClick={() => mudarCap(obra.id, 1)}
+                        >
+                          +1
+                        </button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
               <button type="button" className="busca-camada-ver" onClick={onFechar}>
                 Ver na estante
               </button>
