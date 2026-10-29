@@ -1042,7 +1042,28 @@
     border-radius: 4px;
   }
   :focus:not(:focus-visible) { outline: none; }
+  /* ---------- a página nunca é mais larga que a tela ----------
+     O Chrome do Android, quando qualquer coisa passa da borda direita —
+     nem que seja por um quadro de animação —, afasta o zoom da página
+     inteira para caber e NÃO desfaz depois. O dono fotografou isso no
+     PWA: o cabeçalho acabando ~17px antes da borda, os cards com margem
+     direita o dobro da esquerda, e o "Guia" encostado no canto. O
+     Chromium de mesa, com os mesmos dados, não transbordava em quadro
+     nenhum que deu para medir — então a trava fica na raiz, onde ela
+     vale para o caso que não se achou.
+
+     `hidden` no `html` (ele passa para a janela, que já é quem rola) e
+     `clip` no `body`: `hidden` nos DOIS faria o `body` virar uma caixa
+     de rolagem própria, e o cabeçalho `sticky` deixaria de grudar.
+     `clip` corta sem criar caixa de rolagem.
+
+     Isto ESCONDE o transbordo, não o conserta: o `scrollWidth` da raiz
+     passa a vir cortado. Por isso o `docs/telas/varredura.mjs` solta a
+     trava enquanto mede — sem isso ele ficaria cego para o defeito que
+     existe para achar. */
+  html { overflow-x: hidden; }
   body {
+    overflow-x: clip;
     margin: 0;
     min-height: 100vh;
     background-color: var(--paper);

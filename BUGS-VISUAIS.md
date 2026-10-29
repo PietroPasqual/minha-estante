@@ -29,6 +29,7 @@ Arquivadas, Cadastro, Chat, Ficha da obra, demais painéis de Configurações.
 | 16 barra de seleção | não mexido — comportamento esperado de barra fixa |
 | 11 "For you" em inglês | não mexido — é decisão de texto do produto |
 | 10 e 12 | não mexidos — parecem intencionais |
+| 20 página afastada no celular (print do dono, PWA) | **contido** — trava de transbordo horizontal em `html`/`body`; a peça que estoura não foi achada (não reproduz no Chromium com os dados reais do perfil), ver abaixo |
 | 18 e 19 fonte grande | **não corrigido** — exige trocar `px` por `rem` em boa parte do CSS; um `nowrap` no "Guia" foi testado e piorou (o botão passou a ser cortado na borda), então foi desfeito |
 
 ## Confirmados
@@ -106,3 +107,19 @@ tiveram transbordo, texto cortado nem erro de JS.
 carregar", abre o onboarding e todos os cliques estouram o tempo). Rodei com
 um ajuste temporário e já o desfiz; `git status` não mostra alteração no código.
 Minhas capturas ficaram só no scratchpad da sessão.
+
+## Quarta rodada (print do celular do dono)
+
+20. **Perfil no PWA (Android, 412px): a página inteira aparece afastada.** O
+    cabeçalho escuro termina ~17px antes da borda direita, a margem direita dos
+    cards é o dobro da esquerda e o "Guia" fica encostado no canto; a barra de
+    baixo (fixa) vai até a borda. É o Chrome do Android afastando o zoom porque
+    algo passou da largura da tela — e ele não desfaz o zoom depois, mesmo que o
+    transbordo tenha sido de um instante.
+    Reproduzido com os dados reais do perfil (moldura Inverno, insígnias, status,
+    nível, 4 destaques, Obra da vez, 67 obras, 12 amigos, depoimentos, diário) em
+    360 e 412, amostrando a moldura animada por 6s: **nada passa da borda** no
+    Chromium. A causa exata segue desconhecida.
+    Contido com `overflow-x: hidden` no `html` e `clip` no `body` (o `clip` não
+    quebra o cabeçalho `sticky`). O `varredura.mjs` solta a trava enquanto mede,
+    para continuar acusando o transbordo que a trava esconde.
