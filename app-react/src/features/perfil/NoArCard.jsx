@@ -33,7 +33,7 @@ export default function NoArCard() {
   const resto = lista.length - mostrar.length;
 
   return (
-    <section className="perfil-card perfil-identidade">
+    <section className="perfil-card perfil-identidade perfil-noar">
       <span className="perfil-handle">No ar</span>
       <h3 className="perfil-section-title display">Em exibição agora</h3>
 

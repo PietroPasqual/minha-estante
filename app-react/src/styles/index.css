@@ -1042,7 +1042,28 @@
     border-radius: 4px;
   }
   :focus:not(:focus-visible) { outline: none; }
+  /* ---------- a página nunca é mais larga que a tela ----------
+     O Chrome do Android, quando qualquer coisa passa da borda direita —
+     nem que seja por um quadro de animação —, afasta o zoom da página
+     inteira para caber e NÃO desfaz depois. O dono fotografou isso no
+     PWA: o cabeçalho acabando ~17px antes da borda, os cards com margem
+     direita o dobro da esquerda, e o "Guia" encostado no canto. O
+     Chromium de mesa, com os mesmos dados, não transbordava em quadro
+     nenhum que deu para medir — então a trava fica na raiz, onde ela
+     vale para o caso que não se achou.
+
+     `hidden` no `html` (ele passa para a janela, que já é quem rola) e
+     `clip` no `body`: `hidden` nos DOIS faria o `body` virar uma caixa
+     de rolagem própria, e o cabeçalho `sticky` deixaria de grudar.
+     `clip` corta sem criar caixa de rolagem.
+
+     Isto ESCONDE o transbordo, não o conserta: o `scrollWidth` da raiz
+     passa a vir cortado. Por isso o `docs/telas/varredura.mjs` solta a
+     trava enquanto mede — sem isso ele ficaria cego para o defeito que
+     existe para achar. */
+  html { overflow-x: hidden; }
   body {
+    overflow-x: clip;
     margin: 0;
     min-height: 100vh;
     background-color: var(--paper);
@@ -1300,6 +1321,11 @@
        desmentiria o próprio estado */
     .logout-btn.ativo:hover { transform: translate(2px,2px); box-shadow: 0 0 0 var(--ink); }
   }
+  /* No tema claro a tinta é a MESMA cor do fundo do cabeçalho
+     (#181410), e o ativo sumia nele: virava texto solto entre pílulas
+     brancas. A borda com a tinta do cabeçalho devolve o contorno; no
+     escuro `--mast-ink` e `--ink` são o mesmo tom e nada muda. */
+  .masthead .logout-btn.ativo { border-color: var(--mast-ink); }
 
   /* ---------- layout ---------- */
   /* O respiro lateral vive numa variável porque a barra de abas precisa
@@ -3020,6 +3046,13 @@
      caso igual no Perfil. */
   @media (hover: hover) { .btn-more:hover { background: rgba(var(--ink-rgb), 0.04); } }
   .btn-more:hover { border-color: var(--ink); color: var(--ink); }
+  /* O campo Nome não tem margem embaixo (a `.field` põe a dela depois do
+     bloco inteiro), e o botão que vem logo abaixo — "Vincular ao
+     catálogo" na edição, "Buscar … e capa" na criação — nascia colado
+     nele, a 2px. Só o vizinho IMEDIATO: quando há erro ou lista de
+     sugestões no meio, eles já trazem o próprio respiro. */
+  .form-obra .campo-largo > input + .btn-more,
+  .form-obra .campo-largo > input + .capa-controles { margin-top: 10px; }
 
   /* ---------- no PC não há gaveta ----------
      Acima de 900px o modal do formulário vai a 720px e os campos vão a

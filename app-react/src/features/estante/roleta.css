@@ -28,6 +28,9 @@
   }
   /* ---------- roleta ---------- */
   .roll-modal { text-align: center; }
+  /* O traço vermelho do `.modal h2::after` é ancorado à esquerda; aqui
+     o título é centralizado e o traço ficava sozinho no canto. */
+  .roll-modal h2::after { left: 50%; transform: translateX(-50%); }
   .roll-name {
     font-size: clamp(1.6rem, 7vw, 2.2rem);
     text-transform: uppercase;
@@ -49,4 +52,8 @@
     display: block;
     background: var(--cover-bg);
   }
+  /* Sem capa, o mesmo bloco vira o `.cover-ph` com a inicial — mas o
+     `display: block` de cima desligava o flex que a centraliza, e a
+     letra ia para o canto de cima. */
+  .roll-cover.cover-ph { display: flex; font-size: 3rem; }
   .roll-meta { display: flex; gap: 8px; justify-content: center; align-items: center; margin-top: 12px; flex-wrap: wrap; }

@@ -1061,12 +1061,16 @@
   line-height: 1;
   text-shadow: var(--sombra-titulo, 2px 2px 0 var(--acento));
 }
-/* O anel de foco do título é o do app (index.css); o título só precisa
-   poder recebê-lo, o que o `tabIndex={-1}` faz. O afastamento é maior
-   que o padrão de 2px porque o título é de impacto, em caixa alta e
-   `line-height: 1` — com 2px o anel encostava nas letras. */
+/* O foco vem por código (`CabecalhoPainel`), para o leitor de tela
+   anunciar o painel novo; o título NÃO é controle e não está na ordem
+   do Tab (`tabIndex={-1}`). Com o anel do app ele ganhava uma caixa
+   vermelha que lia como botão — e, abrindo por link ou recarregando,
+   o navegador trata o foco por código como "visível" e a caixa ficava
+   lá, encostada no "← Configurações" de cima. O anúncio não depende do
+   anel; o anel aqui só desenhava um botão que não existe. */
+.cab-painel-titulo:focus,
 .cab-painel-titulo:focus-visible {
-  outline-offset: 4px;
+  outline: none;
 }
 
 /* ---------- o aviso em parágrafo dentro de um painel ----------
@@ -1399,6 +1403,17 @@
   .perfil-card-hero,
   .config-tab {
     grid-column: 1 / -1;
+  }
+  /* O "No ar" lista até oito obras e passa fácil de 700px; os vizinhos
+     da família (Título, Lendo agora, Obra da vez) têm 150–200. Numa
+     fileira só, a coluna do lado ficava com um buraco do tamanho da
+     diferença. Ocupando três fileiras, os blocos curtos que vêm depois
+     sobem e empilham do lado dele. Três, e não duas: a grade reparte a
+     altura de quem atravessa fileiras entre elas, e com duas cada uma
+     ainda ganhava ~300px de sobra. Vale em qualquer ordem de
+     `ordem_modulos`: o posicionamento automático acha a vaga sozinho. */
+  .perfil-noar {
+    grid-row: span 3;
   }
   /* o respiro entre cartões passa a ser o `gap` da grade — mantido o
      mesmo 26px de antes, para o ritmo vertical não mudar */
@@ -2561,5 +2576,22 @@
   .perfil-zona-corpo {
     row-gap: 36px;
     margin-top: 30px;
+  }
+}
+
+/* ---------- as abas do Perfil não esticam no computador ----------
+   `.perfil-tab { flex: 1 }` existe para o telefone, onde as duas
+   dividem a sobra de uma fileira curta. A 1440px a sobra é de 1.100px,
+   e "Perfil" e "Configurações" viravam duas faixas do tamanho da tela
+   ao lado de um "← Estante" de 108px. Aqui elas medem o próprio texto.
+   No fim do arquivo pelo motivo do bloco de 320px: `@media` não ganha
+   especificidade, e as regras de base vêm antes. */
+@media (min-width: 900px) {
+  .perfil-tabs {
+    flex: 0 1 auto;
+  }
+  .perfil-tab {
+    flex: 0 0 auto;
+    padding: 10px 26px;
   }
 }

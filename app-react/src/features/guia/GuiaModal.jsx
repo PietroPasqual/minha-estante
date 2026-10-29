@@ -4,6 +4,7 @@ import { GUIA } from "../../lib/guia";
 import Modal from "../../components/Modal";
 import { escrever } from "../../lib/armazenamento";
 import { ICONE_GUIA } from "../../components/IconesGuia";
+import { IconGuia } from "../../components/Icons";
 
 // ---------- Guia da Estante ----------
 export default function GuiaModal() {
@@ -18,7 +19,13 @@ export default function GuiaModal() {
 
   return (
     <Modal onClose={fecharGuia} className="medio" rotulo="Guia da Estante">
-      <h2 className="display">❔ Guia da Estante</h2>
+      {/* O mesmo ícone do botão "Guia" do cabeçalho, como os outros modais
+          (o dado do Sortear, as barras de Estatísticas). O emoji ❔ é um
+          ponto de interrogação BRANCO: no tema claro ele saía cinza e
+          apagado ao lado de um título em tinta cheia. */}
+      <h2 className="display">
+        <IconGuia aria-hidden="true" /> Guia da Estante
+      </h2>
       <div className="guia-grid">
         {GUIA.map((g) => {
           const Icone = ICONE_GUIA[g.nome];

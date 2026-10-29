@@ -174,6 +174,13 @@ const AUDITORIA = () => {
       );
   }
 
+  // A raiz do app corta o transbordo horizontal (`html`/`body` com
+  // `overflow-x`, ver index.css): é a rede de proteção do celular, e com
+  // ela o `scrollWidth` deixaria de acusar o defeito que esta pergunta
+  // procura. Solta a trava só durante a medição.
+  const trava = [doc.style.overflowX, document.body.style.overflowX];
+  doc.style.overflowX = "visible";
+  document.body.style.overflowX = "visible";
   const transbordo = doc.scrollWidth - doc.clientWidth;
   const culpados = [];
   if (transbordo > 1)
@@ -182,6 +189,8 @@ const AUDITORIA = () => {
       if (b.right > J.w + 1 && b.width > 0)
         culpados.push(`${nome(el)} dir=${Math.round(b.right)}`);
     }
+  doc.style.overflowX = trava[0];
+  document.body.style.overflowX = trava[1];
   return {
     transbordo,
     culpados: [...new Set(culpados)].slice(0, 5),

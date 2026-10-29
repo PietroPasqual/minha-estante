@@ -1506,6 +1506,10 @@
       border: 0;
     }
     .subbar .botao-pastas { min-width: 44px; }
+    /* O ⋯ ficava com o piso só na faixa de 560–719. Abaixo de 560 ele
+       encolhia junto com a fileira e media 24px a 320 — metade da pasta
+       ao lado e abaixo do alvo de toque. */
+    .subbar .menu-wrap > .stats-btn { min-width: 44px; }
   }
   @media (min-width: 560px) and (max-width: 719px) {
     .subbar .menu-wrap .btn-txt { display: none; }
