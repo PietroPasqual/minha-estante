@@ -36,6 +36,8 @@ trinta e três seções para descobrir o que sobrou.
 | **A resenha da "Obra da vez" desce para quem visita?** | você (decisão de produto) | [32](#32-a-obra-da-vez-mostra-a-resenha-só-para-o-dono-e-isso-é-uma-pergunta) |
 | **Publicar o app com o status Dropado e o ranking de mangás** | você (deploy) | [42](#42-o-status-dropado-e-o-ranking-mangásmanhwas-esperam-o-status-dropadosql--rodado-em-30092026-falta-publicar-o-app) — o `status-dropado.sql` já rodou em 30/09 e a conferência bateu; o app deste branch pode subir |
 | **Rodar o `depoimentos.sql`** | você (editor do painel) | [39](#39-a-etapa-10-depoimentos-espera-o-depoimentossql) — sem ele o bloco não aparece e escrever avisa que falta a migração |
+| **Rodar o `ranking-semanal.sql`** | você (editor do painel) | [44](#44-o-ranking-da-semana-e-o-clube-de-leitura-esperam-dois-sql) — sem ele a aba Ranking › Esta semana diz que o placar ainda não está disponível |
+| **Rodar o `grupo-clube.sql`** | você (editor do painel) | [44](#44-o-ranking-da-semana-e-o-clube-de-leitura-esperam-dois-sql) — sem ele o dono de um grupo vê o seletor de obra do clube, mas fixar avisa que não deu certo |
 
 
 E dois que **não** são para fazer agora, com o gatilho escrito em cada
@@ -3459,3 +3461,43 @@ O mesmo do [41.2](#412-o-que-isto-não-impede): o banco guarda a escolha
 e não confere a cortesia. Quem escrever `moldura = 'inverno'` direto pela
 API mostra o ursinho para quem o visita; só quem tem a cortesia veria a
 Beatrice ali, na própria tela.
+
+## 44. O ranking da semana e o clube de leitura esperam dois SQL
+
+Entraram no app em 29/10/2026, junto com a estante pública com abas e
+Grade, o fim do Modo Foco que pergunta onde a pessoa parou, a grade de
+populares no onboarding, a importação por CSV (Letterboxd e Goodreads),
+a afinidade no perfil do amigo e a ponte da demonstração para a conta.
+Esses seis não precisam de banco. Dois precisam:
+
+| arquivo | o que liga | sem ele |
+|---|---|---|
+| `supabase/ranking-semanal.sql` | a função `ranking_semanal_dos_amigos(text)`, **definer**: a `leituras` é só do dono, e a função entrega a SOMA da semana por tipo — só de quem a estante de obras o chamador já veria (amizade aceita, estante não `privado`, sem bloqueio) | Ranking › Esta semana diz "ainda não está disponível" |
+| `supabase/grupo-clube.sql` | duas colunas opcionais em `grupos` (`obra_nome`, `obra_tipo`), com teto de tamanho e tipo válido. Nenhuma política nova: quem grava é o dono, pela "dono edita o grupo" | o seletor aparece para o dono e fixar avisa que não deu certo; o chat continua igual |
+
+Os dois foram **conferidos no banco de produção dentro de uma transação
+desfeita** (`begin … rollback`): a função compilou e, rodada como a conta
+do dono, devolveu a soma da semana; as colunas e as restrições foram
+criadas e desfeitas. Nada ficou gravado.
+
+A função já está na matriz do `definer-privilegio-minimo.sql` e no
+`pre-voo-revisao.sql` como `logado`; a matriz pula função que ainda não
+existe (`to_regprocedure`), então rodá-la antes do arquivo não faz mal.
+Na instalação limpa os dois entram depois do `bloqueio.sql` (a função usa
+o `ha_bloqueio`).
+
+**Ordem em produção:** qualquer uma — o app novo convive com os dois
+ausentes, e cada um liga a sua parte sozinho.
+
+### 44.1 O que NÃO foi feito, de propósito
+
+- **O placar da semana não abre a `leituras` para amigos.** Uma política
+  de leitura entregaria o histórico linha a linha, com hora. A função
+  devolve só o total.
+- **A obra do clube é guardada por nome e tipo, e não pelo id.** `obras`
+  é a cópia de cada pessoa; o id da obra do dono não existe na estante
+  dos outros membros. A conferência é a mesma da estante do amigo
+  (`lib/vinculoCatalogo.js`).
+- **O spoiler do clube é marcado por quem escreve** ("[cap. 45] …"), e
+  não adivinhado pelo texto: adivinhar erraria para os dois lados.
+

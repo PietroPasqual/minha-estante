@@ -11,12 +11,14 @@ import {
   montarRanking,
   montarRankingDeResumos,
   montarRankingDeMangas,
+  montarRankingDaSemana,
   resumosDeMangas,
   resumoDeMangas,
   entraNoRecorte,
   RECORTE_MANGAS,
 } from "../../lib/ranking";
 import { fmtChap, TIPOS } from "../../lib/helpers";
+import { rankingSemanalDosAmigos } from "../../services/rankingSemanalService";
 import Segmentado from "../../components/Segmentado";
 import { IconMedalha } from "../../components/Icons";
 import NomeComSelo from "../../components/NomeComSelo";
@@ -34,6 +36,7 @@ const POSICOES_COM_MEDALHA = 3;
 // lib/ranking.js para o que conta e por quê.
 const RECORTES = [
   { id: "geral", rotulo: "Geral" },
+  { id: "semana", rotulo: "Esta semana" },
   { id: "mangas", rotulo: "Mangás/Manhwas" },
 ];
 
@@ -42,7 +45,13 @@ const RECORTES = [
 // a frase de unidades (`lido`) já vem com " · " entre as partes — é ali
 // que ela é separada. No recorte de mangás, pontos e finalizadas lado a
 // lado, e nunca somados: ver `finalizadaNoRecorte` em lib/ranking.js.
-function pilulasDa(l, querMangas) {
+function pilulasDa(l, querMangas, querSemana) {
+  if (querSemana) {
+    return [
+      { texto: `${l.xp} XP`, classe: "forte" },
+      ...(l.lido ? l.lido.split(" · ").map((texto) => ({ texto })) : [{ texto: "nada ainda" }]),
+    ];
+  }
   if (querMangas) {
     return [
       { texto: `${fmtChap(l.pontos)} ${TIPOS.manga.unidade}`, classe: "forte" },
@@ -101,6 +110,9 @@ export default function Ranking() {
   // chave junto, lista de amigos nova é resultado velho — e busca de novo.
   const [mangasGuardados, setMangasGuardados] = useState(null);
   const querMangas = recorte === "mangas";
+  const querSemana = recorte === "semana";
+  // `undefined` = ainda não perguntou; `null` = o banco não tem a função.
+  const [semana, setSemana] = useState(undefined);
 
   const ids = useMemo(
     () => amizades.filter((a) => a.status === "aceita").map((a) => outroLado(a, user.id)),
@@ -163,12 +175,27 @@ export default function Ranking() {
 
   // o seu total sai da estante que já está na memória: muda na hora, sem
   // ir à rede de novo
+  // Pergunta de novo a cada vez que o recorte é aberto: o placar da
+  // semana muda enquanto a pessoa lê, e um número de dez minutos atrás
+  // num placar que se diz "desta semana" é o que não pode aparecer.
+  useEffect(() => {
+    if (!querSemana) return;
+    let vivo = true;
+    rankingSemanalDosAmigos()
+      .then((porPessoa) => vivo && setSemana(porPessoa))
+      .catch(() => vivo && setSemana({}));
+    return () => {
+      vivo = false;
+    };
+  }, [querSemana, chave]);
+
   const linhas = useMemo(() => {
+    if (querSemana) return semana ? montarRankingDaSemana(semana, ids, nomes, user.id) : null;
     if (querMangas) return mangas ? montarRankingDeMangas(mangas, obras, nomes, user.id) : null;
     if (resumos) return montarRankingDeResumos(resumos, obras, nomes, user.id);
     if (estantes) return montarRanking({ ...estantes, [user.id]: obras }, nomes, user.id);
     return null;
-  }, [querMangas, mangas, resumos, estantes, obras, nomes, user.id]);
+  }, [querSemana, semana, ids, querMangas, mangas, resumos, estantes, obras, nomes, user.id]);
 
   // Você também só entra com o mínimo de mangás. Sumir da própria lista
   // sem explicação pareceria defeito, então a tela diz quanto falta.
@@ -200,9 +227,11 @@ export default function Ranking() {
         className="rank-recorte"
       />
       <p className="sub">
-        {querMangas
-          ? `Capítulos de mangá/manhwa lidos — Lendo, Em pausa e Finalizado. Fila e Dropado não contam. Entra quem tem pelo menos ${RECORTE_MANGAS.minimo} mangás na estante.`
-          : "Comparação por capítulos acumulados nas estantes."}
+        {querSemana
+          ? "Quanto cada um leu desde segunda, em XP — a régua do nível, que não deixa um filme de duas horas valer mais que uma semana de mangá. Zera toda segunda."
+          : querMangas
+            ? `Capítulos de mangá/manhwa lidos — Lendo, Em pausa e Finalizado. Fila e Dropado não contam. Entra quem tem pelo menos ${RECORTE_MANGAS.minimo} mangás na estante.`
+            : "Comparação por capítulos acumulados nas estantes."}
       </p>
       {faltamMeus > 0 && (
         <p className="label-hint rank-falta">
@@ -211,7 +240,11 @@ export default function Ranking() {
         </p>
       )}
 
-      {!linhas ? (
+      {querSemana && semana === null ? (
+        // Quem vê isto é quem usa o app, não quem roda o banco: a frase não
+        // fala de SQL. O que falta rodar está no PENDENTE.md.
+        <p className="con-vazio">O placar da semana ainda não está disponível. Volte mais tarde.</p>
+      ) : !linhas ? (
         <div className="loading mono">carregando…</div>
       ) : !linhas.some((l) => !l.eu) ? (
         // ---------- vazio é "nenhum amigo na lista", e não "uma linha só" ----------
@@ -282,7 +315,7 @@ export default function Ranking() {
                     colar dizem a mesma frase de antes); só não aparece,
                     porque a pílula já separa. */}
                 <span className="rank-dados">
-                  {pilulasDa(l, querMangas).map((p, i) => (
+                  {pilulasDa(l, querMangas, querSemana).map((p, i) => (
                     <span key={i} className="rank-dado-par">
                       {i > 0 && <span className="rank-sep"> · </span>}
                       <span className={`rank-pilula ${p.classe || ""}`}>{p.texto}</span>

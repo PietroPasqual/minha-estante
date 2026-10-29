@@ -69,3 +69,28 @@ describe("ranking entre amigos", () => {
     expect(r.map((l) => `${l.nome}:${l.pos}`)).toEqual(["Ana:1", "Bruno:1", "Carla:3"]);
   });
 });
+
+// ---------- o ranking da semana ----------
+describe("montarRankingDaSemana", () => {
+  it("ordena pelo XP da semana, e não pelo número cru", async () => {
+    const { montarRankingDaSemana } = await import("./ranking");
+    // 120 minutos de filme são 10 XP; 15 capítulos de mangá são 15.
+    const linhas = montarRankingDaSemana(
+      { a: { filme: 120 }, b: { manga: 15 } },
+      ["a", "b"],
+      { a: { nome: "Ana" }, b: { nome: "Bia" } },
+      "eu"
+    );
+    expect(linhas.map((l) => [l.nome, l.xp, l.pos])).toEqual([
+      ["Bia", 15, 1],
+      ["Ana", 10, 2],
+      ["Você", 0, 3],
+    ]);
+  });
+
+  it("amigo que não leu nada na semana entra com zero", async () => {
+    const { montarRankingDaSemana } = await import("./ranking");
+    const linhas = montarRankingDaSemana({ eu: { manga: 3 } }, ["a"], {}, "eu");
+    expect(linhas.find((l) => l.uid === "a")).toMatchObject({ xp: 0, nome: "Leitor" });
+  });
+});

@@ -134,6 +134,7 @@ em-alta.sql
 # ponto em que essa decisão precisa mudar.
 populares-de-sempre.sql
 
+
 # ---------- 8.10-c a aparência do perfil ----------
 # Prende `perfis.titulo` à lista de conquistas, cria `cor_destaque` e
 # `destaques`, e a `aparencia_publica` que o link `?share=` chama.
@@ -291,6 +292,13 @@ unaccent-fora-do-public.sql
 # uma nota cujo user_id não seja o dono da obra.
 amizades-consentimento.sql
 notas-vinculo-dono.sql
+
+# ---------- 8.15 o ranking da semana e o clube de leitura ----------
+# O ranking semanal é uma função definer que só lê (`leituras`, `obras`,
+# `amizades`, `perfis`) e usa o `ha_bloqueio` do bloqueio.sql — por isso
+# depois dele. O clube só acrescenta duas colunas opcionais em `grupos`.
+ranking-semanal.sql
+grupo-clube.sql
 
 # ---------- 9. desempenho da RLS, e é o ÚLTIMO de propósito ----------
 # Ele reescreve as políticas trocando `auth.uid()` por

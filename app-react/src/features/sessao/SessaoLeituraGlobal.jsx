@@ -4,6 +4,8 @@ import { useStore } from "../../store/useStore";
 import { avisarConclusao } from "./avisos";
 import ConteudoSessao from "./ConteudoSessao";
 import PainelFlutuante from "./PainelFlutuante";
+import { fmtChap, tipoDe } from "../../lib/helpers";
+import { capTravado } from "../../lib/releitura";
 import "./sessao.css";
 
 // ---------- A sessão de leitura, e quem manda na tela ----------
@@ -165,21 +167,12 @@ export default function SessaoLeituraGlobal() {
       )}
 
       {confirmarEncerrar && (
-        <Modal onClose={cancelarEncerrar} className="pequeno" rotulo="Encerrar sessão de leitura">
-          <h2>Encerrar sessão?</h2>
-          <p>
-            Os cronômetros desta sessão serão removidos deste aparelho. O progresso da obra não será
-            alterado.
-          </p>
-          <div className="modal-actions">
-            <button type="button" className="btn-ghost" onClick={cancelarEncerrar}>
-              Continuar
-            </button>
-            <button type="button" className="btn-primary danger" onClick={encerrar}>
-              Encerrar
-            </button>
-          </div>
-        </Modal>
+        <EncerrarSessao
+          obra={obra}
+          minutos={Math.max(0, Math.round((agora - (sessao.criadaEm || agora)) / 60000))}
+          onContinuar={cancelarEncerrar}
+          onEncerrar={encerrar}
+        />
       )}
 
       {/* Só depois de a estante ter respondido: ver o comentário do
@@ -201,5 +194,84 @@ export default function SessaoLeituraGlobal() {
         </Modal>
       )}
     </>
+  );
+}
+
+// ---------- o fim da sessão pergunta onde a pessoa parou ----------
+// Encerrar só apagava o cronômetro: a sessão de 25 minutos terminava sem
+// deixar rastro na obra, e a pessoa ainda tinha de lembrar de apertar o
+// "+" no card — que é exatamente o passo que se esquece ao fechar o
+// livro. Aqui a pergunta vem junto, com o capítulo atual já preenchido:
+// quem não avançou só encerra, e o número fica como estava.
+//
+// Sessão só de cronômetro (sem obra) e obra finalizada não têm o que
+// perguntar, e o modal volta a ser o de antes.
+function EncerrarSessao({ obra, minutos, onContinuar, onEncerrar }) {
+  const definirCap = useStore((s) => s.definirCap);
+  const pergunta = obra && !capTravado(obra);
+  const atual = Number(obra && obra.chapter) || 0;
+  const [valor, setValor] = useState(String(atual));
+  const t = obra ? tipoDe(obra) : null;
+
+  const encerrar = async () => {
+    const novo = Number(valor);
+    if (pergunta && valor !== "" && Number.isFinite(novo) && novo >= 0 && novo !== atual) {
+      await definirCap(obra.id, novo);
+    }
+    onEncerrar();
+  };
+
+  return (
+    <Modal onClose={onContinuar} className="pequeno" rotulo="Encerrar sessão de leitura">
+      <h2>Encerrar sessão?</h2>
+      {pergunta ? (
+        <>
+          <p>
+            {minutos > 0 ? `Foram ${minutos} min de sessão. ` : ""}
+            Em que {t.unidadeLonga.toLowerCase()} de “{obra.name}” você parou?
+          </p>
+          <div className="encerrar-progresso">
+            <input
+              className="encerrar-campo"
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="any"
+              value={valor}
+              onChange={(e) => setValor(e.target.value)}
+              aria-label={`${t.unidadeLonga} em que você parou`}
+            />
+            {[1, 2, 5].map((n) => (
+              <button
+                key={n}
+                type="button"
+                className="tagchip"
+                onClick={() => setValor(String((Number(valor) || 0) + n))}
+              >
+                +{n}
+              </button>
+            ))}
+          </div>
+          <p className="label-hint">
+            Estava em {t.unidade} {fmtChap(atual)}
+            {obra.last_chapter ? ` de ${fmtChap(obra.last_chapter)}` : ""}. Sem mudar o número, o
+            progresso fica como está.
+          </p>
+        </>
+      ) : (
+        <p>
+          Os cronômetros desta sessão serão removidos deste aparelho. O progresso da obra não será
+          alterado.
+        </p>
+      )}
+      <div className="modal-actions">
+        <button type="button" className="btn-ghost" onClick={onContinuar}>
+          Continuar
+        </button>
+        <button type="button" className="btn-primary danger" onClick={encerrar}>
+          {pergunta && Number(valor) !== atual && valor !== "" ? "Salvar e encerrar" : "Encerrar"}
+        </button>
+      </div>
+    </Modal>
   );
 }

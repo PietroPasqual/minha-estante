@@ -288,3 +288,40 @@ it("continua no painel sem obra, pausa e volta ao foco com a mesma sessão", () 
   expect(screen.getByRole("dialog", { name: "Modo Foco" })).toBeTruthy();
   expect(useStore.getState().sessaoLeitura.criadaEm).toBe(inicio);
 });
+
+// ---------- o fim da sessão pergunta onde a pessoa parou ----------
+// Encerrar só apagava o cronômetro: os 25 minutos lidos não deixavam
+// rastro na obra, e o "+" no card era o passo que se esquecia.
+describe("encerrar a sessão grava onde a pessoa parou", () => {
+  const abrirEncerrar = () => {
+    useStore.setState({ confirmarEncerrarSessao: true });
+    render(<SessaoLeituraGlobal />);
+  };
+
+  it("pergunta o capítulo, já preenchido com o atual", () => {
+    abrirEncerrar();
+    expect(screen.getByLabelText("Capítulo em que você parou").value).toBe("12");
+  });
+
+  it("“+5” e “Salvar e encerrar” gravam o novo capítulo e encerram", async () => {
+    abrirEncerrar();
+    fireEvent.click(screen.getByRole("button", { name: "+5" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar e encerrar" }));
+    await vi.waitFor(() => expect(useStore.getState().sessaoLeitura).toBeNull());
+    expect(useStore.getState().obras[0].chapter).toBe(17);
+  });
+
+  it("sem mudar o número, só encerra e o progresso fica como estava", async () => {
+    abrirEncerrar();
+    fireEvent.click(screen.getByRole("button", { name: "Encerrar" }));
+    await vi.waitFor(() => expect(useStore.getState().sessaoLeitura).toBeNull());
+    expect(useStore.getState().obras[0].chapter).toBe(12);
+  });
+
+  it("obra finalizada não pergunta nada", () => {
+    useStore.setState({ obras: [{ ...obra, status: "finalizado", chapter: 140 }] });
+    abrirEncerrar();
+    expect(screen.queryByLabelText("Capítulo em que você parou")).toBeNull();
+    expect(screen.getByText(/O progresso da obra não será alterado/)).toBeTruthy();
+  });
+});

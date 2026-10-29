@@ -3,6 +3,7 @@
 // da tabela de leituras — que é privada de cada um.
 
 import { totalLido, totalLidoDeTipos } from "./helpers";
+import { BALDE_DO_TIPO, xpDe } from "./nivel";
 import { estaArquivada } from "./arquivo";
 
 export function montarRanking(obrasPorPessoa, nomes, meuId) {
@@ -283,4 +284,37 @@ export function montarRankingDeMangas(resumos, minhasObras, nomes, meuId) {
   if (entraNoRecorte(meu)) linhas.push({ uid: meuId, nome: "Você", eu: true, ...meu });
 
   return ordenarComPosicao(linhas, "pontos");
+}
+
+// ---------- o ranking da semana ----------
+// O "Geral" é o acumulado da vida inteira, e quem chegou há dois anos
+// nunca perde. Este zera toda segunda: conta só o que cada um LEU desde
+// a virada da semana (a mesma da meta, ver lib/meta.js).
+//
+// A régua é o XP do nível (lib/nivel.js), e não o número cru: somar
+// capítulos com minutos daria a semana para quem viu um filme de duas
+// horas. Amigo sem leitura na semana entra com zero — a disputa é entre
+// todos, e "ainda não leu nada" também é posição.
+export function xpDaSemana(porTipo) {
+  const totais = { capitulos: 0, episodios: 0, paginas: 0, minutos: 0 };
+  for (const [tipo, n] of Object.entries(porTipo || {})) {
+    const balde = BALDE_DO_TIPO[tipo] || "capitulos";
+    totais[balde] += Number(n) || 0;
+  }
+  return xpDe(totais);
+}
+
+export function montarRankingDaSemana(porPessoa, idsAmigos, nomes, meuId) {
+  const ids = [...new Set([meuId, ...(idsAmigos || [])])];
+  const linhas = ids.map((uid) => {
+    const porTipo = (porPessoa && porPessoa[uid]) || {};
+    return {
+      uid,
+      nome: uid === meuId ? "Você" : (nomes[uid] && nomes[uid].nome) || "Leitor",
+      eu: uid === meuId,
+      xp: xpDaSemana(porTipo),
+      lido: totalLidoDeTipos(porTipo),
+    };
+  });
+  return ordenarComPosicao(linhas, "xp");
 }

@@ -251,6 +251,9 @@ insert into matriz_definer (assinatura, quem) values
   ('public.estatisticas_publicas(uuid, text)',             'logado'),
   ('public.em_alta_agora()',                               'logado'),
   ('public.populares_de_sempre(integer)',                  'logado'),
+  -- O placar da semana (ranking-semanal.sql): definer porque a `leituras`
+  -- é só do dono; entrega a soma, e só de quem a estante o chamador já vê.
+  ('public.ranking_semanal_dos_amigos(text)',              'logado'),
   ('public.sugestoes_de_perfil(integer)',                  'logado'),
   ('public.notas_da_comunidade(uuid[])',                   'logado'),
   ('public.buscar_por_nick(text)',                         'logado'),

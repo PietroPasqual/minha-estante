@@ -54,6 +54,7 @@ matriz(assinatura, quem) as (values
   ('public.estatisticas_publicas(uuid, text)',             'logado'),
   ('public.em_alta_agora()',                               'logado'),
   ('public.populares_de_sempre(integer)',                  'logado'),
+  ('public.ranking_semanal_dos_amigos(text)',              'logado'),
   ('public.sugestoes_de_perfil(integer)',                  'logado'),
   ('public.notas_da_comunidade(uuid[])',                   'logado'),
   ('public.buscar_por_nick(text)',                         'logado'),

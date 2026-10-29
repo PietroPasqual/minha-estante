@@ -26,10 +26,15 @@ import { descreverEstanteVazia } from "../../lib/estado-estante-vazia";
 import AbasDemonstracao from "./AbasDemonstracao";
 import { exemplosDaDemonstracao } from "./dadosDemonstracao";
 import RodapePublico from "./RodapePublico";
+import { guardarObrasDaDemonstracao } from "../../lib/demonstracaoGuardada";
 import "./publico.css";
 
 // Apenas estado desta tela: experimentar não cria sessão, não escreve
 // na loja da estante e não salva exemplos na conta que será criada.
+//
+// O que a PESSOA criou aqui (não os exemplos) fica guardado neste
+// aparelho, e o primeiro login oferece trazê-lo — ver
+// lib/demonstracaoGuardada.js. Os exemplos continuam fora da conta.
 export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
   const [obras, setObras] = useState(exemplosDaDemonstracao);
   const [tipo, setTipo] = useState("");
@@ -60,6 +65,10 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
     document.documentElement.scrollTop = 0;
     titulo.current?.focus({ preventScroll: true });
   }, []);
+
+  useEffect(() => {
+    guardarObrasDaDemonstracao(obras);
+  }, [obras]);
 
   useEffect(() => {
     if (!confirmandoId) return undefined;

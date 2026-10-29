@@ -8,6 +8,10 @@ import { encontrarPalavrao, censurar } from "../../lib/moderacao";
 import { ehTemporario, idTemporario } from "../../lib/fila";
 import { IconPerfil, IconLivroFechado } from "../../components/Icons";
 import MenuAcoes from "../../components/MenuAcoes";
+import SpoilerBlur from "../../components/SpoilerBlur";
+import ClubeDoGrupo from "./ClubeDoGrupo";
+import { cobrirSpoiler } from "../../lib/clube";
+import { indiceDaEstante } from "../../lib/vinculoCatalogo";
 
 const hora = (iso) => {
   const d = new Date(iso);
@@ -32,6 +36,7 @@ export default function Conversa() {
   const grupos = useStore((s) => s.grupos);
   const membrosGrupo = useStore((s) => s.membrosGrupo);
   const carregarSocial = useStore((s) => s.carregarSocial);
+  const minhasObras = useStore((s) => s.obras);
 
   const [lista, setLista] = useState({ chave: null, msgs: [] });
   const [caixa, setCaixa] = useState(null); // { chat, texto }
@@ -189,6 +194,13 @@ export default function Conversa() {
   const grupo = tipo === "grupo" ? grupos.find((g) => g.id === alvoId) : null;
   const membros = grupo ? membrosGrupo[grupo.id] || [] : [];
   const souDono = grupo && grupo.dono === user.id;
+  // Onde EU estou na obra do clube: é contra isso que a marca "[cap. 45]"
+  // de cada mensagem é conferida.
+  const meuCapNoClube =
+    grupo && grupo.obra_nome
+      ? indiceDaEstante(minhasObras).obraDe({ name: grupo.obra_nome, tipo: grupo.obra_tipo })
+          ?.chapter
+      : undefined;
 
   const sairDoGrupo = async () => {
     if (!saindo) {
@@ -244,6 +256,8 @@ export default function Conversa() {
         )}
       </div>
 
+      {grupo && <ClubeDoGrupo grupo={grupo} membros={membros} />}
+
       <div className="chat-msgs">
         {carregando ? (
           <div className="loading mono">carregando…</div>
@@ -262,7 +276,13 @@ export default function Conversa() {
               <div className={`msg-group ${minha ? "minha" : ""}`} key={m.id}>
                 {tipo === "grupo" && !minha && <span className="msg-autor mono">{autorDe(m)}</span>}
                 <div className={`msg ${minha ? "minha" : ""}`}>
-                  {m.texto}
+                  {/* A marca de spoiler só vale no grupo com obra do clube,
+                      e nunca cobre a mensagem de quem a escreveu. */}
+                  {!minha && grupo && grupo.obra_nome && cobrirSpoiler(m.texto, meuCapNoClube) ? (
+                    <SpoilerBlur>{m.texto}</SpoilerBlur>
+                  ) : (
+                    m.texto
+                  )}
                   <span className="hora mono">{hora(m.created_at)}</span>
                 </div>
                 {podeDenunciar && (
