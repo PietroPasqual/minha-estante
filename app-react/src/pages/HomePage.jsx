@@ -43,6 +43,9 @@ const FeedCard = lazy(() => adiar(() => import("../features/social/FeedCard")));
 const Social = lazy(() => adiar(() => import("../features/social/Social")));
 const EmAlta = lazy(() => adiar(() => import("../features/alta/EmAlta")));
 const EstanteAmigo = lazy(() => adiar(() => import("../features/social/EstanteAmigo")));
+// O aviso de capas faltando é raro de aparecer e não precisa entrar na
+// abertura do app.
+const AvisoCapas = lazy(() => adiar(() => import("../components/AvisoCapas")));
 const PerfilAmigo = lazy(() => adiar(() => import("../features/social/PerfilAmigo")));
 const Perfil = lazy(() => adiar(() => import("../features/perfil/Perfil")));
 
@@ -290,6 +293,11 @@ export default function HomePage() {
               {/* A `Tagbar` continua: ela é o ESTADO do filtro, e numa
                   estante vazia por causa de um filtro ela é justamente o
                   caminho de volta. */}
+              {temObras && (
+                <Suspense fallback={null}>
+                  <AvisoCapas />
+                </Suspense>
+              )}
               {temObras && <Tipbar />}
               {temObras && <MetaBar />}
               <Tagbar />

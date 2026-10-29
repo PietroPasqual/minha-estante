@@ -78,9 +78,10 @@ describe("o botão de sair da seleção não destrói nada", () => {
     const botoes = document.querySelectorAll(".barra-selecao button");
     // sem isto o teste passaria com zero botões encontrados — que é
     // exatamente o que aconteceria se a classe da barra mudasse de nome.
-    // Oito: os cinco status (Dropado entrou em status-dropado.sql), ★,
-    // Arquivar e Cancelar.
-    expect(botoes, "a barra não tem botão nenhum: o seletor está errado").toHaveLength(8);
+    // Dez: os cinco status (Dropado entrou em status-dropado.sql), ★,
+    // Pasta…, #Tag…, Arquivar e Cancelar. Pasta e #Tag só abrem o campo
+    // de organizar — nenhum dos dez remove obra.
+    expect(botoes, "a barra não tem botão nenhum: o seletor está errado").toHaveLength(10);
     for (const b of botoes) fireEvent.click(b);
     expect(estante.removerObra).not.toHaveBeenCalled();
     expect(useStore.getState().obras).toHaveLength(3);

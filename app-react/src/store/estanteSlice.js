@@ -886,6 +886,34 @@ export const criarEstanteSlice = (set, get) => ({
     });
   },
 
+  // ---------- etiquetar em lote ----------
+  // Não cabe no `aplicarEmLote`: lá a MESMA mudança vai para todas, e a
+  // tag tem de SOMAR à lista de cada obra, que é diferente em cada uma.
+  // Obra que já tem a tag não muda (e não grava nada).
+  etiquetarEmLote: async (texto) => {
+    const tag = String(texto || "")
+      .trim()
+      .replace(/^#/, "")
+      .toLowerCase();
+    const minha = guardaDeConta(get);
+    const { selecionadas, obras } = get();
+    if (!tag || !selecionadas.length) return;
+    set({ selecionadas: [] });
+    const mapa = {};
+    for (const o of obras)
+      if (selecionadas.includes(o.id) && !(o.tags || []).includes(tag))
+        mapa[o.id] = { tags: [...(o.tags || []), tag] };
+    const ids = Object.keys(mapa);
+    if (!ids.length) {
+      get().mostrarToast(`Todas já tinham #${tag}.`);
+      return;
+    }
+    get().definirObras(trocarVarias(obras, mapa));
+    const resultados = await Promise.all(ids.map((id) => get().salvarCampos(id, mapa[id], "tags")));
+    if (!minha()) return;
+    get().mostrarToast(resumoGravacoes(resultados));
+  },
+
   // Arquivar/desarquivar (usa uma tag reservada, sem coluna nova no banco).
   alternarArquivo: async (id) => {
     const minha = guardaDeConta(get);

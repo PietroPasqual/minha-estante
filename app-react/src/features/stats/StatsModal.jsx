@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useCampos } from "../../store/useCampos";
-import { CONQUISTAS, calcularStats, progressoDe } from "../../lib/conquistas";
+import { CONQUISTAS, calcularStats, progressoDe, quaseLa } from "../../lib/conquistas";
 import { SeisMeses } from "../../components/StreakBar";
 import { leiturasPorSemana } from "../../services/statsService";
 import { fmtChap, totalLido, somaPorUnidade } from "../../lib/helpers";
@@ -143,6 +143,24 @@ export default function StatsModal() {
       <p className="achv-title">
         Conquistas · {feitas}/{CONQUISTAS.length}
       </p>
+      {/* As três trancadas mais perto de abrir, antes da grade inteira:
+          a que está em 98/100 é a que dá vontade de terminar hoje. */}
+      {quaseLa(stats).length > 0 && (
+        <div className="achv-quase" aria-label="Quase lá">
+          <span className="achv-quase-titulo mono">Quase lá</span>
+          {quaseLa(stats).map(({ c, prog }) => (
+            <div className="achv-quase-item" key={c.nome} title={c.desc}>
+              <span className="nm">{c.nome}</span>
+              <span className="achv-prog">
+                <span style={{ width: `${prog.pct}%` }} />
+              </span>
+              <span className="achv-num mono">
+                {prog.atual}/{prog.alvo}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="achv-grid">
         {CONQUISTAS.map((c) => {
           const ok = c.test(stats);

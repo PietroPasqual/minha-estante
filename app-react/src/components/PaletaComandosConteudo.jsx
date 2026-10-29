@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
 import { useStore } from "../store/useStore";
 import { filtrar, andar } from "../lib/paleta";
-import { TIPOS } from "../lib/helpers";
+import { TIPOS, fmtChap, tipoDe } from "../lib/helpers";
+import { capTravado } from "../lib/releitura";
+import "./paleta.css";
 
 // ---------- Paleta de comandos (⌘K) ----------
 // O atalho que só um computador tem: abrir, digitar o nome da obra, dar
@@ -69,6 +71,8 @@ function useComandos(fechar) {
 export default function PaletaComandosConteudo({ onClose }) {
   const obras = useStore((s) => s.obras);
   const abrirForm = useStore((s) => s.abrirForm);
+  const mudarCap = useStore((s) => s.mudarCap);
+  const iniciarSessaoLeitura = useStore((s) => s.iniciarSessaoLeitura);
   const [termo, setTermo] = useState("");
   const [escolhido, setEscolhido] = useState(0);
 
@@ -91,7 +95,38 @@ export default function PaletaComandosConteudo({ onClose }) {
     abrirForm(item.obra);
   };
 
+  // ---------- a obra achada, com a ação final ali mesmo ----------
+  // A ação número um do app é avançar o progresso ou voltar a ler de onde
+  // parou. Achar a obra no ⌘K e cair no formulário de quinze campos era
+  // um desvio: Enter continua abrindo a obra, e as três ações vêm junto,
+  // no teclado (⌘/Ctrl+Enter = +1, Alt+Enter = abrir o link) e em botões
+  // logo abaixo da lista.
+  const obraEscolhida = itens[alvo] && itens[alvo].tipo === "obra" ? itens[alvo].obra : null;
+  const maisUm = (obra) => {
+    if (capTravado(obra)) return;
+    mudarCap(obra.id, 1);
+  };
+  const lerLink = (obra) => {
+    if (!obra.link) return;
+    window.open(obra.link, "_blank", "noopener,noreferrer");
+    onClose();
+  };
+  const focar = (obra) => {
+    onClose();
+    iniciarSessaoLeitura(obra);
+  };
+
   const noTeclado = (e) => {
+    if (e.key === "Enter" && obraEscolhida && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault();
+      maisUm(obraEscolhida);
+      return;
+    }
+    if (e.key === "Enter" && obraEscolhida && e.altKey) {
+      e.preventDefault();
+      lerLink(obraEscolhida);
+      return;
+    }
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       setEscolhido(andar(alvo, e.key === "ArrowDown" ? 1 : -1, itens.length));
@@ -165,6 +200,27 @@ export default function PaletaComandosConteudo({ onClose }) {
             </li>
           ))}
         </ul>
+      )}
+
+      {obraEscolhida && (
+        <div className="paleta-acoes" role="group" aria-label={`Ações em ${obraEscolhida.name}`}>
+          <span className="paleta-acoes-onde mono">
+            {tipoDe(obraEscolhida).unidade} {fmtChap(obraEscolhida.chapter)}
+          </span>
+          {!capTravado(obraEscolhida) && (
+            <button type="button" onClick={() => maisUm(obraEscolhida)} title="⌘/Ctrl + Enter">
+              +1 <kbd>⌘↵</kbd>
+            </button>
+          )}
+          {obraEscolhida.link && (
+            <button type="button" onClick={() => lerLink(obraEscolhida)} title="Alt + Enter">
+              Ler ↗ <kbd>⌥↵</kbd>
+            </button>
+          )}
+          <button type="button" onClick={() => focar(obraEscolhida)}>
+            Modo Foco
+          </button>
+        </div>
       )}
     </>
   );

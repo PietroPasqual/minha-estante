@@ -465,24 +465,28 @@ describe("quando uma consulta falha", () => {
 // normal num app pequeno. O vazio diz o que falta ACONTECER e para onde
 // ir enquanto isso.
 describe("a semana sem movimento", () => {
-  it("oferece as populares quando elas existem", async () => {
+  // Vazia, a semana desce para o fim e vira uma linha discreta: abrir a
+  // aba e dar de cara com "Ainda sem nada" era a primeira impressão de
+  // quem acabou de chegar, com as populares prontas logo abaixo.
+  it("as populares sobem, e o aviso da semana vai para depois delas", async () => {
     emAltaAgora.mockResolvedValue([]);
     popularesDeSempre.mockResolvedValue(POPULARES);
     const { container } = render(<EmAlta />);
 
     await waitFor(() => expect(container.textContent).toContain("Ainda sem nada em alta"));
-    expect(container.textContent).toMatch(/populares de sempre estão logo abaixo/i);
     expect(container.textContent).toContain("One Piece");
+    const texto = container.textContent;
+    expect(texto.indexOf("One Piece")).toBeLessThan(texto.indexOf("Ainda sem nada em alta"));
+    expect(container.querySelector(".empty"), "o aviso grande saiu").toBeNull();
   });
 
-  it("e, sem elas, aponta para a busca no catálogo", async () => {
+  it("e, sem populares, aponta para a busca no catálogo", async () => {
     emAltaAgora.mockResolvedValue([]);
     popularesDeSempre.mockResolvedValue([]);
     const { container } = render(<EmAlta />);
 
     await waitFor(() => expect(container.textContent).toContain("Ainda sem nada em alta"));
     expect(container.textContent).toMatch(/o campo acima procura qualquer obra/i);
-    expect(container.textContent).not.toMatch(/populares de sempre estão logo abaixo/i);
   });
 });
 

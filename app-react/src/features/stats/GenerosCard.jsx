@@ -4,6 +4,8 @@ import {
   semGenero,
   MINIMO_POR_GENERO,
 } from "../../lib/estatisticas";
+import { useStore } from "../../store/useStore";
+import { irParaEstante, tagsDoGenero } from "./irParaEstante";
 import "./stats.css";
 
 // ---------- Gêneros ----------
@@ -14,6 +16,17 @@ export default function GenerosCard({ obras }) {
   const maisLidos = generosMaisLidos(obras);
   const melhores = generosMelhorAvaliados(obras);
   const orfas = semGenero(obras);
+  const abrir = (genero) => irParaEstante(useStore, { tags: tagsDoGenero(obras, genero) });
+  const Nome = ({ genero }) => (
+    <button
+      type="button"
+      className="genero-nome genero-link"
+      onClick={() => abrir(genero)}
+      title={`Ver na estante as obras de ${genero}`}
+    >
+      {genero}
+    </button>
+  );
 
   if (!maisLidos.length) {
     return (
@@ -36,7 +49,7 @@ export default function GenerosCard({ obras }) {
           <ol className="genero-lista">
             {maisLidos.map((g) => (
               <li key={g.genero}>
-                <span className="genero-nome">{g.genero}</span>
+                <Nome genero={g.genero} />
                 <span className="genero-num mono">{g.n}</span>
               </li>
             ))}
@@ -49,7 +62,7 @@ export default function GenerosCard({ obras }) {
             <ol className="genero-lista">
               {melhores.map((g) => (
                 <li key={g.genero}>
-                  <span className="genero-nome">{g.genero}</span>
+                  <Nome genero={g.genero} />
                   <span className="genero-num mono">{g.media}</span>
                 </li>
               ))}

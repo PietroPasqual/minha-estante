@@ -219,3 +219,27 @@ describe("a Coruja sai do histórico de leituras", () => {
     expect(coruja.test(calcularStats([obra()], { leituras: [] }))).toBe(true);
   });
 });
+
+// ---------- as que estão quase saindo ----------
+describe("quaseLa", () => {
+  it("devolve até três trancadas, da mais adiantada para a menos, sem as zeradas", async () => {
+    const { quaseLa, CONQUISTAS, progressoDe } = await import("./conquistas");
+    const stats = { total: 0 };
+    // monta stats a partir dos campos de progresso que existem
+    for (const c of CONQUISTAS) if (c.progressoCampo) stats[c.progressoCampo] = 1;
+    const lista = quaseLa(stats);
+    expect(lista.length).toBeLessThanOrEqual(3);
+    for (const { c, prog } of lista) {
+      expect(c.test(stats)).toBe(false);
+      expect(prog.pct).toBeGreaterThan(0);
+      expect(prog).toEqual(progressoDe(c, stats));
+    }
+    const pcts = lista.map((x) => x.prog.pct);
+    expect([...pcts].sort((a, b) => b - a)).toEqual(pcts);
+  });
+
+  it("estatística zerada não tem nada quase lá", async () => {
+    const { quaseLa } = await import("./conquistas");
+    expect(quaseLa({})).toEqual([]);
+  });
+});

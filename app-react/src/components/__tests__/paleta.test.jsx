@@ -165,3 +165,62 @@ describe("estante grande", () => {
     expect(desenhadas().length).toBeLessThan(12);
   });
 });
+
+// ---------- a obra achada, com a ação final ali mesmo ----------
+// Achar a obra no ⌘K e cair no formulário de quinze campos era um desvio
+// para quem só queria avançar um capítulo ou voltar a ler.
+describe("as ações da obra escolhida", () => {
+  const mudarCap = vi.fn();
+  const iniciarSessaoLeitura = vi.fn();
+  const comLink = {
+    id: "b1",
+    name: "Berserk",
+    tipo: "manga",
+    chapter: 10,
+    link: "https://x.test/b",
+  };
+
+  beforeEach(() => {
+    mudarCap.mockClear();
+    iniciarSessaoLeitura.mockClear();
+  });
+
+  const abrirComObra = async (o = comLink) => {
+    await abrir([o]);
+    useStore.setState({ mudarCap, iniciarSessaoLeitura });
+    digitar("bers");
+  };
+
+  it("⌘/Ctrl + Enter avança um capítulo sem abrir o formulário", async () => {
+    await abrirComObra();
+    fireEvent.keyDown(campo(), { key: "Enter", ctrlKey: true });
+    expect(mudarCap).toHaveBeenCalledWith("b1", 1);
+    expect(abrirForm).not.toHaveBeenCalled();
+  });
+
+  it("Alt + Enter abre o link de leitura", async () => {
+    const abrirJanela = vi.spyOn(window, "open").mockImplementation(() => null);
+    await abrirComObra();
+    fireEvent.keyDown(campo(), { key: "Enter", altKey: true });
+    expect(abrirJanela).toHaveBeenCalledWith("https://x.test/b", "_blank", "noopener,noreferrer");
+    abrirJanela.mockRestore();
+  });
+
+  it("o botão Modo Foco começa a sessão da obra", async () => {
+    await abrirComObra();
+    fireEvent.click(screen.getByRole("button", { name: "Modo Foco" }));
+    expect(iniciarSessaoLeitura).toHaveBeenCalledWith(expect.objectContaining({ id: "b1" }));
+  });
+
+  it("Enter sozinho continua abrindo a obra", async () => {
+    await abrirComObra();
+    tecla("Enter");
+    expect(abrirForm).toHaveBeenCalledWith(expect.objectContaining({ id: "b1" }));
+  });
+
+  it("obra sem link não oferece “Ler ↗”, e finalizada não oferece +1", async () => {
+    await abrirComObra({ ...comLink, link: "", status: "finalizado" });
+    expect(screen.queryByRole("button", { name: /Ler ↗/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /\+1/ })).toBeNull();
+  });
+});

@@ -7,6 +7,7 @@ import { IconPasta, IconChevronDir } from "../../components/Icons";
 import Modal from "../../components/Modal";
 import ExcluirPasta from "./ExcluirPasta";
 import "./estante.css";
+import "./pastas.css";
 
 export default function PastasModal() {
   const {
@@ -14,6 +15,7 @@ export default function PastasModal() {
     colecoes,
     carregarPastas,
     criarPasta,
+    renomearPasta,
     fecharPastas,
     abrirPasta,
     setSecao,
@@ -23,6 +25,7 @@ export default function PastasModal() {
     "colecoes",
     "carregarPastas",
     "criarPasta",
+    "renomearPasta",
     "fecharPastas",
     "abrirPasta",
     "setSecao",
@@ -31,6 +34,20 @@ export default function PastasModal() {
   const [nome, setNome] = useState("");
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
+  // A pasta em edição de nome, e o erro DELA (o de cima é do "criar").
+  const [renomeando, setRenomeando] = useState(null);
+  const [erroNome, setErroNome] = useState("");
+
+  const renomear = async (antigo, novo) => {
+    const r = await renomearPasta(antigo, novo);
+    if (r.erro) {
+      setErroNome(r.erro);
+      return;
+    }
+    setRenomeando(null);
+    setErroNome("");
+    if (novo.trim() !== antigo) mostrarToast(`Pasta renomeada para "${novo.trim()}".`);
+  };
   const lista = useRef(null);
   const campoNome = useRef(null);
   const pastas = useMemo(() => nomesDasPastas(obras, colecoes), [obras, colecoes]);
@@ -108,26 +125,74 @@ export default function PastasModal() {
             const quantidade = quantidades.get(pasta) || 0;
             return (
               <li key={pasta}>
-                <button
-                  type="button"
-                  className="pastas-abrir"
-                  onClick={() => {
-                    fecharPastas();
-                    setSecao("lib");
-                    abrirPasta(pasta);
-                  }}
-                >
-                  <IconPasta /> <span className="pastas-nome">{pasta}</span>
-                  <span className="mono">
-                    {quantidade} {quantidade === 1 ? "obra" : "obras"}
-                  </span>
-                  <IconChevronDir />
-                </button>
-                <ExcluirPasta
-                  nome={pasta}
-                  compacto
-                  aoExcluir={() => focarDepoisDeExcluir(indice)}
-                />
+                {renomeando === pasta ? (
+                  <form
+                    className="pastas-renomear"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      renomear(pasta, e.currentTarget.elements.nome.value);
+                    }}
+                  >
+                    <input
+                      name="nome"
+                      defaultValue={pasta}
+                      autoFocus
+                      onFocus={(e) => e.target.select()}
+                      onKeyDown={(e) => {
+                        if (e.key !== "Escape") return;
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setRenomeando(null);
+                        setErroNome("");
+                      }}
+                      aria-label={`Novo nome da pasta ${pasta}`}
+                      aria-invalid={!!erroNome}
+                    />
+                    <button type="submit" className="btn-fetch">
+                      Salvar
+                    </button>
+                    {erroNome && (
+                      <p className="field-error" role="alert">
+                        {erroNome}
+                      </p>
+                    )}
+                  </form>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="pastas-abrir"
+                      onClick={() => {
+                        fecharPastas();
+                        setSecao("lib");
+                        abrirPasta(pasta);
+                      }}
+                    >
+                      <IconPasta /> <span className="pastas-nome">{pasta}</span>
+                      <span className="mono">
+                        {quantidade} {quantidade === 1 ? "obra" : "obras"}
+                      </span>
+                      <IconChevronDir />
+                    </button>
+                    <button
+                      type="button"
+                      className="pastas-lapis"
+                      onClick={() => {
+                        setRenomeando(pasta);
+                        setErroNome("");
+                      }}
+                      aria-label={`Renomear a pasta ${pasta}`}
+                      title="Renomear"
+                    >
+                      ✎
+                    </button>
+                    <ExcluirPasta
+                      nome={pasta}
+                      compacto
+                      aoExcluir={() => focarDepoisDeExcluir(indice)}
+                    />
+                  </>
+                )}
               </li>
             );
           })}

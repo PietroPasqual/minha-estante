@@ -15,11 +15,26 @@ function LinhaCompacta({ obra }) {
   const definirCap = useStore((s) => s.definirCap);
   const abrirForm = useStore((s) => s.abrirForm);
   const [editando, setEditando] = useState(false);
+  // A seleção vale aqui também: com ela ativa, tocar na linha marca a obra
+  // (na captura, antes de qualquer botão de dentro agir), como no card.
+  const modoSelecao = useStore((s) => s.selecionadas.length > 0);
+  const selecionada = useStore((s) => s.selecionadas.includes(obra.id));
+  const alternarSelecao = useStore((s) => s.alternarSelecao);
   const tipo = tipoDe(obra);
   const travado = capTravado(obra);
   const total = obra.last_chapter != null ? ` / ${fmtChap(obra.last_chapter)}` : "";
   return (
-    <div className="lc-row" data-id={obra.id}>
+    <div
+      className={`lc-row ${selecionada ? "selecionada" : ""}`}
+      data-id={obra.id}
+      aria-selected={modoSelecao ? selecionada : undefined}
+      onClickCapture={(e) => {
+        if (!modoSelecao) return;
+        e.preventDefault();
+        e.stopPropagation();
+        alternarSelecao(obra.id);
+      }}
+    >
       <span className={`lc-status ${obra.status}`} />
       {/* ---------- aqui dá para favoritar, e não só ver ----------
           "Não tem como dar favorito nesse que fica menor." A ★ existia,

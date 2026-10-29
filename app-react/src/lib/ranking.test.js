@@ -94,3 +94,36 @@ describe("montarRankingDaSemana", () => {
     expect(linhas.find((l) => l.uid === "a")).toMatchObject({ xp: 0, nome: "Leitor" });
   });
 });
+
+// ---------- os recortes por mídia ----------
+describe("montarRankingPorMidia", () => {
+  it("Animes/Séries soma anime, série e dorama; quem não tem nenhum fica fora", async () => {
+    const { montarRankingPorMidia } = await import("./ranking");
+    const linhas = montarRankingPorMidia(
+      { a: { anime: 24, serie: 10, manga: 900 }, b: { manga: 50 } },
+      [{ tipo: "dorama", chapter: 16 }],
+      { a: { nome: "Ana" } },
+      "eu",
+      "video"
+    );
+    expect(linhas.map((l) => [l.nome, l.pontos, l.pos])).toEqual([
+      ["Ana", 34, 1],
+      ["Você", 16, 2],
+    ]);
+  });
+
+  it("Livros conta páginas, e arquivada fica de fora da sua linha", async () => {
+    const { montarRankingPorMidia } = await import("./ranking");
+    const linhas = montarRankingPorMidia(
+      {},
+      [
+        { tipo: "livro", chapter: 300 },
+        { tipo: "livro", chapter: 100, tags: ["_arquivada"] },
+      ],
+      {},
+      "eu",
+      "livros"
+    );
+    expect(linhas).toEqual([expect.objectContaining({ nome: "Você", pontos: 300, pos: 1 })]);
+  });
+});

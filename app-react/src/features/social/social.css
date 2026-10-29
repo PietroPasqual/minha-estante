@@ -136,6 +136,13 @@
   /* O controle Geral / Mangás fica entre o título e a frase que explica
      o recorte: a frase muda com ele, e tem de estar logo embaixo. */
   .rank-recorte { margin-top: 10px; }
+  /* Cinco recortes não cabem numa fileira de telefone, e o segmentado
+     rolava para o lado sem nada dizer que havia mais dois. Quebrar em
+     duas linhas deixa os cinco à vista. */
+  @media (max-width: 599px) {
+    .rank-recorte { flex-wrap: wrap; overflow-x: visible; }
+  }
+  .trilha-recorte { margin-bottom: 12px; }
   /* Finalizados é contagem, não atividade: sem a cor do "ativas", que
      diz outra coisa, e com o peso que a separa dos pontos. */
   .rank-fim { font-weight: 700; }
@@ -266,6 +273,16 @@
   .curtir-chip.eu { background: var(--acento); color: var(--sobre-acento); }
   /* Na estante do amigo, a obra que você JÁ tem: no lugar do "＋ Adicionar",
      onde você está nela. Texto, não botão — não há o que fazer. */
+  /* A busca e o filtro da estante de um amigo: a mesma pintura da busca
+     da estante (que mora no estante.css e não pode ser usada daqui). */
+  .amigo-filtros { display: flex; flex-direction: column; gap: 10px; margin: 14px 0 4px; }
+  .amigo-busca {
+    border: 2.5px solid var(--ink); background: var(--surface); color: var(--ink);
+    padding: 11px 12px; font-size: 16px; border-radius: 8px;
+  }
+  .amigo-busca:focus { outline: none; border-color: var(--acento); }
+  /* O convite para aparecer nas sugestões, para quem está fechado. */
+  .sugestao-convite { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 10px; }
   .na-sua-estante { font-size: 11px; font-weight: 800; color: var(--muted); white-space: nowrap; }
   .grupo-emoji-input { max-width: 64px; text-align: center; }
   .amigos-switcher {

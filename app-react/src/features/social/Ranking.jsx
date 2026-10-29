@@ -12,6 +12,9 @@ import {
   montarRankingDeResumos,
   montarRankingDeMangas,
   montarRankingDaSemana,
+  montarRankingPorMidia,
+  porTipoDe,
+  RECORTES_POR_MIDIA,
   resumosDeMangas,
   resumoDeMangas,
   entraNoRecorte,
@@ -38,6 +41,8 @@ const RECORTES = [
   { id: "geral", rotulo: "Geral" },
   { id: "semana", rotulo: "Esta semana" },
   { id: "mangas", rotulo: "Mangás/Manhwas" },
+  { id: "video", rotulo: "Animes/Séries" },
+  { id: "livros", rotulo: "Livros" },
 ];
 
 // ---------- os números de uma linha, um por pílula ----------
@@ -45,7 +50,12 @@ const RECORTES = [
 // a frase de unidades (`lido`) já vem com " · " entre as partes — é ali
 // que ela é separada. No recorte de mangás, pontos e finalizadas lado a
 // lado, e nunca somados: ver `finalizadaNoRecorte` em lib/ranking.js.
-function pilulasDa(l, querMangas, querSemana) {
+function pilulasDa(l, querMangas, querSemana, porMidia) {
+  if (porMidia) {
+    return [
+      { texto: `${fmtChap(l.pontos)} ${RECORTES_POR_MIDIA[porMidia].unidade}`, classe: "forte" },
+    ];
+  }
   if (querSemana) {
     return [
       { texto: `${l.xp} XP`, classe: "forte" },
@@ -111,6 +121,7 @@ export default function Ranking() {
   const [mangasGuardados, setMangasGuardados] = useState(null);
   const querMangas = recorte === "mangas";
   const querSemana = recorte === "semana";
+  const porMidia = RECORTES_POR_MIDIA[recorte] ? recorte : null;
   // `undefined` = ainda não perguntou; `null` = o banco não tem a função.
   const [semana, setSemana] = useState(undefined);
 
@@ -190,12 +201,33 @@ export default function Ranking() {
   }, [querSemana, chave]);
 
   const linhas = useMemo(() => {
+    if (porMidia) {
+      // O resumo do banco quando há; senão as estantes, pela mesma régua.
+      const fonte = resumos
+        ? Object.fromEntries(Object.entries(resumos).map(([uid, r]) => [uid, r.porTipo]))
+        : estantes
+          ? Object.fromEntries(Object.entries(estantes).map(([uid, o]) => [uid, porTipoDe(o)]))
+          : null;
+      return fonte ? montarRankingPorMidia(fonte, obras, nomes, user.id, porMidia) : null;
+    }
     if (querSemana) return semana ? montarRankingDaSemana(semana, ids, nomes, user.id) : null;
     if (querMangas) return mangas ? montarRankingDeMangas(mangas, obras, nomes, user.id) : null;
     if (resumos) return montarRankingDeResumos(resumos, obras, nomes, user.id);
     if (estantes) return montarRanking({ ...estantes, [user.id]: obras }, nomes, user.id);
     return null;
-  }, [querSemana, semana, ids, querMangas, mangas, resumos, estantes, obras, nomes, user.id]);
+  }, [
+    porMidia,
+    querSemana,
+    semana,
+    ids,
+    querMangas,
+    mangas,
+    resumos,
+    estantes,
+    obras,
+    nomes,
+    user.id,
+  ]);
 
   // Você também só entra com o mínimo de mangás. Sumir da própria lista
   // sem explicação pareceria defeito, então a tela diz quanto falta.
@@ -227,11 +259,15 @@ export default function Ranking() {
         className="rank-recorte"
       />
       <p className="sub">
-        {querSemana
-          ? "Quanto cada um leu desde segunda, em XP — a régua do nível, que não deixa um filme de duas horas valer mais que uma semana de mangá. Zera toda segunda."
-          : querMangas
-            ? `Capítulos de mangá/manhwa lidos — Lendo, Em pausa e Finalizado. Fila e Dropado não contam. Entra quem tem pelo menos ${RECORTE_MANGAS.minimo} mangás na estante.`
-            : "Comparação por capítulos acumulados nas estantes."}
+        {porMidia === "video"
+          ? "Episódios de anime, série e dorama somados nas estantes. Entra quem tem pelo menos um."
+          : porMidia === "livros"
+            ? "Páginas de livro somadas nas estantes. Entra quem tem pelo menos um livro."
+            : querSemana
+              ? "Quanto cada um leu desde segunda, em XP — a régua do nível, que não deixa um filme de duas horas valer mais que uma semana de mangá. Zera toda segunda."
+              : querMangas
+                ? `Capítulos de mangá/manhwa lidos — Lendo, Em pausa e Finalizado. Fila e Dropado não contam. Entra quem tem pelo menos ${RECORTE_MANGAS.minimo} mangás na estante.`
+                : "Comparação por capítulos acumulados nas estantes."}
       </p>
       {faltamMeus > 0 && (
         <p className="label-hint rank-falta">
@@ -315,7 +351,7 @@ export default function Ranking() {
                     colar dizem a mesma frase de antes); só não aparece,
                     porque a pílula já separa. */}
                 <span className="rank-dados">
-                  {pilulasDa(l, querMangas, querSemana).map((p, i) => (
+                  {pilulasDa(l, querMangas, querSemana, porMidia).map((p, i) => (
                     <span key={i} className="rank-dado-par">
                       {i > 0 && <span className="rank-sep"> · </span>}
                       <span className={`rank-pilula ${p.classe || ""}`}>{p.texto}</span>

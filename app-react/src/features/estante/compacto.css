@@ -47,3 +47,9 @@ button.lc-nome-txt {
   background: var(--surface);
   color: var(--ink);
 }
+
+/* A linha marcada no modo de seleção. */
+.lc-row.selecionada {
+  outline: 3px solid var(--acento);
+  outline-offset: -3px;
+}

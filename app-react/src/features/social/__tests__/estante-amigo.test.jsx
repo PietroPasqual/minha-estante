@@ -128,3 +128,39 @@ describe("a obra do amigo que você já tem", () => {
     expect(getAllByText("＋ Adicionar"), "só a obra que você não tem oferece").toHaveLength(1);
   });
 });
+
+// ---------- descobrir na estante do amigo ----------
+describe("busca e filtros na estante do amigo", () => {
+  const montarCom = async () => {
+    obrasDoAmigo.mockResolvedValue([
+      { id: "x1", name: "Berserk", tipo: "manga", status: "lendo", chapter: 210 },
+      { id: "x2", name: "Vagabond", tipo: "manga", status: "lendo", chapter: 30 },
+      { id: "x3", name: "Monster", tipo: "manga", status: "finalizado", chapter: 162 },
+    ]);
+    curtidasDe.mockResolvedValue({});
+    montar({ obras: [{ id: "m1", name: "Berserk", tipo: "manga", chapter: 374 }] });
+    const r = render(<EstanteAmigo />);
+    await waitFor(() => expect(r.container.textContent).toContain("Vagabond"));
+    return r;
+  };
+  const titulos = (c) => [...c.querySelectorAll("h3")].map((h) => h.textContent);
+
+  it("“Só dele” mostra o que você ainda não tem", async () => {
+    const { container, getByRole } = await montarCom();
+    act(() => getByRole("radio", { name: /Só dele/ }).click());
+    expect(titulos(container).sort()).toEqual(["Monster", "Vagabond"]);
+  });
+
+  it("“Em comum” mostra o que os dois têm", async () => {
+    const { container, getByRole } = await montarCom();
+    act(() => getByRole("radio", { name: /Em comum/ }).click());
+    expect(titulos(container)).toEqual(["Berserk"]);
+  });
+
+  it("a busca filtra pelo nome", async () => {
+    const { container, getByLabelText } = await montarCom();
+    const { fireEvent } = await import("@testing-library/react");
+    fireEvent.change(getByLabelText(/Buscar na estante de/), { target: { value: "mons" } });
+    expect(titulos(container)).toEqual(["Monster"]);
+  });
+});

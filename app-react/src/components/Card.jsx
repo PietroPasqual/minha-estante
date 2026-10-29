@@ -30,7 +30,7 @@ import Capa from "./Capa";
 import { focarAbaAposMudanca } from "../lib/foco-estante";
 
 // ---------- Selos do card (tipo, nota, atraso, tags) ----------
-function Badges({ obra, alternarTag, nota }) {
+function Badges({ obra, alternarTag, nota, abrirHistorico }) {
   const t = tipoDe(obra);
   const partes = [];
 
@@ -124,6 +124,22 @@ function Badges({ obra, alternarTag, nota }) {
       </button>
     );
   });
+  // ---------- a resenha aparece no card ----------
+  // Ela só existia dentro de ⋯ → Histórico: quem escreveu esquecia que
+  // tinha escrito, e quem visitava nem sabia que havia. O selo abre o
+  // mesmo histórico, onde ela se lê e se edita.
+  if (obra.resenha && abrirHistorico) {
+    partes.push(
+      <button
+        className="tagchip"
+        key="resenha"
+        onClick={() => abrirHistorico(obra)}
+        title="Ler a resenha"
+      >
+        💬 Resenha
+      </button>
+    );
+  }
   if (obra.pub_status === "pausada") {
     partes.push(
       <span className="badge pausada" key="pausada">
@@ -637,7 +653,12 @@ export function CardConteudo({
           <h3 className="card-title display" id={`card-titulo-${obra.id}`}>
             {obra.name}
           </h3>
-          <Badges obra={{ ...obra, novos }} alternarTag={alternarTag} nota={notaComunidade} />
+          <Badges
+            obra={{ ...obra, novos }}
+            alternarTag={alternarTag}
+            nota={notaComunidade}
+            abrirHistorico={abrirHistorico}
+          />
           <div className="card-meta">
             {obra.link && (
               <a className="card-link" href={obra.link} target="_blank" rel="noopener noreferrer">

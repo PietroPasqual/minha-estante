@@ -9,6 +9,9 @@ import MenuAcoes from "../../components/MenuAcoes";
 import NomeComSelo from "../../components/NomeComSelo";
 import { relacaoCom, podeVerEstante } from "../../lib/relacao";
 import { indiceDaEstante } from "../../lib/vinculoCatalogo";
+import { combinaComBusca } from "../../lib/filtros";
+import { tagsVisiveis } from "../../lib/arquivo";
+import Segmentado from "../../components/Segmentado";
 import { classeDeAcento, estiloDeAcento } from "../../lib/paletaPerfil";
 // O CSS do social viaja no pedaço do social: cada porta adiada da
 // feature importa a folha, e o Vite a entrega uma vez só.
@@ -51,6 +54,23 @@ export default function EstanteAmigo() {
   // há, pelo nome e tipo quando não. Montado uma vez por mudança na MINHA
   // estante, e não por card.
   const indice = useMemo(() => indiceDaEstante(minhasObras), [minhasObras]);
+
+  // ---------- descobrir na estante do amigo ----------
+  // A lista vinha inteira, sem busca nem filtro. As duas perguntas de
+  // quem visita são "o que a gente tem em comum?" e "o que ele lê que eu
+  // ainda não conheço?" — a segunda é a que vira obra nova na estante.
+  const [busca, setBusca] = useState("");
+  const [recorte, setRecorte] = useState("tudo");
+  const emComum = useMemo(() => obras.filter((o) => indice.obraDe(o)), [obras, indice]);
+  const mostradas = useMemo(() => {
+    const base =
+      recorte === "comum"
+        ? emComum
+        : recorte === "dele"
+          ? obras.filter((o) => !indice.obraDe(o))
+          : obras;
+    return busca.trim() ? base.filter((o) => combinaComBusca(o, busca, tagsVisiveis)) : base;
+  }, [obras, emComum, indice, recorte, busca]);
   const [carregando, setCarregando] = useState(true);
   const [curtidas, setCurtidas] = useState({});
 
@@ -156,50 +176,73 @@ export default function EstanteAmigo() {
           <p>Esse amigo ainda não cadastrou nenhuma obra.</p>
         </div>
       ) : (
-        <div className="cards">
-          {obras.map((o) => (
-            <article className={`card st-${o.status}`} key={o.id}>
-              <div className="card-top">
-                <span className={`status-static ${o.status}`}>{statusLabel(o, o.status)}</span>
-                {o.favorite && (
-                  <span className="fav-static" role="img" aria-label="Favorito">
-                    <IconEstrela className="fav-ico" aria-hidden="true" />
-                  </span>
-                )}
-                {/* No TOPO do card, e não no rodapé: embaixo estão
+        <>
+          <div className="amigo-filtros">
+            <input
+              className="amigo-busca"
+              type="search"
+              placeholder="Buscar nome, #tag ou pasta…"
+              aria-label={`Buscar na estante de ${amigoAberto.nome}`}
+              autoComplete="off"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+            />
+            <Segmentado
+              opcoes={[
+                { id: "tudo", rotulo: `Tudo · ${obras.length}` },
+                { id: "comum", rotulo: `Em comum · ${emComum.length}` },
+                { id: "dele", rotulo: `Só dele · ${obras.length - emComum.length}` },
+              ]}
+              valor={recorte}
+              onChange={setRecorte}
+              rotulo="Filtrar a estante do amigo"
+            />
+          </div>
+          {!mostradas.length && <p className="perfil-empty">Nada aqui com esse filtro.</p>}
+          <div className="cards">
+            {mostradas.map((o) => (
+              <article className={`card st-${o.status}`} key={o.id}>
+                <div className="card-top">
+                  <span className={`status-static ${o.status}`}>{statusLabel(o, o.status)}</span>
+                  {o.favorite && (
+                    <span className="fav-static" role="img" aria-label="Favorito">
+                      <IconEstrela className="fav-ico" aria-hidden="true" />
+                    </span>
+                  )}
+                  {/* No TOPO do card, e não no rodapé: embaixo estão
                     curtir e adicionar, que são o que se faz aqui todo
                     dia. Denunciar não divide vizinhança com eles. */}
-                <MenuAcoes rotulo={`Mais ações em ${o.name}`} className="amigo-card-menu">
-                  <button
-                    role="menuitem"
-                    className="danger"
-                    onClick={() => abrirDenuncia({ tipo: "obra", alvoId: o.id, titulo: o.name })}
-                  >
-                    Denunciar obra
-                  </button>
-                </MenuAcoes>
-              </div>
-              <div className="card-main">
-                <Capa url={o.cover_url} nome={o.name} />
-                <div className="card-content">
-                  <h3 className="card-title display">{o.name}</h3>
-                  <div className="badges">
-                    {o.tipo && o.tipo !== "manga" && (
-                      <span className="badge tipo">
-                        <IconeTipo tipo={o.tipo} /> {tipoDe(o).label}
-                      </span>
-                    )}
-                    {o.rating != null && (
-                      <span className="badge rating">★ {fmtChap(o.rating)}/10</span>
-                    )}
-                  </div>
-                  <div className="card-meta">
-                    <span className="card-updated mono">{tempoRel(o.updated_at)}</span>
+                  <MenuAcoes rotulo={`Mais ações em ${o.name}`} className="amigo-card-menu">
+                    <button
+                      role="menuitem"
+                      className="danger"
+                      onClick={() => abrirDenuncia({ tipo: "obra", alvoId: o.id, titulo: o.name })}
+                    >
+                      Denunciar obra
+                    </button>
+                  </MenuAcoes>
+                </div>
+                <div className="card-main">
+                  <Capa url={o.cover_url} nome={o.name} />
+                  <div className="card-content">
+                    <h3 className="card-title display">{o.name}</h3>
+                    <div className="badges">
+                      {o.tipo && o.tipo !== "manga" && (
+                        <span className="badge tipo">
+                          <IconeTipo tipo={o.tipo} /> {tipoDe(o).label}
+                        </span>
+                      )}
+                      {o.rating != null && (
+                        <span className="badge rating">★ {fmtChap(o.rating)}/10</span>
+                      )}
+                    </div>
+                    <div className="card-meta">
+                      <span className="card-updated mono">{tempoRel(o.updated_at)}</span>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              {/* ---------- a anotação que a pessoa escolheu publicar ----------
+                {/* ---------- a anotação que a pessoa escolheu publicar ----------
                   Quem decide é o dono, obra a obra, na marca ao lado do
                   campo de Anotações. Aqui `o.nota` só CHEGA se a
                   `estante_do_perfil` a deixou sair — o filtro é do banco,
@@ -210,48 +253,49 @@ export default function EstanteAmigo() {
                   Nulo também é o que chega de um banco sem o
                   `notas-no-perfil.sql` rodado: a função antiga não
                   devolve a coluna, e o card simplesmente fica como era. */}
-              {o.nota && <p className="card-notes-publica">{o.nota}</p>}
+                {o.nota && <p className="card-notes-publica">{o.nota}</p>}
 
-              <div className="card-bottom">
-                <span className="cap-label">{tipoDe(o).unidade.toUpperCase()}</span>
-                <span className="cap-num-static display">{fmtChap(o.chapter)}</span>
-                {o.last_chapter != null && (
-                  <span className="cap-total mono">/ {fmtChap(o.last_chapter)}</span>
-                )}
-                <span className="spacer" />
-                <button
-                  className={`curtir-chip ${curtidas[o.id]?.eu ? "on" : ""}`}
-                  onClick={() => curtir(o.id)}
-                  aria-label="Curtir"
-                >
-                  {curtidas[o.id]?.eu ? "❤" : "♡"} {curtidas[o.id]?.n || 0}
-                </button>
-                {/* ---------- "＋ Adicionar" só no que ainda não é seu ----------
+                <div className="card-bottom">
+                  <span className="cap-label">{tipoDe(o).unidade.toUpperCase()}</span>
+                  <span className="cap-num-static display">{fmtChap(o.chapter)}</span>
+                  {o.last_chapter != null && (
+                    <span className="cap-total mono">/ {fmtChap(o.last_chapter)}</span>
+                  )}
+                  <span className="spacer" />
+                  <button
+                    className={`curtir-chip ${curtidas[o.id]?.eu ? "on" : ""}`}
+                    onClick={() => curtir(o.id)}
+                    aria-label="Curtir"
+                  >
+                    {curtidas[o.id]?.eu ? "❤" : "♡"} {curtidas[o.id]?.n || 0}
+                  </button>
+                  {/* ---------- "＋ Adicionar" só no que ainda não é seu ----------
                     O botão aparecia em toda obra, inclusive na que a
                     pessoa acompanha há dois anos — e tocar nele só
                     rendia o toast de "já está na sua estante". No lugar,
                     onde cada um está: é a comparação que a pessoa veio
                     buscar na estante do amigo. */}
-                {(() => {
-                  const minha = indice.obraDe(o);
-                  return minha ? (
-                    <span className="na-sua-estante mono" title="Já está na sua estante">
-                      ✓ você: {tipoDe(minha).unidade} {fmtChap(minha.chapter)}
-                    </span>
-                  ) : (
-                    <button
-                      className="con-btn"
-                      onClick={() => importarDoAmigo(o, amigoAberto.id)}
-                      title="Adicionar à minha estante"
-                    >
-                      ＋ Adicionar
-                    </button>
-                  );
-                })()}
-              </div>
-            </article>
-          ))}
-        </div>
+                  {(() => {
+                    const minha = indice.obraDe(o);
+                    return minha ? (
+                      <span className="na-sua-estante mono" title="Já está na sua estante">
+                        ✓ você: {tipoDe(minha).unidade} {fmtChap(minha.chapter)}
+                      </span>
+                    ) : (
+                      <button
+                        className="con-btn"
+                        onClick={() => importarDoAmigo(o, amigoAberto.id)}
+                        title="Adicionar à minha estante"
+                      >
+                        ＋ Adicionar
+                      </button>
+                    );
+                  })()}
+                </div>
+              </article>
+            ))}
+          </div>
+        </>
       )}
     </>
   );

@@ -8,6 +8,7 @@ import {
   MINIMO_NOTAS,
 } from "../../lib/estatisticas";
 import GraficoBarras from "./GraficoBarras";
+import { irParaEstante } from "./irParaEstante";
 import "./stats.css";
 
 // ---------- Como você dá nota ----------
@@ -49,6 +50,8 @@ export default function NotasCard({ obras }) {
           // meia estrela cada, então 10 é o cinco estrelas cheio
           destaque: b.nota === 10,
         }))}
+        aoEscolher={(b) => irParaEstante(useStore, { notaMin: b.chave })}
+        rotuloDaEscolha={(b) => `Ver na estante as obras com nota ${b.chave} ou mais`}
       />
 
       <div className="stats-frases">

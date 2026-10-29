@@ -331,30 +331,28 @@ export default function EmAlta() {
       oQue="o que está em alta"
     />
   ) : (
-    // ---------- a semana vazia não esvazia a aba ----------
+    // ---------- a semana vazia vira nota de rodapé ----------
     // "Em alta" fica vazio sempre que ninguém usa o app por sete dias, e
-    // isso é o normal num app pequeno. O texto diz o que falta ACONTECER
-    // — a pendência é da comunidade, não de quem lê — e aponta para o que
-    // continua havendo na tela: a tira de baixo, quando ela tem conteúdo,
-    // e o campo de busca, que existe sempre.
-    <div className="empty">
-      <div className="kao">(・_・)</div>
-      <div className="big display">Ainda sem nada em alta</div>
-      <p>Quando três ou mais pessoas mexerem na mesma obra numa semana, ela aparece aqui.</p>
-      <p className="label-hint">
-        {populares.itens.length > 0
-          ? "Enquanto isso: as populares de sempre estão logo abaixo, e o campo acima procura no catálogo."
-          : "Enquanto isso, o campo acima procura qualquer obra no catálogo."}
-      </p>
-    </div>
+    // isso é o normal num app pequeno. Para quem acabou de chegar, abrir
+    // a aba e dar de cara com "Ainda sem nada" era a primeira impressão
+    // — com recomendações e populares prontas logo abaixo. Vazia, a
+    // semana desce para o fim (ver o `return`) e vira uma linha discreta;
+    // o que tem conteúdo sobe.
+    <p className="label-hint em-alta-vazia">
+      Ainda sem nada em alta esta semana: quando três ou mais pessoas mexerem na mesma obra, ela
+      aparece aqui.
+      {!populares.itens.length &&
+        " Enquanto isso, o campo acima procura qualquer obra no catálogo."}
+    </p>
   );
+  const semanaVazia = !semanaCheia && !semana.carregando && !semana.erro;
 
   return (
     <>
       <BuscaCatalogo />
       {!procurando && (
         <>
-          {conteudo}
+          {!semanaVazia && conteudo}
           {/* ---------- "Para você" fica ENTRE as duas listas ----------
               Depois da semana, que é o assunto do momento, e antes das
               populares, que são a lista de sempre. A `key` é a conta: as
@@ -372,6 +370,7 @@ export default function EmAlta() {
             aoAbrir={irParaObra}
             aoAbrirFicha={abrirFicha}
           />
+          {semanaVazia && conteudo}
         </>
       )}
       <Ficha aberta={fichaAberta} aoFechar={fecharFicha} />

@@ -123,3 +123,17 @@ describe("a linha compacta abre, edita e leva ao link", () => {
     expect(classes).toEqual(["lc-status", "lc-nome", "lc-tipo", "lc-cap", "lc-nota", "lc-quando"]);
   });
 });
+
+// ---------- a seleção também vale no compacto ----------
+describe("a seleção no compacto", () => {
+  it("com a seleção ativa, tocar na linha marca e não abre nada", async () => {
+    await montar({
+      obras: [obra("1", { name: "Berserk" }), obra("2", { name: "Monster" })],
+      selecionadas: ["1"],
+      formAberto: null,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Monster" }));
+    expect(useStore.getState().selecionadas.sort()).toEqual(["1", "2"]);
+    expect(useStore.getState().formAberto).toBeFalsy();
+  });
+});

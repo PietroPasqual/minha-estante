@@ -557,3 +557,16 @@ export function idsDesbloqueados(stats) {
   if (!stats) return [];
   return CONQUISTAS.filter((c) => c.test(stats)).map((c) => c.id);
 }
+
+// ---------- as que estão quase saindo ----------
+// Uma conquista em 98/100 ficava perdida no meio das quarenta e tantas,
+// misturada com as abertas e com as que nem começaram. As três trancadas
+// com MAIS progresso vão para uma faixa própria, no alto. Zero por cento
+// não entra: "quase lá" com a barra vazia é mentira.
+export function quaseLa(stats, quantas = 3) {
+  return CONQUISTAS.filter((c) => !c.test(stats))
+    .map((c) => ({ c, prog: progressoDe(c, stats) }))
+    .filter(({ prog }) => prog && prog.pct > 0)
+    .sort((a, b) => b.prog.pct - a.prog.pct)
+    .slice(0, quantas);
+}
