@@ -17,7 +17,10 @@ afterEach(cleanup);
 
 describe("o filtro rápido de mídia", () => {
   it("os grupos filtram pelo conjunto de tipos", () => {
-    const nomes = (tipo) => filtrarObras(misturadas, { tipo }).map((o) => o.name).sort();
+    const nomes = (tipo) =>
+      filtrarObras(misturadas, { tipo })
+        .map((o) => o.name)
+        .sort();
     expect(nomes("leitura")).toEqual(["Berserk", "Dune"]);
     expect(nomes("video")).toEqual(["Arcane", "Parasita"]);
     expect(nomes("anime"), "um tipo só continua valendo").toEqual([]);

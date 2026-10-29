@@ -41,6 +41,10 @@ describe("as operações presas na quarentena", () => {
 
   it("“Descartar” tira só as presas desta conta, e nada mais", () => {
     filaDescartarPresas("u1");
-    expect(filaLer("u1").map((o) => o.opId).sort()).toEqual(["2", "3"]);
+    expect(
+      filaLer("u1")
+        .map((o) => o.opId)
+        .sort()
+    ).toEqual(["2", "3"]);
   });
 });
