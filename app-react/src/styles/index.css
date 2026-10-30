@@ -2210,6 +2210,9 @@
   }
   .stepper:hover, .icon-btn:hover { transform: translate(-1px,-1px); box-shadow: 2px 2px 0 var(--ink); }
   .stepper:active, .icon-btn:active { transform: translate(1px,1px); box-shadow: none; }
+  /* O "+10" de página e minuto (ver Card.jsx): mais largo, letra menor,
+     para "+10" caber sem encolher o "+" ao lado. */
+  .stepper.stepper-dez { width: 40px; font-size: 13px; }
   .spacer { flex: 1; }
   .icon-btn.danger.confirm { background: var(--red); color: var(--sobre-acento); border-color: var(--red); width: auto; padding: 0 10px; font-size: 12px; }
 

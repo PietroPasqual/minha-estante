@@ -193,3 +193,23 @@ describe("edição do progresso no cartão compartilhado", () => {
     }
   );
 });
+
+// ---------- +10 onde a unidade é miúda ----------
+// Quarenta páginas eram quarenta toques. Capítulo e episódio continuam de
+// um em um.
+describe("o +10 de página e minuto", () => {
+  it.each([
+    ["livro", "página"],
+    ["filme", "minuto"],
+  ])("%s ganha o +10", (tipo, unidade) => {
+    const mudarCap = vi.fn();
+    render(<CardConteudo obra={{ ...obra, tipo }} acoes={{ mudarCap }} />);
+    fireEvent.click(screen.getByRole("button", { name: `Aumentar 10 ${unidade}` }));
+    expect(mudarCap).toHaveBeenCalledWith(obra.id, 10);
+  });
+
+  it.each(["manga", "anime", "serie"])("%s não tem +10", (tipo) => {
+    render(<CardConteudo obra={{ ...obra, tipo }} acoes={{ mudarCap: vi.fn() }} />);
+    expect(screen.queryByRole("button", { name: /Aumentar 10/ })).toBeNull();
+  });
+});
