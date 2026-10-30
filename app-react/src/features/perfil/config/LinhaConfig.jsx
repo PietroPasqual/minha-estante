@@ -32,11 +32,21 @@ import { IconChevronDir } from "../../../components/Icons";
 // painel a usa — os valores da conta são campos editáveis, não linhas
 // de leitura —, e ela fica aqui para o dia em que um painel precisar
 // mostrar algo que não se edita nele.
+//
+// ---------- `estado`: o resumo vivo, embaixo da descrição ----------
+// "Perfil: Amigos · Estante: Só eu" diz o que está ligado sem abrir o
+// painel. Ele SOMA à descrição em vez de trocá-la (o `valor` troca): a
+// descrição diz o que mora lá dentro, o estado diz como está. Vai DENTRO
+// do mesmo span descrito, numa linha própria, para o `aria-describedby`
+// continuar apontando para um elemento só. `alerta` pinta o resumo como
+// pendência ("12 capas faltando").
 export default function LinhaConfig({
   icone: Icone,
   titulo,
   descricao,
   valor,
+  estado,
+  alerta = false,
   painel,
   ativa = false,
   onClick,
@@ -75,6 +85,9 @@ export default function LinhaConfig({
             id={idSegundaLinha}
           >
             {segundaLinha}
+            {estado && (
+              <span className={`linha-config-estado ${alerta ? "alerta" : ""}`}>{estado}</span>
+            )}
           </span>
         )}
       </span>

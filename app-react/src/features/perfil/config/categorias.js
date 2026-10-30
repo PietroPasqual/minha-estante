@@ -6,6 +6,8 @@ import {
   IconPerfil,
   IconSino,
 } from "../../../components/Icons";
+import { visibilidadeDe, estanteVisivelDe } from "../../../lib/relacao";
+import { corDoPerfil } from "../../../lib/paletaPerfil";
 
 // ---------- As seis categorias do índice ----------
 // A aba Configurações era uma coluna só, com dezoito blocos de naturezas
@@ -64,5 +66,45 @@ export const CATEGORIAS = [
     descricao: "Backup, importar de outro site e capas faltando.",
   },
 ];
+
+// ---------- o resumo vivo de cada categoria ----------
+// O que está ligado agora, numa linha, para a pessoa não precisar abrir o
+// painel só para conferir. Funções puras sobre o que a loja já tem —
+// nada aqui pergunta ao banco. Sem nada a dizer, `null`, e a linha fica
+// só com a descrição.
+const ROTULO_ALCANCE = { privado: "Só eu", amigos: "Amigos", publico: "Qualquer pessoa" };
+
+/**
+ * @param {string} painel
+ * @param {{ perfil?: any, tema?: "light" | "dark" | "sistema", insignias?: number, capasFaltando?: number }} c
+ * @returns {{ texto: string, alerta?: boolean } | null}
+ */
+export function resumoDaCategoria(painel, { perfil, tema, insignias = 0, capasFaltando = 0 }) {
+  if (painel === "privacidade") {
+    if (!perfil) return null;
+    const link = perfil.share_enabled ? "Ativado" : "Desativado";
+    return {
+      texto: `Perfil: ${ROTULO_ALCANCE[visibilidadeDe(perfil)]} · Estante: ${
+        ROTULO_ALCANCE[estanteVisivelDe(perfil)]
+      } · Link público: ${link}`,
+    };
+  }
+  if (painel === "aparencia") {
+    const partes = [
+      tema === "dark" ? "Tema escuro" : tema === "light" ? "Tema claro" : "Tema do aparelho",
+    ];
+    const cor = corDoPerfil(perfil?.cor_destaque);
+    if (cor) partes.push(`Cor: ${cor.nome}`);
+    if (insignias) partes.push(insignias === 1 ? "1 insígnia" : `${insignias} insígnias`);
+    return { texto: partes.join(" · ") };
+  }
+  if (painel === "dados" && capasFaltando > 0) {
+    return {
+      texto: capasFaltando === 1 ? "1 capa faltando" : `${capasFaltando} capas faltando`,
+      alerta: true,
+    };
+  }
+  return null;
+}
 
 export const tituloDoPainel = (painel) => CATEGORIAS.find((c) => c.painel === painel)?.titulo || "";

@@ -65,7 +65,18 @@ function irAoCampo(id) {
     : el.querySelector(FOCAVEL) || el.closest(".field")?.querySelector(FOCAVEL);
   (alvo || el).scrollIntoView?.({ block: "center" });
   alvo?.focus();
+  // ---------- e mostrar onde pousou ----------
+  // Num grupo de chips, o foco no primeiro botão passa despercebido num
+  // painel longo. A borda pulsa uma vez em volta do `.field` inteiro e
+  // sai sozinha; ver `.campo-destacado` no perfil.css.
+  const caixa = el.closest(".field") || el;
+  caixa.classList.remove("campo-destacado");
+  void caixa.offsetWidth; // reinicia a animação se a mesma busca vier duas vezes
+  caixa.classList.add("campo-destacado");
+  setTimeout(() => caixa.classList.remove("campo-destacado"), DURACAO_DESTAQUE);
 }
+
+const DURACAO_DESTAQUE = 1500;
 
 export default function ConfiguracoesTab() {
   const painel = useStore((s) => s.painelConfig);

@@ -981,6 +981,23 @@
   color: var(--ink);
   font-weight: 700;
 }
+/* O resumo vivo mora DENTRO do span da descrição (ver LinhaConfig), e o
+   corte em duas linhas dela o engoliria — com ele, o teto sobe. */
+.linha-config-desc:has(.linha-config-estado) {
+  -webkit-line-clamp: 4;
+}
+.linha-config-estado {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink);
+  font-weight: 700;
+}
+.linha-config-estado.alerta {
+  color: var(--red);
+}
+.linha-config.ativa .linha-config-estado {
+  color: var(--paper);
+}
 .linha-config-seta {
   flex: 0 0 auto;
   width: 18px;
@@ -2619,4 +2636,28 @@
 .conta-foto-remover {
   margin-top: 6px;
   font-size: 12px;
+}
+
+/* ---------- o campo onde a busca pousou ----------
+   Um pulso só na borda do acento, e some (ver `irAoCampo`). Sem
+   movimento para quem pediu menos movimento: a borda fica parada pelo
+   mesmo 1,5s. */
+.campo-destacado {
+  border-radius: 12px;
+  animation: campo-destacado 1.5s ease-out;
+}
+@keyframes campo-destacado {
+  0%,
+  40% {
+    box-shadow: 0 0 0 3px var(--acento, var(--red));
+  }
+  100% {
+    box-shadow: 0 0 0 3px transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .campo-destacado {
+    animation: none;
+    box-shadow: 0 0 0 3px var(--acento, var(--red));
+  }
 }

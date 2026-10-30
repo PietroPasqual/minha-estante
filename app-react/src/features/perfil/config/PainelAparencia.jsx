@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { temaAtual, aplicarTema } from "../../../lib/helpers";
+import { aplicarPreferenciaTema } from "../../../lib/helpers";
+import { useTema } from "../../../hooks/useTema";
 import { useStore } from "../../../store/useStore";
 import { IconOrdenar } from "../../../components/Icons";
 import CabecalhoPainel from "./CabecalhoPainel";
@@ -23,8 +23,14 @@ import VitrinesCard from "./VitrinesCard";
 // painel, separado por régua, porque ele é o único daqui que NÃO é
 // local: vai para o banco e aparece para todo mundo que abrir o perfil.
 // O porquê da separação está escrito no componente.
+const TEMAS = [
+  ["light", "☀️ Claro"],
+  ["dark", "🌙 Escuro"],
+  ["sistema", "💻 Do aparelho"],
+];
+
 export default function PainelAparencia() {
-  const [tema, setTema] = useState(temaAtual());
+  const { preferencia: tema } = useTema();
   const mostrarNotas = useStore((s) => s.mostrarNotasNoCard);
   const setMostrarNotas = useStore((s) => s.setMostrarNotasNoCard);
   const abrirOrdemModulos = useStore((s) => s.abrirOrdemModulos);
@@ -40,18 +46,21 @@ export default function PainelAparencia() {
         <span className="rotulo-grupo" id="g-aparencia">
           Tema
         </span>
-        <div className="chips" role="group" aria-labelledby="g-aparencia">
-          <button
-            type="button"
-            className="chip"
-            onClick={() => {
-              const t = tema === "dark" ? "light" : "dark";
-              aplicarTema(t);
-              setTema(t);
-            }}
-          >
-            {tema === "dark" ? "🌙 Tema escuro" : "☀️ Tema claro"}
-          </button>
+        {/* Três escolhas, e não um botão que alterna: "acompanhar o
+            aparelho" é o que vale para quem nunca tocou aqui, e o botão
+            de dois estados não tinha como devolver a pessoa para ele. */}
+        <div className="chips grade-3" role="group" aria-labelledby="g-aparencia">
+          {TEMAS.map(([id, rotulo]) => (
+            <button
+              key={id}
+              type="button"
+              className={`chip ${tema === id ? "on" : ""}`}
+              aria-pressed={tema === id}
+              onClick={() => aplicarPreferenciaTema(id)}
+            >
+              {rotulo}
+            </button>
+          ))}
         </div>
       </div>
 
