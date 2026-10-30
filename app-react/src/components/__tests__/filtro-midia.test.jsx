@@ -4,7 +4,7 @@ import { useStore } from "../../store/useStore";
 import { filtrarObras } from "../../lib/filtros";
 import FiltroMidia from "../FiltroMidia";
 
-// ---------- Tudo / Leitura / Vídeo, na superfície ----------
+// ---------- Tudo / Ler / Assistir, na superfície ----------
 const misturadas = [
   { id: "1", name: "Berserk", tipo: "manga", status: "lendo", tags: [] },
   { id: "2", name: "Dune", tipo: "livro", status: "lendo", tags: [] },
@@ -26,9 +26,9 @@ describe("o filtro rápido de mídia", () => {
     expect(nomes("anime"), "um tipo só continua valendo").toEqual([]);
   });
 
-  it("tocar em “Vídeo” grava o filtro da estante", () => {
+  it("tocar em “Assistir” grava o filtro da estante", () => {
     render(<FiltroMidia />);
-    fireEvent.click(screen.getByRole("radio", { name: "Vídeo" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Assistir" }));
     expect(useStore.getState().filtroTipo).toBe("video");
   });
 
@@ -42,5 +42,22 @@ describe("o filtro rápido de mídia", () => {
     useStore.setState({ filtroTipo: "anime" });
     const { container } = render(<FiltroMidia />);
     expect(container.innerHTML).toBe("");
+  });
+});
+
+// ---------- os nomes ----------
+// "Leitura" e "Vídeo" davam a entender YouTube. Os verbos do app dizem o
+// que cada grupo é, e o chip do filtro ativo diz do que se trata.
+describe("os nomes do filtro de mídia", () => {
+  it("o seletor diz Ler e Assistir, com o conteúdo no título", async () => {
+    const { OPCOES_DE_MIDIA } = await import("../../lib/filtros");
+    expect(OPCOES_DE_MIDIA.map((o) => o.rotulo)).toEqual(["Tudo", "Ler", "Assistir"]);
+    expect(OPCOES_DE_MIDIA[1].titulo).toMatch(/mangá.*livros/i);
+    expect(OPCOES_DE_MIDIA[2].titulo).toMatch(/anime.*filmes/i);
+  });
+
+  it("os ids guardados no aparelho não mudaram", async () => {
+    const { OPCOES_DE_MIDIA } = await import("../../lib/filtros");
+    expect(OPCOES_DE_MIDIA.map((o) => o.id)).toEqual(["", "leitura", "video"]);
   });
 });

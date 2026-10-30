@@ -54,6 +54,28 @@ export const GRUPOS_DE_MIDIA = {
   video: ["anime", "serie", "dorama", "filme"],
 };
 
+// ---------- por que "Ler" e "Assistir" ----------
+// "Leitura" e "Vídeo" eram dois substantivos de natureza diferente (um é
+// o ato, o outro é o formato), e "Vídeo" soa a YouTube — não a anime,
+// série e filme. Os verbos são os do próprio app (`verbo` em TIPOS:
+// "Lendo", "Vendo") e respondem à pergunta que a pessoa faz: o que eu
+// leio, o que eu assisto. O `titulo` diz o que cada um traz.
+//
+// Os ids (`leitura`, `video`) NÃO mudam: são o que a preferência guardada
+// no aparelho e o filtro da loja já usam.
+export const OPCOES_DE_MIDIA = [
+  { id: "", rotulo: "Tudo" },
+  { id: "leitura", rotulo: "Ler", titulo: "Mangá, manhwa e livros" },
+  { id: "video", rotulo: "Assistir", titulo: "Anime, séries, doramas e filmes" },
+];
+
+// O rótulo do filtro ativo (o chip da barra), mais descritivo que o do
+// seletor: sozinho, "Ler" não diz do que se trata.
+export const ROTULO_DO_GRUPO = {
+  leitura: "Mangás e livros",
+  video: "Anime, séries e filmes",
+};
+
 export function combinaComBusca(obra, busca, tagsDa = (o) => o.tags || []) {
   const q = texto(busca).trim();
   if (!q) return true;

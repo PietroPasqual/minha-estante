@@ -1,15 +1,9 @@
 import { useMemo } from "react";
 import { useStore } from "../store/useStore";
-import { GRUPOS_DE_MIDIA } from "../lib/filtros";
+import { GRUPOS_DE_MIDIA, OPCOES_DE_MIDIA as OPCOES } from "../lib/filtros";
 import Segmentado from "./Segmentado";
 
-const OPCOES = [
-  { id: "", rotulo: "Tudo" },
-  { id: "leitura", rotulo: "Leitura" },
-  { id: "video", rotulo: "Vídeo" },
-];
-
-// ---------- Tudo / Leitura / Vídeo, na superfície ----------
+// ---------- Tudo / Ler / Assistir, na superfície ----------
 // O filtro de mídia mora no painel de Filtros, a dois toques. Para quem
 // mistura mangá com série e filme, separar "o que eu leio" de "o que eu
 // assisto" é tão frequente quanto trocar de status. Só aparece quando a
@@ -35,7 +29,7 @@ export default function FiltroMidia() {
       opcoes={OPCOES}
       valor={filtroTipo}
       onChange={setFiltroTipo}
-      rotulo="Mostrar leitura, vídeo ou tudo"
+      rotulo="Mostrar o que ler, o que assistir ou tudo"
       className="filtro-midia"
     />
   );

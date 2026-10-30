@@ -1,3 +1,4 @@
+import { ROTULO_DO_GRUPO } from "../lib/filtros";
 import { useLayoutEffect, useRef } from "react";
 import { contarFiltros } from "../lib/filtros";
 import { TIPOS } from "../lib/helpers";
@@ -62,12 +63,8 @@ export default function FiltrosAtivos({
     <div className="tagbar" id={id} ref={barra} aria-label="Filtros ativos">
       {busca.trim() && chip("busca", `"${busca.trim()}"`, () => setBusca(""))}
       {filtroTipo &&
-        chip(
-          "tipo",
-          TIPOS[filtroTipo]?.label ||
-            { leitura: "Leitura", video: "Vídeo" }[filtroTipo] ||
-            filtroTipo,
-          () => setFiltroTipo("")
+        chip("tipo", TIPOS[filtroTipo]?.label || ROTULO_DO_GRUPO[filtroTipo] || filtroTipo, () =>
+          setFiltroTipo("")
         )}
       {tagsAtivas.map((t) => chip(`tag-${t}`, `#${t}`, () => alternarTag(t)))}
       {notaMin > 0 && chip("nota", `★ ${notaMin}+`, () => setNotaMin(0))}
