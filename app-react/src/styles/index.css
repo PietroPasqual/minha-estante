@@ -6641,6 +6641,10 @@
   .import-fontes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
   .import-erro { color: var(--red); font-size: 13px; font-weight: 700; margin: 10px 0 0; }
   .import-topo { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+  /* Os recortes por tipo e status, acima do "Marcar todas". Duas
+     fileiras, uma por pergunta, que quebram linha em tela estreita. */
+  .import-recortes { display: grid; gap: 6px; margin-bottom: 8px; }
+  .import-recortes .chips { flex-wrap: wrap; }
 
   /* A prévia pode ter 300 linhas. Sem teto, os botões de confirmar
      ficariam a três telas de rolagem do texto que explica o que vai

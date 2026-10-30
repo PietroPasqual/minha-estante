@@ -1,13 +1,15 @@
 import { useRef, useState } from "react";
 import { useStore } from "../../store/useStore";
 import * as backupService from "../../services/backupService";
-import { resumo } from "../../lib/backup";
+import { resumo, tempoDesdeBackup } from "../../lib/backup";
+import Modal from "../../components/Modal";
 import { guardaDeConta } from "../../lib/conta";
 import { IconBaixar, IconEnviar } from "../../components/Icons";
 
 // ---------- Backup: exportar e importar a estante ----------
 // Ilha independente dentro de Configurações: fala só com a estante e com
 // o serviço de backup, e guarda a própria referência do input de arquivo.
+// Escolher o arquivo mostra um resumo; só o "Importar N obras" grava.
 export default function BackupCard() {
   const user = useStore((s) => s.user);
   const obras = useStore((s) => s.obras);
@@ -20,11 +22,30 @@ export default function BackupCard() {
   const [naoEntrou, setNaoEntrou] = useState(null);
   const [andamento, setAndamento] = useState(null);
   const [saindo, setSaindo] = useState(null);
+  // O arquivo escolhido e o que ele traria, esperando o "Confirmar".
+  const [aConfirmar, setAConfirmar] = useState(null); // { file, previa } | null
+  const [ultimo, setUltimo] = useState(() => (user ? backupService.ultimoBackup(user.id) : null));
+
+  const anotar = () => {
+    if (!user) return;
+    backupService.anotarBackup(user.id);
+    setUltimo(backupService.ultimoBackup(user.id));
+  };
 
   const exportar = () => {
     try {
       const n = backupService.exportarObras(obras);
+      anotar();
       mostrarToast(`Exportadas ${n} obras.`);
+    } catch (e) {
+      mostrarToast(e.message);
+    }
+  };
+
+  const exportarCsv = () => {
+    try {
+      const n = backupService.exportarObrasCsv(obras);
+      mostrarToast(`Exportadas ${n} obras em planilha.`);
     } catch (e) {
       mostrarToast(e.message);
     }
@@ -41,6 +62,7 @@ export default function BackupCard() {
     try {
       const arquivo = await backupService.exportarTodosOsDados(user.id, setSaindo);
       const linhas = Object.values(arquivo.contagem).reduce((a, b) => a + b, 0);
+      if (arquivo.completo) anotar();
       mostrarToast(
         arquivo.completo
           ? `Seus dados saíram: ${linhas} registros.`
@@ -53,19 +75,34 @@ export default function BackupCard() {
     }
   };
 
-  const importar = async (e) => {
+  // ---------- escolher o arquivo só LÊ ----------
+  // Gravava direto: um toque no arquivo errado e cem obras entravam na
+  // estante. Agora o arquivo é lido e resumido, e só o "Confirmar" grava
+  // — ao contrário do ImportarModal, que já tinha prévia.
+  const escolher = async (e) => {
     // zera o input antes de qualquer coisa: sem isso, escolher o MESMO
     // arquivo de novo não dispara evento e parece que nada aconteceu
     const file = e.target.files[0];
     e.target.value = "";
     if (!file) return;
+    try {
+      setAConfirmar({ file, previa: await backupService.previaDoBackup(file, obras) });
+    } catch (err) {
+      mostrarToast(err.message || "Arquivo inválido ou corrompido.");
+    }
+  };
+
+  const importar = async (file) => {
+    setAConfirmar(null);
     const minha = guardaDeConta(useStore.getState);
     setNaoEntrou(null);
     setAndamento(null);
     try {
+      // A estante de AGORA, e não a da prévia: entre ler e confirmar
+      // outro aparelho pode ter mudado algo.
       const r = await backupService.importarObras(
         file,
-        obras,
+        useStore.getState().obras,
         user.id,
         (progresso) => {
           if (minha()) setAndamento(progresso);
@@ -128,7 +165,7 @@ export default function BackupCard() {
           type="file"
           accept="application/json"
           style={{ display: "none" }}
-          onChange={importar}
+          onChange={escolher}
         />
       </div>
       {andamento && (
@@ -150,7 +187,17 @@ export default function BackupCard() {
       )}
 
       <div className="fetch-hint" style={{ marginTop: 6 }}>
-        Exporta suas obras num arquivo. Guarde como segurança ou leve para outra conta.
+        Exporta suas obras num arquivo. Guarde como segurança ou leve para outra conta.{" "}
+        <button type="button" className="link-btn" onClick={exportarCsv}>
+          Baixar em planilha (.csv)
+        </button>
+      </div>
+      {/* Uma linha que lembra: não há cópia automática do banco, e quem
+          nunca exportou não sabe que deveria. */}
+      <div className="fetch-hint backup-ultimo" style={{ marginTop: 6 }}>
+        {ultimo
+          ? `Último backup neste aparelho: ${tempoDesdeBackup(ultimo)}.`
+          : "Você ainda não fez nenhum backup neste aparelho."}
       </div>
 
       <div className="backup-tudo">
@@ -168,6 +215,45 @@ export default function BackupCard() {
           para restaurar a estante, use "Exportar estante".
         </div>
       </div>
+
+      {aConfirmar && (
+        <Modal
+          onClose={() => setAConfirmar(null)}
+          className="pequeno"
+          rotulo="Confirmar importação"
+        >
+          <h2>Importar este arquivo?</h2>
+          <p>
+            O arquivo tem {aConfirmar.previa.total}{" "}
+            {aConfirmar.previa.total === 1 ? "obra" : "obras"}:{" "}
+            <strong>
+              {aConfirmar.previa.novas} {aConfirmar.previa.novas === 1 ? "nova" : "novas"}
+            </strong>
+            {aConfirmar.previa.duplicadas > 0 && `, ${aConfirmar.previa.duplicadas} já na estante`}
+            {aConfirmar.previa.invalidas > 0 && `, ${aConfirmar.previa.invalidas} com problema`}.
+          </p>
+          <p className="label-hint">
+            Só as novas entram. Nada do que já está na estante é apagado ou trocado.
+          </p>
+          <div className="modal-actions">
+            <button type="button" className="btn-ghost" onClick={() => setAConfirmar(null)}>
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={aConfirmar.previa.novas === 0}
+              onClick={() => importar(aConfirmar.file)}
+            >
+              {aConfirmar.previa.novas === 0
+                ? "Nada a importar"
+                : `Importar ${aConfirmar.previa.novas} ${
+                    aConfirmar.previa.novas === 1 ? "obra" : "obras"
+                  }`}
+            </button>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }

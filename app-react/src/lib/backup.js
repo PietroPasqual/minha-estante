@@ -202,3 +202,38 @@ export function relatorio({ invalidas = [], falhas = [] }, quando = new Date()) 
   }
   return linhas.join("\n");
 }
+
+// ---------- a estante em CSV ----------
+// Para abrir numa planilha, não para voltar ao app: a importação só lê
+// o JSON. Mesmas colunas do backup, na mesma ordem. As marcas viram uma
+// célula só ("ação; drama"), e toda célula com vírgula, aspas ou quebra
+// de linha vai entre aspas, com as aspas de dentro dobradas (RFC 4180).
+// Uma célula que começa com =, +, - ou @ ganha um apóstrofo na frente:
+// sem ele, a planilha executaria o título de uma obra como fórmula.
+const celula = (v) => {
+  if (v === null || v === undefined) return "";
+  let t = Array.isArray(v) ? v.join("; ") : String(v);
+  if (/^[=+\-@]/.test(t)) t = `'${t}`;
+  return /[",\n\r;]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+};
+
+/** @param {Record<string, any>[]} obras */
+export function paraCsv(obras) {
+  const linhas = [CAMPOS_DA_OBRA.join(",")];
+  for (const o of obras) linhas.push(CAMPOS_DA_OBRA.map((c) => celula(o[c])).join(","));
+  // BOM: sem ele, o Excel abre o arquivo como Latin-1 e "Mangá" vira lixo.
+  return "\uFEFF" + linhas.join("\r\n");
+}
+
+// ---------- há quanto tempo foi o último backup ----------
+// Medido em dias de calendário, não em blocos de 24h: um backup ontem às
+// 23h é "ontem" hoje às 8h.
+/** @param {number|null} quando  ms @param {Date} [agora] */
+export function tempoDesdeBackup(quando, agora = new Date()) {
+  if (!quando) return null;
+  const dia = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const dias = Math.round((dia(agora) - dia(new Date(quando))) / 864e5);
+  if (dias <= 0) return "hoje";
+  if (dias === 1) return "ontem";
+  return `há ${dias} dias`;
+}

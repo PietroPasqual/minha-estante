@@ -2,11 +2,12 @@
 import { sb } from "../lib/supabase";
 import * as estanteService from "./estanteService";
 import { baixarArquivo } from "../lib/navegador";
-import { escrever } from "../lib/armazenamento";
+import { escrever, ler } from "../lib/armazenamento";
 import {
   CAMPOS_DA_OBRA,
   VERSAO,
   limparObra,
+  paraCsv,
   problemaNoArquivo,
   problemaNoTamanho,
   relatorio,
@@ -57,6 +58,57 @@ export function exportarObras(obras) {
 
   escrever("achv:backup", "1"); // conquista "Precavido"
   return obras.length;
+}
+
+// ---------- quando foi o último backup, neste aparelho ----------
+// Por conta, porque o aparelho pode ser dividido. Só o aparelho sabe: o
+// banco não registra downloads, e um plano sem cópia automática do banco
+// (supabase/README-backup.md) depende de a pessoa lembrar de fazer.
+/** @param {string} userId */
+const chaveDoBackup = (userId) => `backup:ultimo:${userId}`;
+/** @param {string} userId */
+export const anotarBackup = (userId) => escrever(chaveDoBackup(userId), String(Date.now()));
+/** @param {string} userId @returns {number|null} */
+export const ultimoBackup = (userId) => Number(ler(chaveDoBackup(userId))) || null;
+
+/** @param {Record<string, any>[]} obras */
+export function exportarObrasCsv(obras) {
+  if (!obras.length) throw new Error("Nada para exportar ainda.");
+  const nome = `estanty-${new Date().toISOString().slice(0, 10)}.csv`;
+  if (!baixarArquivo(paraCsv(obras.map(limparObra)), nome, "text/csv;charset=utf-8")) {
+    throw new Error("O navegador bloqueou o download. Tente por outro navegador.");
+  }
+  return obras.length;
+}
+
+/**
+ * Lê o arquivo e diz o que ele traria, SEM gravar nada — a prévia que o
+ * BackupCard mostra antes de confirmar. Mesmas recusas da importação
+ * (tamanho, JSON quebrado, versão futura), e o mesmo `repartir`.
+ *
+ * @param {File} file
+ * @param {{name?: string}[]} obrasAtuais
+ * @returns {Promise<{ total: number, novas: number, duplicadas: number, invalidas: number }>}
+ */
+export async function previaDoBackup(file, obrasAtuais) {
+  const grande = problemaNoTamanho(file.size ?? 0);
+  if (grande) throw new Error(grande);
+  let dados;
+  try {
+    dados = JSON.parse(await file.text());
+  } catch {
+    throw new Error("Arquivo não é um JSON válido.");
+  }
+  const problema = problemaNoArquivo(dados, file.size ?? 0);
+  if (problema) throw new Error(problema);
+  const lista = Array.isArray(dados) ? dados : dados.obras;
+  const { validas, duplicadas, invalidas } = repartir(lista, obrasAtuais);
+  return {
+    total: lista.length,
+    novas: validas.length,
+    duplicadas,
+    invalidas: invalidas.length,
+  };
 }
 
 // Em blocos: uma de cada vez deixava a importação de um backup grande

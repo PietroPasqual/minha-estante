@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import Modal from "../../components/Modal";
+import MolduraArte from "../../components/MolduraArte";
+import { useCampos } from "../../store/useCampos";
+import { useObrasAtivas } from "../../hooks/useObrasAtivas";
+import { calcularStats } from "../../lib/conquistas";
+import { molduraEmUso } from "../../lib/molduras";
+import { classeDeAcento, estiloDeAcento } from "../../lib/paletaPerfil";
 
 const CROP = 260; // tamanho da área de corte, em px, na tela
 const SAIDA = 480; // tamanho da imagem final exportada
@@ -8,6 +14,16 @@ const SAIDA = 480; // tamanho da imagem final exportada
 // saída daqui tem 480 px de lado de qualquer jeito. O limite é sobre a
 // memória do aparelho, não sobre a qualidade.
 const LADO_MAX = 8000;
+
+// Um passo de seta, em px na tela. Com Shift, quatro vezes isso — o
+// mesmo par de passo fino e passo largo de um controle deslizante.
+const PASSO = 10;
+const SETAS = {
+  ArrowLeft: [1, 0],
+  ArrowRight: [-1, 0],
+  ArrowUp: [0, 1],
+  ArrowDown: [0, -1],
+};
 
 // ---------- Ajuste de enquadramento antes de enviar a foto ----------
 // Arrasta pra reposicionar e usa o zoom pra aproximar — sem isso o
@@ -21,6 +37,20 @@ export default function AvatarCropModal({ src, onCancel, onSave }) {
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState(null);
+
+  // ---------- a moldura que a pessoa USA, por cima do corte ----------
+  // Soneca, Inverno e Medalha entram na foto. Sem vê-las aqui, a pessoa
+  // só descobria depois de salvar que o enfeite tinha ficado em cima do
+  // rosto. A mesma conta do HeroCard: o direito à moldura vem das obras
+  // e leituras da loja, a cada desenho.
+  const { perfil, leituras, moldurasCedidas } = useCampos("perfil", "leituras", "moldurasCedidas");
+  const obrasDaLoja = useObrasAtivas();
+  const moldura = molduraEmUso(
+    perfil?.moldura,
+    calcularStats(obrasDaLoja, { leituras }),
+    leituras,
+    moldurasCedidas
+  );
 
   // ---------- cancelar tinha de cancelar mesmo ----------
   // `toBlob` é assíncrono. Quem clicasse em "Cancelar" durante a
@@ -85,6 +115,18 @@ export default function AvatarCropModal({ src, onCancel, onSave }) {
     arrastando.current = null;
   };
 
+  // ---------- mover com as setas ----------
+  // Arrastar não existe para quem usa teclado. As setas movem a FOTO no
+  // sentido da seta — "para cima" sobe o enquadramento, como quem desliza
+  // o papel por baixo de uma janela.
+  const aoTeclar = (e) => {
+    const seta = SETAS[e.key];
+    if (!seta || !natural) return;
+    e.preventDefault();
+    const passo = e.shiftKey ? PASSO * 4 : PASSO;
+    setOffset((o) => limitarOffset(o.x + seta[0] * passo, o.y + seta[1] * passo));
+  };
+
   const salvar = () => {
     setEnviando(true);
     const canvas = document.createElement("canvas");
@@ -118,10 +160,24 @@ export default function AvatarCropModal({ src, onCancel, onSave }) {
   return (
     <Modal onClose={onCancel} rotulo="Ajustar foto de perfil">
       <h2 className="display">Ajustar foto</h2>
-      <p className="sub">Arraste para posicionar e use o zoom para ajustar.</p>
+      <p className="sub" id="crop-instrucao">
+        Arraste (ou use as setas do teclado) para posicionar e o zoom para ajustar.
+        {moldura ? " A moldura aparece por cima para você ver o que ela cobre." : ""}
+      </p>
 
+      {/* `application`: as setas são o controle desta área, e o leitor de
+          tela precisa entregá-las a ela em vez de usá-las para ler. O
+          jsx-a11y não conta esse papel como interativo; é. */}
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <div
         className="crop-area"
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={0}
+        role="application"
+        aria-roledescription="área de corte"
+        aria-label="Área de corte da foto"
+        aria-describedby="crop-instrucao"
+        onKeyDown={aoTeclar}
         onPointerDown={iniciarArraste}
         onPointerMove={moverArraste}
         onPointerUp={pararArraste}
@@ -144,6 +200,15 @@ export default function AvatarCropModal({ src, onCancel, onSave }) {
               : { opacity: 0 }
           }
         />
+        {moldura && (
+          <span
+            className={`crop-moldura moldura-${moldura} ${classeDeAcento(perfil?.moldura_cor)}`}
+            style={estiloDeAcento(perfil?.moldura_cor)}
+            aria-hidden="true"
+          >
+            <MolduraArte id={moldura} />
+          </span>
+        )}
       </div>
 
       {erro && (

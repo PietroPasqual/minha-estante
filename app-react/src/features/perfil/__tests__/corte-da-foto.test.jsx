@@ -127,3 +127,27 @@ describe("dimensões máximas", () => {
     expect(botaoUsar().disabled).toBe(false);
   });
 });
+
+// ---------- enquadrar pelo teclado ----------
+// Arrastar não existe para quem usa teclado. As setas movem a foto, e
+// nunca para fora do quadrado (o mesmo `limitarOffset` do arraste).
+describe("as setas movem o enquadramento", () => {
+  it("a seta para a direita mostra mais do lado direito da foto", () => {
+    render(<AvatarCropModal src="blob:x" onCancel={vi.fn()} onSave={vi.fn()} />);
+    const img = carregar(800, 600);
+    const antes = img.style.transform;
+    const area = screen.getByRole("application", { name: "Área de corte da foto" });
+    fireEvent.keyDown(area, { key: "ArrowRight" });
+    expect(img.style.transform).not.toBe(antes);
+    // empurrar até a borda para; mais setas não passam do limite
+    for (let i = 0; i < 100; i++) fireEvent.keyDown(area, { key: "ArrowRight", shiftKey: true });
+    const noLimite = img.style.transform;
+    fireEvent.keyDown(area, { key: "ArrowRight" });
+    expect(img.style.transform).toBe(noLimite);
+  });
+
+  it("sem moldura em uso, nada é desenhado por cima", () => {
+    render(<AvatarCropModal src="blob:x" onCancel={vi.fn()} onSave={vi.fn()} />);
+    expect(document.querySelector(".crop-moldura")).toBeNull();
+  });
+});

@@ -47,7 +47,13 @@ import { calcularStreak, melhorStreak } from "../lib/streak";
 import { esquecerOrdem } from "../lib/ordem-estavel";
 import { anotarCapEmVoo, esquecerCapsEmVoo } from "../lib/capitulo-em-voo";
 import { cruzouMarco } from "../lib/marcos";
-import { novidadesDe, aplicarConferida, marcarComoVisto, limparNovidade } from "../lib/novidades";
+import {
+  novidadesDe,
+  aplicarConferida,
+  marcarComoVisto,
+  limparNovidade,
+  emConferida,
+} from "../lib/novidades";
 import {
   estaArquivada,
   soAtivas,
@@ -146,11 +152,6 @@ async function gravarAtualizacao(get, id, campos, oque, opcional, identidade) {
   if (!atual() || resultado === "substituido") return RECUSADO;
   return resultado === PENDENTE && !duravel ? TEMPORARIO : resultado;
 }
-
-// Obra que ainda pode ganhar capítulo novo. Ver o bloco no
-// `conferirNovidades` para por que a finalizada em lançamento entra.
-const emConferida = (o) =>
-  o.status === "lendo" || (o.status === "finalizado" && o.pub_status === "lancamento");
 
 let confirmTimer = null;
 const CHAVE_MARCO = "streak:marco";
@@ -626,9 +627,7 @@ export const criarEstanteSlice = (set, get) => ({
     // Série, dorama, filme e livro passam pelo AniList também, mas a
     // cobertura é fraca demais para valer a espera de 350ms por obra —
     // seria uma barra de progresso longa para quase nada.
-    const alvo = soAtivas(get().obras).filter(
-      (o) => emConferida(o) && (o.tipo === "manga" || o.tipo === "anime")
-    );
+    const alvo = soAtivas(get().obras).filter(emConferida);
     if (!alvo.length) {
       get().mostrarToast("Nenhum mangá ou anime em leitura para conferir.");
       return;
@@ -687,9 +686,7 @@ export const criarEstanteSlice = (set, get) => ({
   // viraria anime sem conferida nenhuma.
   conferirSeNecessario: () => {
     if (jaConferiuHoje()) return;
-    const alvo = soAtivas(get().obras).filter(
-      (o) => emConferida(o) && (o.tipo === "manga" || o.tipo === "anime")
-    );
+    const alvo = soAtivas(get().obras).filter(emConferida);
     if (!alvo.length) return;
     setTimeout(() => get().conferirNovidades(), 4000); // deixa a tela carregar antes
   },

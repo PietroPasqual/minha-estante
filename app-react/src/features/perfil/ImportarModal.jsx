@@ -3,7 +3,7 @@ import { useStore } from "../../store/useStore";
 import Modal from "../../components/Modal";
 import { lerFonte, importarObras } from "../../services/importService";
 import { prepararImportacao, resumoDaImportacao } from "../../lib/importar";
-import { STATUS, tipoDe } from "../../lib/helpers";
+import { STATUS, TIPOS, tipoDe } from "../../lib/helpers";
 
 // ---------- Importar a lista de outro site ----------
 // Quatro fases, e a ordem é a promessa que a tela faz: escolher a fonte,
@@ -85,6 +85,73 @@ function LinhaPrevia({ item, marcada, aoMarcar }) {
         {t.emoji} {status} · {progresso}
       </span>
     </label>
+  );
+}
+
+// ---------- recortes da prévia: por tipo e por status ----------
+// Quem traz uma conta antiga quase sempre tem duzentos "Plan to Read" que
+// não quer na Fila nova, ou quer só os mangás. Cada recorte é um chip
+// que marca o grupo inteiro (ou desmarca, se ele já está todo marcado).
+// Só aparecem os grupos que EXISTEM na lista: um chip "Filme (0)" é
+// ruído. Com um grupo só, o recorte é o "Marcar todas" e não aparece.
+function recortesDa(novas) {
+  const grupos = (chave, rotulo) => {
+    const m = new Map();
+    novas.forEach((item, i) => {
+      const k = chave(item.obra);
+      if (!m.has(k)) m.set(k, { id: k, rotulo: rotulo(k), indices: [] });
+      m.get(k).indices.push(i);
+    });
+    return m.size > 1 ? [...m.values()] : [];
+  };
+  return {
+    tipos: grupos(
+      (o) => (TIPOS[o.tipo] ? o.tipo : "manga"),
+      (k) => `${TIPOS[k].emoji} ${TIPOS[k].label}`
+    ),
+    status: grupos(
+      (o) => o.status,
+      (k) => (STATUS[k] || {}).label || k
+    ),
+  };
+}
+
+function RecortesDaPrevia({ novas, marcadas, aoMarcar }) {
+  const { tipos, status } = recortesDa(novas);
+  if (!tipos.length && !status.length) return null;
+
+  const chip = (g) => {
+    const todos = g.indices.every((i) => marcadas.has(i));
+    return (
+      <button
+        key={g.id}
+        type="button"
+        className={`chip ${todos ? "on" : ""}`}
+        aria-pressed={todos}
+        onClick={() => {
+          const novo = new Set(marcadas);
+          g.indices.forEach((i) => (todos ? novo.delete(i) : novo.add(i)));
+          aoMarcar(novo);
+        }}
+      >
+        {g.rotulo} ({g.indices.length})
+      </button>
+    );
+  };
+
+  return (
+    <div className="import-recortes">
+      {tipos.length > 0 && (
+        <div className="chips" role="group" aria-label="Marcar por tipo">
+          {tipos.map(chip)}
+        </div>
+      )}
+      {status.length > 0 && (
+        <div className="chips" role="group" aria-label="Marcar por status">
+          {status.map(chip)}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -303,6 +370,8 @@ export default function ImportarModal({ onClose }) {
               </>
             )}
           </p>
+
+          <RecortesDaPrevia novas={previa.novas} marcadas={marcadas} aoMarcar={setMarcadas} />
 
           {previa.novas.length > 0 && (
             <div className="import-topo">

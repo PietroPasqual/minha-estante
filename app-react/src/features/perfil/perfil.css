@@ -812,6 +812,18 @@
 .crop-area:active {
   cursor: grabbing;
 }
+.crop-area:focus-visible {
+  outline: 3px solid var(--acento, var(--red));
+  outline-offset: 3px;
+}
+/* A moldura em uso, do tamanho do quadrado de corte e sem pegar o
+   ponteiro. O que ela desenha FORA do avatar fica cortado aqui — o que
+   importa nesta tela é o que ela cobre DENTRO da foto. */
+.crop-moldura {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
 .crop-area img {
   position: absolute;
   left: 0;

@@ -90,3 +90,16 @@ export function limparNovidade(obraId, valorAtual) {
   if (valorAtual != null) mapa[obraId] = Number(valorAtual);
   gravarConhecidos(mapa);
 }
+
+// ---------- quem a conferida vigia ----------
+// Obra que ainda pode ganhar capítulo novo: em leitura, ou finalizada
+// com a PUBLICAÇÃO ainda saindo (ver `conferirNovidades` para por que a
+// segunda entra). E só mangá e anime, os dois tipos com fonte boa.
+//
+// Saiu de dentro do estanteSlice porque um TERCEIRO lugar precisava da
+// mesma lista: o AvisosCard, que diz quantas obras estão sendo vigiadas.
+// As duas portas da conferida já tinham divergido uma vez.
+/** @param {{ status?: string, pub_status?: string, tipo?: string }} o */
+export const emConferida = (o) =>
+  (o.status === "lendo" || (o.status === "finalizado" && o.pub_status === "lancamento")) &&
+  (o.tipo === "manga" || o.tipo === "anime");

@@ -338,6 +338,19 @@ export async function salvarInscricaoPush(userId, inscricao) {
   if (error) throw error;
 }
 
+// A pausa dos avisos apaga a inscrição DESTE aparelho; as outras ficam.
+// A política "própria inscrição: apagar" (supabase/push-setup.sql) já
+// limita ao dono.
+/** @param {string} userId @param {string} endpoint */
+export async function removerInscricaoPush(userId, endpoint) {
+  const { error } = await sb
+    .from("push_inscricoes")
+    .delete()
+    .eq("user_id", userId)
+    .eq("endpoint", endpoint);
+  if (error) throw error;
+}
+
 // ---------- o título da conta ----------
 // Grava só esta coluna, e não por um upsert do perfil inteiro: aquele
 // leria o perfil todo e regravaria tudo, o que aqui significaria três

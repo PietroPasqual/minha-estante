@@ -346,3 +346,39 @@ describe("o erro da fonte chega inteiro na tela", () => {
     expect(importarObras).not.toHaveBeenCalled();
   });
 });
+
+// ---------- recortes na prévia ----------
+// Quem traz duzentos "Plan to Read" não quer desmarcar um por um.
+describe("marcar por tipo e por status", () => {
+  it("um toque desmarca o grupo inteiro, e outro marca de volta", async () => {
+    await verPrevia([
+      entrada({ idExterno: "1", titulo: "Berserk", titulos: ["Berserk"] }),
+      entrada({
+        idExterno: "2",
+        titulo: "Monster",
+        titulos: ["Monster"],
+        statusExterno: "PLANNING",
+      }),
+      entrada({
+        idExterno: "3",
+        titulo: "Frieren",
+        titulos: ["Frieren"],
+        tipo: "anime",
+        statusExterno: "PLANNING",
+      }),
+    ]);
+    expect(screen.getByRole("button", { name: /^Importar 3/ })).toBeTruthy();
+    const fila = screen.getByRole("button", { name: /^Fila \(2\)/ });
+    fireEvent.click(fila);
+    expect(screen.getByRole("button", { name: /^Importar 1/ })).toBeTruthy();
+    expect(fila.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(screen.getByRole("button", { name: /Anime \(1\)/ }));
+    expect(screen.getByRole("button", { name: /^Importar 2/ })).toBeTruthy();
+  });
+
+  it("com um grupo só, não há recorte", async () => {
+    await verPrevia([entrada()]);
+    expect(screen.queryByRole("group", { name: "Marcar por tipo" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Marcar por status" })).toBeNull();
+  });
+});
