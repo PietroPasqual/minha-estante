@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { escrever, ler, remover } from "../../../lib/armazenamento";
 import Interruptor from "./Interruptor";
+import Segmentado from "../../../components/Segmentado";
 
 const CHAVE_DICAS = "estante:dicas-off";
 const CHAVE_ABA = "estante:aba-inicial";
@@ -52,18 +53,13 @@ export default function PreferenciasDaEstante() {
         <span className="rotulo-grupo" id="g-aba-inicial">
           Ao abrir o app
         </span>
-        <div className="segmentado" role="group" aria-labelledby="g-aba-inicial">
-          {ABERTURAS.map(([id, rotulo]) => (
-            <button
-              key={id || "lembrar"}
-              type="button"
-              aria-pressed={abertura === id}
-              onClick={() => escolherAbertura(id)}
-            >
-              {rotulo}
-            </button>
-          ))}
-        </div>
+        <Segmentado
+          className="cheio"
+          rotulo="Ao abrir o app"
+          opcoes={ABERTURAS.map(([id, rotulo]) => ({ id: id || "lembrar", rotulo }))}
+          valor={abertura || "lembrar"}
+          onChange={(id) => escolherAbertura(id === "lembrar" ? "" : id)}
+        />
       </div>
     </>
   );

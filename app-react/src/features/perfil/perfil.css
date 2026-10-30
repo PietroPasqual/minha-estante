@@ -2918,37 +2918,18 @@
   background: var(--sobre-acento, #fff);
 }
 
-.segmentado {
+/* O `Segmentado` do app (components/Segmentado.jsx) nasce do tamanho do
+   conteúdo; aqui ele ocupa a linha, com as opções dividindo a largura. */
+.segmentado.cheio {
   display: flex;
-  border: 2px solid var(--ink);
-  border-radius: 10px;
-  overflow: hidden;
-  background: var(--surface);
+  width: 100%;
 }
-.segmentado > button {
+.segmentado.cheio .seg-item {
   flex: 1 1 0;
   min-width: 0;
-  min-height: 44px;
+  min-height: 40px;
   padding: 8px 6px;
-  border: 0;
-  border-left: 2px solid var(--ink);
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.segmentado > button:first-child {
-  border-left: 0;
-}
-.segmentado > button[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--paper, var(--surface));
-}
-.segmentado > button:focus-visible {
-  outline: 3px solid var(--acento, var(--red));
-  outline-offset: -4px;
+  white-space: normal;
 }
 
 /* ---------- a prévia, em uma linha, dentro do painel ----------

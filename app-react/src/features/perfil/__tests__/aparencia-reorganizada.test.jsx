@@ -105,9 +105,9 @@ describe("o painel Aparência reorganizado", () => {
     expect(dicas.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(dicas);
     expect(ler("estante:dicas-off")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Lendo" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Lendo" }));
     expect(ler("estante:aba-inicial")).toBe("lendo");
-    fireEvent.click(screen.getByRole("button", { name: "Última aba" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Última aba" }));
     expect(ler("estante:aba-inicial")).toBeNull();
   });
 });

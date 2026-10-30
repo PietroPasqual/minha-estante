@@ -94,9 +94,9 @@ describe("buscar uma configuração", () => {
     buscar("tema escuro");
     fireEvent.click(screen.getByRole("button", { name: "Tema" }));
     expect(useStore.getState().painelConfig).toBe("aparencia");
-    // O primeiro dos três chips de tema (Claro, Escuro, Do aparelho).
-    expect(document.activeElement.closest('[role="group"]').getAttribute("aria-labelledby")).toBe(
-      "g-aparencia"
+    // Um dos três do controle de tema (Claro, Escuro, Aparelho).
+    expect(document.activeElement.closest('[role="radiogroup"]').getAttribute("aria-label")).toBe(
+      "Tema"
     );
   });
 });

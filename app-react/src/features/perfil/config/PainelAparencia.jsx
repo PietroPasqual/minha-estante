@@ -13,6 +13,7 @@ import PreferenciasDaEstante from "./PreferenciasDaEstante";
 import BannerCard from "./BannerCard";
 import TituloCard from "../TituloCard";
 import GrupoConfig from "./GrupoConfig";
+import Segmentado from "../../../components/Segmentado";
 import Interruptor from "./Interruptor";
 import { molduraPorId } from "../../../lib/molduras";
 
@@ -28,9 +29,9 @@ import { molduraPorId } from "../../../lib/molduras";
 // cartões de identidade — moldura, banner, título, insígnias, status,
 // vitrines — entram DENTRO dela, para a prévia acompanhar cada escolha.
 const TEMAS = [
-  ["light", "☀️ Claro"],
-  ["dark", "🌙 Escuro"],
-  ["sistema", "💻 Do aparelho"],
+  { id: "light", ico: "☀️", rotulo: "Claro" },
+  { id: "dark", ico: "🌙", rotulo: "Escuro" },
+  { id: "sistema", ico: "💻", rotulo: "Aparelho" },
 ];
 
 export default function PainelAparencia() {
@@ -73,18 +74,13 @@ export default function PainelAparencia() {
         <span className="rotulo-grupo" id="g-aparencia">
           Tema
         </span>
-        <div className="segmentado" role="group" aria-labelledby="g-aparencia">
-          {TEMAS.map(([id, rotulo]) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={tema === id}
-              onClick={() => aplicarPreferenciaTema(id)}
-            >
-              {rotulo}
-            </button>
-          ))}
-        </div>
+        <Segmentado
+          className="cheio"
+          rotulo="Tema"
+          opcoes={TEMAS}
+          valor={tema}
+          onChange={aplicarPreferenciaTema}
+        />
       </div>
 
       <div className="field">

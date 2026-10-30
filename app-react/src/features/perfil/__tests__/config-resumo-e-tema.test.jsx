@@ -75,16 +75,16 @@ describe("o resumo de cada categoria", () => {
 
 // ---------- o tema tem três escolhas ----------
 describe("o tema", () => {
-  it("'Do aparelho' tira a escolha gravada e o data-theme", () => {
+  it("'Aparelho' tira a escolha gravada e o data-theme", () => {
     montar();
     render(<PainelAparencia />);
-    fireEvent.click(screen.getByRole("button", { name: /Escuro/ }));
+    fireEvent.click(screen.getByRole("radio", { name: "Escuro" }));
     expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
     expect(preferenciaTema()).toBe("dark");
-    fireEvent.click(screen.getByRole("button", { name: /Do aparelho/ }));
+    fireEvent.click(screen.getByRole("radio", { name: "Aparelho" }));
     expect(document.documentElement.hasAttribute("data-theme")).toBe(false);
     expect(preferenciaTema()).toBe("sistema");
-    expect(screen.getByRole("button", { name: /Do aparelho/ }).getAttribute("aria-pressed")).toBe(
+    expect(screen.getByRole("radio", { name: "Aparelho" }).getAttribute("aria-checked")).toBe(
       "true"
     );
   });
