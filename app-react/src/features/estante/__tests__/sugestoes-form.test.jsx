@@ -751,6 +751,16 @@ describe("a obra nova começa pela busca", () => {
     expect(screen.getByRole("button", { name: "Preencher à mão" })).toBeTruthy();
   });
 
+  it("em branco, já mostra onde a pessoa está e o total", () => {
+    abrirEmBranco();
+    expect(screen.getByLabelText(/atual/)).toBeTruthy();
+    expect(screen.getByLabelText(/ativa a barra de progresso/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Preencher à mão" }));
+    // aberto o resto, cada campo continua aparecendo uma vez só
+    expect(screen.getAllByLabelText(/atual/)).toHaveLength(1);
+    expect(screen.getAllByLabelText(/ativa a barra de progresso/)).toHaveLength(1);
+  });
+
   it("escolher uma sugestão abre o resto, já preenchido", async () => {
     buscarSugestoes.mockResolvedValueOnce([
       { id: "s1", titulo: "Chainsaw Man", capa: null, total: 160, fonte: "anilist" },

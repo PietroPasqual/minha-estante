@@ -887,6 +887,37 @@ export default function ObraForm() {
     setSalvando(false);
   };
 
+  // Atual e total aparecem também no formulário curto (antes do
+  // "Preencher à mão"); declarados uma vez para os dois lugares.
+  const campoAtual = (
+    <div className="field">
+      <label htmlFor="f-chap">{t.unidadeLonga} atual</label>
+      <input
+        id="f-chap"
+        type="number"
+        inputMode="numeric"
+        min="0"
+        value={chap}
+        onChange={(e) => setChap(e.target.value)}
+      />
+    </div>
+  );
+  const campoTotal = (
+    <div className="field">
+      <label htmlFor="f-last">
+        {t.rotuloTotal} <span className="label-hint">(ativa a barra de progresso)</span>
+      </label>
+      <input
+        id="f-last"
+        type="number"
+        inputMode="numeric"
+        min="0"
+        value={ultimo}
+        onChange={(e) => setUltimo(e.target.value)}
+      />
+    </div>
+  );
+
   return (
     // ---------- `medio` e `form-obra`: o tamanho é do conteúdo ----------
     // São dezessete campos. Em 460px eles não cabem, e foi por isso que
@@ -1099,6 +1130,14 @@ export default function ObraForm() {
         {dica && <div className="fetch-hint">{dica}</div>}
       </div>
 
+      {/* Onde a pessoa está e onde a obra acaba valem mesmo antes do
+          resto: com o formulário curto, os dois ficam à mostra. */}
+      {!mostrarTudo && (
+        <>
+          {campoAtual}
+          {campoTotal}
+        </>
+      )}
       {!mostrarTudo && (
         <div className="field campo-largo">
           <button type="button" className="btn-more" onClick={() => setManual(true)}>
@@ -1118,17 +1157,7 @@ export default function ObraForm() {
             />
           </div>
 
-          <div className="field">
-            <label htmlFor="f-chap">{t.unidadeLonga} atual</label>
-            <input
-              id="f-chap"
-              type="number"
-              inputMode="numeric"
-              min="0"
-              value={chap}
-              onChange={(e) => setChap(e.target.value)}
-            />
-          </div>
+          {campoAtual}
 
           <div className="field campo-largo">
             <span className="rotulo-grupo" id="g-status">
@@ -1281,19 +1310,7 @@ export default function ObraForm() {
                 onChange={(e) => setPrimeiro(e.target.value)}
               />
             </div>
-            <div className="field">
-              <label htmlFor="f-last">
-                {t.rotuloTotal} <span className="label-hint">(ativa a barra de progresso)</span>
-              </label>
-              <input
-                id="f-last"
-                type="number"
-                inputMode="numeric"
-                min="0"
-                value={ultimo}
-                onChange={(e) => setUltimo(e.target.value)}
-              />
-            </div>
+            {campoTotal}
             {familiaVol && (
               <div className="field campo-largo">
                 <label htmlFor="f-vols">
