@@ -1,7 +1,7 @@
 import { aplicarPreferenciaTema } from "../../../lib/helpers";
 import { useTema } from "../../../hooks/useTema";
 import { useStore } from "../../../store/useStore";
-import { IconOrdenar } from "../../../components/Icons";
+import { IconOrdenar, IconSol, IconLua, IconTemaAparelho } from "../../../components/Icons";
 import CabecalhoPainel from "./CabecalhoPainel";
 import AparenciaDaEstante from "./AparenciaDaEstante";
 import MolduraCard from "./MolduraCard";
@@ -29,9 +29,9 @@ import { molduraPorId } from "../../../lib/molduras";
 // cartões de identidade — moldura, banner, título, insígnias, status,
 // vitrines — entram DENTRO dela, para a prévia acompanhar cada escolha.
 const TEMAS = [
-  { id: "light", ico: "☀️", rotulo: "Claro" },
-  { id: "dark", ico: "🌙", rotulo: "Escuro" },
-  { id: "sistema", ico: "💻", rotulo: "Aparelho" },
+  { id: "light", ico: <IconSol />, rotulo: "Claro" },
+  { id: "dark", ico: <IconLua />, rotulo: "Escuro" },
+  { id: "sistema", ico: <IconTemaAparelho />, rotulo: "Aparelho" },
 ];
 
 export default function PainelAparencia() {

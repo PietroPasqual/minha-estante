@@ -2951,3 +2951,7 @@
   width: 32px;
   height: 48px;
 }
+.segmentado.cheio .seg-ico svg {
+  width: 17px;
+  height: 17px;
+}
