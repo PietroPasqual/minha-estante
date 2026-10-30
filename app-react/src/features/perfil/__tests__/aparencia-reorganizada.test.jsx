@@ -189,3 +189,19 @@ describe("o banner do perfil", () => {
     expect(limparBannersAntigos).toHaveBeenCalledWith("u1", null);
   });
 });
+
+// ---------- o cabeçalho do próprio perfil ----------
+describe("os atalhos do HeroCard", () => {
+  it("'+ Status' abre a Aparência no status, e 'Editar perfil' abre Sua conta", () => {
+    base();
+    render(<Perfil />);
+    fireEvent.click(screen.getByRole("button", { name: "+ Status" }));
+    expect(useStore.getState().painelConfig).toBe("aparencia");
+    expect(useStore.getState().campoConfig).toBe("g-status");
+    cleanup();
+    base();
+    render(<Perfil />);
+    fireEvent.click(screen.getByRole("button", { name: /Editar perfil/ }));
+    expect(useStore.getState().painelConfig).toBe("conta");
+  });
+});

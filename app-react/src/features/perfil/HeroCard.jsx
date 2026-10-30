@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useCampos } from "../../store/useCampos";
+import { useStore } from "../../store/useStore";
+import { IconLapis } from "../../components/Icons";
 import { useTrocarFoto } from "./useTrocarFoto";
 import NomeComSelo from "../../components/NomeComSelo";
 import Avatar from "../../components/Avatar";
@@ -68,6 +70,12 @@ export default function HeroCard({ amigosCount, obrasCount }) {
 
   const nome = user?.user_metadata?.display_name || perfil?.username || "Leitor";
   const bio = perfil?.bio || "";
+  const abrirConfigEm = useStore((s) => s.abrirConfigEm);
+  const temStatus = !!statusEmUso({
+    statusEmoji: perfil?.status_emoji,
+    statusTexto: perfil?.status_texto,
+    statusExpiraEm: perfil?.status_expira_em,
+  });
   const bioCurta = bio.length > 90 && !bioAberta ? bio.slice(0, 90).trimEnd() + "…" : bio;
 
   return (
@@ -141,6 +149,22 @@ export default function HeroCard({ amigosCount, obrasCount }) {
               <span>Leitor</span>
               <span>desde {fmtData(user?.created_at)}</span>
             </span>
+            {/* ---------- a um toque do que se troca toda semana ----------
+                O status de "4 horas" só é usado se estiver perto; e
+                "Editar perfil" é a porta que a aba Perfil não tinha —
+                o resto da edição mora em Configurações. */}
+            <div className="perfil-hero-acoes">
+              <button
+                type="button"
+                className="link-btn"
+                onClick={() => abrirConfigEm("aparencia", "g-status")}
+              >
+                {temStatus ? "Trocar status" : "+ Status"}
+              </button>
+              <button type="button" className="link-btn" onClick={() => abrirConfigEm("conta")}>
+                <IconLapis aria-hidden="true" /> Editar perfil
+              </button>
+            </div>
           </div>
         </div>
 

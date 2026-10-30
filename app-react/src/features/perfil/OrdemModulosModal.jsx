@@ -39,6 +39,17 @@ const FAMILIAS = [
   { id: "acervo", nome: "Acervo", dica: "O que você já leu e assistiu" },
 ];
 
+// Os blocos que têm controle próprio em Configurações › Aparência, e o
+// campo em que o atalho "configurar" pousa.
+const CAMPO_DO_MODULO = {
+  destaques: "g-destaques",
+  titulo: "g-titulo",
+  "lendo-agora": "g-lendo-agora",
+  "obra-da-vez": "g-obra-da-vez",
+  maratona: "g-maratona",
+  "lista-destaque": "g-lista-destaque",
+};
+
 /**
  * Move um item de `de` para `para`, devolvendo um array novo.
  *
@@ -66,10 +77,15 @@ export default function OrdemModulosModal() {
   // aqui cada toque é um passo de um arranjo, e gravar a cada passo
   // faria dez idas ao banco para mover um bloco três posições. O que a
   // pessoa decide é o resultado, não cada passo.
-  const [linhas, setLinhas] = useState(() => ({
+  const [inicial] = useState(() => ({
     identidade: modulosParaEditar(perfil && perfil.ordem_modulos, "identidade"),
     acervo: modulosParaEditar(perfil && perfil.ordem_modulos, "acervo"),
   }));
+  const [linhas, setLinhas] = useState(inicial);
+  const abrirConfigEm = useStore((s) => s.abrirConfigEm);
+  // O atalho "configurar" fecha o modal; com o arranjo mexido e não
+  // salvo, fechar perderia o trabalho — então ele só aparece intocado.
+  const intocado = linhas === inicial;
   const [salvando, setSalvando] = useState(false);
 
   // ---------- o anúncio para quem não vê a lista se mexer ----------
@@ -187,6 +203,19 @@ export default function OrdemModulosModal() {
                   {linha.rotulo}
                 </span>
                 <span className="ordem-acoes">
+                  {intocado && CAMPO_DO_MODULO[linha.id] && (
+                    <button
+                      type="button"
+                      className="link-btn ordem-configurar"
+                      aria-label={`Configurar ${linha.rotulo}`}
+                      onClick={() => {
+                        fechar();
+                        abrirConfigEm("aparencia", CAMPO_DO_MODULO[linha.id]);
+                      }}
+                    >
+                      configurar
+                    </button>
+                  )}
                   {/* A classe `on` E o `aria-pressed`: o primeiro é o que
                       se vê, o segundo é o que se ouve. Só o segundo
                       deixava os catorze chips idênticos na tela. */}

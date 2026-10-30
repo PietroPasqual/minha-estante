@@ -125,3 +125,20 @@ describe("gerar um link novo", () => {
     expect(setPerfil).not.toHaveBeenCalled();
   });
 });
+
+// ---------- "o que um estranho vê agora?" ----------
+// O próprio link, numa aba nova. Só com a estante ligada: desligada, o
+// link não abre nada, e o atalho prometeria uma página vazia.
+describe("ver como visitante", () => {
+  it("abre o link público numa aba nova", () => {
+    montar();
+    const a = screen.getByRole("link", { name: /Ver como visitante/ });
+    expect(a.getAttribute("href")).toMatch(/\?share=token-velho$/);
+    expect(a.getAttribute("target")).toBe("_blank");
+  });
+
+  it("com a estante desligada, não aparece", () => {
+    montar({ share_id: "token-velho", share_enabled: false });
+    expect(screen.queryByRole("link", { name: /Ver como visitante/ })).toBeNull();
+  });
+});

@@ -2748,3 +2748,33 @@
   background-size: cover;
   background-position: center;
 }
+
+/* Os atalhos do cabeçalho do próprio perfil: status e editar. */
+.perfil-hero-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 6px;
+  font-size: 12.5px;
+}
+.perfil-hero-acoes .link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.perfil-hero-acoes svg {
+  width: 13px;
+  height: 13px;
+}
+
+.ordem-configurar {
+  margin-left: 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.ver-como-visitante {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 12.5px;
+}
