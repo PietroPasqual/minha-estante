@@ -7,6 +7,7 @@ import { definirVisibilidade, estaOculto } from "../modulos";
 import Escolha from "../../../components/Escolha";
 import { rotulosUnicos } from "../../../lib/rotulos";
 import SeloDoModulo from "./SeloDoModulo";
+import Interruptor from "./Interruptor";
 
 // ---------- As três vitrines, em Configurações › Aparência ----------
 // Um cartão só para as três porque elas respondem a mesma pergunta — "o
@@ -164,17 +165,13 @@ export default function VitrinesCard() {
           O dia em que você mais leu, com o número e as obras daquele dia. Quem visita vê o dia e o
           número; quais obras foram, só você.
         </p>
-        <div className="chips" role="group" aria-labelledby="g-maratona">
-          <button
-            type="button"
-            className={`chip ${!maratonaOculta ? "on" : ""}`}
-            aria-pressed={!maratonaOculta}
-            disabled={salvando}
-            onClick={() => (maratonaOculta ? mostrarModulo("maratona") : esconder("maratona"))}
-          >
-            Mostrar no perfil
-          </button>
-        </div>
+        <Interruptor
+          ligado={!maratonaOculta}
+          desabilitado={salvando}
+          aoTrocar={() => (maratonaOculta ? mostrarModulo("maratona") : esconder("maratona"))}
+        >
+          Mostrar no perfil
+        </Interruptor>
       </div>
 
       <div className="field">

@@ -11,6 +11,7 @@ import { calcularStats } from "../../../lib/conquistas";
 import { molduraEmUso } from "../../../lib/molduras";
 import { insigniasEmUso } from "../../../lib/insignias";
 import SeloDoModulo from "./SeloDoModulo";
+import GrupoConfig from "./GrupoConfig";
 
 // ---------- Painel: a sua estante para quem visita ----------
 // Um grupo SEPARADO do "Tema", e a separação é o ponto do desenho. O
@@ -36,7 +37,7 @@ import SeloDoModulo from "./SeloDoModulo";
 // escolhia a moldura sem ver a prévia mudar. Agora a prévia abre a seção
 // e fica presa no topo enquanto se rola (`.aparencia-previa` sticky),
 // e a cor vem antes da moldura, que a usa como padrão.
-export default function AparenciaDaEstante({ children = null }) {
+export default function AparenciaDaEstante({ children = null, topo = null }) {
   const { user, perfil, setPerfil, mostrarToast, leituras, moldurasCedidas } = useCampos(
     "user",
     "perfil",
@@ -123,18 +124,22 @@ export default function AparenciaDaEstante({ children = null }) {
   const previa = estiloDeAcento(cor);
   const nomeDaObra = (id) => (obras.find((o) => o.id === id) || {}).name || "obra";
 
+  const nomeDaCor = (PALETA_PERFIL.find((c) => c.id === cor) || {}).nome || "Sem cor";
+  const resumoDestaques =
+    escolhidos.length === 0
+      ? "Nenhuma obra escolhida"
+      : `${escolhidos.length} de ${LIMITE_DESTAQUES} obras`;
+
   return (
-    <div className="field">
-      <span className="rotulo-grupo" id="g-estante-publica">
+    <div className="aparencia-publica">
+      <h3 className="config-secao-titulo" id="g-estante-publica">
         Sua estante para quem visita
-      </span>
+      </h3>
       {/* ---------- a frase que separa isto do Tema ----------
           Ela responde a pergunta que o grupo levanta e que nada mais na
           tela responde: isto muda o app para MIM ou para os OUTROS? */}
       <p className="label-hint">
-        Tudo nesta seção aparece para quem visitar sua estante e seu perfil, e no seu selo na aba
-        Social. O resto do app continua igual para você — e o tema claro ou escuro continua sendo de
-        quem está olhando.
+        Aparece para quem visitar sua estante e seu perfil. O resto do app continua igual para você.
       </p>
 
       {/* ---------- a prévia responde "como vai ficar?" ----------
@@ -183,108 +188,121 @@ export default function AparenciaDaEstante({ children = null }) {
         )}
       </div>
 
-      {/* ---------- cor ---------- */}
-      <span className="rotulo-grupo alt" id="g-cor-destaque">
-        Cor de destaque
-      </span>
-      <div className="chips grade-3 chips-cor" role="group" aria-labelledby="g-cor-destaque">
-        {PALETA_PERFIL.map((c) => (
-          // ---------- cada opção tem NOME, e não só a bolinha ----------
-          // Uma fileira de catorze círculos coloridos não diz nada a quem
-          // não enxerga cor — e nem a quem enxerga, na hora de contar a
-          // outra pessoa qual escolheu. A bolinha é `aria-hidden`; o
-          // nome é o botão.
-          <button
-            key={c.id}
-            type="button"
-            className={`chip chip-cor ${cor === c.id ? "on" : ""}`}
-            aria-pressed={cor === c.id}
-            disabled={salvando}
-            onClick={() => trocarCor(c.id)}
-            style={{ "--acento-claro": c.claro, "--acento-escuro": c.escuro }}
-          >
-            <span className="chip-bolinha tem-acento" aria-hidden="true" />
-            {c.nome}
-          </button>
-        ))}
-        <button
-          type="button"
-          className={`chip ${!cor ? "on" : ""}`}
-          aria-pressed={!cor}
-          disabled={salvando}
-          onClick={() => gravar({ cor_destaque: null })}
-        >
-          Sem cor
-        </button>
-      </div>
+      {topo}
+
+      {/* ---------- cor ----------
+          Num grupo próprio, e o primeiro: a moldura e a prévia usam
+          esta cor como padrão. O rótulo do grupo de botões fica só para
+          o leitor de tela — o título do grupo já o diz na tela. */}
+      <GrupoConfig titulo="Cor de destaque" resumo={nomeDaCor}>
+        <div className="field">
+          <span className="rotulo-grupo sr-only" id="g-cor-destaque">
+            Cor de destaque
+          </span>
+          <div className="chips grade-3 chips-cor" role="group" aria-labelledby="g-cor-destaque">
+            {PALETA_PERFIL.map((c) => (
+              // ---------- cada opção tem NOME, e não só a bolinha ----------
+              // Uma fileira de catorze círculos coloridos não diz nada a quem
+              // não enxerga cor — e nem a quem enxerga, na hora de contar a
+              // outra pessoa qual escolheu. A bolinha é `aria-hidden`; o
+              // nome é o botão.
+              <button
+                key={c.id}
+                type="button"
+                className={`chip chip-cor ${cor === c.id ? "on" : ""}`}
+                aria-pressed={cor === c.id}
+                disabled={salvando}
+                onClick={() => trocarCor(c.id)}
+                style={{ "--acento-claro": c.claro, "--acento-escuro": c.escuro }}
+              >
+                <span className="chip-bolinha tem-acento" aria-hidden="true" />
+                {c.nome}
+              </button>
+            ))}
+            <button
+              type="button"
+              className={`chip ${!cor ? "on" : ""}`}
+              aria-pressed={!cor}
+              disabled={salvando}
+              onClick={() => gravar({ cor_destaque: null })}
+            >
+              Sem cor
+            </button>
+          </div>
+        </div>
+      </GrupoConfig>
 
       {children}
 
       {/* ---------- destaques ---------- */}
-      <span className="rotulo-grupo alt" id="g-destaques">
-        Destaques
-      </span>
-      <SeloDoModulo id="destaques" />
-      {favoritas.length === 0 ? (
-        <p className="label-hint">
-          Toque na ★ de qualquer obra da sua estante e ela poderá entrar aqui.
-        </p>
-      ) : (
-        <>
-          {escolhidos.length > 0 && (
-            <ol className="destaques-escolhidos">
-              {escolhidos.map((id, i) => (
-                <li key={id}>
-                  <span className="destaques-nome">{nomeDaObra(id)}</span>
+      <GrupoConfig titulo="Destaques" resumo={resumoDestaques}>
+        <div className="field">
+          <span className="rotulo-grupo sr-only" id="g-destaques">
+            Destaques
+          </span>
+          <SeloDoModulo id="destaques" />
+          {favoritas.length === 0 ? (
+            <p className="label-hint">
+              Toque na ★ de qualquer obra da sua estante e ela poderá entrar aqui.
+            </p>
+          ) : (
+            <>
+              {escolhidos.length > 0 && (
+                <ol className="destaques-escolhidos">
+                  {escolhidos.map((id, i) => (
+                    <li key={id}>
+                      <span className="destaques-nome">{nomeDaObra(id)}</span>
+                      <button
+                        type="button"
+                        className="con-btn"
+                        disabled={salvando || i === 0}
+                        onClick={() => mover(i, i - 1)}
+                        // O nome diz QUAL obra: quatro botões "mover para
+                        // cima" na mesma lista não dizem nada em voz alta.
+                        aria-label={`Mover ${nomeDaObra(id)} para cima`}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        className="con-btn"
+                        disabled={salvando || i === escolhidos.length - 1}
+                        onClick={() => mover(i, i + 1)}
+                        aria-label={`Mover ${nomeDaObra(id)} para baixo`}
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        className="con-btn"
+                        disabled={salvando}
+                        onClick={() => alternarDestaque(id)}
+                        aria-label={`Tirar ${nomeDaObra(id)} dos destaques`}
+                      >
+                        ✕
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              <div className="chips" role="group" aria-labelledby="g-destaques">
+                {favoritas.map((o) => (
                   <button
+                    key={o.id}
                     type="button"
-                    className="con-btn"
-                    disabled={salvando || i === 0}
-                    onClick={() => mover(i, i - 1)}
-                    // O nome diz QUAL obra: quatro botões "mover para
-                    // cima" na mesma lista não dizem nada em voz alta.
-                    aria-label={`Mover ${nomeDaObra(id)} para cima`}
-                  >
-                    ↑
-                  </button>
-                  <button
-                    type="button"
-                    className="con-btn"
-                    disabled={salvando || i === escolhidos.length - 1}
-                    onClick={() => mover(i, i + 1)}
-                    aria-label={`Mover ${nomeDaObra(id)} para baixo`}
-                  >
-                    ↓
-                  </button>
-                  <button
-                    type="button"
-                    className="con-btn"
+                    className={`chip ${escolhidos.includes(o.id) ? "on" : ""}`}
+                    aria-pressed={escolhidos.includes(o.id)}
                     disabled={salvando}
-                    onClick={() => alternarDestaque(id)}
-                    aria-label={`Tirar ${nomeDaObra(id)} dos destaques`}
+                    onClick={() => alternarDestaque(o.id)}
                   >
-                    ✕
+                    {o.name}
                   </button>
-                </li>
-              ))}
-            </ol>
+                ))}
+              </div>
+            </>
           )}
-          <div className="chips" role="group" aria-labelledby="g-destaques">
-            {favoritas.map((o) => (
-              <button
-                key={o.id}
-                type="button"
-                className={`chip ${escolhidos.includes(o.id) ? "on" : ""}`}
-                aria-pressed={escolhidos.includes(o.id)}
-                disabled={salvando}
-                onClick={() => alternarDestaque(o.id)}
-              >
-                {o.name}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
+        </div>
+      </GrupoConfig>
     </div>
   );
 }

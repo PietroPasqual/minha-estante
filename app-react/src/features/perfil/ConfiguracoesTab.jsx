@@ -46,7 +46,11 @@ const PAINEIS = {
   dados: PainelDados,
 };
 
-const FOCAVEL = "input, textarea, select, button";
+// Sem os desabilitados: o primeiro botão de um grupo pode ser o "↑" do
+// primeiro item, que não sobe — e foco num botão desabilitado não pega.
+const FOCAVEL = ["input", "textarea", "select", "button"]
+  .map((t) => `${t}:not(:disabled)`)
+  .join(", ");
 
 // ---------- pousar num campo, vindo da busca ----------
 // O resultado da busca promete "Trocar a senha, em Segurança", e tocar
@@ -60,6 +64,9 @@ const FOCAVEL = "input, textarea, select, button";
 function irAoCampo(id) {
   const el = document.getElementById(id);
   if (!el) return;
+  // O campo pode morar num grupo recolhido da Aparência (GrupoConfig):
+  // abre todos os `<details>` em volta antes de rolar e focar.
+  for (let d = el.closest("details"); d; d = d.parentElement?.closest("details")) d.open = true;
   const alvo = el.matches(FOCAVEL)
     ? el
     : el.querySelector(FOCAVEL) || el.closest(".field")?.querySelector(FOCAVEL);

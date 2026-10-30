@@ -80,7 +80,7 @@ describe("o painel Aparência reorganizado", () => {
     base();
     render(<PainelAparencia />);
     const titulos = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
-    expect(titulos).toEqual(["Neste aparelho", "No seu perfil"]);
+    expect(titulos).toEqual(["Neste aparelho", "Sua estante para quem visita"]);
   });
 
   it("a cor de destaque vem antes da moldura, e a prévia abre a seção", () => {
@@ -105,9 +105,9 @@ describe("o painel Aparência reorganizado", () => {
     expect(dicas.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(dicas);
     expect(ler("estante:dicas-off")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Sempre em Lendo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Lendo" }));
     expect(ler("estante:aba-inicial")).toBe("lendo");
-    fireEvent.click(screen.getByRole("button", { name: "Última aba usada" }));
+    fireEvent.click(screen.getByRole("button", { name: "Última aba" }));
     expect(ler("estante:aba-inicial")).toBeNull();
   });
 });

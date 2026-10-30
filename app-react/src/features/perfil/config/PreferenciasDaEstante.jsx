@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { escrever, ler, remover } from "../../../lib/armazenamento";
+import Interruptor from "./Interruptor";
 
 const CHAVE_DICAS = "estante:dicas-off";
 const CHAVE_ABA = "estante:aba-inicial";
@@ -7,9 +8,9 @@ const CHAVE_ABA = "estante:aba-inicial";
 // "Lembrar" é a ausência da escolha: o app abre na última aba usada
 // (`estante:tab`), como sempre fez. As outras fixam uma aba.
 const ABERTURAS = [
-  ["", "Última aba usada"],
-  ["lendo", "Sempre em Lendo"],
-  ["todos", "Sempre em Todos"],
+  ["", "Última aba"],
+  ["lendo", "Lendo"],
+  ["todos", "Todos"],
 ];
 
 // ---------- duas preferências da estante, neste aparelho ----------
@@ -42,28 +43,20 @@ export default function PreferenciasDaEstante() {
         <span className="rotulo-grupo" id="g-dicas">
           Dicas na estante
         </span>
-        <div className="chips" role="group" aria-labelledby="g-dicas">
-          <button
-            type="button"
-            className={`chip ${dicas ? "on" : ""}`}
-            aria-pressed={dicas}
-            onClick={alternarDicas}
-          >
-            Mostrar dicas no topo da estante
-          </button>
-        </div>
+        <Interruptor ligado={dicas} aoTrocar={alternarDicas}>
+          Mostrar dicas no topo da estante
+        </Interruptor>
       </div>
 
       <div className="field">
         <span className="rotulo-grupo" id="g-aba-inicial">
           Ao abrir o app
         </span>
-        <div className="chips grade-3" role="group" aria-labelledby="g-aba-inicial">
+        <div className="segmentado" role="group" aria-labelledby="g-aba-inicial">
           {ABERTURAS.map(([id, rotulo]) => (
             <button
               key={id || "lembrar"}
               type="button"
-              className={`chip ${abertura === id ? "on" : ""}`}
               aria-pressed={abertura === id}
               onClick={() => escolherAbertura(id)}
             >
