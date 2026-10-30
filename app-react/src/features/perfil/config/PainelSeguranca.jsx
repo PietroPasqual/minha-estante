@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useStore } from "../../../store/useStore";
 import * as perfilService from "../../../services/perfilService";
 import { IconOlho, IconSair } from "../../../components/Icons";
-import { DICA_SENHA, MINIMO_SENHA } from "../../../lib/senha";
+import { DICA_SENHA, MINIMO_SENHA, problemaNaSenha } from "../../../lib/senha";
 import { mensagemDeAuth } from "../../../lib/erroAuth";
 import Modal from "../../../components/Modal";
 import CabecalhoPainel from "./CabecalhoPainel";
@@ -29,6 +29,12 @@ export default function PainelSeguranca() {
   const [confirmandoSaida, setConfirmandoSaida] = useState(false);
   const [confirmandoAparelhos, setConfirmandoAparelhos] = useState(false);
   const [derrubando, setDerrubando] = useState(false);
+
+  // Conferidas enquanto se digita, como no cadastro: antes a regra só
+  // chegava num toast, depois do "Salvar". Quem julga é o
+  // `problemaNaSenha`, e só ele — nada de medidor com opinião própria.
+  const problemaDaNova = nova ? problemaNaSenha(nova) : null;
+  const naoConferem = nova2 && nova !== nova2 ? "As senhas não conferem." : null;
 
   const voltar = () => (conta.sujo ? setConfirmandoSaida(true) : setPainelConfig(null));
 
@@ -92,6 +98,8 @@ export default function PainelSeguranca() {
             value={nova}
             onChange={(e) => conta.setNova(e.target.value)}
             placeholder={DICA_SENHA}
+            aria-invalid={!!problemaDaNova}
+            aria-describedby="p-pass-aviso"
           />
           <button
             type="button"
@@ -102,6 +110,13 @@ export default function PainelSeguranca() {
             <IconOlho />
           </button>
         </div>
+        <p
+          className={`auth-aviso ${problemaDaNova ? "err" : ""}`}
+          id="p-pass-aviso"
+          aria-live="polite"
+        >
+          {problemaDaNova}
+        </p>
       </div>
       <div className="field">
         <label htmlFor="p-pass2">Confirmar nova senha</label>
@@ -111,7 +126,16 @@ export default function PainelSeguranca() {
           autoComplete="new-password"
           value={nova2}
           onChange={(e) => conta.setNova2(e.target.value)}
+          aria-invalid={!!naoConferem}
+          aria-describedby="p-pass2-aviso"
         />
+        <p
+          className={`auth-aviso ${naoConferem ? "err" : ""}`}
+          id="p-pass2-aviso"
+          aria-live="polite"
+        >
+          {naoConferem}
+        </p>
       </div>
 
       <div className="modal-actions">

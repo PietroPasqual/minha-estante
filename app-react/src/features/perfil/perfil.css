@@ -2613,3 +2613,10 @@
 .perfil-afinidade .perfil-destaques-grid {
   margin-top: 12px;
 }
+
+/* Discreto e embaixo da foto: tirar a foto é raro, e não pode disputar
+   com o "toque para trocar". */
+.conta-foto-remover {
+  margin-top: 6px;
+  font-size: 12px;
+}
