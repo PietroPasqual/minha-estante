@@ -514,3 +514,30 @@ export const IconMedalha = (p) => (
     <path d="M8.6 13.4 7.2 21.5 12 18.8l4.8 2.7-1.4-8.1" />
   </svg>
 );
+
+// ---------- os três temas (Configurações › Aparência) ----------
+// No traço dos outros ícones, e não emoji: o ☀️ amarelo e o 🌙 dourado
+// eram as únicas cores fora da paleta naquele controle, e o 💻 do
+// sistema muda de desenho a cada aparelho.
+export const IconSol = (p) => (
+  <svg {...base} {...p}>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+  </svg>
+);
+
+export const IconLua = (p) => (
+  <svg {...base} {...p}>
+    <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+  </svg>
+);
+
+// Metade clara, metade escura numa tela: "segue o aparelho".
+export const IconTemaAparelho = (p) => (
+  <svg {...base} {...p}>
+    <rect x="2" y="3" width="20" height="14" rx="2" />
+    <path d="M12 3v14" />
+    <path d="M12 3h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8z" fill="currentColor" stroke="none" />
+    <path d="M8 21h8M12 17v4" />
+  </svg>
+);

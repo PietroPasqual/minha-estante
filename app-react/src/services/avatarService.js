@@ -187,3 +187,57 @@ export async function descartarAvatar(caminho) {
     /* a faxina da próxima troca pega */
   }
 }
+
+// ---------- o banner do perfil ----------
+// O mesmo caminho do avatar — lista fechada de tipos, 5 MB, pasta do
+// dono, URL pública presa ao balde (o CHECK `perfis_banner_url_valida`
+// recusa qualquer outro endereço) —, em outro balde. Sem corte: o banner
+// é uma faixa larga, e cada tela o recorta com `background-size: cover`.
+/**
+ * @param {File|Blob & {name?: string}} file
+ * @param {string} userId
+ * @returns {Promise<{ url: string, caminho: string }>}
+ */
+export async function enviarBanner(file, userId) {
+  if (!TIPOS.includes(file.type)) throw new Error("Use uma imagem JPG, PNG ou WebP.");
+  if (file.size > TAMANHO_MAX) throw new Error("Imagem muito grande (máx. 5 MB).");
+  const ext = file.type.split("/")[1] === "jpeg" ? "jpg" : file.type.split("/")[1];
+  const caminho = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const url = sb.storage.from("banners").getPublicUrl(caminho).data.publicUrl;
+  const { error } = await sb.storage.from("banners").upload(caminho, file, {
+    cacheControl: "3600",
+    upsert: false,
+    contentType: file.type,
+  });
+  if (error) throw new Error("Não foi possível enviar o banner.");
+  return { url, caminho };
+}
+
+/**
+ * Apaga os banners da pasta, menos o atual (ou todos, sem atual). Sem
+ * throw, como a faxina do avatar: oportunista, nunca derruba a troca.
+ * @param {string} userId
+ * @param {string|null} caminhoAtual
+ */
+export async function limparBannersAntigos(userId, caminhoAtual) {
+  const manter = String(caminhoAtual || "")
+    .split("/")
+    .pop();
+  try {
+    const { data } = await sb.storage.from("banners").list(userId);
+    const velhos = (data || []).filter((f) => f.name !== manter).map((f) => `${userId}/${f.name}`);
+    if (velhos.length) await sb.storage.from("banners").remove(velhos);
+  } catch (e) {
+    /* fica para a próxima troca */
+  }
+}
+
+/** O perfil recusou o banner novo: ele sai do balde. Sem throw. @param {string} caminho */
+export async function descartarBanner(caminho) {
+  if (!caminho) return;
+  try {
+    await sb.storage.from("banners").remove([caminho]);
+  } catch (e) {
+    /* a faxina da próxima troca pega */
+  }
+}

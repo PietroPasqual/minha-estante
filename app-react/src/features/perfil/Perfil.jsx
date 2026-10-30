@@ -4,6 +4,7 @@ import CabecalhoSecao from "../../components/CabecalhoSecao";
 import HeroCard from "./HeroCard";
 import StreakCard from "./StreakCard";
 import TituloCard from "./TituloCard";
+import BotaoEditar from "./BotaoEditar";
 import NoArCard from "./NoArCard";
 import LendoAgoraCard from "./LendoAgoraCard";
 import ObraDaVezCard from "./ObraDaVezCard";
@@ -77,7 +78,12 @@ export default function Perfil() {
   const ordem = perfil && perfil.ordem_modulos;
   const blocos = {
     destaques: (
-      <DestaquesCard ids={perfil && perfil.destaques} obras={obras} aoAbrir={(o) => abrirForm(o)} />
+      <DestaquesCard
+        ids={perfil && perfil.destaques}
+        obras={obras}
+        aoAbrir={(o) => abrirForm(o)}
+        acao={<BotaoEditar campo="g-destaques" rotulo="Trocar os destaques" />}
+      />
     ),
     streak: <StreakCard />,
     titulo: <TituloCard />,
@@ -88,6 +94,7 @@ export default function Perfil() {
         leituras={leituras}
         escolhida={perfil && perfil.lendo_agora}
         ordem={ordem}
+        acao={<BotaoEditar campo="g-lendo-agora" rotulo="Trocar o Lendo agora" />}
         aoAbrir={(o) => abrirForm(o)}
       />
     ),
@@ -96,6 +103,7 @@ export default function Perfil() {
         obras={obras}
         escolhida={perfil && perfil.obra_da_vez}
         ordem={ordem}
+        acao={<BotaoEditar campo="g-obra-da-vez" rotulo="Trocar a obra da vez" />}
         aoAbrir={(o) => abrirForm(o)}
       />
     ),
@@ -109,10 +117,21 @@ export default function Perfil() {
     favoritos: <FavoritosCard obras={obras} />,
     amigos: <AmigosCard />,
     maratona: (
-      <MaratonaCard dono={user && user.id} obras={obras} leituras={leituras} ordem={ordem} />
+      <MaratonaCard
+        dono={user && user.id}
+        obras={obras}
+        leituras={leituras}
+        ordem={ordem}
+        acao={<BotaoEditar campo="g-maratona" rotulo="Configurar a maior maratona" />}
+      />
     ),
     "lista-destaque": (
-      <ListaDestaqueCard share={perfil && perfil.lista_destaque} ordem={ordem} meu />
+      <ListaDestaqueCard
+        share={perfil && perfil.lista_destaque}
+        ordem={ordem}
+        meu
+        acao={<BotaoEditar campo="g-lista-destaque" rotulo="Trocar a lista em destaque" />}
+      />
     ),
     // `meu`: o dono vê as abas de moderação. Ninguém escreve no próprio
     // perfil, então `podeEscrever` fica no padrão (falso).

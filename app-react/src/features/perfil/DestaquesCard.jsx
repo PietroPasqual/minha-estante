@@ -13,13 +13,14 @@ import { destaquesVisiveis } from "../../lib/destaques";
 //
 // O `FavoritosCard` continua existindo, do jeito que sempre foi: a
 // vitrine é uma coisa A MAIS, não a substituição dele.
-export default function DestaquesCard({ ids, obras, aoAbrir }) {
+export default function DestaquesCard({ ids, obras, aoAbrir, acao = null }) {
   const itens = destaquesVisiveis(ids, obras);
   if (!itens.length) return null;
 
   return (
     <section className="perfil-card perfil-destaques">
       <span className="perfil-handle alt">Destaques</span>
+      {acao && <div className="perfil-destaques-acao">{acao}</div>}
       <div className="perfil-destaques-grid">
         {itens.map((o) =>
           // ---------- o dono edita; quem visita só olha ----------

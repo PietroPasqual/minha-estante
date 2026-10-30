@@ -786,6 +786,20 @@ export function CardConteudo({
           >
             {travado ? `↺ ${t.reVerbo}` : "+"}
           </button>
+          {/* ---------- +10 onde a unidade é miúda ----------
+              Capítulo e episódio andam de um em um; página e minuto não:
+              avançar quarenta páginas eram quarenta toques. O "+10" só
+              aparece nessas duas unidades, e passa pelo mesmo `mudarCap`
+              (teto do total, meta da semana, fim da obra). */}
+          {!travado && (t.paginas || t.minutos) && (
+            <button
+              className="stepper stepper-dez"
+              onClick={() => mudarCap(obra.id, 10)}
+              aria-label={`Aumentar 10 ${unidade}`}
+            >
+              +10
+            </button>
+          )}
           {!travado && totalProgresso}
         </span>
       </div>

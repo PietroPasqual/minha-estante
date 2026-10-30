@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import * as authService from "../../services/authService";
-import { nickDisponivel } from "../../services/perfilService";
 import { limparNick } from "../../lib/helpers";
 import { mensagemDeAuth, ehEmailNaoConfirmado, erroDoLink } from "../../lib/erroAuth";
 import { problemaNaSenha, DICA_SENHA, MINIMO_SENHA } from "../../lib/senha";
 import { problemaNoPerfil } from "../../lib/perfilCadastro";
+import {
+  useDisponibilidadeNick,
+  classeDoAvisoNick,
+  textoDoAvisoNick,
+} from "../../hooks/useDisponibilidadeNick";
 // As MESMAS frases da apresentação, e não cópias delas: as duas telas
 // dizem a promessa do app, e duas cópias de um texto são duas cópias que
 // vão divergir. É o motivo de o `Marca.jsx` existir, escrito no topo
@@ -43,16 +47,6 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar, aoAjuda })
   const [modo, setModo] = useState(modoInicial); // login | cadastro
   const [nome, setNome] = useState("");
   const [nick, setNick] = useState("");
-  // ---------- o veredito carrega o @nick a que pertence ----------
-  // Guardar só `livre: true/false` daria a resposta de uma palavra a
-  // outra: a conferida de "vago" chegando depois de o campo já dizer
-  // "ocupado" pintaria "livre" no @nick errado. Com o nome junto, uma
-  // resposta velha simplesmente não casa com o campo e não vale —
-  // é o mesmo desenho do `urlQueFalhou` no components/Capa.jsx.
-  // `livre` vale true, false ou null — e o null é o terceiro caso, não a
-  // ausência dele: "perguntei sobre ESTE @nick e não obtive resposta".
-  // Ver o `catch` do efeito, e o `estadoNick` logo abaixo.
-  const [veredito, setVeredito] = useState(null); // { nick, livre } | null
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [verSenha, setVerSenha] = useState(false);
@@ -108,47 +102,11 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar, aoAjuda })
     primeiroCampo.current?.focus();
   }, [modo]);
 
-  // ---------- a conferência acontece enquanto se digita ----------
-  // Com espera: cada tecla dispara uma ida ao banco, e digitar "pietro"
-  // seriam seis. O atraso junta as teclas numa pergunta só — e o
-  // `cancelado` descarta a resposta de uma palavra que já não está no
-  // campo, senão a resposta lenta de "pie" chega depois e sobrescreve o
-  // veredito de "pietro".
-  //
-  // Só no cadastro: no login não existe campo de @nick, e o efeito
-  // ficaria escutando um estado que ninguém mexe.
-  // ---------- três dos cinco estados são CONTA, não memória ----------
-  // "não se sabe", "curto demais" e "esperando resposta" saem do que já
-  // está na tela: o modo, o tamanho do @nick e se o veredito guardado é
-  // sobre ESTE @nick. Guardá-los custaria um `setState` dentro do efeito
-  // — o que a regra `set-state-in-effect` aponta, e com razão: seria um
-  // segundo desenho a cada tecla para dizer o que o primeiro já sabia.
-  //
-  // ---------- e "não sei" não é "ocupado" nem "conferindo" ----------
-  // Quando a pergunta falha (rede fora, ou a função do banco ainda
-  // fechada ao visitante), o veredito volta com `livre: null`. Ele PRECISA
-  // ser lido antes do par livre/ocupado, senão `null` é falsy e vira
-  // "ocupado" — acusar de tomado um @nick que talvez esteja livre é
-  // justamente o que o `catch` existe para não fazer.
-  //
-  // E precisa ser um veredito, e não a falta de um: com `setVeredito(null)`
-  // o estado voltava a ser "olhando", e o aviso ficava dizendo
-  // "Conferindo…" para sempre — uma tela que promete um trabalho que
-  // parou. Silêncio é não acusar nada; não é fingir que ainda se está
-  // trabalhando.
-  const respondido = veredito?.nick === nick;
-  const estadoNick =
-    modo !== "cadastro" || !nick
-      ? null
-      : nick.length < 3
-        ? "curto"
-        : !respondido
-          ? "olhando"
-          : veredito.livre === null
-            ? null
-            : veredito.livre
-              ? "livre"
-              : "ocupado";
+  // ---------- o @nick, conferido enquanto se digita ----------
+  // A espera, a ordem das respostas e o "não sei" moram no hook,
+  // dividido com Configurações › Sua conta. Só no cadastro: no login
+  // não existe campo de @nick.
+  const estadoNick = useDisponibilidadeNick(nick, { ativo: modo === "cadastro" });
 
   // ---------- a regra da senha, conferida enquanto se digita ----------
   // Ela morava só no `placeholder`, ou seja, desaparecia exatamente
@@ -214,35 +172,6 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar, aoAjuda })
     }[msg.campos[0]];
     document.getElementById(primeiro)?.focus();
   }, [msg]);
-
-  // ---------- a conferência acontece enquanto se digita ----------
-  // Com espera: cada tecla dispararia uma ida ao banco, e digitar
-  // "pietro" seriam seis. O atraso junta as teclas numa pergunta só.
-  //
-  // Só no cadastro, e só com três letras: no login não existe campo de
-  // @nick, e perguntar por "pi" gasta uma viagem para um valor que o
-  // envio recusa de qualquer jeito.
-  useEffect(() => {
-    if (modo !== "cadastro" || nick.length < 3) return;
-    const t = setTimeout(async () => {
-      try {
-        setVeredito({ nick, livre: await nickDisponivel(nick) });
-      } catch {
-        // Sem rede, ou a função ainda fechada ao visitante (o
-        // nick-no-cadastro.sql não rodou): o aviso some em vez de acusar
-        // "ocupado" um @nick que talvez esteja livre. O cadastro segue, e
-        // a reivindicação na primeira sessão confere de novo.
-        //
-        // `livre: null` e não `setVeredito(null)`: o segundo apagava a
-        // pergunta junto com a resposta, o estado voltava a "olhando", e
-        // o aviso prometia "Conferindo…" para sempre. Com o @nick junto,
-        // isto quer dizer "perguntei sobre este, e não sei" — que é
-        // exatamente o que aconteceu.
-        setVeredito({ nick, livre: null });
-      }
-    }, 400);
-    return () => clearTimeout(t);
-  }, [nick, modo]);
 
   const enviar = async (e) => {
     e.preventDefault();
@@ -696,27 +625,12 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar, aoAjuda })
                     já existia quando o texto mudou. */}
                       <p
                         className={`auth-aviso ${
-                          textoDoCampo("nick") || estadoNick === "ocupado"
-                            ? "err"
-                            : estadoNick === "livre"
-                              ? "ok"
-                              : estadoNick === "olhando"
-                                ? "trabalhando"
-                                : ""
+                          textoDoCampo("nick") ? "err" : classeDoAvisoNick(estadoNick)
                         }`}
                         id="auth-nick-aviso"
                         aria-live="polite"
                       >
-                        {textoDoCampo("nick") ||
-                          (estadoNick === "curto"
-                            ? "Precisa de ao menos 3 caracteres."
-                            : estadoNick === "olhando"
-                              ? "Conferindo…"
-                              : estadoNick === "livre"
-                                ? `@${nick} está livre.`
-                                : estadoNick === "ocupado"
-                                  ? `@${nick} já está em uso — escolha outro.`
-                                  : null)}
+                        {textoDoCampo("nick") || textoDoAvisoNick(estadoNick, nick)}
                       </p>
                     </div>
                   </>

@@ -1,5 +1,5 @@
 import { prefereTemaEscuro } from "./media";
-import { escrever, ler } from "./armazenamento";
+import { escrever, ler, remover } from "./armazenamento";
 // ---------- Constantes e utilitários ----------
 // Espelham o app antigo, mas sem SVG em string: os ícones agora são
 // componentes React (veja components/Icons.jsx).
@@ -326,6 +326,35 @@ export const temaAtual = () => ler("me-theme") || (prefereTemaEscuro() ? "dark" 
 export const aplicarTema = (t) => {
   document.documentElement.setAttribute("data-theme", t);
   escrever("me-theme", t);
+  avisarTema();
+};
+
+// ---------- a terceira escolha: acompanhar o aparelho ----------
+// "sistema" não grava tema nenhum: tira a chave e o `data-theme`, e o
+// `@media (prefers-color-scheme: dark)` do index.css — o mesmo bloco que
+// já valia para quem nunca tocou no botão — decide sozinho, inclusive
+// quando o aparelho troca de modo com o app aberto.
+export const EVENTO_TEMA = "estanty:tema";
+const avisarTema = () => {
+  try {
+    window.dispatchEvent(new Event(EVENTO_TEMA));
+  } catch {
+    /* sem janela (teste de servidor): ninguém para avisar */
+  }
+};
+
+/** @returns {"light" | "dark" | "sistema"} */
+export const preferenciaTema = () => {
+  const t = ler("me-theme");
+  return t === "light" || t === "dark" ? t : "sistema";
+};
+
+/** @param {"light" | "dark" | "sistema"} p */
+export const aplicarPreferenciaTema = (p) => {
+  if (p !== "sistema") return aplicarTema(p);
+  document.documentElement.removeAttribute("data-theme");
+  remover("me-theme");
+  avisarTema();
 };
 
 // Normaliza nomes para comparar obras entre estantes diferentes

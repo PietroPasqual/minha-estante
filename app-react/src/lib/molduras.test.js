@@ -207,7 +207,7 @@ describe("o que falta para liberar", () => {
 
   it("a frase do requisito sai da própria conquista", () => {
     expect(requisitoEmTexto(MOLDURAS.find((m) => m.id === "anel"))).toBe(
-      "Conquista: Primeira página"
+      "Primeira página: Adicione sua primeira obra"
     );
     expect(requisitoEmTexto(MOLDURAS.find((m) => m.id === "chama"))).toBe(
       "100 dias seguidos de leitura"

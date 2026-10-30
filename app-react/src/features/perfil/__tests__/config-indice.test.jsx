@@ -26,6 +26,10 @@ vi.mock("../../../lib/notificacao", () => ({
   pedirPermissao: vi.fn(async () => "default"),
   pushConfigurado: () => false,
   inscreverPush: vi.fn(async () => null),
+  avisosPausados: () => false,
+  pausarAvisos: vi.fn(),
+  avisoDeTeste: vi.fn(async () => true),
+  endpointDestaInscricao: vi.fn(async () => null),
 }));
 
 import { useStore } from "../../../store/useStore";

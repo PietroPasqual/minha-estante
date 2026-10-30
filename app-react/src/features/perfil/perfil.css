@@ -812,6 +812,18 @@
 .crop-area:active {
   cursor: grabbing;
 }
+.crop-area:focus-visible {
+  outline: 3px solid var(--acento, var(--red));
+  outline-offset: 3px;
+}
+/* A moldura em uso, do tamanho do quadrado de corte e sem pegar o
+   ponteiro. O que ela desenha FORA do avatar fica cortado aqui — o que
+   importa nesta tela é o que ela cobre DENTRO da foto. */
+.crop-moldura {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
 .crop-area img {
   position: absolute;
   left: 0;
@@ -980,6 +992,23 @@
 .linha-config-valor {
   color: var(--ink);
   font-weight: 700;
+}
+/* O resumo vivo mora DENTRO do span da descrição (ver LinhaConfig), e o
+   corte em duas linhas dela o engoliria — com ele, o teto sobe. */
+.linha-config-desc:has(.linha-config-estado) {
+  -webkit-line-clamp: 4;
+}
+.linha-config-estado {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink);
+  font-weight: 700;
+}
+.linha-config-estado.alerta {
+  color: var(--red);
+}
+.linha-config.ativa .linha-config-estado {
+  color: var(--paper);
 }
 .linha-config-seta {
   flex: 0 0 auto;
@@ -1823,6 +1852,10 @@
   color: var(--muted);
 }
 
+.status-no-ar {
+  margin: 10px 0 0;
+}
+
 .status-acoes {
   display: flex;
   flex-wrap: wrap;
@@ -2608,4 +2641,317 @@
 }
 .perfil-afinidade .perfil-destaques-grid {
   margin-top: 12px;
+}
+
+/* Discreto e embaixo da foto: tirar a foto é raro, e não pode disputar
+   com o "toque para trocar". */
+.conta-foto-remover {
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+/* ---------- o campo onde a busca pousou ----------
+   Um pulso só na borda do acento, e some (ver `irAoCampo`). Sem
+   movimento para quem pediu menos movimento: a borda fica parada pelo
+   mesmo 1,5s. */
+.campo-destacado {
+  border-radius: 12px;
+  animation: campo-destacado 1.5s ease-out;
+}
+@keyframes campo-destacado {
+  0%,
+  40% {
+    box-shadow: 0 0 0 3px var(--acento, var(--red));
+  }
+  100% {
+    box-shadow: 0 0 0 3px transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .campo-destacado {
+    animation: none;
+    box-shadow: 0 0 0 3px var(--acento, var(--red));
+  }
+}
+
+/* ---------- a prévia do perfil, presa no topo ----------
+   Fica à vista enquanto a pessoa rola pela moldura, insígnias, status e
+   vitrines logo abaixo (ver AparenciaDaEstante). Só no computador: no
+   celular ela comia um terço da tela e cobria o título do controle que
+   se estava mexendo — lá os grupos recolhidos já a deixam perto. */
+@media (min-width: 900px) and (min-height: 640px) {
+  .aparencia-previa.presa {
+    position: sticky;
+    top: max(12px, env(safe-area-inset-top, 0px));
+    z-index: 5;
+  }
+}
+
+/* As duas metades do painel Aparência: o que vale só neste aparelho e
+   o que vai para quem visita. */
+.config-secao-titulo {
+  margin: 4px 0 10px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* O selo de onde o bloco aparece no perfil, ao lado do título do
+   cartão (ver SeloDoModulo). Quebra para a linha de baixo em tela
+   estreita em vez de empurrar o título. */
+.selo-modulo {
+  display: inline-block;
+  margin: 0 0 8px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(var(--ink-rgb), 0.07);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.selo-modulo.escondido {
+  color: var(--red);
+}
+
+/* ---------- ✎ Trocar, no cabeçalho dos blocos do próprio perfil ----------
+   Discreto: é atalho, não ação principal do bloco (ver BotaoEditar). */
+.editar-modulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  flex: 0 0 auto;
+}
+.editar-modulo svg {
+  width: 13px;
+  height: 13px;
+}
+/* Destaques e Título não têm o cabeçalho do `Modulo`: o atalho encosta
+   à direita, na altura da alça. */
+.perfil-destaques-acao,
+.modulo-cabeca-editavel {
+  display: flex;
+  justify-content: flex-end;
+  margin: -4px 0 8px;
+}
+.titulo-atual {
+  margin: 0;
+  font-weight: 800;
+  font-size: 15px;
+}
+
+/* A prévia do banner: a mesma proporção larga da faixa do mini-perfil. */
+.banner-previa {
+  height: 72px;
+  margin: 8px 0;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background-size: cover;
+  background-position: center;
+}
+
+/* Os atalhos do cabeçalho do próprio perfil: status e editar. */
+.perfil-hero-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 6px;
+  font-size: 12.5px;
+}
+.perfil-hero-acoes .link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.perfil-hero-acoes svg {
+  width: 13px;
+  height: 13px;
+}
+
+.ordem-configurar {
+  margin-left: 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.ver-como-visitante {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 12.5px;
+}
+
+/* ---------- o painel Aparência, arrumado ----------
+   Grupos recolhíveis (GrupoConfig), interruptores em linha
+   (Interruptor) e controles segmentados no lugar de fileiras de chips. */
+.painel-aparencia .field {
+  margin-bottom: 16px;
+}
+.painel-aparencia .config-secao-titulo {
+  margin-top: 8px;
+}
+.aparencia-publica > .label-hint {
+  margin: -4px 0 12px;
+}
+.aparencia-arrumar {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+.aparencia-arrumar .rotulo-grupo,
+.aparencia-arrumar .label-hint {
+  margin: 0;
+}
+
+.grupo-config {
+  margin: 0 0 12px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.grupo-config-cabeca {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  list-style: none;
+  cursor: pointer;
+}
+.grupo-config-cabeca::-webkit-details-marker {
+  display: none;
+}
+.grupo-config-cabeca:focus-visible {
+  outline: 3px solid var(--acento, var(--red));
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+.grupo-config-textos {
+  min-width: 0;
+}
+.grupo-config-titulo {
+  display: block;
+  font-size: 15px;
+  font-weight: 800;
+}
+.grupo-config-resumo {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.grupo-config-seta {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+  transition: transform var(--dur-curta);
+}
+.grupo-config[open] > .grupo-config-cabeca .grupo-config-seta {
+  transform: rotate(180deg);
+}
+.grupo-config-corpo {
+  padding: 0 16px 16px;
+  border-top: 2px dashed rgba(var(--ink-rgb), 0.2);
+}
+.grupo-config-corpo > .field {
+  margin: 0;
+  padding-top: 16px;
+}
+.grupo-config-corpo > .field + .field {
+  margin-top: 16px;
+  border-top: 1px dashed rgba(var(--ink-rgb), 0.2);
+}
+
+.interruptor {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.interruptor:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.interruptor-trilho {
+  position: relative;
+  flex: 0 0 auto;
+  width: 42px;
+  height: 24px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: rgba(var(--ink-rgb), 0.08);
+  transition: background var(--dur-curta);
+}
+.interruptor-trilho::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--ink);
+  transition: transform var(--dur-curta);
+}
+.interruptor[aria-pressed="true"] .interruptor-trilho {
+  background: var(--acento, var(--red));
+}
+.interruptor[aria-pressed="true"] .interruptor-trilho::after {
+  transform: translateX(18px);
+  background: var(--sobre-acento, #fff);
+}
+
+/* O `Segmentado` do app (components/Segmentado.jsx) nasce do tamanho do
+   conteúdo; aqui ele ocupa a linha, com as opções dividindo a largura. */
+.segmentado.cheio {
+  display: flex;
+  width: 100%;
+}
+.segmentado.cheio .seg-item {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 6px;
+  white-space: normal;
+}
+
+/* ---------- a prévia, em uma linha, dentro do painel ----------
+   Em coluna (index.css) ela sobrava: meia caixa vazia à direita do nome
+   e as capas numa segunda linha. Aqui, que ela abre a seção pública e
+   gruda no topo no computador, quem e vitrine dividem a linha — as capas
+   encostam na direita, onde não disputam com o nome. */
+.painel-aparencia .aparencia-previa {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.painel-aparencia .aparencia-previa-capas {
+  flex: 0 0 auto;
+  gap: 6px;
+}
+.painel-aparencia .aparencia-previa-capas .cover {
+  width: 32px;
+  height: 48px;
+}
+.segmentado.cheio .seg-ico svg {
+  width: 17px;
+  height: 17px;
 }

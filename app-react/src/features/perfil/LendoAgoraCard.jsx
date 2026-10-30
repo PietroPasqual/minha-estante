@@ -24,7 +24,14 @@ import { estaOculto } from "./modulos";
 //
 // Quem quiser escolher a obra à mão (ou desligar o bloco) faz isso em
 // Configurações › Aparência, e é de lá que vem `escolhida`.
-export default function LendoAgoraCard({ obras, leituras, escolhida, ordem, aoAbrir }) {
+export default function LendoAgoraCard({
+  obras,
+  leituras,
+  escolhida,
+  ordem,
+  aoAbrir,
+  acao = null,
+}) {
   // A visibilidade é conferida ANTES de procurar a obra: quem desligou o
   // bloco desligou o bloco, e não "o bloco quando ele estiver vazio".
   if (estaOculto(ordem, "lendo-agora")) return null;
@@ -41,7 +48,7 @@ export default function LendoAgoraCard({ obras, leituras, escolhida, ordem, aoAb
     // A alça diz "Agora" e o título diz o verbo do tipo: para um anime
     // sai "Vendo agora", e escrever "Lendo" em cima de um anime seria o
     // mesmo erro que o `statusLabel` já conserta na estante.
-    <Modulo id="lendo-agora" alca="Agora" titulo={`${t.verbo} agora`}>
+    <Modulo acao={acao} id="lendo-agora" alca="Agora" titulo={`${t.verbo} agora`}>
       <Linha
         className={`lendo-obra ${aoAbrir ? "" : "somente-ver"}`}
         {...(aoAbrir

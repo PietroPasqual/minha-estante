@@ -168,6 +168,15 @@ export default function EstantePublicaCard() {
           </button>
         </div>
       )}
+      {/* ---------- "o que um estranho vê agora?" ----------
+          A maior dúvida de quem mexe em privacidade. O próprio link,
+          numa aba nova: é exatamente a página que quem recebe o link
+          abre, sem nada da sessão do dono por cima. */}
+      {perfil?.share_enabled && link && (
+        <a className="link-btn ver-como-visitante" href={link} target="_blank" rel="noopener">
+          Ver como visitante ↗
+        </a>
+      )}
       {/* ---------- girar não pode depender do interruptor ----------
           Este bloco pedia `share_enabled` junto com o link, e o efeito
           era que o botão de girar SUMIA exatamente para quem mais

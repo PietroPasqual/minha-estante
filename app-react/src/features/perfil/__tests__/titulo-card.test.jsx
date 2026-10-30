@@ -37,7 +37,7 @@ const montar = ({ obras = [], titulo = null } = {}) => {
     grupos: [],
     mostrarArquivadas: false,
   });
-  return render(<TituloCard />);
+  return render(<TituloCard emConfig />);
 };
 
 // ---------- deixou de ser <select> ----------

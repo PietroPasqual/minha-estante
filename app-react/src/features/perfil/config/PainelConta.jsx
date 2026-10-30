@@ -9,6 +9,15 @@ import ApagarContaCard from "../ApagarContaCard";
 import Avatar from "../../../components/Avatar";
 import { IconLapis } from "../../../components/Icons";
 import { useTrocarFoto } from "../useTrocarFoto";
+import Modal from "../../../components/Modal";
+import {
+  useDisponibilidadeNick,
+  classeDoAvisoNick,
+  textoDoAvisoNick,
+} from "../../../hooks/useDisponibilidadeNick";
+
+// O mesmo teto que o `useSalvarConta` corta ao gravar.
+const LIMITE_BIO = 300;
 
 // ---------- Painel: Sua conta ----------
 // Nome, @nick, bio e e-mail — o que a pessoa É para o app —, com o
@@ -29,6 +38,9 @@ export default function PainelConta() {
   const [confirmandoSaida, setConfirmandoSaida] = useState(false);
   const perfil = useStore((s) => s.perfil);
   const foto = useTrocarFoto();
+  const [confirmandoRemover, setConfirmandoRemover] = useState(false);
+  // O @nick que a pessoa já tem não é "ocupado" por ela mesma.
+  const estadoNick = useDisponibilidadeNick(nick, { atual: perfil?.username || null });
 
   // Voltar com algo digitado pergunta antes; sem nada, só volta.
   const voltar = () => (conta.sujo ? setConfirmandoSaida(true) : setPainelConfig(null));
@@ -51,7 +63,9 @@ export default function PainelConta() {
           o corte. O lápis diz que ela se troca; tocar na foto ou no lápis
           dá no mesmo. É a mesma troca do Perfil — ver useTrocarFoto. */}
       <div className="field conta-foto">
-        <span className="conta-foto-rotulo">Foto de perfil</span>
+        <span className="conta-foto-rotulo" id="g-foto">
+          Foto de perfil
+        </span>
         <div className="conta-foto-linha">
           <Avatar
             classe="perfil-avatar"
@@ -68,6 +82,17 @@ export default function PainelConta() {
             Toque na foto para trocar. A moldura aparece no Perfil.
           </span>
         </div>
+        {/* Só com foto: sem ela, a inicial do nome já é o "sem foto". */}
+        {perfil?.avatar_url && (
+          <button
+            type="button"
+            className="link-btn conta-foto-remover"
+            disabled={foto.enviando}
+            onClick={() => setConfirmandoRemover(true)}
+          >
+            Remover foto
+          </button>
+        )}
         {foto.campo}
       </div>
 
@@ -94,8 +119,20 @@ export default function PainelConta() {
             maxLength={20}
             autoCapitalize="none"
             placeholder="leitor"
+            aria-invalid={estadoNick === "ocupado" || estadoNick === "curto"}
+            aria-describedby="p-nick-aviso"
           />
         </div>
+        {/* A mesma conferência do cadastro (✓, ! e ···), e sempre no DOM
+            pelo mesmo motivo de lá: o `aria-live` só anuncia se o
+            elemento já existia quando o texto mudou. */}
+        <p
+          className={`auth-aviso ${classeDoAvisoNick(estadoNick)}`}
+          id="p-nick-aviso"
+          aria-live="polite"
+        >
+          {textoDoAvisoNick(estadoNick, nick)}
+        </p>
       </div>
 
       <div className="field">
@@ -106,9 +143,15 @@ export default function PainelConta() {
           id="p-bio"
           value={bio}
           onChange={(e) => conta.setBio(e.target.value)}
-          maxLength={300}
+          maxLength={LIMITE_BIO}
           placeholder="Conte um pouco sobre você…"
+          aria-describedby="p-bio-contador"
         />
+        {/* `aria-live` porque o `maxLength` corta em silêncio — o mesmo
+            contador do StatusCard. */}
+        <p className="status-contador mono" id="p-bio-contador" aria-live="polite">
+          {bio.length}/{LIMITE_BIO}
+        </p>
       </div>
 
       <div className="field">
@@ -173,6 +216,36 @@ export default function PainelConta() {
       <div id="g-apagar">
         <ApagarContaCard />
       </div>
+
+      {confirmandoRemover && (
+        <Modal
+          onClose={() => setConfirmandoRemover(false)}
+          className="pequeno"
+          rotulo="Remover foto de perfil"
+        >
+          <h2>Remover a foto?</h2>
+          <p>Seu perfil volta a mostrar a inicial do nome. Dá para pôr outra foto quando quiser.</p>
+          <div className="modal-actions">
+            <button
+              type="button"
+              className="btn-ghost"
+              onClick={() => setConfirmandoRemover(false)}
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="btn-primary danger"
+              onClick={() => {
+                setConfirmandoRemover(false);
+                foto.remover();
+              }}
+            >
+              Remover
+            </button>
+          </div>
+        </Modal>
+      )}
 
       {confirmandoSaida && (
         <ConfirmarDescarte

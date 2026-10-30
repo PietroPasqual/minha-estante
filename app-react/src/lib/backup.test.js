@@ -250,3 +250,41 @@ describe("a lista de campos", () => {
     expect(CAMPOS_DA_OBRA).toContain("notes");
   });
 });
+
+import { paraCsv, tempoDesdeBackup } from "./backup";
+
+describe("a estante em planilha", () => {
+  it("cabeçalho com as colunas do backup, e uma linha por obra", () => {
+    const csv = paraCsv([{ name: "Berserk", chapter: 100, tags: ["ação", "drama"] }]);
+    const [cab, linha] = csv.slice(1).split("\r\n");
+    expect(cab).toBe(CAMPOS_DA_OBRA.join(","));
+    expect(linha.startsWith("Berserk,,100,")).toBe(true);
+    expect(linha).toContain('"ação; drama"');
+  });
+
+  it("vírgula e aspas vão entre aspas, com as de dentro dobradas", () => {
+    const csv = paraCsv([{ name: 'Oi, "mundo"' }]);
+    expect(csv).toContain('"Oi, ""mundo"""');
+  });
+
+  // Uma planilha executa "=1+1" como fórmula; o apóstrofo desarma.
+  it("célula que começa como fórmula é desarmada", () => {
+    expect(paraCsv([{ name: "=HYPERLINK(1)" }])).toContain("'=HYPERLINK(1)");
+  });
+
+  it("começa com BOM, para o Excel ler os acentos", () => {
+    expect(paraCsv([]).charCodeAt(0)).toBe(0xfeff);
+  });
+});
+
+describe("há quanto tempo foi o último backup", () => {
+  const agora = new Date(2026, 9, 30, 8, 0);
+  it.each([
+    [null, null],
+    [new Date(2026, 9, 30, 7, 0).getTime(), "hoje"],
+    [new Date(2026, 9, 29, 23, 0).getTime(), "ontem"],
+    [new Date(2026, 9, 16, 12, 0).getTime(), "há 14 dias"],
+  ])("%s → %s", (quando, frase) => {
+    expect(tempoDesdeBackup(quando, agora)).toBe(frase);
+  });
+});

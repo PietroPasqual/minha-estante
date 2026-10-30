@@ -1,11 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "../../../store/useStore";
 import { suportaNotificacao } from "../../../lib/notificacao";
 import { IconSair } from "../../../components/Icons";
 import Vazio from "../../../components/Vazio";
 import BuscaConfig from "./BuscaConfig";
 import LinhaConfig from "./LinhaConfig";
-import { CATEGORIAS, tituloDoPainel } from "./categorias";
+import { CATEGORIAS, resumoDaCategoria, tituloDoPainel } from "./categorias";
+import { useTema } from "../../../hooks/useTema";
+import { useObrasAtivas } from "../../../hooks/useObrasAtivas";
+import { semCapa } from "../../../lib/capas";
+import { calcularStats } from "../../../lib/conquistas";
+import { insigniasEmUso } from "../../../lib/insignias";
 import { buscarTermos } from "./termos";
 
 // ---------- O índice de Configurações ----------
@@ -29,10 +34,27 @@ import { buscarTermos } from "./termos";
 // `body`: quem navega por teclado teria de tabular seis linhas para
 // chegar onde estava. A `ConfiguracoesTab` lembra qual painel abriu, e
 // a linha dele recebe o foco na montagem.
+const comResumo = (r) => (r ? { estado: r.texto, alerta: !!r.alerta } : {});
+
 export default function IndiceConfig({ aoAbrir, focarLinha, ativo = null }) {
   const sairDaConta = useStore((s) => s.sairDaConta);
   const saindo = useStore((s) => s.saindo);
   const [busca, setBusca] = useState("");
+  const perfil = useStore((s) => s.perfil);
+  const leituras = useStore((s) => s.leituras);
+  const capasQuebradas = useStore((s) => s.capasQuebradas);
+  const obras = useObrasAtivas();
+  const { preferencia: tema } = useTema();
+  // As mesmas contas dos cartões (CapasCard, InsigniasCard), para o
+  // resumo nunca dizer um número que o painel desmente ao abrir.
+  const capasFaltando = useMemo(
+    () => semCapa(obras, capasQuebradas || {}).length,
+    [obras, capasQuebradas]
+  );
+  const insignias = useMemo(
+    () => insigniasEmUso(perfil?.insignias, calcularStats(obras, { leituras })).length,
+    [perfil?.insignias, obras, leituras]
+  );
   const lista = useRef(null);
 
   useEffect(() => {
@@ -86,6 +108,9 @@ export default function IndiceConfig({ aoAbrir, focarLinha, ativo = null }) {
                 icone={c.icone}
                 titulo={c.titulo}
                 descricao={c.descricao}
+                {...comResumo(
+                  resumoDaCategoria(c.painel, { perfil, tema, insignias, capasFaltando })
+                )}
                 painel={c.painel}
                 ativa={c.painel === ativo}
                 onClick={() => aoAbrir(c.painel)}

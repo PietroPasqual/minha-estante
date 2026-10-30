@@ -32,6 +32,9 @@ export default function InsigniasCard() {
   );
   const obras = useObrasAtivas();
   const [salvando, setSalvando] = useState(false);
+  // A última tocada, para dizer o que ela comunica a quem visita. O
+  // `title` cobre o mouse; no toque não há hover, e é esta linha que diz.
+  const [tocada, setTocada] = useState(null);
 
   const stats = calcularStats(obras, { leituras });
   const guardadas = (perfil && perfil.insignias) || [];
@@ -94,7 +97,9 @@ export default function InsigniasCard() {
                 <span className="insignia-emo" aria-hidden="true">
                   <IconeDe nome={c.nome} />
                 </span>
-                <span className="insignia-nome">{c.nome}</span>
+                <span className="insignia-nome" title={c.desc}>
+                  {c.nome}
+                </span>
                 {/* ---------- reordenar sem arrastar ----------
                     Arrastar não existe para quem usa teclado, e no
                     celular disputa com a rolagem da página. Dois botões
@@ -151,7 +156,11 @@ export default function InsigniasCard() {
                 className={`chip ${on ? "on" : ""}`}
                 aria-pressed={on}
                 disabled={salvando}
-                onClick={() => trocar(id)}
+                title={c.desc}
+                onClick={() => {
+                  setTocada(id);
+                  trocar(id);
+                }}
               >
                 <span className="chip-icone" aria-hidden="true">
                   <IconeDe nome={c.nome} />
@@ -161,6 +170,12 @@ export default function InsigniasCard() {
             );
           })}
         </div>
+      )}
+
+      {tocada && conquistaPorId(tocada) && (
+        <p className="label-hint" style={{ marginTop: 6 }} aria-live="polite">
+          {conquistaPorId(tocada).nome}: {conquistaPorId(tocada).desc}
+        </p>
       )}
     </div>
   );

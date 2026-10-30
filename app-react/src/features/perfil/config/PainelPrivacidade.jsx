@@ -314,6 +314,9 @@ export default function PainelPrivacidade() {
             );
           })}
         </div>
+        <p className="label-hint" style={{ marginTop: 6 }}>
+          Entra só somado com o de outras pessoas, para decidir quais obras sobem no For you.
+        </p>
       </div>
 
       <hr className="divider" />

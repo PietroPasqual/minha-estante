@@ -29,7 +29,7 @@ const CAPAS = 6;
 // A resposta vazia tem duas causas — despublicada ou sem obra nenhuma —
 // e o aviso não tenta adivinhar qual: as duas se resolvem no mesmo
 // lugar, e é para lá que ele aponta.
-export default function ListaDestaqueCard({ share, ordem, meu = false }) {
+export default function ListaDestaqueCard({ share, ordem, meu = false, acao = null }) {
   // A resposta carrega DE QUAL lista ela é — o mesmo carimbo do
   // `MaratonaCard`: sem ele, trocar de perfil deixaria as capas de Ana
   // aparecerem no perfil de Bruno até a resposta nova chegar.
@@ -60,7 +60,7 @@ export default function ListaDestaqueCard({ share, ordem, meu = false }) {
   if (itens.length === 0) {
     if (!meu) return null;
     return (
-      <Modulo id="lista-destaque" alca="Lista" titulo="Lista em destaque">
+      <Modulo acao={acao} id="lista-destaque" alca="Lista" titulo="Lista em destaque">
         <p className="perfil-empty">
           A lista que você pôs em destaque não está mais publicada por link (ou ficou sem obras), e
           por isso ninguém a vê aqui. Escolha outra em Configurações › Aparência.
@@ -75,7 +75,7 @@ export default function ListaDestaqueCard({ share, ordem, meu = false }) {
   const link = `${location.origin}${location.pathname}?lista=${share}`;
 
   return (
-    <Modulo id="lista-destaque" alca="Lista" titulo={nome}>
+    <Modulo acao={acao} id="lista-destaque" alca="Lista" titulo={nome}>
       <div className="lista-destaque-grade">
         {mostrar.map((o) => (
           <div className="lista-destaque-item" key={o.id}>

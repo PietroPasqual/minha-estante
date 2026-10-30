@@ -21,6 +21,12 @@ import { tituloDoPainel } from "./categorias";
 
 // ---------- Sua conta ----------
 export const TERMOS_CONTA = [
+  {
+    painel: "conta",
+    rotulo: "Foto de perfil",
+    sinonimos: ["foto", "avatar", "imagem do perfil", "trocar foto"],
+    campo: "g-foto",
+  },
   { painel: "conta", rotulo: "Nome de usuário", sinonimos: ["nome"], campo: "p-name" },
   {
     painel: "conta",
@@ -81,6 +87,24 @@ export const TERMOS_PRIVACIDADE = [
   },
   {
     painel: "privacidade",
+    rotulo: "O que conta para o For you",
+    sinonimos: ["em alta", "descoberta", "for you", "comunidade", "contagem", "dei nota"],
+    campo: "g-for-you",
+  },
+  {
+    painel: "privacidade",
+    rotulo: "Seu nível de leitor",
+    sinonimos: ["nível", "nivel", "xp", "mostrar nível"],
+    campo: "g-nivel",
+  },
+  {
+    painel: "privacidade",
+    rotulo: "Anotações no perfil (todas de uma vez)",
+    sinonimos: ["anotações", "notas públicas", "esconder todas", "mostrar todas", "lote"],
+    campo: "g-notas-lote",
+  },
+  {
+    painel: "privacidade",
     rotulo: "Pessoas bloqueadas",
     sinonimos: ["bloqueados", "bloqueio", "bloquear", "desbloquear"],
     campo: "g-bloqueados",
@@ -135,6 +159,84 @@ export const TERMOS_APARENCIA = [
     rotulo: "Organização do perfil",
     sinonimos: ["arrumar perfil", "organizar perfil", "ordem", "módulos", "mostrar módulos"],
     campo: "g-organizar-perfil",
+  },
+  {
+    painel: "aparencia",
+    rotulo: "Dicas na estante",
+    sinonimos: ["dicas", "dica", "tipbar", "ajuda"],
+    campo: "g-dicas",
+  },
+  {
+    painel: "aparencia",
+    rotulo: "Ao abrir o app",
+    sinonimos: ["aba inicial", "abrir em", "lendo", "começar em"],
+    campo: "g-aba-inicial",
+  },
+  {
+    painel: "aparencia",
+    rotulo: "Título",
+    sinonimos: ["título", "titulo", "selo do nome"],
+    campo: "g-titulo",
+  },
+  {
+    painel: "aparencia",
+    rotulo: "Banner do perfil",
+    sinonimos: ["banner", "capa do perfil", "faixa", "fundo"],
+    campo: "g-banner",
+  },
+  {
+    painel: "aparencia",
+    rotulo: "Moldura do avatar",
+    sinonimos: ["moldura", "borda", "avatar", "orelhas", "enfeite"],
+    campo: "g-moldura",
+  },
+  {
+    painel: "aparencia",
+    rotulo: "Insígnias",
+    sinonimos: ["insígnia", "insignia", "medalha", "conquistas no perfil", "selo"],
+    campo: "g-insignias",
+  },
+  {
+    painel: "aparencia",
+    rotulo: "Status",
+    sinonimos: ["status", "frase", "emoji", "o que estou fazendo"],
+    campo: "g-status",
+  },
+  {
+    painel: "aparencia",
+    rotulo: "Lendo agora",
+    sinonimos: ["lendo agora", "lendo", "obra atual"],
+    campo: "g-lendo-agora",
+  },
+  {
+    painel: "aparencia",
+    rotulo: "Obra da vez",
+    sinonimos: ["obra da vez", "vitrine", "destaque do perfil"],
+    campo: "g-obra-da-vez",
+  },
+  {
+    painel: "aparencia",
+    rotulo: "Maior maratona",
+    sinonimos: ["maratona", "vitrine"],
+    campo: "g-maratona",
+  },
+  {
+    painel: "aparencia",
+    rotulo: "Lista em destaque",
+    sinonimos: ["lista em destaque", "lista", "coleção", "vitrine"],
+    campo: "g-lista-destaque",
+  },
+  {
+    painel: "aparencia",
+    rotulo: "Cor de destaque",
+    sinonimos: ["cor", "cor de destaque", "acento", "carmim"],
+    campo: "g-cor-destaque",
+  },
+  {
+    painel: "aparencia",
+    rotulo: "Destaques do perfil",
+    sinonimos: ["destaques", "capas", "favoritas", "vitrine"],
+    campo: "g-destaques",
   },
 ];
 

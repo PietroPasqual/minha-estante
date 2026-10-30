@@ -46,7 +46,11 @@ const PAINEIS = {
   dados: PainelDados,
 };
 
-const FOCAVEL = "input, textarea, select, button";
+// Sem os desabilitados: o primeiro botão de um grupo pode ser o "↑" do
+// primeiro item, que não sobe — e foco num botão desabilitado não pega.
+const FOCAVEL = ["input", "textarea", "select", "button"]
+  .map((t) => `${t}:not(:disabled)`)
+  .join(", ");
 
 // ---------- pousar num campo, vindo da busca ----------
 // O resultado da busca promete "Trocar a senha, em Segurança", e tocar
@@ -60,12 +64,26 @@ const FOCAVEL = "input, textarea, select, button";
 function irAoCampo(id) {
   const el = document.getElementById(id);
   if (!el) return;
+  // O campo pode morar num grupo recolhido da Aparência (GrupoConfig):
+  // abre todos os `<details>` em volta antes de rolar e focar.
+  for (let d = el.closest("details"); d; d = d.parentElement?.closest("details")) d.open = true;
   const alvo = el.matches(FOCAVEL)
     ? el
     : el.querySelector(FOCAVEL) || el.closest(".field")?.querySelector(FOCAVEL);
   (alvo || el).scrollIntoView?.({ block: "center" });
   alvo?.focus();
+  // ---------- e mostrar onde pousou ----------
+  // Num grupo de chips, o foco no primeiro botão passa despercebido num
+  // painel longo. A borda pulsa uma vez em volta do `.field` inteiro e
+  // sai sozinha; ver `.campo-destacado` no perfil.css.
+  const caixa = el.closest(".field") || el;
+  caixa.classList.remove("campo-destacado");
+  void caixa.offsetWidth; // reinicia a animação se a mesma busca vier duas vezes
+  caixa.classList.add("campo-destacado");
+  setTimeout(() => caixa.classList.remove("campo-destacado"), DURACAO_DESTAQUE);
 }
+
+const DURACAO_DESTAQUE = 1500;
 
 export default function ConfiguracoesTab() {
   const painel = useStore((s) => s.painelConfig);
@@ -99,6 +117,20 @@ export default function ConfiguracoesTab() {
   useEffect(() => {
     if (painel && alvo && alvo.painel === painel) irAoCampo(alvo.campo);
   }, [painel, alvo]);
+
+  // O mesmo pouso, pedido de FORA: os atalhos ✎ do Perfil
+  // (`abrirConfigEm`). Um quadro depois, para o painel já ter desenhado
+  // o campo; e limpo logo, para voltar ao painel depois não pular de novo.
+  const campoDeFora = useStore((s) => s.campoConfig);
+  const limparCampoConfig = useStore((s) => s.limparCampoConfig);
+  useEffect(() => {
+    if (!painel || !campoDeFora) return;
+    const t = setTimeout(() => {
+      irAoCampo(campoDeFora);
+      limparCampoConfig();
+    }, 0);
+    return () => clearTimeout(t);
+  }, [painel, campoDeFora, limparCampoConfig]);
 
   // No computador sempre há um painel na tela: o escolhido, ou o
   // primeiro. `key` no painel: "Sua conta" mostrado por falta de escolha

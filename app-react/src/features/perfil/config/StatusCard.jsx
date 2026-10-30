@@ -17,13 +17,23 @@ import {
 // lado, que aceita qualquer um.
 const SUGERIDOS = ["📖", "🎬", "🎧", "😴", "🔥", "☕", "✈️", "🎮"];
 
+// "não expira", "some às 23:59" ou "some em 02/11, 18:00" — o dia só
+// aparece quando não é hoje, que é o caso comum.
+function quandoVence(expiraEm, agora = new Date()) {
+  if (!expiraEm) return "não expira";
+  const d = new Date(expiraEm);
+  const hora = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  if (d.toDateString() === agora.toDateString()) return `some às ${hora}`;
+  const dia = d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+  return `some em ${dia}, ${hora}`;
+}
+
 // ---------- O status, em Configurações › Aparência ----------
 // A única personalização que EXPIRA, e é isso que a separa da bio: a bio
 // é quem a pessoa é, o status é o que ela está fazendo esta semana.
 //
-// Por isso o prazo não é opcional nem tem "para sempre": um status sem
-// prazo é uma segunda bio, e o banco recusa (ver o CHECK
-// `perfis_status_tem_prazo`).
+// Por isso o prazo é escolhido sempre, e "para sempre" é uma escolha
+// explícita (prazo nulo), nunca o que sobra quando ninguém escolheu.
 export default function StatusCard() {
   const { user, perfil, setPerfil, mostrarToast, leituras } = useCampos(
     "user",
@@ -43,7 +53,13 @@ export default function StatusCard() {
 
   const [emoji, setEmoji] = useState(atual?.emoji || "");
   const [texto, setTexto] = useState(atual?.texto || "");
-  const [prazo, setPrazo] = useState(PRAZOS[0].id);
+  // Quem volta só para corrigir uma palavra de um status "para sempre"
+  // não pode sair com ele vencendo às 23:59 sem perceber. Os outros
+  // prazos não têm como ser reconstruídos da data (um "3 dias" de
+  // anteontem é hoje um dia), e por isso caem no primeiro.
+  const [prazo, setPrazo] = useState(
+    atual && perfil?.status_expira_em === null ? "sempre" : PRAZOS[0].id
+  );
 
   const sugestao = sugestaoDaObra(obraEmLeitura(obras, leituras, perfil?.lendo_agora));
   const emojiOk = !emoji || emojiValido(emoji);
@@ -184,6 +200,13 @@ export default function StatusCard() {
           </button>
         ))}
       </div>
+
+      {atual && (
+        <p className="label-hint status-no-ar">
+          No ar: {[atual.emoji, atual.texto].filter(Boolean).join(" ")} (
+          {quandoVence(perfil?.status_expira_em)})
+        </p>
+      )}
 
       <div className="status-acoes">
         <button

@@ -228,7 +228,9 @@ export function requisitoEmTexto(moldura) {
   if (cortesia) return "Só de presente";
   if (streak) return `${streak} dias seguidos de leitura`;
   const c = conquistaPorId(conquista);
-  return c ? `Conquista: ${c.nome}` : "Requisito indisponível";
+  // O nome sozinho ("Conquista: Coruja") não diz o que fazer; a
+  // descrição é o objetivo, e é ela que transforma o cadeado em meta.
+  return c ? `${c.nome}: ${c.desc}` : "Requisito indisponível";
 }
 
 // Só para o teste-gêmeo: garante que todo requisito de conquista aponta

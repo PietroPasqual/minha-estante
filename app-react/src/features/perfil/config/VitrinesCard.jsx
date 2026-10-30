@@ -6,6 +6,8 @@ import { useObrasAtivas } from "../../../hooks/useObrasAtivas";
 import { definirVisibilidade, estaOculto } from "../modulos";
 import Escolha from "../../../components/Escolha";
 import { rotulosUnicos } from "../../../lib/rotulos";
+import SeloDoModulo from "./SeloDoModulo";
+import Interruptor from "./Interruptor";
 
 // ---------- As três vitrines, em Configurações › Aparência ----------
 // Um cartão só para as três porque elas respondem a mesma pergunta — "o
@@ -134,6 +136,7 @@ export default function VitrinesCard() {
         <span className="rotulo-grupo" id="g-obra-da-vez">
           Obra da vez
         </span>
+        <SeloDoModulo id="obra-da-vez" />
         <p className="label-hint">
           Uma obra em destaque no alto do seu perfil: capa grande, sua nota e um trecho da sua
           resenha. A resenha só aparece para você — quem visita vê a capa e a nota.
@@ -157,27 +160,25 @@ export default function VitrinesCard() {
         <span className="rotulo-grupo" id="g-maratona">
           Maior maratona
         </span>
+        <SeloDoModulo id="maratona" />
         <p className="label-hint">
           O dia em que você mais leu, com o número e as obras daquele dia. Quem visita vê o dia e o
           número; quais obras foram, só você.
         </p>
-        <div className="chips" role="group" aria-labelledby="g-maratona">
-          <button
-            type="button"
-            className={`chip ${!maratonaOculta ? "on" : ""}`}
-            aria-pressed={!maratonaOculta}
-            disabled={salvando}
-            onClick={() => (maratonaOculta ? mostrarModulo("maratona") : esconder("maratona"))}
-          >
-            Mostrar no perfil
-          </button>
-        </div>
+        <Interruptor
+          ligado={!maratonaOculta}
+          desabilitado={salvando}
+          aoTrocar={() => (maratonaOculta ? mostrarModulo("maratona") : esconder("maratona"))}
+        >
+          Mostrar no perfil
+        </Interruptor>
       </div>
 
       <div className="field">
         <span className="rotulo-grupo" id="g-lista-destaque">
           Lista em destaque
         </span>
+        <SeloDoModulo id="lista-destaque" />
         <p className="label-hint">
           Uma das suas pastas publicadas por link, com as capas e o caminho para a lista inteira.
         </p>

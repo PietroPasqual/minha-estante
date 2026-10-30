@@ -5,13 +5,19 @@ import { useObrasAtivas } from "../../hooks/useObrasAtivas";
 import { calcularStats, CONQUISTAS } from "../../lib/conquistas";
 import { titulosDisponiveis, tituloEmUso, TITULO_PADRAO } from "../../lib/titulos";
 import * as perfilService from "../../services/perfilService";
+import BotaoEditar from "./BotaoEditar";
 
 // ---------- Escolher o título da conta ----------
 // O selo ao lado do nome, no cabeçalho, era a palavra "Leitor" escrita à
 // mão. Aqui ele passa a ser escolhido entre as conquistas já
 // desbloqueadas — o que faz a medalha aparecer todo dia, e não só na
 // tela de estatísticas que quase ninguém abre.
-export default function TituloCard() {
+// ---------- duas casas: Configurações e Perfil ----------
+// O editor mora em Configurações › Aparência, junto do resto do que vai
+// ao lado do nome (insígnias, status, cor) — antes era o único desses
+// que se editava no meio da aba Perfil. No Perfil (`emConfig` falso)
+// fica a leitura: o título atual e um "✎ Trocar" que leva ao editor.
+export default function TituloCard({ emConfig = false }) {
   const user = useStore((s) => s.user);
   const perfil = useStore((s) => s.perfil);
   const setPerfil = useStore((s) => s.setPerfil);
@@ -64,10 +70,31 @@ export default function TituloCard() {
     }
   };
 
+  if (!emConfig) {
+    return (
+      <section className="perfil-card perfil-identidade">
+        <div className="modulo-cabeca-editavel">
+          <span className="perfil-handle alt">Título</span>
+          <BotaoEditar campo="g-titulo" rotulo="Trocar o título" />
+        </div>
+        <p className="titulo-atual">{atual}</p>
+        {faltam > 0 && (
+          <p className="titulo-faltam">
+            {faltam === 1
+              ? "Falta 1 conquista para liberar outro título."
+              : `Faltam ${faltam} conquistas para liberar outros títulos.`}
+          </p>
+        )}
+      </section>
+    );
+  }
+
   return (
-    <section className="perfil-card perfil-identidade">
-      <span className="perfil-handle alt">Título</span>
-      <p className="titulo-ajuda">
+    <div className="field">
+      <span className="rotulo-grupo" id="g-titulo">
+        Título
+      </span>
+      <p className="label-hint">
         Aparece ao lado do seu nome, no alto da estante. Cada conquista desbloqueia um.
       </p>
 
@@ -104,6 +131,6 @@ export default function TituloCard() {
             : `Faltam ${faltam} conquistas para liberar outros títulos.`}
         </p>
       )}
-    </section>
+    </div>
   );
 }

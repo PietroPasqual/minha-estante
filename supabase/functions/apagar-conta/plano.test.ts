@@ -80,8 +80,8 @@ describe("a capa que um amigo copiou", () => {
 });
 
 describe("os baldes", () => {
-  it("são os dois em que a pessoa tem pasta própria", () => {
-    expect([...BALDES]).toEqual(["avatars", "capas"]);
+  it("são os três em que a pessoa tem pasta própria", () => {
+    expect([...BALDES]).toEqual(["avatars", "banners", "capas"]);
   });
 
   // Sem a barra, `uid` casaria com `uid-qualquer-coisa` numa listagem

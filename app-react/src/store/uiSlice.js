@@ -134,7 +134,9 @@ const AO_TROCAR_DE_TELA = {
 };
 
 export const criarUiSlice = (set, get) => ({
-  aba: ler("estante:tab") || "todos",
+  // "Ao abrir o app": quem escolheu uma aba fixa (Configurações ›
+  // Aparência) cai nela; o resto continua na última aba usada.
+  aba: ler("estante:aba-inicial") || ler("estante:tab") || "todos",
 
   busca: "",
 
@@ -476,6 +478,19 @@ export const criarUiSlice = (set, get) => ({
     set(
       PAINEIS_CONFIG.includes(p) ? { painelConfig: p, abaPerfil: "config" } : { painelConfig: null }
     ),
+
+  // ---------- abrir Configurações JÁ no controle ----------
+  // Os atalhos ✎ do próprio Perfil ("Trocar" em Destaques, Obra da vez…)
+  // levam ao painel E ao campo. O campo fica na loja até a
+  // ConfiguracoesTab pousar nele e limpá-lo — ver `irAoCampo` lá.
+  abrirConfigEm: (painel, campo = null) =>
+    set(
+      PAINEIS_CONFIG.includes(painel)
+        ? { painelConfig: painel, abaPerfil: "config", campoConfig: campo }
+        : {}
+    ),
+  campoConfig: null,
+  limparCampoConfig: () => set({ campoConfig: null }),
 
   fecharPerfil: () => set({ ...AO_TROCAR_DE_TELA, secao: "lib" }),
 

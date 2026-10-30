@@ -25,6 +25,7 @@ import { reduzirParaCorte } from "../../lib/reduzirImagem";
  * @returns {{
  *   enviando: boolean,
  *   abrir: () => void,
+ *   remover: () => Promise<void>,
  *   campo: import("react").ReactElement,
  *   corte: import("react").ReactElement | null,
  * }}
@@ -100,8 +101,27 @@ export function useTrocarFoto() {
     }
   };
 
+  // ---------- tirar a foto, e voltar à inicial ----------
+  // O perfil primeiro, a faxina depois — a mesma ordem da troca: se a
+  // gravação falhar, a foto continua no ar e no armazenamento. Sem
+  // caminho a manter, `limparAvatarsAntigos` leva todas.
+  const remover = async () => {
+    if (!user) return;
+    setEnviando(true);
+    try {
+      setPerfil(await perfilService.salvarPerfil(user.id, { avatar_url: null }));
+      avatarService.limparAvatarsAntigos(user.id, null);
+      mostrarToast("Foto removida.");
+    } catch (err) {
+      mostrarToast(err.message || "Não foi possível remover a foto.");
+    } finally {
+      setEnviando(false);
+    }
+  };
+
   return {
     enviando,
+    remover,
     abrir: () => arquivoRef.current?.click(),
     campo: (
       <input
