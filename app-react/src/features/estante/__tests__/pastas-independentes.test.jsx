@@ -15,7 +15,6 @@ import { chaveRascunhoObra, salvarRascunhoObra } from "../../../lib/rascunhoObra
 import ObraForm from "../ObraForm";
 import Estante from "../Estante";
 import PastasModal from "../PastasModal";
-import { inteiro } from "./obraFormInteiro";
 
 const carregarPastas = vi.fn(async () => true);
 const salvarObra = vi.fn(async () => true);
@@ -64,7 +63,7 @@ describe("criação de pastas separada da obra", () => {
     const antiga = obra("1", "Antiga");
     useStore.setState({ obras: [antiga], formAberto: antiga, colecoes: [{ nome: "Nova" }] });
     carregarPastas.mockResolvedValue(false);
-    inteiro(render(<ObraForm />));
+    render(<ObraForm />);
     fireEvent.change(screen.getByLabelText("Pasta"), { target: { value: "Nova" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
     await waitFor(() =>
@@ -79,7 +78,7 @@ describe("criação de pastas separada da obra", () => {
     const antiga = obra("1", "Antiga");
     useStore.setState({ obras: [antiga], formAberto: antiga, colecoes: [] });
     carregarPastas.mockResolvedValue(false);
-    inteiro(render(<ObraForm />));
+    render(<ObraForm />);
     fireEvent.change(screen.getByLabelText("Nome *"), { target: { value: "Outro nome" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
     await waitFor(() =>
@@ -92,7 +91,7 @@ describe("criação de pastas separada da obra", () => {
   it("sem conexão, uma obra nova entra numa pasta existente", async () => {
     useStore.setState({ obras: [obra("1", "Antiga")], colecoes: [] });
     carregarPastas.mockResolvedValue(false);
-    inteiro(render(<ObraForm />));
+    render(<ObraForm />);
     fireEvent.change(screen.getByLabelText("Nome *"), { target: { value: "Nova obra" } });
     fireEvent.change(screen.getByLabelText("Pasta"), { target: { value: "Antiga" } });
     fireEvent.click(screen.getByRole("button", { name: "Adicionar", exact: true }));
@@ -121,7 +120,7 @@ describe("criação de pastas separada da obra", () => {
     };
 
     it("cria a pasta, já a escolhe e não salva a obra sozinha", async () => {
-      inteiro(render(<ObraForm />));
+      render(<ObraForm />);
       const campo = abrirCriacao();
       expect(document.activeElement).toBe(campo);
       fireEvent.change(campo, { target: { value: "  Shounen  " } });
@@ -141,7 +140,7 @@ describe("criação de pastas separada da obra", () => {
     });
 
     it("Enter cria a pasta", async () => {
-      inteiro(render(<ObraForm />));
+      render(<ObraForm />);
       const campo = abrirCriacao();
       fireEvent.change(campo, { target: { value: "Seinen" } });
       fireEvent.keyDown(campo, { key: "Enter" });
@@ -151,7 +150,7 @@ describe("criação de pastas separada da obra", () => {
     it("Escape fecha só a criação e devolve o foco ao botão", () => {
       const fecharForm = vi.fn();
       useStore.setState({ fecharForm });
-      inteiro(render(<ObraForm />));
+      render(<ObraForm />);
       const campo = abrirCriacao();
       fireEvent.keyDown(campo, { key: "Escape" });
       expect(screen.queryByLabelText("Nome da nova pasta")).toBeNull();
@@ -161,7 +160,7 @@ describe("criação de pastas separada da obra", () => {
 
     it("um nome que já existe só escolhe a pasta", () => {
       useStore.setState({ obras: [obra("1", "Antiga")] });
-      inteiro(render(<ObraForm />));
+      render(<ObraForm />);
       fireEvent.change(abrirCriacao(), { target: { value: "Antiga" } });
       fireEvent.click(screen.getByRole("button", { name: "Criar" }));
       expect(criarPasta).not.toHaveBeenCalled();
@@ -172,7 +171,7 @@ describe("criação de pastas separada da obra", () => {
       criarPasta.mockResolvedValueOnce({
         erro: "Não foi possível criar a pasta. Tente novamente.",
       });
-      inteiro(render(<ObraForm />));
+      render(<ObraForm />);
       const campo = abrirCriacao();
       fireEvent.change(campo, { target: { value: "Nova" } });
       fireEvent.click(screen.getByRole("button", { name: "Criar" }));
@@ -185,7 +184,7 @@ describe("criação de pastas separada da obra", () => {
     });
 
     it("nome em branco pede um nome sem chamar a loja", () => {
-      inteiro(render(<ObraForm />));
+      render(<ObraForm />);
       abrirCriacao();
       fireEvent.click(screen.getByRole("button", { name: "Criar" }));
       expect(screen.getByRole("alert").textContent).toBe("Dê um nome para a pasta.");
@@ -196,7 +195,7 @@ describe("criação de pastas separada da obra", () => {
     it("Escape nos botões da caixinha também não fecha o formulário", () => {
       const fecharForm = vi.fn();
       useStore.setState({ fecharForm });
-      inteiro(render(<ObraForm />));
+      render(<ObraForm />);
       abrirCriacao();
       const caixa = () => within(document.getElementById("f-pasta-nova-caixa"));
       fireEvent.keyDown(caixa().getByRole("button", { name: "Cancelar" }), { key: "Escape" });
@@ -210,7 +209,7 @@ describe("criação de pastas separada da obra", () => {
     it("Enter e Escape de quem está compondo no IME não criam nem fecham", () => {
       const fecharForm = vi.fn();
       useStore.setState({ fecharForm });
-      inteiro(render(<ObraForm />));
+      render(<ObraForm />);
       const campo = abrirCriacao();
       fireEvent.change(campo, { target: { value: "少年" } });
       fireEvent.keyDown(campo, { key: "Enter", isComposing: true });
@@ -228,7 +227,7 @@ describe("criação de pastas separada da obra", () => {
       criarPasta.mockImplementationOnce(() => new Promise((r) => (terminar = r)));
       const fecharForm = vi.fn();
       useStore.setState({ fecharForm });
-      inteiro(render(<ObraForm />));
+      render(<ObraForm />);
       const campo = abrirCriacao();
       fireEvent.change(campo, { target: { value: "Nova" } });
       fireEvent.keyDown(campo, { key: "Enter" });
@@ -258,7 +257,7 @@ describe("criação de pastas separada da obra", () => {
             };
           })
       );
-      inteiro(render(<ObraForm />));
+      render(<ObraForm />);
       fireEvent.change(screen.getByLabelText("Nome *"), { target: { value: "Naruto" } });
       const campo = abrirCriacao();
       fireEvent.change(campo, { target: { value: "Shounen" } });
@@ -282,7 +281,7 @@ describe("criação de pastas separada da obra", () => {
         useStore.setState({ colecoes: [{ nome }] });
         return { erro: "Já existe uma pasta com esse nome." };
       });
-      inteiro(render(<ObraForm />));
+      render(<ObraForm />);
       const campo = abrirCriacao();
       fireEvent.change(campo, { target: { value: "Shounen" } });
       fireEvent.click(screen.getByRole("button", { name: "Criar" }));
@@ -297,7 +296,7 @@ describe("criação de pastas separada da obra", () => {
       obras: [obra("1", "Antiga"), { ...obra("2", "Arquivo"), tags: ["_arquivada"] }],
       colecoes: [{ nome: "Vazia" }],
     });
-    inteiro(render(<ObraForm />));
+    render(<ObraForm />);
     const select = screen.getByRole("combobox", { name: "Pasta" });
     expect([...select.options].map((o) => o.textContent)).toEqual([
       "Sem pasta",
@@ -319,7 +318,7 @@ describe("criação de pastas separada da obra", () => {
   it("editar conserva o nome exato da pasta antiga", async () => {
     const antiga = obra("1", " Antiga ");
     useStore.setState({ obras: [antiga], formAberto: antiga, colecoes: [{ nome: antiga.serie }] });
-    inteiro(render(<ObraForm />));
+    render(<ObraForm />);
     expect(screen.getByLabelText("Pasta").value).toBe(" Antiga ");
     fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
     await waitFor(() =>
@@ -331,7 +330,7 @@ describe("criação de pastas separada da obra", () => {
     salvarRascunhoObra(chaveRascunhoObra("u1", {}), { nome: "Outra obra", pasta: "Antiga" });
     useStore.setState({ pastaAberta: "Vazia", colecoes: [{ nome: "Vazia" }] });
     useStore.getState().abrirForm(null);
-    inteiro(render(<ObraForm />));
+    render(<ObraForm />);
     expect(screen.getByLabelText("Pasta").value).toBe("Vazia");
     expect(screen.getByLabelText("Nome *").value).toBe("");
   });

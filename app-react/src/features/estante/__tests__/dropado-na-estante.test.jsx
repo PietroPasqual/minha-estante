@@ -27,7 +27,6 @@ import { useStore } from "../../../store/useStore";
 import ObraForm from "../ObraForm";
 import Estante from "../Estante";
 import BarraSelecao from "../BarraSelecao";
-import { inteiro } from "./obraFormInteiro";
 
 // ---------- Dropado na tela: formulário, <select> do card e lote ----------
 // As regras moram no store (ver store/dropado.test.jsx). O que se mede
@@ -77,7 +76,7 @@ const campo = () => document.getElementById("f-chap");
 const chip = (nome) => screen.getByRole("button", { name: nome });
 const abrirForm = (o) => {
   useStore.setState({ user: { id: "u1" }, obras: o.id ? [o] : [], toast: null, formAberto: o });
-  return inteiro(render(<ObraForm />));
+  return render(<ObraForm />);
 };
 
 describe("o formulário oferece Fila e Dropado, na ordem", () => {

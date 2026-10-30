@@ -15,7 +15,6 @@ vi.mock("../../../services/capaService", () => ({ enviarCapa: vi.fn() }));
 
 import { useStore } from "../../../store/useStore";
 import ObraForm from "../ObraForm";
-import { inteiro } from "./obraFormInteiro";
 
 // ---------- obra nova não quer dizer formulário vazio ----------
 // A descoberta abre esta tela como SAÍDA quando não dá para adicionar a
@@ -32,7 +31,7 @@ describe("formulário aberto com dados, mas sem obra", () => {
 
   const abrirCom = (campos) => {
     useStore.setState({ formAberto: campos });
-    return inteiro(render(<ObraForm />));
+    return render(<ObraForm />);
   };
 
   it("preenche nome, tipo e capa, e continua sendo obra NOVA", () => {
@@ -89,7 +88,7 @@ describe("anotações ao editar outros campos", () => {
 
   const editar = (extra = {}) => {
     useStore.setState({ formAberto: { id: "o1", name: "Berserk", ...extra } });
-    return inteiro(render(<ObraForm />));
+    return render(<ObraForm />);
   };
 
   it.each([undefined, null, "anotação existente"])(

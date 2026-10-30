@@ -13,7 +13,6 @@ import { _reiniciar } from "../../../lib/armazenamento";
 import { chaveRascunhoObra, lerRascunhoObra, salvarRascunhoObra } from "../../../lib/rascunhoObra";
 import { useStore } from "../../../store/useStore";
 import ObraForm from "../ObraForm";
-import { inteiro } from "./obraFormInteiro";
 
 const chaveNova = () => chaveRascunhoObra("u1", {});
 const limpar = () => screen.getByRole("button", { name: "Limpar tudo" });
@@ -50,7 +49,7 @@ describe("limpar o formulário inteiro", () => {
       temporada: "2",
       ultimo: "24",
     });
-    inteiro(render(<ObraForm />));
+    render(<ObraForm />);
     expect(screen.getByLabelText("Nome *").value).toBe("Obra de ontem");
 
     fireEvent.click(limpar());
@@ -66,7 +65,7 @@ describe("limpar o formulário inteiro", () => {
   });
 
   it("não fecha a tela: quem limpou quer continuar cadastrando", () => {
-    inteiro(render(<ObraForm />));
+    render(<ObraForm />);
     fireEvent.change(screen.getByLabelText("Nome *"), { target: { value: "Berserk" } });
     fireEvent.click(limpar());
 
@@ -75,7 +74,7 @@ describe("limpar o formulário inteiro", () => {
   });
 
   it("dá para voltar atrás pelo aviso", () => {
-    inteiro(render(<ObraForm />));
+    render(<ObraForm />);
     fireEvent.change(screen.getByLabelText("Nome *"), { target: { value: "Dandadan" } });
     fireEvent.change(screen.getByLabelText(/^Volumes/), { target: { value: "1:1-9" } });
     fireEvent.click(limpar());
@@ -89,7 +88,7 @@ describe("limpar o formulário inteiro", () => {
   });
 
   it("fica desligado enquanto não há nada para limpar", () => {
-    inteiro(render(<ObraForm />));
+    render(<ObraForm />);
     expect(limpar().disabled).toBe(true);
 
     fireEvent.change(screen.getByLabelText("Nome *"), { target: { value: "Frieren" } });
@@ -104,7 +103,7 @@ describe("limpar o formulário inteiro", () => {
     useStore.setState({
       formAberto: { name: "Frieren", tipo: "anime", cover_url: "https://exemplo/capa.jpg" },
     });
-    inteiro(render(<ObraForm />));
+    render(<ObraForm />);
     fireEvent.change(screen.getByLabelText("Nome *"), { target: { value: "outra coisa" } });
     fireEvent.change(screen.getByLabelText(/^Temporadas/), { target: { value: "1:1-28" } });
 
@@ -121,7 +120,7 @@ describe("limpar o formulário inteiro", () => {
     useStore.setState({
       formAberto: { id: "o1", name: "Vinland Saga", tipo: "manga", chapter: 12, status: "lendo" },
     });
-    inteiro(render(<ObraForm />));
+    render(<ObraForm />);
     fireEvent.change(screen.getByLabelText("Nome *"), { target: { value: "Vinland" } });
 
     fireEvent.click(screen.getByRole("button", { name: "Desfazer alterações" }));
