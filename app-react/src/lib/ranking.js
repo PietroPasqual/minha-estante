@@ -3,6 +3,7 @@
 // da tabela de leituras — que é privada de cada um.
 
 import { totalLido, totalLidoDeTipos } from "./helpers";
+import { BALDE_DO_TIPO, xpDe } from "./nivel";
 import { estaArquivada } from "./arquivo";
 
 export function montarRanking(obrasPorPessoa, nomes, meuId) {
@@ -282,5 +283,80 @@ export function montarRankingDeMangas(resumos, minhasObras, nomes, meuId) {
   const meu = resumoDeMangas(minhasObras);
   if (entraNoRecorte(meu)) linhas.push({ uid: meuId, nome: "Você", eu: true, ...meu });
 
+  return ordenarComPosicao(linhas, "pontos");
+}
+
+// ---------- o ranking da semana ----------
+// O "Geral" é o acumulado da vida inteira, e quem chegou há dois anos
+// nunca perde. Este zera toda segunda: conta só o que cada um LEU desde
+// a virada da semana (a mesma da meta, ver lib/meta.js).
+//
+// A régua é o XP do nível (lib/nivel.js), e não o número cru: somar
+// capítulos com minutos daria a semana para quem viu um filme de duas
+// horas. Amigo sem leitura na semana entra com zero — a disputa é entre
+// todos, e "ainda não leu nada" também é posição.
+export function xpDaSemana(porTipo) {
+  const totais = { capitulos: 0, episodios: 0, paginas: 0, minutos: 0 };
+  for (const [tipo, n] of Object.entries(porTipo || {})) {
+    const balde = BALDE_DO_TIPO[tipo] || "capitulos";
+    totais[balde] += Number(n) || 0;
+  }
+  return xpDe(totais);
+}
+
+export function montarRankingDaSemana(porPessoa, idsAmigos, nomes, meuId) {
+  const ids = [...new Set([meuId, ...(idsAmigos || [])])];
+  const linhas = ids.map((uid) => {
+    const porTipo = (porPessoa && porPessoa[uid]) || {};
+    return {
+      uid,
+      nome: uid === meuId ? "Você" : (nomes[uid] && nomes[uid].nome) || "Leitor",
+      eu: uid === meuId,
+      xp: xpDaSemana(porTipo),
+      lido: totalLidoDeTipos(porTipo),
+    };
+  });
+  return ordenarComPosicao(linhas, "xp");
+}
+
+// ---------- os recortes por mídia: Animes/Séries e Livros ----------
+// Quem não lê mangá ficava sem disputa: o Geral soma tudo e o único
+// recorte era o de mangás. Estes dois saem do MESMO resumo que o Geral
+// já baixa (`por_tipo`, a soma de `chapter` por tipo de cada amigo) —
+// nenhuma consulta nova. Sem a função do resumo no banco, o cálculo cai
+// para as estantes, como o Geral.
+export const RECORTES_POR_MIDIA = Object.freeze({
+  video: Object.freeze({ tipos: ["anime", "serie", "dorama"], unidade: "ep." }),
+  livros: Object.freeze({ tipos: ["livro"], unidade: "pág." }),
+});
+
+// O `por_tipo` de uma estante, calculado aqui: é o que a função do banco
+// devolve, e é o que falta quando ela não existe (e para a SUA linha).
+export function porTipoDe(obras) {
+  const soma = {};
+  for (const o of obras || []) {
+    if (!o || estaArquivada(o)) continue;
+    const tipo = o.tipo || "manga";
+    const cap = Number(o.chapter) || 0;
+    if (cap > 0) soma[tipo] = (soma[tipo] || 0) + cap;
+  }
+  return soma;
+}
+
+export function montarRankingPorMidia(porPessoa, minhasObras, nomes, meuId, recorte) {
+  const { tipos } = RECORTES_POR_MIDIA[recorte];
+  const pontosDe = (porTipo) => somaExata(tipos.map((t) => Number((porTipo || {})[t]) || 0));
+  const linhas = Object.entries(porPessoa || {})
+    .filter(([uid]) => uid !== meuId)
+    .map(([uid, porTipo]) => ({
+      uid,
+      nome: (nomes[uid] && nomes[uid].nome) || "Leitor",
+      eu: false,
+      pontos: pontosDe(porTipo),
+    }))
+    // Quem não tem nada daquela mídia não está na disputa: uma fila de
+    // zeros no ranking de livros não diz nada sobre livros.
+    .filter((l) => l.pontos > 0);
+  linhas.push({ uid: meuId, nome: "Você", eu: true, pontos: pontosDe(porTipoDe(minhasObras)) });
   return ordenarComPosicao(linhas, "pontos");
 }

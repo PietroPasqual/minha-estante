@@ -43,6 +43,17 @@ export function criteriosDaEstante({
 // tela de Arquivo é justamente onde elas aparecem. Na pública, buscar
 // nas tags cruas deixaria um estranho digitar `_arquivada` e encontrar o
 // que o dono escondeu. Lá se passa o `tagsVisiveis`.
+// ---------- os dois grupos do filtro rápido ----------
+// Quem acompanha seis mídias misturadas filtra por "o que se lê" e "o que
+// se assiste" tão seguido quanto por status. Os grupos são valores do
+// MESMO `filtroTipo` (um tipo só ou um destes nomes), então o painel de
+// filtros, a contagem de filtros e a preferência guardada no aparelho
+// continuam valendo sem um segundo campo.
+export const GRUPOS_DE_MIDIA = {
+  leitura: ["manga", "livro"],
+  video: ["anime", "serie", "dorama", "filme"],
+};
+
 export function combinaComBusca(obra, busca, tagsDa = (o) => o.tags || []) {
   const q = texto(busca).trim();
   if (!q) return true;
@@ -76,8 +87,11 @@ export function filtrarObras(obras, criterios = {}) {
   if (aba === "favoritos") r = r.filter((o) => o.favorite);
   else if (aba !== "todos") r = r.filter((o) => o.status === aba);
 
-  // tipo de mídia
-  if (tipo) r = r.filter((o) => (o.tipo || "manga") === tipo);
+  // tipo de mídia — um tipo, ou um GRUPO deles (ver GRUPOS_DE_MIDIA)
+  if (tipo) {
+    const aceitos = GRUPOS_DE_MIDIA[tipo] || [tipo];
+    r = r.filter((o) => aceitos.includes(o.tipo || "manga"));
+  }
 
   // tags combinadas
   if (tags.length) {

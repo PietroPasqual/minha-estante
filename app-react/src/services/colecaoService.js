@@ -77,6 +77,35 @@ export async function tirarObrasDaPasta(userId, nome) {
   return data?.length || 0;
 }
 
+// ---------- Renomear uma pasta ----------
+// A linha muda de nome no lugar, e o `share_id` vai junto: o link que a
+// pessoa já mandou continua abrindo a mesma lista. Sem linha (pasta que
+// nunca foi publicada nem criada pelo botão), não há o que renomear aqui
+// e não é erro — o nome mora só nas obras.
+/** @param {string} userId @param {string} antigo @param {string} novo */
+export async function renomearColecao(userId, antigo, novo) {
+  const { error } = await sb
+    .from("colecoes")
+    .update({ nome: novo })
+    .eq("user_id", userId)
+    .eq("nome", antigo);
+  if (error) throw error;
+}
+
+// As obras que o aparelho não vê (postas na pasta em outro aparelho)
+// mudam de pasta pelo servidor, como no `tirarObrasDaPasta`.
+/** @param {string} userId @param {string} antigo @param {string} novo */
+export async function moverObrasDePasta(userId, antigo, novo) {
+  const { data, error } = await sb
+    .from("obras")
+    .update({ serie: novo, updated_at: new Date().toISOString() })
+    .eq("user_id", userId)
+    .eq("serie", antigo)
+    .select("id");
+  if (error) throw error;
+  return data?.length || 0;
+}
+
 // ---------- Publicar, agora em três estados ----------
 // `upsert` porque os casos são o mesmo gesto para quem usa: publicar
 // pela primeira vez (não há linha) e mudar de estado (há linha). O

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useStore } from "../../store/useStore";
 import * as social from "../../services/socialService";
+import * as perfilService from "../../services/perfilService";
+import { visibilidadeDe, estanteVisivelDe } from "../../lib/relacao";
 import NomeComSelo from "../../components/NomeComSelo";
 import { classeDeAcento, estiloDeAcento } from "../../lib/paletaPerfil";
 import "./social.css";
@@ -24,6 +26,52 @@ export default function SugestoesCard() {
   const abrirMiniPerfil = useStore((s) => s.abrirMiniPerfil);
   const nomes = useStore((s) => s.nomes);
   const garantirPerfisDe = useStore((s) => s.garantirPerfisDe);
+  const user = useStore((s) => s.user);
+  const perfil = useStore((s) => s.perfil);
+  const setPerfil = useStore((s) => s.setPerfil);
+  const mostrarToast = useStore((s) => s.mostrarToast);
+  const [abrindo, setAbrindo] = useState(false);
+
+  // ---------- o convite para aparecer ----------
+  // A função só sugere quem tem perfil E estante em "Qualquer pessoa"
+  // (supabase/bloqueio.sql) — e o padrão de quase todo mundo é "amigos".
+  // Medido no item 12.1 do PENDENTE: havia duplas com obras em comum, e
+  // nenhum perfil elegível, porque ninguém ia às Configurações mexer em
+  // dois controles. Quem está fechado vê aqui o que isso custa e abre os
+  // dois com um toque — dizendo exatamente o que muda.
+  const fechado =
+    !!perfil && (visibilidadeDe(perfil) !== "publico" || estanteVisivelDe(perfil) !== "publico");
+  const abrir = async () => {
+    setAbrindo(true);
+    const antes = perfil;
+    setPerfil({ ...perfil, visibilidade: "publico", estante_visivel: "publico" });
+    try {
+      setPerfil(
+        await perfilService.salvarPerfil(user.id, {
+          visibilidade: "publico",
+          estante_visivel: "publico",
+        })
+      );
+      mostrarToast("Pronto: seu perfil e sua estante agora aparecem nas sugestões.");
+    } catch (e) {
+      setPerfil(antes);
+      mostrarToast("Não foi possível salvar a preferência.");
+    } finally {
+      setAbrindo(false);
+    }
+  };
+  const convite = fechado && (
+    <div className="sugestao-convite">
+      <p className="label-hint">
+        Você não aparece para quem lê o mesmo que você: perfil e estante precisam estar em “Qualquer
+        pessoa”. Isso deixa qualquer pessoa logada ver seu perfil e sua estante (das anotações, só
+        as que você marcou como públicas).
+      </p>
+      <button type="button" className="con-btn" onClick={abrir} disabled={abrindo}>
+        Aparecer nas sugestões
+      </button>
+    </div>
+  );
 
   // `null` é "ainda não perguntei". O cartão só existe com resposta E
   // com gente dentro — ver o comentário do `if` mais abaixo.
@@ -52,11 +100,18 @@ export default function SugestoesCard() {
   // nada. Um cartão dizendo "ainda não temos sugestões porque o
   // catálogo está incompleto" seria explicar, para quem usa, uma
   // pendência que é nossa.
-  if (!gente || gente.length === 0) return null;
+  if (!gente || gente.length === 0)
+    return convite ? (
+      <section className="sugestoes-card">
+        <p className="con-sec">Gente com gosto parecido</p>
+        {convite}
+      </section>
+    ) : null;
 
   return (
     <section className="sugestoes-card">
       <p className="con-sec">Gente com gosto parecido</p>
+      {convite}
 
       {gente.map((p) => {
         const nome = p.display_name || "Leitor";

@@ -5,6 +5,9 @@ import { adiar } from "../../lib/adiado";
 import { definirAlvo } from "../../lib/meta";
 import { gravarOnboarding, lerOnboarding, passosDoOnboarding } from "../../lib/onboarding";
 import { observarInstalacaoPwa, pedirInstalacaoPwa } from "../../lib/instalacaoPwa";
+import { popularesDeSempre } from "../../services/feedService";
+import { indiceDaEstante } from "../../lib/vinculoCatalogo";
+import Capa from "../../components/Capa";
 import "./onboarding.css";
 
 const ImportarModal = lazy(() => adiar(() => import("../perfil/ImportarModal")));
@@ -23,6 +26,7 @@ export default function OnboardingInicial({ forcar = false }) {
   const abrirForm = useStore((s) => s.abrirForm);
   const atualizarMeta = useStore((s) => s.atualizarMeta);
   const mudarCap = useStore((s) => s.mudarCap);
+  const adicionarDoCatalogo = useStore((s) => s.adicionarDoCatalogo);
   const mostrarToast = useStore((s) => s.mostrarToast);
 
   const [preferencias, setPreferencias] = useState(() => ({
@@ -34,6 +38,26 @@ export default function OnboardingInicial({ forcar = false }) {
   const [alvo, setAlvo] = useState("10");
   const [pwa, setPwa] = useState({ instalado: false, disponivel: false });
   const [mostrarAjuda, setMostrarAjuda] = useState(false);
+  // ---------- começar sem digitar ----------
+  // Quem não tem conta no AniList nem no MyAnimeList tinha uma saída só:
+  // "Adicionar manualmente", um formulário inteiro para a primeira obra.
+  // As mais populares do próprio Estanty viram uma grade de toque: três
+  // toques e a estante já tem vida, sem teclado. A grade nasce aberta só
+  // para quem chega com a estante vazia, e continua aberta depois do
+  // primeiro toque — o passo conclui, mas a pessoa ainda está escolhendo.
+  const [populares, setPopulares] = useState([]);
+  const [escolhendo] = useState(() => obras.length === 0);
+  useEffect(() => {
+    if (!escolhendo) return;
+    let vivo = true;
+    popularesDeSempre()
+      .then((lista) => vivo && setPopulares(lista.slice(0, 8)))
+      .catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, [escolhendo]);
+  const naEstante = useMemo(() => indiceDaEstante(obras), [obras]);
 
   useEffect(() => observarInstalacaoPwa(setPwa), []);
   useEffect(() => {
@@ -123,6 +147,42 @@ export default function OnboardingInicial({ forcar = false }) {
             </span>
             <div className="onboarding-conteudo">
               <strong>{ROTULOS[id]}</strong>
+
+              {id === "acervo" && escolhendo && populares.length > 0 && (
+                <div className="onboarding-populares">
+                  <p>Toque no que você quer acompanhar:</p>
+                  <ul className="onboarding-grade">
+                    {populares.map((m) => {
+                      const ja = Boolean(naEstante.obraDe(m));
+                      return (
+                        <li key={m.midia_id}>
+                          <button
+                            type="button"
+                            className={`onboarding-popular ${ja ? "na-estante" : ""}`}
+                            onClick={() => !ja && adicionarDoCatalogo(m)}
+                            aria-pressed={ja}
+                            aria-label={ja ? `${m.titulo}, já na estante` : `Adicionar ${m.titulo}`}
+                          >
+                            <Capa
+                              url={m.capa_url}
+                              nome={m.titulo}
+                              alt=""
+                              baseClass="onboarding-popular-capa"
+                              placeholderClassName="onboarding-popular-capa onboarding-popular-ph display"
+                            />
+                            {ja && (
+                              <span className="onboarding-popular-ok" aria-hidden="true">
+                                ✓
+                              </span>
+                            )}
+                            <span className="onboarding-popular-nome">{m.titulo}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
 
               {id === "acervo" && !concluido && (
                 <>

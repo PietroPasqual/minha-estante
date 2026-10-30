@@ -382,3 +382,84 @@
     min-height: 38px;
   }
 }
+
+/* ---------- começar sem digitar: a grade das populares ----------
+   Quatro colunas, e não três: com três, nove capas ocupavam a tela
+   inteira do celular e empurravam o "Importar minha lista" para baixo
+   da dobra. Colunas com piso explícito (`minmax(0, 1fr)`): a capa estica em
+   porcentagem, e sem piso a largura intrínseca da imagem arrastaria o
+   modal para o lado — ver `capa-nao-arrasta-a-pagina.test.js`. */
+.onboarding-populares { margin-bottom: 12px; }
+/* O mesmo corpo dos outros parágrafos do passo: este mora dentro da
+   caixa da grade, e o `.onboarding-conteudo > p` não o alcança. */
+.onboarding-populares > p {
+  margin: 3px 0 8px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+.onboarding-grade {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.onboarding-popular {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.onboarding-popular-capa {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border: 2px solid var(--ink);
+  border-radius: 7px;
+  background: var(--cover-bg);
+  display: block;
+}
+.onboarding-popular-ph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.8rem;
+}
+.onboarding-popular.na-estante .onboarding-popular-capa {
+  outline: 3px solid var(--acento);
+  outline-offset: 2px;
+}
+.onboarding-popular-ok {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  background: var(--acento);
+  color: var(--sobre-acento);
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.onboarding-popular-nome {
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

@@ -69,3 +69,61 @@ describe("ranking entre amigos", () => {
     expect(r.map((l) => `${l.nome}:${l.pos}`)).toEqual(["Ana:1", "Bruno:1", "Carla:3"]);
   });
 });
+
+// ---------- o ranking da semana ----------
+describe("montarRankingDaSemana", () => {
+  it("ordena pelo XP da semana, e não pelo número cru", async () => {
+    const { montarRankingDaSemana } = await import("./ranking");
+    // 120 minutos de filme são 10 XP; 15 capítulos de mangá são 15.
+    const linhas = montarRankingDaSemana(
+      { a: { filme: 120 }, b: { manga: 15 } },
+      ["a", "b"],
+      { a: { nome: "Ana" }, b: { nome: "Bia" } },
+      "eu"
+    );
+    expect(linhas.map((l) => [l.nome, l.xp, l.pos])).toEqual([
+      ["Bia", 15, 1],
+      ["Ana", 10, 2],
+      ["Você", 0, 3],
+    ]);
+  });
+
+  it("amigo que não leu nada na semana entra com zero", async () => {
+    const { montarRankingDaSemana } = await import("./ranking");
+    const linhas = montarRankingDaSemana({ eu: { manga: 3 } }, ["a"], {}, "eu");
+    expect(linhas.find((l) => l.uid === "a")).toMatchObject({ xp: 0, nome: "Leitor" });
+  });
+});
+
+// ---------- os recortes por mídia ----------
+describe("montarRankingPorMidia", () => {
+  it("Animes/Séries soma anime, série e dorama; quem não tem nenhum fica fora", async () => {
+    const { montarRankingPorMidia } = await import("./ranking");
+    const linhas = montarRankingPorMidia(
+      { a: { anime: 24, serie: 10, manga: 900 }, b: { manga: 50 } },
+      [{ tipo: "dorama", chapter: 16 }],
+      { a: { nome: "Ana" } },
+      "eu",
+      "video"
+    );
+    expect(linhas.map((l) => [l.nome, l.pontos, l.pos])).toEqual([
+      ["Ana", 34, 1],
+      ["Você", 16, 2],
+    ]);
+  });
+
+  it("Livros conta páginas, e arquivada fica de fora da sua linha", async () => {
+    const { montarRankingPorMidia } = await import("./ranking");
+    const linhas = montarRankingPorMidia(
+      {},
+      [
+        { tipo: "livro", chapter: 300 },
+        { tipo: "livro", chapter: 100, tags: ["_arquivada"] },
+      ],
+      {},
+      "eu",
+      "livros"
+    );
+    expect(linhas).toEqual([expect.objectContaining({ nome: "Você", pontos: 300, pos: 1 })]);
+  });
+});

@@ -207,7 +207,12 @@ describe("experimentar uma estante sem conta", () => {
     expect(screen.getAllByRole("article")).toHaveLength(7);
     expect(screen.getByRole("article", { name: "Minha leitura" })).toBeTruthy();
     expect(useStore.getState()).toBe(loja);
-    expect({ ...localStorage }).toEqual(armazenamento);
+    // A única escrita permitida é a da obra que a PESSOA criou, para o
+    // primeiro login oferecer trazê-la (lib/demonstracaoGuardada.js).
+    // Nenhuma outra chave, e nunca a loja nem a rede.
+    const { "estante:demo-obras": guardada, ...resto } = { ...localStorage };
+    expect(resto).toEqual(armazenamento);
+    expect(JSON.parse(guardada).obras.map((o) => o.name)).toEqual(["Minha leitura"]);
   });
 
   it("remove filtros isolados mantendo aba e progresso e recupera o foco", () => {

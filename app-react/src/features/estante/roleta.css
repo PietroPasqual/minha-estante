@@ -56,4 +56,20 @@
      `display: block` de cima desligava o flex que a centraliza, e a
      letra ia para o canto de cima. */
   .roll-cover.cover-ph { display: flex; font-size: 3rem; }
+  /* O link de leitura da sorteada, centralizado como o resto do modal. */
+  .roll-link { display: inline-block; margin-top: 10px; }
+  /* ---------- quatro ações não cabem numa fileira ----------
+     Fechar, Sortear de novo, Modo Foco e Começar agora passavam da borda
+     a 390px, e a 320 o principal saía da tela. O principal ganha a
+     linha de cima inteira — é o que a pessoa veio fazer —, e os outros
+     dividem a de baixo. */
+  .roll-modal .modal-actions { flex-wrap: wrap; }
+  .roll-modal .modal-actions > button { flex: 1 1 0; min-width: 0; }
+  .roll-modal .modal-actions > .btn-primary { flex-basis: 100%; order: -1; }
   .roll-meta { display: flex; gap: 8px; justify-content: center; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+/* A 320px a fileira de baixo dá ~90px por botão, e "Sortear de novo"
+   quebrava em três linhas. Menos respiro lateral e fonte um ponto menor
+   bastam para caber em duas. */
+@media (max-width: 379px) {
+  .roll-modal .modal-actions > .btn-ghost { font-size: 12px; padding-left: 6px; padding-right: 6px; }
+}

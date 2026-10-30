@@ -80,6 +80,7 @@ export const MODAIS = [
   // O `?modal=ranking` antigo não quebra — `lerRota` o traduz.
   "form",
   "historico",
+  "conclusao",
   "recomendar",
   "legenda",
   "comentarios",

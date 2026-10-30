@@ -11,12 +11,17 @@ import {
   montarRanking,
   montarRankingDeResumos,
   montarRankingDeMangas,
+  montarRankingDaSemana,
+  montarRankingPorMidia,
+  porTipoDe,
+  RECORTES_POR_MIDIA,
   resumosDeMangas,
   resumoDeMangas,
   entraNoRecorte,
   RECORTE_MANGAS,
 } from "../../lib/ranking";
 import { fmtChap, TIPOS } from "../../lib/helpers";
+import { rankingSemanalDosAmigos } from "../../services/rankingSemanalService";
 import Segmentado from "../../components/Segmentado";
 import { IconMedalha } from "../../components/Icons";
 import NomeComSelo from "../../components/NomeComSelo";
@@ -34,7 +39,10 @@ const POSICOES_COM_MEDALHA = 3;
 // lib/ranking.js para o que conta e por quê.
 const RECORTES = [
   { id: "geral", rotulo: "Geral" },
+  { id: "semana", rotulo: "Esta semana" },
   { id: "mangas", rotulo: "Mangás/Manhwas" },
+  { id: "video", rotulo: "Animes/Séries" },
+  { id: "livros", rotulo: "Livros" },
 ];
 
 // ---------- os números de uma linha, um por pílula ----------
@@ -42,7 +50,18 @@ const RECORTES = [
 // a frase de unidades (`lido`) já vem com " · " entre as partes — é ali
 // que ela é separada. No recorte de mangás, pontos e finalizadas lado a
 // lado, e nunca somados: ver `finalizadaNoRecorte` em lib/ranking.js.
-function pilulasDa(l, querMangas) {
+function pilulasDa(l, querMangas, querSemana, porMidia) {
+  if (porMidia) {
+    return [
+      { texto: `${fmtChap(l.pontos)} ${RECORTES_POR_MIDIA[porMidia].unidade}`, classe: "forte" },
+    ];
+  }
+  if (querSemana) {
+    return [
+      { texto: `${l.xp} XP`, classe: "forte" },
+      ...(l.lido ? l.lido.split(" · ").map((texto) => ({ texto })) : [{ texto: "nada ainda" }]),
+    ];
+  }
   if (querMangas) {
     return [
       { texto: `${fmtChap(l.pontos)} ${TIPOS.manga.unidade}`, classe: "forte" },
@@ -81,6 +100,7 @@ export default function Ranking() {
   const nomes = useStore((s) => s.nomes);
   const perfil = useStore((s) => s.perfil);
   const obras = useStore((s) => s.obras);
+  const abrirMiniPerfil = useStore((s) => s.abrirMiniPerfil);
 
   // `resumos` é o caminho novo (o banco soma); `estantes` é o antigo (o
   // navegador soma, baixando a estante inteira de cada amigo). Só um dos
@@ -100,6 +120,10 @@ export default function Ranking() {
   // chave junto, lista de amigos nova é resultado velho — e busca de novo.
   const [mangasGuardados, setMangasGuardados] = useState(null);
   const querMangas = recorte === "mangas";
+  const querSemana = recorte === "semana";
+  const porMidia = RECORTES_POR_MIDIA[recorte] ? recorte : null;
+  // `undefined` = ainda não perguntou; `null` = o banco não tem a função.
+  const [semana, setSemana] = useState(undefined);
 
   const ids = useMemo(
     () => amizades.filter((a) => a.status === "aceita").map((a) => outroLado(a, user.id)),
@@ -162,12 +186,48 @@ export default function Ranking() {
 
   // o seu total sai da estante que já está na memória: muda na hora, sem
   // ir à rede de novo
+  // Pergunta de novo a cada vez que o recorte é aberto: o placar da
+  // semana muda enquanto a pessoa lê, e um número de dez minutos atrás
+  // num placar que se diz "desta semana" é o que não pode aparecer.
+  useEffect(() => {
+    if (!querSemana) return;
+    let vivo = true;
+    rankingSemanalDosAmigos()
+      .then((porPessoa) => vivo && setSemana(porPessoa))
+      .catch(() => vivo && setSemana({}));
+    return () => {
+      vivo = false;
+    };
+  }, [querSemana, chave]);
+
   const linhas = useMemo(() => {
+    if (porMidia) {
+      // O resumo do banco quando há; senão as estantes, pela mesma régua.
+      const fonte = resumos
+        ? Object.fromEntries(Object.entries(resumos).map(([uid, r]) => [uid, r.porTipo]))
+        : estantes
+          ? Object.fromEntries(Object.entries(estantes).map(([uid, o]) => [uid, porTipoDe(o)]))
+          : null;
+      return fonte ? montarRankingPorMidia(fonte, obras, nomes, user.id, porMidia) : null;
+    }
+    if (querSemana) return semana ? montarRankingDaSemana(semana, ids, nomes, user.id) : null;
     if (querMangas) return mangas ? montarRankingDeMangas(mangas, obras, nomes, user.id) : null;
     if (resumos) return montarRankingDeResumos(resumos, obras, nomes, user.id);
     if (estantes) return montarRanking({ ...estantes, [user.id]: obras }, nomes, user.id);
     return null;
-  }, [querMangas, mangas, resumos, estantes, obras, nomes, user.id]);
+  }, [
+    porMidia,
+    querSemana,
+    semana,
+    ids,
+    querMangas,
+    mangas,
+    resumos,
+    estantes,
+    obras,
+    nomes,
+    user.id,
+  ]);
 
   // Você também só entra com o mínimo de mangás. Sumir da própria lista
   // sem explicação pareceria defeito, então a tela diz quanto falta.
@@ -176,6 +236,18 @@ export default function Ranking() {
     const meu = resumoDeMangas(obras);
     return entraNoRecorte(meu) ? 0 : RECORTE_MANGAS.minimo - meu.mangas;
   }, [querMangas, obras]);
+
+  const nomeDa = (l) => (
+    <NomeComSelo
+      classeNome="rank-nome"
+      nome={l.nome}
+      titulo={(l.eu ? perfil && perfil.titulo : nomes[l.uid] && nomes[l.uid].titulo) || null}
+      cor={(l.eu ? perfil && perfil.cor_destaque : nomes[l.uid] && nomes[l.uid].cor) || null}
+      insignias={insigniasGuardadas(
+        l.eu ? perfil && perfil.insignias : nomes[l.uid] && nomes[l.uid].insignias
+      )}
+    />
+  );
 
   return (
     <section className="rank-pagina" aria-label="Ranking entre amigos">
@@ -187,9 +259,15 @@ export default function Ranking() {
         className="rank-recorte"
       />
       <p className="sub">
-        {querMangas
-          ? `Capítulos de mangá/manhwa lidos — Lendo, Em pausa e Finalizado. Fila e Dropado não contam. Entra quem tem pelo menos ${RECORTE_MANGAS.minimo} mangás na estante.`
-          : "Comparação por capítulos acumulados nas estantes."}
+        {porMidia === "video"
+          ? "Episódios de anime, série e dorama somados nas estantes. Entra quem tem pelo menos um."
+          : porMidia === "livros"
+            ? "Páginas de livro somadas nas estantes. Entra quem tem pelo menos um livro."
+            : querSemana
+              ? "Quanto cada um leu desde segunda, em XP — a régua do nível, que não deixa um filme de duas horas valer mais que uma semana de mangá. Zera toda segunda."
+              : querMangas
+                ? `Capítulos de mangá/manhwa lidos — Lendo, Em pausa e Finalizado. Fila e Dropado não contam. Entra quem tem pelo menos ${RECORTE_MANGAS.minimo} mangás na estante.`
+                : "Comparação por capítulos acumulados nas estantes."}
       </p>
       {faltamMeus > 0 && (
         <p className="label-hint rank-falta">
@@ -198,7 +276,11 @@ export default function Ranking() {
         </p>
       )}
 
-      {!linhas ? (
+      {querSemana && semana === null ? (
+        // Quem vê isto é quem usa o app, não quem roda o banco: a frase não
+        // fala de SQL. O que falta rodar está no PENDENTE.md.
+        <p className="con-vazio">O placar da semana ainda não está disponível. Volte mais tarde.</p>
+      ) : !linhas ? (
         <div className="loading mono">carregando…</div>
       ) : !linhas.some((l) => !l.eu) ? (
         // ---------- vazio é "nenhum amigo na lista", e não "uma linha só" ----------
@@ -245,20 +327,23 @@ export default function Ranking() {
                     cada uma não pode escorrer para a linha de baixo. A
                     sua própria linha usa o seu perfil, que está na
                     memória — ver o mesmo par no FeedCard. */}
-                <NomeComSelo
-                  classeNome="rank-nome"
-                  nome={l.nome}
-                  titulo={
-                    (l.eu ? perfil && perfil.titulo : nomes[l.uid] && nomes[l.uid].titulo) || null
-                  }
-                  cor={
-                    (l.eu ? perfil && perfil.cor_destaque : nomes[l.uid] && nomes[l.uid].cor) ||
-                    null
-                  }
-                  insignias={insigniasGuardadas(
-                    l.eu ? perfil && perfil.insignias : nomes[l.uid] && nomes[l.uid].insignias
-                  )}
-                />
+                {/* ---------- quem está na frente, a um toque ----------
+                    A linha era só leitura: ver o líder exigia sair do
+                    ranking e procurá-lo nos amigos. O nome abre o
+                    mini-perfil, como numa sugestão ou num comentário.
+                    A sua própria linha fica como estava — abrir você
+                    mesmo não responde nada. */}
+                {l.eu ? (
+                  nomeDa(l)
+                ) : (
+                  <button
+                    type="button"
+                    className="rank-quem"
+                    onClick={(e) => abrirMiniPerfil(l.uid, l.nome, e.currentTarget)}
+                  >
+                    {nomeDa(l)}
+                  </button>
+                )}
                 {/* Cada número numa pílula. Numa frase mono só, a linha
                     "200987 cap. · 49 ep. · 1 min · 15 obras · 2 ativas"
                     quebrava no meio de um par número/unidade. O " · "
@@ -266,7 +351,7 @@ export default function Ranking() {
                     colar dizem a mesma frase de antes); só não aparece,
                     porque a pílula já separa. */}
                 <span className="rank-dados">
-                  {pilulasDa(l, querMangas).map((p, i) => (
+                  {pilulasDa(l, querMangas, querSemana, porMidia).map((p, i) => (
                     <span key={i} className="rank-dado-par">
                       {i > 0 && <span className="rank-sep"> · </span>}
                       <span className={`rank-pilula ${p.classe || ""}`}>{p.texto}</span>

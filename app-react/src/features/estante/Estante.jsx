@@ -9,6 +9,7 @@ import { useObrasFiltradas } from "../../hooks/useObrasFiltradas";
 import { agruparEmPastas, obrasDaPasta, nomesDasPastas } from "../../lib/pastas";
 import { contarFiltros } from "../../lib/filtros";
 import { focarAbaAposMudanca } from "../../lib/foco-estante";
+import { capTravado } from "../../lib/releitura";
 import { descreverEstanteVazia } from "../../lib/estado-estante-vazia";
 import { esquecerOrdem } from "../../lib/ordem-estavel";
 import Skeleton from "../../components/Skeleton";
@@ -39,6 +40,15 @@ function Tile({ obra }) {
   // não é redesenhado por mudanças de estado que não são dele
   const abrirForm = useStore((s) => s.abrirForm);
   const toggleFavorito = useStore((s) => s.toggleFavorito);
+  const mudarCap = useStore((s) => s.mudarCap);
+  // ---------- a seleção também vale na grade ----------
+  // Só o card do modo Lista ouvia a seleção: com "Selecionar" ligado na
+  // grade, tocar num tile abria o formulário e a barra ficava parada.
+  // Com a seleção ativa, tocar MARCA, como no card.
+  const modoSelecao = useStore((s) => s.selecionadas.length > 0);
+  const selecionada = useStore((s) => s.selecionadas.includes(obra.id));
+  const alternarSelecao = useStore((s) => s.alternarSelecao);
+  const tocar = () => (modoSelecao ? alternarSelecao(obra.id) : abrirForm(obra));
   const registrarCapaQuebrada = useStore((s) => s.registrarCapaQuebrada);
   const confirmarCapaFuncionando = useStore((s) => s.confirmarCapaFuncionando);
   const pct = progressoDe(obra);
@@ -48,11 +58,12 @@ function Tile({ obra }) {
   // leitor de tela anunciava "artigo" e "botão" ao mesmo tempo.
   return (
     <div
-      className={`tile st-${obra.status}`}
+      className={`tile st-${obra.status} ${selecionada ? "selecionada" : ""}`}
+      aria-pressed={modoSelecao ? selecionada : undefined}
       data-id={obra.id}
       role="button"
       tabIndex={0}
-      onClick={() => abrirForm(obra)}
+      onClick={tocar}
       // ---------- o Espaço abria E rolava a página ----------
       // Num `div[role=button]` o Espaço continua sendo o Espaço: o
       // navegador rola a página um tela para baixo. Quem abre uma obra
@@ -67,7 +78,7 @@ function Tile({ obra }) {
         if (e.target !== e.currentTarget) return;
         if (e.key !== "Enter" && e.key !== " ") return;
         e.preventDefault();
-        abrirForm(obra);
+        tocar();
       }}
       aria-label={`Editar ${obra.name}`}
     >
@@ -95,6 +106,22 @@ function Tile({ obra }) {
         >
           <IconEstrela className="tile-fav-ico" aria-hidden="true" />
         </button>
+        {/* ---------- +1 sem abrir nada ----------
+            Na grade, avançar um capítulo era abrir o formulário inteiro.
+            O botão mora no canto de baixo da capa, longe da ★ de cima, e
+            some na obra finalizada pela mesma trava do card. */}
+        {!capTravado(obra) && (
+          <button
+            className="tile-mais"
+            onClick={(e) => {
+              e.stopPropagation();
+              mudarCap(obra.id, 1);
+            }}
+            aria-label={`Mais um ${tipoDe(obra).unidadeLonga.toLowerCase()} em ${obra.name}`}
+          >
+            +1
+          </button>
+        )}
         {pct !== null && (
           <div className="tile-prog">
             <div style={{ width: `${pct}%` }} className={pct >= 100 ? "done" : ""} />

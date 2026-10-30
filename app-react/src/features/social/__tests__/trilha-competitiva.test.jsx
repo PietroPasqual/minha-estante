@@ -168,3 +168,23 @@ describe("a ordem dos cards", () => {
     expect(titulos).toEqual(["Vagabond", "Berserk"]);
   });
 });
+
+// ---------- disputa ativa ou todas em comum ----------
+describe("o filtro da trilha", () => {
+  const titulos = () => screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+
+  it("abre na disputa ativa (o que você está lendo) e mostra todas no outro botão", () => {
+    montar(
+      [obra("Berserk", 10), obra("Monster", 162, { status: "finalizado" })],
+      [amigo("u2", "Berserk", 12), amigo("u2", "Monster", 162)]
+    );
+    expect(titulos()).toEqual(["Berserk"]);
+    fireEvent.click(screen.getByRole("radio", { name: /Todas em comum/ }));
+    expect(titulos().sort()).toEqual(["Berserk", "Monster"]);
+  });
+
+  it("sem diferença entre os dois, o filtro nem aparece", () => {
+    montar([obra("Berserk", 10)], [amigo("u2", "Berserk", 12)]);
+    expect(screen.queryByRole("radio", { name: /Disputa ativa/ })).toBeNull();
+  });
+});

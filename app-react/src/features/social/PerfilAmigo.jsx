@@ -11,6 +11,7 @@ import ObraDaVezCard from "../perfil/ObraDaVezCard";
 import MaratonaCard from "../perfil/MaratonaCard";
 import ListaDestaqueCard from "../perfil/ListaDestaqueCard";
 import DepoimentosCard from "../perfil/DepoimentosCard";
+import AfinidadeCard from "./AfinidadeCard";
 import { podeEscrever } from "../../lib/depoimentos";
 import { agruparStats } from "../perfil/statsPerfil";
 import Capa from "../../components/Capa";
@@ -402,6 +403,12 @@ export default function PerfilAmigo() {
 
           A ORDEM de dentro é a que o dono escolheu (Etapa 8): ver o
           `blocos` lá em cima. */}
+      {/* Logo depois de quem a pessoa é, e antes da vitrine dela: a
+          primeira pergunta de quem visita um amigo é o que os dois têm
+          em comum. Só com a estante dele à vista — sem ela não há o que
+          comparar, e a trava de visibilidade vale aqui também. */}
+      {verEstante && obras && <AfinidadeCard obrasDele={obras} nome={nome} />}
+
       {verEstante && desenhar("identidade", blocos)}
 
       {!verEstante ? (

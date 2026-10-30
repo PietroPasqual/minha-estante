@@ -1,0 +1,33 @@
+/* ---------- renomear uma pasta ----------
+   Folha própria: o modal de pastas entra por `lazy()`. */
+.pastas-lapis {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 18px;
+  cursor: pointer;
+}
+.pastas-renomear {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 0;
+}
+.pastas-renomear input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  padding: 10px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.pastas-renomear .field-error {
+  flex-basis: 100%;
+  margin: 0;
+}

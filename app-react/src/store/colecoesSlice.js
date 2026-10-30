@@ -230,6 +230,68 @@ export const criarColecoesSlice = (set, get) => {
       }
     },
 
+    // ---------- Renomear uma pasta ----------
+    // Não havia como: um nome digitado errado ("Temporadas de JoJo") só
+    // saía apagando a pasta e montando outra, obra por obra.
+    //
+    // A ordem é a que mantém tudo de pé se algo falhar no meio:
+    //   1. a LINHA muda de nome primeiro, levando o `share_id` — o link
+    //      publicado continua funcionando;
+    //   2. as obras que este aparelho vê mudam pelo `salvarCampos`, o
+    //      caminho de sempre (sem conexão, vão para a fila);
+    //   3. as que só o servidor vê (outro aparelho) mudam por lá.
+    // Se o passo 2 ou 3 falhar, sobra obra com o nome antigo, e o
+    // `carregarPastas` recria a pasta velha vazia: renomear de novo
+    // termina o serviço, e nada se perde.
+    renomearPasta: async (antigo, texto) => {
+      const novo = (texto || "").trim();
+      const { user } = get();
+      if (!user || !antigo) return { erro: "Entre na sua conta para renomear." };
+      if (!novo) return { erro: "Dê um nome para a pasta." };
+      if (novo === antigo) return { ok: true };
+      if (nomesDasPastas(get().obras, get().colecoes).includes(novo))
+        return { erro: "Já existe uma pasta com esse nome." };
+      if (get().colecaoOcupada.has(antigo)) return { erro: "Esta pasta está ocupada." };
+
+      const minha = guardaDeConta(get);
+      set({ colecaoOcupada: new Set(get().colecaoOcupada).add(antigo) });
+      try {
+        await colecaoService.renomearColecao(user.id, antigo, novo);
+        if (!minha()) return { erro: "A sessão mudou. Tente novamente." };
+        set({
+          colecoes: (get().colecoes || []).map((c) =>
+            c.nome === antigo ? { ...c, nome: novo } : c
+          ),
+        });
+
+        const membros = get()
+          .obras.filter((o) => o.serie === antigo)
+          .map((o) => o.id);
+        if (membros.length) {
+          const mapa = Object.fromEntries(membros.map((id) => [id, { serie: novo }]));
+          get().definirObras(trocarVarias(get().obras, mapa));
+          const resultados = await Promise.all(
+            membros.map((id) => get().salvarCampos(id, { serie: novo }, "campo Pasta"))
+          );
+          if (!minha()) return { erro: "A sessão mudou. Tente novamente." };
+          if (resultados.some((r) => r === RECUSADO))
+            return { erro: "Algumas obras não mudaram de pasta. Tente renomear de novo." };
+        }
+        await colecaoService.moverObrasDePasta(user.id, antigo, novo).catch(() => 0);
+        if (!minha()) return { erro: "A sessão mudou. Tente novamente." };
+        if (get().pastaAberta === antigo) get().abrirPasta(novo);
+        return { ok: true };
+      } catch (e) {
+        return { erro: "Não foi possível renomear a pasta. Tente novamente." };
+      } finally {
+        if (minha()) {
+          const restante = new Set(get().colecaoOcupada);
+          restante.delete(antigo);
+          set({ colecaoOcupada: restante });
+        }
+      }
+    },
+
     // ---------- Excluir uma pasta ----------
     // Pedido do dono (13/10): não havia como apagar pasta nenhuma. A pasta
     // é a linha em `colecoes` MAIS o nome em `obras.serie` — e o

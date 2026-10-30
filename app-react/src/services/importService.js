@@ -3,6 +3,7 @@ import * as estanteService from "./estanteService";
 import * as anilist from "./importers/anilist";
 import * as mal from "./importers/mal";
 import * as trakt from "./importers/trakt";
+import * as csv from "./importers/csv";
 import { lerBuscaCompartilhada } from "./buscaCompartilhadaService";
 import { termoDeBusca, resultadoDeMidia, linhaDoCatalogoConfere } from "../lib/buscaCache";
 
@@ -23,7 +24,7 @@ import { termoDeBusca, resultadoDeMidia, linhaDoCatalogoConfere } from "../lib/b
 // mostrar. É por isso que a lista de fontes de lá passou a dizer o
 // `campo` de cada uma em vez de perguntar "é o AniList?".
 /**
- * @param {"anilist"|"mal"|"trakt"|string} fonte
+ * @param {"anilist"|"mal"|"trakt"|"letterboxd"|"goodreads"|string} fonte
  * @param {any} alvo o nick, ou o arquivo — depende da fonte
  * @returns {Promise<any>}
  */
@@ -31,6 +32,8 @@ export function lerFonte(fonte, alvo) {
   if (fonte === "anilist") return anilist.lerLista(alvo);
   if (fonte === "mal") return mal.lerArquivo(alvo);
   if (fonte === "trakt") return trakt.lerLista(alvo);
+  if (fonte === "letterboxd") return csv.lerLetterboxd(alvo);
+  if (fonte === "goodreads") return csv.lerGoodreads(alvo);
   return Promise.reject(new Error("Fonte de importação desconhecida."));
 }
 

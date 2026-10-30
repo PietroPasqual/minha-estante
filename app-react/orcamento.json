@@ -1,10 +1,17 @@
 {
-  "teto_entrada_gzip_bytes": 258000,
+  "teto_entrada_gzip_bytes": 264000,
   "regua": "os /assets/*.js e *.css que o index.html referencia, gzip nível 9 — ver scripts/orcamento.js",
-  "medido_em": "2026-09-24",
-  "medido_entrada_gzip_bytes": 252464,
+  "medido_em": "2026-10-29",
+  "medido_entrada_gzip_bytes": 258654,
   "medido_pasta_gzip_bytes": 394355,
   "por_que_subir_aparece_aqui": "o teto é uma linha visível no diff, e o motivo vai no commit que a sobe",
+  "por_que_subiu_para_264000": [
+    "O lote de 29/10/2026 (13 ajustes de fluxo pedidos pelo dono) pôs 828 bytes na entrada: 257.826 antes, 258.654 depois, medidos com a régua deste arquivo (medirEntrada, gzip nível 9) no mesmo commit com e sem o lote. O teto anterior era 258.000.",
+    "O que entrou na entrada, e por que não dá para adiar: o +1 na capa e a seleção na Grade (o Tile e a estante.css são do primeiro desenho da estante), o selo de resenha no card (o Card é a peça mais desenhada do app), os botões Pasta… e #Tag… da barra de seleção e o 'Próxima dica' da faixa de dicas.",
+    "O que foi adiado para caber o máximo possível: o formulário de organizar em lote (LoteOrganizar, carregado só no toque), o aviso de capas faltando (AvisoCapas), as ações da paleta, a renomeação de pastas, o clube, o ranking semanal e por mídia, a afinidade, as estatísticas clicáveis — todos em pedaço adiado, que o teto não cobra.",
+    "O teto de 264.000 deixa 5.346 de folga, na ordem das subidas anteriores e pelo mesmo motivo: teto colado no valor de hoje quebra na primeira correção de bug.",
+    "O que NÃO foi feito para caber: nada de code splitting foi desligado, nenhuma folha de feature migrou para o global e nenhuma dependência entrou."
+  ],
   "por_que_subiu_para_258000": [
     "A folga de 7.203 que a subida de 16/09 deixou para a Fase 2 da personalização foi gasta como previsto. Com as molduras vivas, o preto e branco e os depoimentos (PR #312), o main chegou a 251.984, 16 bytes abaixo do teto — e a arte das molduras já tinha descido para pedaço adiado ali mesmo, para caber.",
     "O PR #313 põe 480 por cima. São 377 no CSS de entrada: a estante sem cor do Preto e do Branco (abas, faixa do card, chips, selos, barras e estrelas na tinta do tema) e as sombras de título que passam por variável. E 103 no JS: a cor da tela levada aos modais e a aba do Perfil que não volta mais para o painel aberto antes. Medido com a régua deste arquivo: 251.984 no main (3bf3647), 252.464 com o PR.",

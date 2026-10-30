@@ -1,20 +1,40 @@
+import { useState } from "react";
 import { useStore } from "../../store/useStore";
 import { IconeTipo, IconEstrela } from "../../components/Icons";
 import { fmtChap, tipoDe, tempoRel } from "../../lib/helpers";
 import { capTravado } from "../../lib/releitura";
 import { focarAbaAposMudanca } from "../../lib/foco-estante";
 import "./estante.css";
+import "./compacto.css";
 
 // Uma linha do modo compacto.
 function LinhaCompacta({ obra }) {
   const mudarCap = useStore((s) => s.mudarCap);
   const reler = useStore((s) => s.reler);
   const toggleFavorito = useStore((s) => s.toggleFavorito);
+  const definirCap = useStore((s) => s.definirCap);
+  const abrirForm = useStore((s) => s.abrirForm);
+  const [editando, setEditando] = useState(false);
+  // A seleção vale aqui também: com ela ativa, tocar na linha marca a obra
+  // (na captura, antes de qualquer botão de dentro agir), como no card.
+  const modoSelecao = useStore((s) => s.selecionadas.length > 0);
+  const selecionada = useStore((s) => s.selecionadas.includes(obra.id));
+  const alternarSelecao = useStore((s) => s.alternarSelecao);
   const tipo = tipoDe(obra);
   const travado = capTravado(obra);
   const total = obra.last_chapter != null ? ` / ${fmtChap(obra.last_chapter)}` : "";
   return (
-    <div className="lc-row" data-id={obra.id}>
+    <div
+      className={`lc-row ${selecionada ? "selecionada" : ""}`}
+      data-id={obra.id}
+      aria-selected={modoSelecao ? selecionada : undefined}
+      onClickCapture={(e) => {
+        if (!modoSelecao) return;
+        e.preventDefault();
+        e.stopPropagation();
+        alternarSelecao(obra.id);
+      }}
+    >
       <span className={`lc-status ${obra.status}`} />
       {/* ---------- aqui dá para favoritar, e não só ver ----------
           "Não tem como dar favorito nesse que fica menor." A ★ existia,
@@ -40,7 +60,33 @@ function LinhaCompacta({ obra }) {
         >
           <IconEstrela className="lc-fav-ico" aria-hidden="true" />
         </button>
-        <span className="lc-nome-txt">{obra.name}</span>
+        {/* ---------- a linha deixou de ser cega ----------
+            O nome era texto e nada mais: para editar uma obra, ver o
+            histórico ou achar o link, era preciso voltar ao modo Lista.
+            Agora o nome abre a obra (o mesmo formulário do card) e o ↗
+            leva ao link de leitura quando ele existe. Os dois moram
+            DENTRO do `.lc-nome`, pelo mesmo motivo da ★ acima: a tabela
+            do PC tem seis colunas casadas com o cabeçalho. */}
+        <button
+          type="button"
+          className="lc-nome-txt"
+          onClick={() => abrirForm(obra)}
+          title={`Abrir ${obra.name}`}
+        >
+          {obra.name}
+        </button>
+        {obra.link && (
+          <a
+            className="lc-ler"
+            href={obra.link}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Ler ${obra.name} no site`}
+            title="Ler ↗"
+          >
+            ↗
+          </a>
+        )}
       </span>
       <span className="lc-tipo">
         <IconeTipo tipo={obra.tipo} />
@@ -59,10 +105,55 @@ function LinhaCompacta({ obra }) {
             −
           </button>
         )}
-        <span className="lc-num">
-          {fmtChap(obra.chapter)}
-          {total}
-        </span>
+        {/* O número se digita, como no card: pular de 12 para 140 não é
+            trabalho de cento e vinte e oito toques no "+". Enter grava,
+            Esc desiste, e sair do campo grava se o número for válido. */}
+        {editando ? (
+          <span className="lc-num">
+            <input
+              className="lc-num-input"
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="any"
+              required
+              autoFocus
+              defaultValue={obra.chapter}
+              onFocus={(e) => e.target.select()}
+              onBlur={(e) => {
+                setEditando(false);
+                if (e.currentTarget.checkValidity()) definirCap(obra.id, e.currentTarget.value);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  e.preventDefault();
+                  e.currentTarget.value = obra.chapter;
+                  e.currentTarget.blur();
+                } else if (e.key === "Enter") {
+                  e.preventDefault();
+                  e.currentTarget.blur();
+                }
+              }}
+              aria-label={`${tipo.unidadeLonga} atual de ${obra.name}`}
+            />
+            {total}
+          </span>
+        ) : travado ? (
+          <span className="lc-num">
+            {fmtChap(obra.chapter)}
+            {total}
+          </span>
+        ) : (
+          <button
+            type="button"
+            className="lc-num lc-num-btn"
+            onClick={() => setEditando(true)}
+            title={`Editar ${tipo.unidade} de ${obra.name}`}
+          >
+            {fmtChap(obra.chapter)}
+            {total}
+          </button>
+        )}
         <button
           className="lc-btn"
           onClick={(e) => {

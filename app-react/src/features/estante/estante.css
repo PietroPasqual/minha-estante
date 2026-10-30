@@ -428,6 +428,11 @@
     background: var(--surface);
   }
   .meta-input:focus { outline: none; box-shadow: 2px 2px 0 var(--ink); }
+  .meta-modo {
+    margin-left: 6px; padding: 2px 7px; border: 1.5px solid var(--ink); border-radius: 6px;
+    background: var(--surface); color: var(--muted); font: inherit; font-size: 11px; cursor: pointer;
+  }
+  .meta-modo[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
   /* O botão é o número INTEIRO, não só o lápis: sozinho ele dava um alvo
      de 14px, e é a única porta para mudar a meta. O `margin-left: auto`
      mora aqui agora, porque é ele quem encosta na direita. */
@@ -902,6 +907,17 @@
     overflow: hidden;
   }
   .tile-prog div { height: 100%; background: var(--acento); }
+  /* O +1 da capa: no canto de baixo, acima da barra de progresso. */
+  .tile-mais {
+    position: absolute; right: 6px; bottom: 12px;
+    min-width: 40px; height: 32px; padding: 0 8px;
+    border: 2px solid var(--ink); border-radius: 8px;
+    background: var(--surface); color: var(--ink);
+    font: inherit; font-weight: 800; font-size: 13px;
+    box-shadow: 2px 2px 0 var(--ink); cursor: pointer;
+  }
+  .tile-mais:active { transform: translate(2px, 2px); box-shadow: none; }
+  .tile.selecionada { outline: 4px solid var(--acento); outline-offset: 3px; }
   /* ---------- pastas ---------- */
   .pastas-criar { margin-top: 20px; }
   .pastas-criar .btn-primary { width: 100%; }

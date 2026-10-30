@@ -8,6 +8,8 @@ const servico = vi.hoisted(() => ({
   apagarEventosDaLista: vi.fn(),
   pastasEmUso: vi.fn(),
   tirarObrasDaPasta: vi.fn(),
+  renomearColecao: vi.fn(),
+  moverObrasDePasta: vi.fn(),
 }));
 vi.mock("../services/colecaoService", () => servico);
 import { criarColecoesSlice } from "./colecoesSlice";
@@ -359,5 +361,58 @@ describe("excluir uma pasta", () => {
     expect(await estado.excluirPasta("A")).toEqual({ erro: "ocupada" });
     await primeira;
     expect(servico.removerColecao).toHaveBeenCalledTimes(1);
+  });
+});
+
+// ---------- renomear uma pasta ----------
+describe("renomearPasta", () => {
+  const preparar = () => {
+    estado.colecoes = [pasta("Temporadas de JoJo", "link")];
+    estado.obras = [
+      { id: "o1", serie: "Temporadas de JoJo" },
+      { id: "o2", serie: "Temporadas de JoJo" },
+      { id: "o3", serie: "Outra" },
+    ];
+    estado.colecaoOcupada = new Set();
+    estado.definirObras = (obras) => (estado.obras = obras);
+    estado.salvarCampos = vi.fn(async () => CONFIRMADO);
+    estado.abrirPasta = vi.fn();
+    servico.renomearColecao.mockResolvedValue();
+    servico.moverObrasDePasta.mockResolvedValue(0);
+  };
+
+  it("renomeia a linha mantendo o link, e leva as obras junto", async () => {
+    preparar();
+    const r = await estado.renomearPasta("Temporadas de JoJo", "  JoJo's Bizarre Adventure ");
+    expect(r).toEqual({ ok: true });
+    expect(servico.renomearColecao).toHaveBeenCalledWith(
+      "u1",
+      "Temporadas de JoJo",
+      "JoJo's Bizarre Adventure"
+    );
+    expect(estado.colecoes).toEqual([
+      {
+        nome: "JoJo's Bizarre Adventure",
+        visibilidade: "link",
+        share_id: "token-Temporadas de JoJo",
+      },
+    ]);
+    expect(estado.obras.filter((o) => o.serie === "JoJo's Bizarre Adventure")).toHaveLength(2);
+    expect(estado.salvarCampos).toHaveBeenCalledTimes(2);
+    expect(servico.moverObrasDePasta).toHaveBeenCalled();
+  });
+
+  it("recusa nome vazio e nome que já existe, sem tocar no servidor", async () => {
+    preparar();
+    expect((await estado.renomearPasta("Temporadas de JoJo", "  ")).erro).toMatch(/nome/);
+    expect((await estado.renomearPasta("Temporadas de JoJo", "Outra")).erro).toMatch(/Já existe/);
+    expect(servico.renomearColecao).not.toHaveBeenCalled();
+  });
+
+  it("uma obra recusada pelo banco vira aviso para tentar de novo", async () => {
+    preparar();
+    estado.salvarCampos = vi.fn(async () => RECUSADO);
+    const r = await estado.renomearPasta("Temporadas de JoJo", "JoJo");
+    expect(r.erro).toMatch(/Tente renomear de novo/);
   });
 });

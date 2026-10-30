@@ -1,0 +1,59 @@
+/* ---------- as obras achadas, dentro da folha de busca ----------
+   Folha própria, e não o index.css: a camada de busca entra por
+   `lazy()`, e quem nunca toca na lupa não paga por estas regras. */
+.busca-camada-lista {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.busca-camada-item {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.busca-camada-nome {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  padding: 9px 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.busca-camada-titulo-obra {
+  max-width: 100%;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.busca-camada-nome .mono {
+  font-size: var(--txt-meta);
+  color: var(--muted);
+}
+.busca-camada-mais {
+  flex: 0 0 auto;
+  min-width: 52px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--paper);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+.busca-camada-mais:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}

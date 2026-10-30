@@ -12,7 +12,13 @@
 // pixel: some, e "1" vira indistinguível de "0". Os 6% garantem que o
 // que existe apareça. Valor ZERO continua com altura zero de propósito —
 // aí a ausência é o dado.
-export default function GraficoBarras({ barras, formatar = (v) => v, rotuloDoTopo = true }) {
+export default function GraficoBarras({
+  barras,
+  formatar = (v) => v,
+  rotuloDoTopo = true,
+  aoEscolher,
+  rotuloDaEscolha,
+}) {
   // O máximo sai daqui e não de quem chama: é escala de desenho, não
   // regra de negócio, e pedir a escala junto dos dados era uma chance a
   // mais de os dois chegarem desencontrados.
@@ -24,7 +30,29 @@ export default function GraficoBarras({ barras, formatar = (v) => v, rotuloDoTop
         {barras.map((b, i) => {
           const v = Number(b.valor) || 0;
           return (
-            <div className="bar-col" key={b.chave ?? i}>
+            <div
+              className="bar-col"
+              key={b.chave ?? i}
+              // Com `aoEscolher`, a barra com valor vira botão (ver
+              // features/stats/irParaEstante.js). Barra vazia não leva a
+              // lugar nenhum e continua sendo só desenho.
+              {...(aoEscolher && v > 0
+                ? {
+                    // Estilo em linha, e não classe: este gráfico é de todo o
+                    // app e não carrega folha própria (css-dos-modais.test.js).
+                    style: { cursor: "pointer" },
+                    role: "button",
+                    tabIndex: 0,
+                    "aria-label": rotuloDaEscolha ? rotuloDaEscolha(b) : String(b.rotulo),
+                    onClick: () => aoEscolher(b),
+                    onKeyDown: (e) => {
+                      if (e.key !== "Enter" && e.key !== " ") return;
+                      e.preventDefault();
+                      aoEscolher(b);
+                    },
+                  }
+                : {})}
+            >
               {rotuloDoTopo && <span className="bar-val mono">{v > 0 ? formatar(v) : ""}</span>}
               <div
                 className={`bar ${b.destaque ? "now" : ""}`}

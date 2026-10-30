@@ -262,6 +262,8 @@
  * @property {string} dono
  * @property {string|null} [emoji]
  * @property {string} created_at
+ * @property {string|null} [obra_nome]  a obra do clube (supabase/grupo-clube.sql)
+ * @property {string|null} [obra_tipo]
  */
 
 /**

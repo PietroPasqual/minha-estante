@@ -174,7 +174,7 @@ function avisarObraExistente(get, midia) {
 // A conferência e o vínculo ficam em `adicionarDoCatalogo`, sob a mesma
 // trava. Esta parte grava no banco ou na fila com a guarda de conta
 // capturada ANTES do vínculo; não inicia uma nova identidade de sessão.
-async function adicionarMidia(get, { midia, nome, user, minha }) {
+async function adicionarMidia(get, { midia, nome, user, minha, jaVisto = false }) {
   const tipo = midia.tipo || "manga";
   const tmp = idTemporario();
   let tentado = false;
@@ -190,6 +190,11 @@ async function adicionarMidia(get, { midia, nome, user, minha }) {
     chapter: 0,
     status: "comecar",
     cover_url: midia.capa_url || null,
+    // ---------- "Já assisti": o filme que se cataloga depois ----------
+    // Quase ninguém registra um filme minuto a minuto: ele é catalogado
+    // DEPOIS de visto. Com `jaVisto`, a obra nasce Finalizada, carimbada
+    // como qualquer obra terminada (lib/releitura.js).
+    ...(jaVisto ? carimbarFim(null, { status: "finalizado" }) : {}),
     // Nulo é valor legítimo: a estante inteira funciona sem vínculo.
     midia_id: midia.midia_id || null,
   };
@@ -240,7 +245,7 @@ async function adicionarMidia(get, { midia, nome, user, minha }) {
     // existe porque adicionar de uma seção que NÃO é a estante deixa a
     // pessoa longe do que ela acabou de guardar — e voltar na mão é
     // seção, aba e rolagem.
-    get().mostrarToast("Adicionado na Fila", null, 5000, {
+    get().mostrarToast(jaVisto ? "Marcado como assistido" : "Adicionado na Fila", null, 5000, {
       label: "Ver na estante",
       onClick: () => get().irParaObra(nova),
     });
@@ -886,6 +891,34 @@ export const criarEstanteSlice = (set, get) => ({
     });
   },
 
+  // ---------- etiquetar em lote ----------
+  // Não cabe no `aplicarEmLote`: lá a MESMA mudança vai para todas, e a
+  // tag tem de SOMAR à lista de cada obra, que é diferente em cada uma.
+  // Obra que já tem a tag não muda (e não grava nada).
+  etiquetarEmLote: async (texto) => {
+    const tag = String(texto || "")
+      .trim()
+      .replace(/^#/, "")
+      .toLowerCase();
+    const minha = guardaDeConta(get);
+    const { selecionadas, obras } = get();
+    if (!tag || !selecionadas.length) return;
+    set({ selecionadas: [] });
+    const mapa = {};
+    for (const o of obras)
+      if (selecionadas.includes(o.id) && !(o.tags || []).includes(tag))
+        mapa[o.id] = { tags: [...(o.tags || []), tag] };
+    const ids = Object.keys(mapa);
+    if (!ids.length) {
+      get().mostrarToast(`Todas já tinham #${tag}.`);
+      return;
+    }
+    get().definirObras(trocarVarias(obras, mapa));
+    const resultados = await Promise.all(ids.map((id) => get().salvarCampos(id, mapa[id], "tags")));
+    if (!minha()) return;
+    get().mostrarToast(resumoGravacoes(resultados));
+  },
+
   // Arquivar/desarquivar (usa uma tag reservada, sem coluna nova no banco).
   alternarArquivo: async (id) => {
     const minha = guardaDeConta(get);
@@ -1361,7 +1394,13 @@ export const criarEstanteSlice = (set, get) => ({
         get().fecharToast();
         get().definirObras(trocarObra(get().obras, id, volta));
         get().salvarOpcional(id, volta, "status");
-      }
+      },
+      // Um pouco mais de tempo que o padrão: agora há duas coisas para
+      // ler e escolher no aviso.
+      7000,
+      // ---------- terminou: a nota e a resenha, na hora ----------
+      // Ver ConclusaoModal.jsx. O Desfazer continua no mesmo aviso.
+      { label: "Dar nota", onClick: () => (get().fecharToast(), get().abrirConclusao(obra)) }
     );
     return resultado;
   },
@@ -1527,7 +1566,9 @@ export const criarEstanteSlice = (set, get) => ({
         get().fecharToast();
         get().definirObras(trocarObra(get().obras, id, volta));
         get().salvarOpcional(id, volta, "status");
-      }
+      },
+      7000,
+      { label: "Dar nota", onClick: () => (get().fecharToast(), get().abrirConclusao(obra)) }
     );
   },
 
@@ -1729,7 +1770,7 @@ export const criarEstanteSlice = (set, get) => ({
   // valor mais fresco era 19), e um total errado marca a obra como
   // terminada quando ela não está. O botão de buscar capítulos pergunta
   // ao catálogo e acerta; aqui fica nulo, como em qualquer obra nova.
-  adicionarDoCatalogo: async (midia) => {
+  adicionarDoCatalogo: async (midia, { jaVisto = false } = {}) => {
     const { user } = get();
     if (!midia || !user) return;
     // Antes do PRIMEIRO await: vincular também espera rede. Capturar
@@ -1813,7 +1854,7 @@ export const criarEstanteSlice = (set, get) => ({
           travas.push(canonica);
         }
       }
-      await adicionarMidia(get, { midia: resolvida, nome, user, minha });
+      await adicionarMidia(get, { midia: resolvida, nome, user, minha, jaVisto });
     } finally {
       for (const chave of travas) adicionandoDoCatalogo.delete(chave);
     }

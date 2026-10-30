@@ -31,9 +31,38 @@ import { STATUS, tipoDe } from "../../lib/helpers";
 // Voltar é esta linha:  { id: "trakt", nome: "Trakt", campo: "nick" }
 // mais a dica da fonte, lá embaixo. O resto do caminho continua ligado —
 // o `lerFonte` do importService já roteia "trakt", com teste.
+// ---------- Letterboxd e Goodreads: filme e livro, por arquivo ----------
+// Com o Trakt fora, filme e livro não tinham porta de entrada. Os dois
+// sites exportam CSV, e o CSV é lido aqui mesmo no navegador — ver
+// services/importers/csv.js. `aceita` e `dica` moram na fonte porque
+// cada uma pede um arquivo diferente e explica onde achá-lo.
 const FONTES = [
   { id: "anilist", nome: "AniList", campo: "nick" },
-  { id: "mal", nome: "MyAnimeList", campo: "arquivo" },
+  {
+    id: "mal",
+    nome: "MyAnimeList",
+    campo: "arquivo",
+    aceita: ".xml,.gz,application/xml,text/xml,application/gzip",
+    dica: "No MyAnimeList: Lista → Export. Pode enviar o .xml.gz do jeito que baixou.",
+  },
+  {
+    id: "letterboxd",
+    nome: "Letterboxd",
+    campo: "arquivo",
+    aceita: ".csv,text/csv",
+    dica:
+      "No Letterboxd: Settings → Data → Export your data. Descompacte o .zip e envie o " +
+      "watched.csv (filmes vistos) ou o watchlist.csv (vai para a Fila).",
+  },
+  {
+    id: "goodreads",
+    nome: "Goodreads",
+    campo: "arquivo",
+    aceita: ".csv,text/csv",
+    dica:
+      "No Goodreads: My Books → Import and export → Export Library. Lidos, lendo e quero " +
+      "ler vêm com páginas e nota.",
+  },
 ];
 
 const campoDa = (id) => (FONTES.find((f) => f.id === id) || FONTES[0]).campo;
@@ -79,7 +108,8 @@ export default function ImportarModal({ onClose }) {
   const [andamento, setAndamento] = useState({ feitas: 0, total: 0 });
   const [fim, setFim] = useState(null);
   const arquivoRef = useRef(null);
-  const nomeDaFonte = (FONTES.find((f) => f.id === fonte) || FONTES[0]).nome;
+  const daFonte = FONTES.find((f) => f.id === fonte) || FONTES[0];
+  const nomeDaFonte = daFonte.nome;
 
   const ler = async () => {
     setErro("");
@@ -168,6 +198,9 @@ export default function ImportarModal({ onClose }) {
                 className={`chip ${fonte === f.id ? "on" : ""}`}
                 onClick={() => {
                   setFonte(f.id);
+                  // O arquivo de uma fonte não serve para a outra: um .xml do MAL
+                  // lido como CSV do Goodreads só renderia um erro confuso.
+                  setArquivo(null);
                   setErro("");
                 }}
               >
@@ -223,7 +256,7 @@ export default function ImportarModal({ onClose }) {
                 <input
                   ref={arquivoRef}
                   type="file"
-                  accept=".xml,.gz,application/xml,text/xml,application/gzip"
+                  accept={daFonte.aceita}
                   style={{ display: "none" }}
                   onChange={(e) => {
                     const f = e.target.files[0];
@@ -235,9 +268,7 @@ export default function ImportarModal({ onClose }) {
                   }}
                 />
               </div>
-              <div className="fetch-hint">
-                No MyAnimeList: Lista → Export. Pode enviar o .xml.gz do jeito que baixou.
-              </div>
+              <div className="fetch-hint">{daFonte.dica}</div>
             </div>
           )}
 

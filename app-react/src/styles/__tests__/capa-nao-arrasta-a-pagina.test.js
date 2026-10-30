@@ -76,6 +76,22 @@ const CAPAS_QUE_ESTICAM = [
     grade: ".perfil-destaques-grid",
     onde: "a vitrine de destaques do perfil",
   },
+  // O modo Grade da estante pública: a mesma pintura do `.tile`, numa
+  // folha própria porque a pública não pode usar classe do estante.css.
+  { capa: ".pub-tile-cover", grade: ".pub-grade", onde: "a Grade da estante pública" },
+  // A grade de populares do primeiro passo do onboarding: começar sem
+  // digitar, tocando nas capas.
+  {
+    capa: ".onboarding-popular-capa",
+    grade: ".onboarding-grade",
+    onde: "as populares do primeiro passo do onboarding",
+  },
+  // As capas encontradas para escolher, no formulário da obra.
+  {
+    capa: ".escolher-capa-op img",
+    grade: ".escolher-capa-grade",
+    onde: "a escolha de capa no formulário",
+  },
 ];
 
 describe("capa que estica não arrasta a página para o lado", () => {

@@ -1,0 +1,20 @@
+/* ---------- organizar as marcadas: pasta e #tag ----------
+   Folha própria: o formulário entra por `lazy()`. */
+.lote-organizar {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.lote-organizar input {
+  flex: 1 1 160px;
+  min-width: 0;
+  font: inherit;
+  font-size: 16px;
+  padding: 7px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+}

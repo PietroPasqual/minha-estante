@@ -2595,3 +2595,17 @@
     padding: 10px 26px;
   }
 }
+
+/* ---------- "Vocês dois", no perfil de um amigo ---------- */
+.perfil-afinidade-resumo {
+  margin: 4px 0 6px;
+  font-weight: 800;
+  font-size: 15px;
+}
+.perfil-afinidade-sintonia {
+  margin: 0 0 6px;
+  font-size: 13.5px;
+}
+.perfil-afinidade .perfil-destaques-grid {
+  margin-top: 12px;
+}

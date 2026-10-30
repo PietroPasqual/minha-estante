@@ -588,6 +588,33 @@ export function filaRemoverOperacao(opId, dono = conta) {
   );
 }
 
+// ---------- a saída visível da quarentena ----------
+// A operação recusada de vez ia para a quarentena sem aviso nenhum, e a
+// mudança sumia na recarga seguinte (item 42 do PENDENTE). Estas três são
+// a porta que faltava: contar, devolver ao ciclo de envio, ou descartar —
+// e descartar só a pedido de quem fez a alteração, que é o que o
+// cabeçalho da quarentena exige.
+export const filaPresas = (dono = conta) =>
+  filaLer(dono).filter((o) => emQuarentena(o) && (!o.userId || o.userId === dono)).length;
+
+export function filaLiberarPresas(dono = conta) {
+  return filaGravar(
+    filaLer(dono).map((o) =>
+      emQuarentena(o) && (!o.userId || o.userId === dono)
+        ? { ...o, quarentena: false, tentativas: 0, proximaTentativa: null }
+        : o
+    ),
+    dono
+  );
+}
+
+export function filaDescartarPresas(dono = conta) {
+  return filaGravar(
+    filaLer(dono).filter((o) => !(emQuarentena(o) && (!o.userId || o.userId === dono))),
+    dono
+  );
+}
+
 export function filaProximoEnvio(dono = conta) {
   const minhas = filaLer(dono).filter((o) => !o.userId || o.userId === dono);
   const datas = minhas

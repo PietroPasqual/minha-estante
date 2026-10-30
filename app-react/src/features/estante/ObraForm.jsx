@@ -39,6 +39,7 @@ import {
   salvarRascunhoObra,
 } from "../../lib/rascunhoObra";
 import "./estante.css";
+import EscolherCapa from "./EscolherCapa";
 
 // Tipos cuja fonte boa é o TMDB, e não o AniList (ver FONTES em
 // capitulosService). O aviso continua existindo porque essa fonte
@@ -1199,6 +1200,7 @@ export default function ObraForm() {
               onChange={escolherArquivo}
             />
           </div>
+          <EscolherCapa nome={nome} tipo={tipo} atual={capa} aoEscolher={setCapa} />
           {capa && <img className="capa-preview" src={capa} alt="" />}
         </div>
         <div className="field">

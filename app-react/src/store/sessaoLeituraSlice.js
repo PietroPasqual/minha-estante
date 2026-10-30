@@ -46,6 +46,9 @@ export const criarSessaoLeituraSlice = (set, get) => ({
   painelSessao: lerPainelSessao(),
   somSessaoPermitido: ler(CHAVE_SOM_SESSAO) === "1",
   eventoSessaoFinalizado: null,
+  // O limite de LEITURA terminou: o Modo Foco pergunta onde a pessoa
+  // parou (ver EncerrarSessao em SessaoLeituraGlobal.jsx).
+  perguntaFimDoTempo: false,
   escolhaFocoAberta: false,
 
   // ---------- o Modo Foco deixou de morar dentro de uma obra ----------
@@ -141,6 +144,7 @@ export const criarSessaoLeituraSlice = (set, get) => ({
       confirmarEncerrarSessao: false,
       sessaoLeituraAntiga: false,
       trocaSessaoPendente: null,
+      perguntaFimDoTempo: false,
     }),
 
   aceitarSessaoAntiga: () => {
@@ -268,7 +272,10 @@ export const criarSessaoLeituraSlice = (set, get) => ({
         limiteLeitura: limite,
         cronometroPausa: pausa,
       },
-      { eventoSessaoFinalizado: pausaTerminou ? "pausa" : "leitura" }
+      {
+        eventoSessaoFinalizado: pausaTerminou ? "pausa" : "leitura",
+        ...(pausaTerminou ? {} : { perguntaFimDoTempo: true }),
+      }
     );
     get().mostrarToast(
       pausaTerminou
@@ -277,6 +284,7 @@ export const criarSessaoLeituraSlice = (set, get) => ({
     );
   },
   limparEventoSessao: () => set({ eventoSessaoFinalizado: null }),
+  fecharPerguntaFimDoTempo: () => set({ perguntaFimDoTempo: false }),
 
   atualizarPainelSessao: (mudanca) => {
     const painel = { ...get().painelSessao, ...mudanca };

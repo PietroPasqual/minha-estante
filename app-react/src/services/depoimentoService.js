@@ -66,6 +66,24 @@ export async function doPerfil(donoId) {
 }
 
 /**
+ * Quantos depoimentos esperam a moderação do dono. Só a CONTAGEM (`head`),
+ * sem baixar texto nenhum: serve à bolinha da navegação, que só precisa
+ * saber se há algo. Sem a tabela, zero.
+ *
+ * @param {string} donoId
+ * @returns {Promise<number>}
+ */
+export async function pendentesDe(donoId) {
+  const { count, error } = await sb
+    .from("depoimentos")
+    .select("id", { count: "exact", head: true })
+    .eq("dono_id", donoId)
+    .eq("status", "pendente");
+  if (error) return 0;
+  return count || 0;
+}
+
+/**
  * Escreve um depoimento no perfil de alguém. O `autor_id` NÃO viaja
  * daqui: a política de insert exige `auth.uid() = autor_id`, e o
  * default da coluna é… nenhum — então ele vai, mas é o id da própria

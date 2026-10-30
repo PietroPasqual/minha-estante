@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useCampos } from "../../store/useCampos";
-import { fmtChap, tipoDe } from "../../lib/helpers";
+import { fmtChap, hostOf, tipoDe } from "../../lib/helpers";
 import { sortearComPeso, motivoDe } from "../../lib/roleta";
 import { prefereMenosMovimento } from "../../lib/media";
 import Modal from "../../components/Modal";
@@ -16,7 +16,12 @@ const sortear = (lista) => sortearComPeso(lista);
 // Em pausa e o resto não entram no sorteio. Faz um suspense curto trocando
 // nomes antes de revelar — a não ser que o aparelho peça menos animação.
 export default function RoletaModal() {
-  const { fecharRoleta, setAba } = useCampos("fecharRoleta", "setAba");
+  const { fecharRoleta, setAba, mudarStatus, iniciarSessaoLeitura } = useCampos(
+    "fecharRoleta",
+    "setAba",
+    "mudarStatus",
+    "iniciarSessaoLeitura"
+  );
   const obras = useObrasAtivas();
 
   const fila = useMemo(() => obras.filter((o) => o.status === "comecar"), [obras]);
@@ -82,6 +87,16 @@ export default function RoletaModal() {
               {escolhida.last_chapter ? ` de ${fmtChap(escolhida.last_chapter)}` : ""}
             </div>
           )}
+          {escolhida?.link && (
+            <a
+              className="card-link roll-link"
+              href={escolhida.link}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Ler ↗ <span className="host">{hostOf(escolhida.link)}</span>
+            </a>
+          )}
         </div>
       )}
 
@@ -104,16 +119,37 @@ export default function RoletaModal() {
             Sortear de novo
           </button>
         )}
+        {/* ---------- o sorteio termina em ação, não em navegação ----------
+            "Ver na estante" só trocava para a aba Fila e fechava: com
+            quarenta obras na Fila, a pessoa ainda tinha de achar a
+            sorteada no olho. Quem gira a roleta já decidiu começar —
+            então o botão principal começa: a obra vai para Lendo e a
+            estante abre na aba onde ela agora está. O Modo Foco é o
+            mesmo começo, com o cronômetro já correndo. */}
+        {escolhida && (
+          <button
+            type="button"
+            className="btn-ghost"
+            onClick={() => {
+              mudarStatus(escolhida.id, "lendo");
+              fecharRoleta();
+              iniciarSessaoLeitura(escolhida);
+            }}
+          >
+            Modo Foco
+          </button>
+        )}
         {escolhida && (
           <button
             type="button"
             className="btn-primary"
             onClick={() => {
-              setAba("comecar");
+              mudarStatus(escolhida.id, "lendo");
+              setAba("lendo");
               fecharRoleta();
             }}
           >
-            Ver na estante
+            Começar agora
           </button>
         )}
       </div>

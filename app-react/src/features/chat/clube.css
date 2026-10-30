@@ -1,0 +1,76 @@
+/* ---------- o grupo como clube de leitura ----------
+   Folha própria: a conversa entra pelo Social, que é adiado, e quem
+   nunca abre um grupo não paga por estas regras. */
+.clube {
+  flex-shrink: 0;
+  padding: 10px 14px;
+  border-bottom: 2px dashed rgba(var(--ink-rgb), 0.25);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.clube-cabeca {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.clube-rotulo {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--muted);
+}
+.clube-obra {
+  flex: 1;
+  min-width: 0;
+  font-weight: 800;
+}
+.clube-acoes { display: flex; gap: 6px; }
+.clube-escolher { display: flex; flex-direction: column; gap: 4px; }
+.clube-escolher select {
+  font: inherit;
+  padding: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.clube-membros {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.clube-membro {
+  display: grid;
+  grid-template-columns: minmax(0, 7em) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.clube-nome {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.clube-barra {
+  height: 8px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(var(--ink-rgb), 0.06);
+}
+.clube-barra span {
+  display: block;
+  height: 100%;
+  background: var(--acento);
+}
+.clube-cap { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.clube-dica { margin: 0; font-size: 11.5px; }
+

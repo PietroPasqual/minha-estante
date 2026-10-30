@@ -60,7 +60,17 @@ import { prefereMenosMovimento } from "../lib/media";
 // quatro botões idênticos e nenhuma indicação de onde estava. É a mesma
 // correção que os botões do cabeçalho já tinham recebido.
 export default function BottomNav() {
-  const { abrirForm, abrirPerfil, secao, setSecao, amizades, user, naoLidas, idioma } = useCampos(
+  const {
+    abrirForm,
+    abrirPerfil,
+    secao,
+    setSecao,
+    amizades,
+    user,
+    naoLidas,
+    idioma,
+    depoimentosPendentes,
+  } = useCampos(
     "abrirForm",
     "abrirPerfil",
     "secao",
@@ -68,6 +78,7 @@ export default function BottomNav() {
     "amizades",
     "user",
     "naoLidas",
+    "depoimentosPendentes",
     "idioma"
   );
   const pendentes = amizades.filter((a) => a.status === "pendente" && a.para === user?.id).length;
@@ -129,6 +140,9 @@ export default function BottomNav() {
             {d.id === "social" && pendentes > 0 && <span className="con-badge">{pendentes}</span>}
             {d.id === "social" && naoLidas.length > 0 && (
               <span className="bnav-dot" aria-label={t("Mensagens não lidas")} />
+            )}
+            {d.id === "perfil" && depoimentosPendentes > 0 && (
+              <span className="bnav-dot" aria-label="Depoimento esperando sua aprovação" />
             )}
           </button>
         );

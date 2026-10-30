@@ -55,7 +55,12 @@ describe("importação na demonstração pública", () => {
     expect(screen.getByLabelText("Buscar obra pelo nome").value).toBe("");
     expect(screen.getByRole("tab", { name: /Todos/ }).getAttribute("aria-selected")).toBe("true");
     expect(useStore.getState()).toBe(loja);
-    expect({ ...localStorage }).toEqual(armazenamento);
+    // A única escrita permitida é a da obra que a PESSOA criou, para o
+    // primeiro login oferecer trazê-la (lib/demonstracaoGuardada.js).
+    // Nenhuma outra chave, e nunca a loja nem a rede.
+    const { "estante:demo-obras": guardada, ...resto } = { ...localStorage };
+    expect(resto).toEqual(armazenamento);
+    expect(JSON.parse(guardada).obras.map((o) => o.name)).toEqual(["Frieren"]);
     expect(rede).not.toHaveBeenCalled();
   });
 

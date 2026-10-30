@@ -684,3 +684,9 @@
   white-space: nowrap;
 }
 .pv-trocar:disabled { opacity: 0.5; cursor: default; }
+
+/* A semana vazia, como nota de rodapé depois das listas que têm conteúdo. */
+.em-alta-vazia { margin: 20px 0 0; text-align: center; }
+
+/* Filme: "＋ Fila" e "✓ Já assisti" lado a lado. */
+.botoes-catalogo { display: inline-flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }

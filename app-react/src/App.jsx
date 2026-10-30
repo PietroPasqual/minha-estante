@@ -5,6 +5,8 @@ import { useSync } from "./hooks/useSync";
 import { useRealtimeObras } from "./hooks/useRealtimeObras";
 import { useMensagens } from "./hooks/useMensagens";
 import { useNovidades } from "./hooks/useNovidades";
+import { useObrasDaDemonstracao } from "./hooks/useObrasDaDemonstracao";
+import { useDepoimentosPendentes } from "./hooks/useDepoimentosPendentes";
 import { useRota } from "./hooks/useRota";
 import { useIdiomaDoDocumento } from "./hooks/useIdiomaDoDocumento";
 import { useAtualizacao } from "./hooks/useAtualizacao";
@@ -41,6 +43,7 @@ const RecoveryModal = lazy(() => adiar(() => import("./features/auth/RecoveryMod
 const GuiaModal = lazy(() => adiar(() => import("./features/guia/GuiaModal")));
 const RecomendarModal = lazy(() => adiar(() => import("./features/social/RecomendarModal")));
 const HistoricoModal = lazy(() => adiar(() => import("./features/estante/HistoricoModal")));
+const ConclusaoModal = lazy(() => adiar(() => import("./features/estante/ConclusaoModal")));
 const LegendaModal = lazy(() => adiar(() => import("./features/estante/LegendaModal")));
 const ComentariosModal = lazy(() => adiar(() => import("./features/social/ComentariosModal")));
 const DenunciarModal = lazy(() => adiar(() => import("./features/social/DenunciarModal")));
@@ -72,6 +75,10 @@ export default function App() {
   useRealtimeObras();
   useMensagens();
   useNovidades();
+  // Quem montou obras na demonstração e acabou de criar a conta.
+  useObrasDaDemonstracao();
+  // A bolinha do Perfil quando há depoimento esperando aprovação.
+  useDepoimentosPendentes();
   // A URL passa a descrever a seção, a aba social e a camada aberta, e o
   // Voltar do aparelho passa a fechar o modal em vez de fechar o app. Só
   // vale com sessão: ver o `ativo` em hooks/useRota.js.
@@ -101,6 +108,7 @@ export default function App() {
   const guiaAberto = useStore((s) => s.guiaAberto);
   const recomendando = useStore((s) => s.recomendando);
   const historicoObra = useStore((s) => s.historicoObra);
+  const conclusaoObra = useStore((s) => s.conclusaoObra);
   const legendaAberto = useStore((s) => s.legendaAberto);
   const comentandoEm = useStore((s) => s.comentandoEm);
   const denunciaAberta = useStore((s) => s.denunciaAberta);
@@ -247,6 +255,11 @@ export default function App() {
             {historicoObra && (
               <ErrorBoundary aoFechar={() => useStore.getState().fecharHistorico()}>
                 <HistoricoModal key={historicoObra.id} />
+              </ErrorBoundary>
+            )}
+            {conclusaoObra && (
+              <ErrorBoundary aoFechar={() => useStore.getState().fecharConclusao()}>
+                <ConclusaoModal key={conclusaoObra.id} />
               </ErrorBoundary>
             )}
             {legendaAberto && (

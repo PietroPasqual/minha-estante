@@ -85,7 +85,22 @@ export default function BotaoQueroComecar({ midia, obra, aoAdicionar, aoAbrir, c
     }
   };
 
-  return (
+  // ---------- filme: "Já assisti" ao lado do "＋ Fila" ----------
+  // Filme se cataloga depois de visto, e não minuto a minuto. Mandar para
+  // a Fila e depois mudar para Finalizado eram dois passos para dizer uma
+  // coisa só.
+  const ehFilme = midia && midia.tipo === "filme";
+  const jaVi = async () => {
+    if (enviando) return;
+    setEnviando(true);
+    try {
+      await aoAdicionar(midia, { jaVisto: true });
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  const fila = (
     <button
       type="button"
       className={classe}
@@ -95,5 +110,20 @@ export default function BotaoQueroComecar({ midia, obra, aoAdicionar, aoAbrir, c
     >
       {enviando ? "Adicionando…" : "＋ Fila"}
     </button>
+  );
+  if (!ehFilme) return fila;
+  return (
+    <span className="botoes-catalogo">
+      {fila}
+      <button
+        type="button"
+        className={classe}
+        onClick={jaVi}
+        disabled={enviando}
+        aria-label={`Marcar ${titulo} como já assistido`}
+      >
+        ✓ Já assisti
+      </button>
+    </span>
   );
 }

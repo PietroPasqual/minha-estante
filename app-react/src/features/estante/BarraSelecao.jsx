@@ -1,6 +1,10 @@
+import { lazy, Suspense, useState } from "react";
 import { useStore } from "../../store/useStore";
+import { adiar } from "../../lib/adiado";
 import { STATUS, statusLabel } from "../../lib/helpers";
 import "./estante.css";
+
+const LoteOrganizar = lazy(() => adiar(() => import("./LoteOrganizar")));
 
 // ---------- Ações em lote ----------
 // Aparece quando há obras marcadas e some quando a seleção é limpa.
@@ -9,6 +13,7 @@ export default function BarraSelecao() {
   const limparSelecao = useStore((s) => s.limparSelecao);
   const aplicarEmLote = useStore((s) => s.aplicarEmLote);
   const arquivarSelecionadas = useStore((s) => s.arquivarSelecionadas);
+  const [organizar, setOrganizar] = useState(null); // null | "pasta" | "tag"
 
   if (!selecionadas.length) return null;
 
@@ -32,6 +37,12 @@ export default function BarraSelecao() {
         <button className="con-btn" onClick={() => aplicarEmLote({ favorite: true }, "favorito")}>
           ★
         </button>
+        <button className="con-btn" onClick={() => setOrganizar("pasta")}>
+          Pasta…
+        </button>
+        <button className="con-btn" onClick={() => setOrganizar("tag")}>
+          #Tag…
+        </button>
         <button className="con-btn" onClick={arquivarSelecionadas}>
           Arquivar
         </button>
@@ -50,6 +61,11 @@ export default function BarraSelecao() {
           ✕ Cancelar
         </button>
       </span>
+      {organizar && (
+        <Suspense fallback={null}>
+          <LoteOrganizar modo={organizar} aoFechar={() => setOrganizar(null)} />
+        </Suspense>
+      )}
     </div>
   );
 }
