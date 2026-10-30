@@ -115,15 +115,15 @@ export default function PainelSeguranca() {
       </div>
 
       <div className="modal-actions">
-        {/* Sempre aceso (só apaga enquanto salva), ao contrário do de Sua
-            conta: depois de um sucesso parcial os campos de senha ficam
-            vazios de propósito, e a segunda tentativa — que salva só o
-            perfil — precisa deste botão. Ver `useSalvarConta`. */}
+        {/* Aceso quando há senha digitada — e também depois de um
+            sucesso parcial, com os campos já vazios de propósito: a
+            segunda tentativa, que salva só o perfil, precisa deste
+            botão. Ver `falhaParcial` no `useSalvarConta`. */}
         <button
           type="button"
           className="btn-primary"
           onClick={conta.salvar}
-          disabled={conta.salvando}
+          disabled={conta.salvando || (!conta.sujo && !conta.falhaParcial)}
         >
           {conta.salvando ? "Salvando…" : "Salvar alterações"}
         </button>

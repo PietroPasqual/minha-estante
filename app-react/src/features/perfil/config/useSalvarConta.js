@@ -69,6 +69,10 @@ export function useSalvarConta() {
   const [nova, setNova] = useState("");
   const [nova2, setNova2] = useState("");
   const [salvando, setSalvando] = useState(false);
+  // A conta mudou e o perfil não (ver `avisoParcial`). Enquanto valer, o
+  // "Salvar" de Segurança fica aceso mesmo com os campos vazios: é o
+  // único caminho para a segunda tentativa, que grava só o perfil.
+  const [falhaParcial, setFalhaParcial] = useState(false);
 
   // O perfil vem do banco DEPOIS que a tela monta. Como estes campos só
   // liam o valor inicial, abrir Configurações nesse intervalo mostrava
@@ -185,6 +189,7 @@ export function useSalvarConta() {
       setNova2("");
 
       setPerfil(await perfilService.salvarPerfil(user.id, campos));
+      setFalhaParcial(false);
       mostrarToast(
         trocandoEmail
           ? "Perfil atualizado! Confira seu e-mail antigo para confirmar a troca."
@@ -197,6 +202,7 @@ export function useSalvarConta() {
       // aqui — a tela de entrada mostrava o inglês cru. Agora as duas
       // passam por lib/erroAuth.js, que é onde entrou também a recusa de
       // senha vazada. Ver o cabeçalho de lá.
+      if (contaFeita) setFalhaParcial(true);
       mostrarToast(
         contaFeita ? avisoParcial(contaFeita) : mensagemDeAuth(e, "Não foi possível salvar.")
       );
@@ -216,6 +222,7 @@ export function useSalvarConta() {
     setNova2,
     salvando,
     sujo,
+    falhaParcial,
     trocandoEmail,
     salvar,
   };

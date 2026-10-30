@@ -224,3 +224,25 @@ describe("o prazo para sempre", () => {
     expect(screen.getAllByText("sempre lendo").length).toBeGreaterThan(0);
   });
 });
+
+// ---------- "para sempre" sobrevive à correção de uma palavra ----------
+// O prazo nascia sempre em "Hoje": quem voltava só para corrigir o texto
+// de um status sem prazo saía com ele vencendo às 23:59, sem perceber.
+describe("editar um status que já está no ar", () => {
+  it("um status 'para sempre' continua 'para sempre'", async () => {
+    montar({ perfil: { status_emoji: "📖", status_texto: "lendo Berserk" } });
+    expect(botao("Para sempre").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText(/não expira/)).toBeTruthy();
+    fireEvent.change(campoTexto(), { target: { value: "relendo Berserk" } });
+    fireEvent.click(botao("Publicar status"));
+    await waitFor(() => expect(salvarAparencia).toHaveBeenCalled());
+    expect(salvarAparencia.mock.calls[0][1].status_expira_em).toBeNull();
+  });
+
+  it("um status com prazo diz quando some", () => {
+    montar({
+      perfil: { status_emoji: "🔥", status_texto: "maratonando", status_expira_em: daqui(3600e3) },
+    });
+    expect(screen.getByText(/No ar:.*some (às|em)/)).toBeTruthy();
+  });
+});

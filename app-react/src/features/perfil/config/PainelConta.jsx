@@ -51,7 +51,9 @@ export default function PainelConta() {
           o corte. O lápis diz que ela se troca; tocar na foto ou no lápis
           dá no mesmo. É a mesma troca do Perfil — ver useTrocarFoto. */}
       <div className="field conta-foto">
-        <span className="conta-foto-rotulo">Foto de perfil</span>
+        <span className="conta-foto-rotulo" id="g-foto">
+          Foto de perfil
+        </span>
         <div className="conta-foto-linha">
           <Avatar
             classe="perfil-avatar"

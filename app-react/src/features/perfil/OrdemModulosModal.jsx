@@ -4,7 +4,7 @@ import { guardaDeConta } from "../../lib/conta";
 import * as perfilService from "../../services/perfilService";
 import Modal from "../../components/Modal";
 import { IconChevronBaixo, IconChevronCima } from "../../components/Icons";
-import { MODULOS, definirOrdem, modulosParaEditar } from "./modulos";
+import { definirOrdem, modulosParaEditar } from "./modulos";
 // ---------- a folha vem com o modal, e não com quem o abre ----------
 // Ele é desenhado a partir do `App.jsx`, fora da árvore do Perfil. Hoje
 // só dá para abri-lo DE dentro do Perfil, então o `perfil.css` já estaria
@@ -146,7 +146,12 @@ export default function OrdemModulosModal() {
     setAviso("Ordem e visibilidade voltaram ao padrão");
   };
 
-  const padrao = MODULOS.length;
+  // Os que vão APARECER, e não o total fixo: com seis escondidos, um
+  // "Salvar (14 blocos)" dizia que esconder não tinha funcionado.
+  const visiveis = FAMILIAS.reduce(
+    (n, fam) => n + linhas[fam.id].filter((l) => l.visivel).length,
+    0
+  );
 
   return (
     <Modal onClose={fechar} rotulo="Arrumar o perfil" className="ordem-modal">
@@ -229,7 +234,9 @@ export default function OrdemModulosModal() {
           Voltar ao padrão
         </button>
         <button type="button" className="btn-fetch" onClick={salvar} disabled={salvando}>
-          {salvando ? "Salvando…" : `Salvar (${padrao} blocos)`}
+          {salvando
+            ? "Salvando…"
+            : `Salvar (${visiveis} ${visiveis === 1 ? "visível" : "visíveis"})`}
         </button>
       </div>
     </Modal>

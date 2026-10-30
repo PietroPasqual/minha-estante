@@ -124,3 +124,31 @@ describe("os termos", () => {
     expect(buscarTermos("   ", PAINEIS_CONFIG)).toEqual([]);
   });
 });
+
+// ---------- o que os painéis novos ganharam ----------
+// Moldura, insígnias, status, vitrines e o resto nasceram com `id` no
+// JSX e ficaram de fora do índice — a busca respondia "Nada com esse
+// nome" para o que estava ali na tela.
+describe("a busca acha os cartões de personalização", () => {
+  const painelDe = (texto) => buscarTermos(texto, PAINEIS_CONFIG).map((t) => t.painel);
+
+  it.each([
+    ["moldura", "aparencia"],
+    ["insignia", "aparencia"],
+    ["status", "aparencia"],
+    ["vitrine", "aparencia"],
+    ["maratona", "aparencia"],
+    ["destaques", "aparencia"],
+    ["nivel", "privacidade"],
+    ["for you", "privacidade"],
+    ["foto", "conta"],
+    ["orfas", "dados"],
+  ])("'%s' leva a %s", (texto, painel) => {
+    expect(painelDe(texto)).toContain(painel);
+  });
+
+  it("nenhum campo aparece duas vezes", () => {
+    const campos = TERMOS.map((t) => t.campo);
+    expect(new Set(campos).size).toBe(campos.length);
+  });
+});

@@ -227,3 +227,17 @@ describe("voltar ao padrão", () => {
     expect(salvarPerfil).not.toHaveBeenCalled();
   });
 });
+
+// ---------- o botão conta o que vai aparecer ----------
+// "Salvar (14 blocos)" com seis escondidos dizia que esconder não tinha
+// funcionado.
+describe("o rótulo do salvar", () => {
+  it("diminui ao esconder um bloco", () => {
+    montar();
+    const salvar = () => screen.getByRole("button", { name: /^Salvar \(/ });
+    const antes = Number(salvar().textContent.match(/\d+/)[0]);
+    const destaques = within(itemDe("Destaques")).getByRole("button", { name: "Mostrar" });
+    fireEvent.click(destaques);
+    expect(salvar().textContent).toBe(`Salvar (${antes - 1} visíveis)`);
+  });
+});
