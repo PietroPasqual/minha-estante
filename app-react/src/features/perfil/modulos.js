@@ -282,3 +282,23 @@ export function definirOrdem(ordem, visiveis, escondidos, familia) {
   const completa = todosEscondidos.length ? [...nova, OCULTOS, ...todosEscondidos] : nova;
   return completa.length ? completa : null;
 }
+
+/**
+ * Onde um módulo aparece no perfil: visível ou não, e em que posição da
+ * família dele. É o que o selo ao lado dos cartões de Aparência diz
+ * ("Visível · 2º bloco em Você"), para a pessoa não ter de abrir o
+ * "Arrumar o perfil" só para descobrir se aquilo que está configurando
+ * aparece.
+ *
+ * @param {string[]|null|undefined} ordem  `perfis.ordem_modulos`
+ * @param {string} id
+ * @returns {{ visivel: boolean, posicao: number, familia: string } | null}
+ */
+export function posicaoDoModulo(ordem, id) {
+  const m = MODULOS.find((x) => x.id === id);
+  if (!m) return null;
+  const familia = /** @type {"identidade"|"acervo"} */ (m.familia);
+  const linhas = modulosParaEditar(ordem, familia);
+  const i = linhas.findIndex((l) => l.id === id);
+  return { visivel: linhas[i].visivel, posicao: i + 1, familia: m.familia };
+}

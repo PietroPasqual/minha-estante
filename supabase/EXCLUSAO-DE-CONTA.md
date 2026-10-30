@@ -128,9 +128,10 @@ pessoa catalogou fica para as outras.
 
 ### 4.1 Arquivos do Storage
 
-`avatars/<user_id>/…` e `capas/<user_id>/…` não têm relação nenhuma com
-o banco: ficam lá para sempre. A função precisa listar a pasta e apagar,
-nos dois baldes (e em `posts`, se um dia for usado).
+`avatars/<user_id>/…`, `banners/<user_id>/…` e `capas/<user_id>/…` não
+têm relação nenhuma com o banco: ficam lá para sempre. A função precisa
+listar a pasta e apagar, nos três baldes (e em `posts`, se um dia for
+usado). O `banners` entrou com o banner do perfil.
 
 > **DECIDIDO em 03/09/2026:** aceitar a imagem quebrada, com a capa
 > virando `null` na obra de quem copiou.

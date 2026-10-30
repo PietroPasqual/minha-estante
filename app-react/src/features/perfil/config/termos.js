@@ -162,6 +162,30 @@ export const TERMOS_APARENCIA = [
   },
   {
     painel: "aparencia",
+    rotulo: "Dicas na estante",
+    sinonimos: ["dicas", "dica", "tipbar", "ajuda"],
+    campo: "g-dicas",
+  },
+  {
+    painel: "aparencia",
+    rotulo: "Ao abrir o app",
+    sinonimos: ["aba inicial", "abrir em", "lendo", "começar em"],
+    campo: "g-aba-inicial",
+  },
+  {
+    painel: "aparencia",
+    rotulo: "Título",
+    sinonimos: ["título", "titulo", "selo do nome"],
+    campo: "g-titulo",
+  },
+  {
+    painel: "aparencia",
+    rotulo: "Banner do perfil",
+    sinonimos: ["banner", "capa do perfil", "faixa", "fundo"],
+    campo: "g-banner",
+  },
+  {
+    painel: "aparencia",
     rotulo: "Moldura do avatar",
     sinonimos: ["moldura", "borda", "avatar", "orelhas", "enfeite"],
     campo: "g-moldura",

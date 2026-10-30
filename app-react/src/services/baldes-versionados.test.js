@@ -42,7 +42,7 @@ function baldesUsados(dir) {
 
 const usados = [...baldesUsados(SRC)].sort();
 
-const DECLARADOS = ["avatars", "capas", "posts"];
+const DECLARADOS = ["avatars", "banners", "capas", "posts"];
 
 describe("os baldes que o app usa", () => {
   // `posts` NÃO aparece: o balde existe em produção (criado pelo
@@ -50,8 +50,8 @@ describe("os baldes que o app usa", () => {
   // código do app o usa hoje. Ele continua declarado no SQL, com limite
   // e tipos como os outros — um balde público sem limite é um balde
   // público sem limite, esteja ligado a uma tela ou não.
-  it("o app usa avatars e capas", () => {
-    expect(usados).toEqual(["avatars", "capas"]);
+  it("o app usa avatars, banners e capas", () => {
+    expect(usados).toEqual(["avatars", "banners", "capas"]);
   });
 
   it.each(DECLARADOS)("o balde %s é criado por algum SQL do repositório", (balde) => {

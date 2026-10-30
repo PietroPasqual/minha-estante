@@ -334,12 +334,17 @@ describe("o que não pode voltar", () => {
   });
 
   it("o Storage não volta a permitir listar o balde inteiro", () => {
-    for (const a of ["storage-completo.sql", "storage-sem-listagem.sql"]) {
+    // Quatro no completo (avatars, banners, capas, posts) e três no
+    // remendo: o `banners` já nasceu sem listagem, e não tem o que remendar.
+    for (const [a, n] of [
+      ["storage-completo.sql", 4],
+      ["storage-sem-listagem.sql", 3],
+    ]) {
       const texto = semComentario(ler(SQL, a));
       const leituras = [
         ...texto.matchAll(/create policy "[^"]+"\s+on storage\.objects for select[^;]*;/gi),
       ];
-      expect(leituras.length, a).toBe(3);
+      expect(leituras.length, a).toBe(n);
       for (const [p] of leituras) expect(p, `${a}: ${p}`).toMatch(/foldername\(name\)\)\[1\]/);
     }
   });

@@ -2673,3 +2673,78 @@
     box-shadow: 0 0 0 3px var(--acento, var(--red));
   }
 }
+
+/* ---------- a prévia do perfil, presa no topo ----------
+   Fica à vista enquanto a pessoa rola pela moldura, insígnias, status e
+   vitrines logo abaixo (ver AparenciaDaEstante). Só em tela alta: num
+   celular deitado ela comeria metade da altura e esconderia justamente
+   o controle que se está mexendo. */
+@media (min-height: 640px) {
+  .aparencia-previa.presa {
+    position: sticky;
+    top: max(12px, env(safe-area-inset-top, 0px));
+    z-index: 5;
+  }
+}
+
+/* As duas metades do painel Aparência: o que vale só neste aparelho e
+   o que vai para quem visita. */
+.config-secao-titulo {
+  margin: 4px 0 10px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* O selo de onde o bloco aparece no perfil, ao lado do título do
+   cartão (ver SeloDoModulo). Quebra para a linha de baixo em tela
+   estreita em vez de empurrar o título. */
+.selo-modulo {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.selo-modulo.escondido {
+  color: var(--red);
+}
+
+/* ---------- ✎ Trocar, no cabeçalho dos blocos do próprio perfil ----------
+   Discreto: é atalho, não ação principal do bloco (ver BotaoEditar). */
+.editar-modulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  flex: 0 0 auto;
+}
+.editar-modulo svg {
+  width: 13px;
+  height: 13px;
+}
+/* Destaques e Título não têm o cabeçalho do `Modulo`: o atalho encosta
+   à direita, na altura da alça. */
+.perfil-destaques-acao,
+.modulo-cabeca-editavel {
+  display: flex;
+  justify-content: flex-end;
+  margin: -4px 0 8px;
+}
+.titulo-atual {
+  margin: 0;
+  font-weight: 800;
+  font-size: 15px;
+}
+
+/* A prévia do banner: a mesma proporção larga da faixa do mini-perfil. */
+.banner-previa {
+  height: 72px;
+  margin: 8px 0;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background-size: cover;
+  background-position: center;
+}

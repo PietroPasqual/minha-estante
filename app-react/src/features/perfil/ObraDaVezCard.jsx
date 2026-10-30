@@ -25,7 +25,7 @@ import { estaOculto } from "./modulos";
 // função estreita, só para essa obra, atrás da `pode_ver_estante` — e é
 // decisão de produto, não de código: a regra desta fase é que nada novo
 // abre dado que hoje está fechado. Está anotado no PENDENTE.md.
-export default function ObraDaVezCard({ obras, escolhida, ordem, aoAbrir }) {
+export default function ObraDaVezCard({ obras, escolhida, ordem, aoAbrir, acao = null }) {
   if (estaOculto(ordem, "obra-da-vez")) return null;
 
   // Arquivar não apaga, então a FK não ajuda aqui: quem arquivou desfez
@@ -36,7 +36,7 @@ export default function ObraDaVezCard({ obras, escolhida, ordem, aoAbrir }) {
   if (!obra) {
     if (!aoAbrir) return null;
     return (
-      <Modulo id="obra-da-vez" alca="A vez" titulo="Obra da vez">
+      <Modulo acao={acao} id="obra-da-vez" alca="A vez" titulo="Obra da vez">
         <p className="perfil-empty">
           Escolha uma obra para ficar em destaque no seu perfil, com capa grande, sua nota e um
           trecho da sua resenha. É em Configurações › Aparência.
@@ -50,7 +50,7 @@ export default function ObraDaVezCard({ obras, escolhida, ordem, aoAbrir }) {
   const Alvo = aoAbrir ? "button" : "div";
 
   return (
-    <Modulo id="obra-da-vez" alca="A vez" titulo="Obra da vez">
+    <Modulo acao={acao} id="obra-da-vez" alca="A vez" titulo="Obra da vez">
       <div className="davez">
         <Alvo
           className={`davez-capa ${aoAbrir ? "" : "somente-ver"}`}

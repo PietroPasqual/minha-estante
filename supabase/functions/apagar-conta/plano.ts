@@ -10,7 +10,9 @@
 // ============================================================
 
 /** Os baldes onde a pessoa tem pasta própria. */
-export const BALDES = ["avatars", "capas"] as const;
+// `banners` entrou com o banner do perfil (storage-completo.sql): sem
+// ele aqui, apagar a conta deixaria a faixa da pessoa no balde público.
+export const BALDES = ["avatars", "banners", "capas"] as const;
 
 /** A pasta da pessoa dentro de um balde. */
 export const pastaNoBalde = (uid: string) => `${uid}/`;

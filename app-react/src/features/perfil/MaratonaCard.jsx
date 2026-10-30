@@ -28,7 +28,7 @@ const CAPAS = 5;
 // privado. Quem visita lê "312 capítulos em 4 de janeiro"; QUAIS obras
 // foram, só quem leu — e por isso a lista sai de `leituras`, que só o
 // dono tem na mão.
-export default function MaratonaCard({ dono, obras, leituras, ordem }) {
+export default function MaratonaCard({ dono, obras, leituras, ordem, acao = null }) {
   const oculto = estaOculto(ordem, "maratona");
 
   // ---------- a resposta carrega DE QUEM ela é ----------
@@ -59,7 +59,7 @@ export default function MaratonaCard({ dono, obras, leituras, ordem }) {
   const resto = itens.length - mostrar.length;
 
   return (
-    <Modulo id="maratona" alca="Maratona" alcaAlt titulo="Maior maratona">
+    <Modulo acao={acao} id="maratona" alca="Maratona" alcaAlt titulo="Maior maratona">
       <p className="maratona-numero display">
         {total}
         {/* A unidade não é "capítulos": a maratona soma capítulo de

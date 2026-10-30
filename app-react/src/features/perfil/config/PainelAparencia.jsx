@@ -9,20 +9,21 @@ import InsigniasCard from "./InsigniasCard";
 import StatusCard from "./StatusCard";
 import LendoAgoraCard from "./LendoAgoraCard";
 import VitrinesCard from "./VitrinesCard";
+import PreferenciasDaEstante from "./PreferenciasDaEstante";
+import BannerCard from "./BannerCard";
+import TituloCard from "../TituloCard";
 
 // ---------- Painel: Aparência ----------
-// O que muda o que a pessoa VÊ, sem mudar o que ela tem guardado: o
-// tema e a anotação no card. Os dois gravam na hora (`aplicarTema`
-// escreve no aparelho e no `<html>`; a chave da anotação passa pelo
-// `setMostrarNotasNoCard`, que grava e aplica no mesmo gesto) — um
-// botão de salvar depois disso seria pedir confirmação do que ela já
-// está olhando.
+// Duas metades, com título cada uma.
 //
-// ---------- e um terceiro grupo, que não é da mesma natureza ----------
-// O "Sua estante para quem visita" (`AparenciaDaEstante`) fecha o
-// painel, separado por régua, porque ele é o único daqui que NÃO é
-// local: vai para o banco e aparece para todo mundo que abrir o perfil.
-// O porquê da separação está escrito no componente.
+// "Neste aparelho": tema, anotação no card, dicas e aba inicial. Gravam
+// na hora e só no aparelho — um botão de salvar depois seria pedir
+// confirmação do que a pessoa já está olhando.
+//
+// "No seu perfil": tudo o que vai para o banco e aparece para quem
+// visita. Abre com a prévia presa no topo (ver AparenciaDaEstante), e os
+// cartões de identidade — moldura, banner, título, insígnias, status,
+// vitrines — entram DENTRO dela, para a prévia acompanhar cada escolha.
 const TEMAS = [
   ["light", "☀️ Claro"],
   ["dark", "🌙 Escuro"],
@@ -38,6 +39,12 @@ export default function PainelAparencia() {
   return (
     <div className="config-painel">
       <CabecalhoPainel titulo="Aparência" />
+
+      {/* ---------- duas metades, e a régua entre elas ----------
+          Em cima, o que muda só o que VOCÊ vê, neste aparelho. Embaixo,
+          o que vai para quem visita. Eram nove blocos numa coluna só, e
+          a pessoa não tinha como saber de qual lado cada um estava. */}
+      <h3 className="config-secao-titulo">Neste aparelho</h3>
 
       <div className="field">
         {/* "Tema", e não "Aparência": o painel já se chama Aparência no
@@ -63,8 +70,6 @@ export default function PainelAparencia() {
           ))}
         </div>
       </div>
-
-      <hr className="divider" />
 
       <div className="field">
         <span className="rotulo-grupo" id="g-notas-card">
@@ -94,7 +99,11 @@ export default function PainelAparencia() {
         </p>
       </div>
 
+      <PreferenciasDaEstante />
+
       <hr className="divider" />
+
+      <h3 className="config-secao-titulo">No seu perfil</h3>
 
       <div className="field">
         <span className="rotulo-grupo" id="g-organizar-perfil">
@@ -114,31 +123,31 @@ export default function PainelAparencia() {
 
       <hr className="divider" />
 
-      <MolduraCard />
-
-      <hr className="divider" />
-
-      <InsigniasCard />
-
-      <hr className="divider" />
-
-      <StatusCard />
-
-      <hr className="divider" />
-
-      <LendoAgoraCard />
-
-      <hr className="divider" />
-
-      {/* As três num cartão só, sem régua entre elas: são uma pergunta
-          com três respostas ("o que o seu perfil mostra além do
-          acervo?"), e três réguas fariam o painel parecer seis
-          assuntos. */}
-      <VitrinesCard />
-
-      <hr className="divider" />
-
-      <AparenciaDaEstante />
+      {/* A prévia presa no topo abre esta seção, e a cor vem antes da
+          moldura (que a usa como padrão). Os cartões abaixo entram NO
+          MEIO dela, para a prévia acompanhar cada escolha — ver o
+          cabeçalho de AparenciaDaEstante. */}
+      <AparenciaDaEstante>
+        <hr className="divider" />
+        <MolduraCard />
+        <hr className="divider" />
+        <BannerCard />
+        <hr className="divider" />
+        <TituloCard emConfig />
+        <hr className="divider" />
+        <InsigniasCard />
+        <hr className="divider" />
+        <StatusCard />
+        <hr className="divider" />
+        <LendoAgoraCard />
+        <hr className="divider" />
+        {/* As três num cartão só, sem régua entre elas: são uma pergunta
+            com três respostas ("o que o seu perfil mostra além do
+            acervo?"), e três réguas fariam o painel parecer seis
+            assuntos. */}
+        <VitrinesCard />
+        <hr className="divider" />
+      </AparenciaDaEstante>
     </div>
   );
 }

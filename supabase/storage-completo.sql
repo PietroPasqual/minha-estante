@@ -48,12 +48,17 @@
 --  Quando o `capaService` passar a recusar do lado do cliente (como o
 --  de avatar faz), esta lista pode encolher para os três primeiros.
 -- ------------------------------------------------------------
+--  `banners` é o banner do perfil (Configurações › Aparência). A coluna
+--  `perfis.banner_url` já existia (perfil-fase-2.sql), presa por CHECK a
+--  este balde — que não existia, e por isso não havia como trocar o
+--  banner pelo app. Mesma lista curta do `avatars`: o app já a aplica.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values
   ('avatars', 'avatars', true, 5242880, array['image/jpeg','image/png','image/webp']),
   ('capas',   'capas',   true, 5242880,
      array['image/jpeg','image/png','image/webp','image/gif','image/avif','image/heic']),
-  ('posts',   'posts',   true, 5242880, array['image/jpeg','image/png','image/webp'])
+  ('posts',   'posts',   true, 5242880, array['image/jpeg','image/png','image/webp']),
+  ('banners', 'banners', true, 5242880, array['image/jpeg','image/png','image/webp'])
 on conflict (id) do update
   set public             = excluded.public,
       file_size_limit    = excluded.file_size_limit,
@@ -176,6 +181,28 @@ create policy "imagens de post: apagar da própria pasta"
   using (bucket_id = 'posts' and (storage.foldername(name))[1] = auth.uid()::text);
 
 
+-- O banner segue as regras do avatar, com os mesmos quatro gestos.
+drop policy if exists "banners: ler a própria pasta" on storage.objects;
+create policy "banners: ler a própria pasta"
+  on storage.objects for select to authenticated
+  using (bucket_id = 'banners' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "banners: enviar na própria pasta" on storage.objects;
+create policy "banners: enviar na própria pasta"
+  on storage.objects for insert
+  with check (bucket_id = 'banners' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "banners: trocar da própria pasta" on storage.objects;
+create policy "banners: trocar da própria pasta"
+  on storage.objects for update
+  using (bucket_id = 'banners' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "banners: apagar da própria pasta" on storage.objects;
+create policy "banners: apagar da própria pasta"
+  on storage.objects for delete
+  using (bucket_id = 'banners' and (storage.foldername(name))[1] = auth.uid()::text);
+
+
 -- ------------------------------------------------------------
 --  4) Conferência
 --
@@ -197,5 +224,5 @@ select
       and (p.qual       like '%' || b.id || '%'
         or p.with_check like '%' || b.id || '%'))  as politicas
 from storage.buckets b
-where b.id in ('avatars', 'capas', 'posts')
+where b.id in ('avatars', 'banners', 'capas', 'posts')
 order by b.id;

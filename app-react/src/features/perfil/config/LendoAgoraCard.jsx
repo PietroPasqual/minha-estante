@@ -6,6 +6,7 @@ import { obraEmLeitura, posicaoEmTexto } from "../../../lib/lendoAgora";
 import { definirVisibilidade, estaOculto } from "../modulos";
 import Escolha from "../../../components/Escolha";
 import { rotulosUnicos } from "../../../lib/rotulos";
+import SeloDoModulo from "./SeloDoModulo";
 
 // ---------- O "Lendo agora", em Configurações › Aparência ----------
 // Três respostas para UMA pergunta — "o que aparece aqui?" —, e por isso
@@ -116,6 +117,7 @@ export default function LendoAgoraCard() {
       <span className="rotulo-grupo" id="g-lendo-agora">
         Lendo agora
       </span>
+      <SeloDoModulo id="lendo-agora" />
       <p className="label-hint">
         Um bloco no seu perfil com a obra que você está no meio: capa, onde você parou e a barra de
         progresso. Quem visita só vê se a sua estante estiver visível para essa pessoa.

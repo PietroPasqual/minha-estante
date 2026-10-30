@@ -111,6 +111,20 @@ export default function ConfiguracoesTab() {
     if (painel && alvo && alvo.painel === painel) irAoCampo(alvo.campo);
   }, [painel, alvo]);
 
+  // O mesmo pouso, pedido de FORA: os atalhos ✎ do Perfil
+  // (`abrirConfigEm`). Um quadro depois, para o painel já ter desenhado
+  // o campo; e limpo logo, para voltar ao painel depois não pular de novo.
+  const campoDeFora = useStore((s) => s.campoConfig);
+  const limparCampoConfig = useStore((s) => s.limparCampoConfig);
+  useEffect(() => {
+    if (!painel || !campoDeFora) return;
+    const t = setTimeout(() => {
+      irAoCampo(campoDeFora);
+      limparCampoConfig();
+    }, 0);
+    return () => clearTimeout(t);
+  }, [painel, campoDeFora, limparCampoConfig]);
+
   // No computador sempre há um painel na tela: o escolhido, ou o
   // primeiro. `key` no painel: "Sua conta" mostrado por falta de escolha
   // e "Sua conta" escolhido são o mesmo componente, e sem a chave o
