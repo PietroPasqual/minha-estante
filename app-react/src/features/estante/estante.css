@@ -492,6 +492,32 @@
      número junto, senão ele fica vermelho no meio de tudo verde. */
   .meta-bar.batida { border-color: var(--green); box-shadow: 2px 2px 0 var(--green); }
   .meta-bar.batida .meta-progresso { color: var(--green); }
+  /* ---------- meta em uma linha no celular ----------
+     Eram três linhas (título, barra, rodapé) antes da primeira obra.
+     Aqui o título, a barra e "12 / 30 · 3d" dividem uma linha só. O
+     rodapé continua no DOM, só fora da vista — "faltam N" e o prazo por
+     extenso seguem disponíveis para leitor de tela. */
+  .meta-prazo-mini { display: none; }
+  @media (max-width: 559px) {
+    .meta-bar {
+      display: grid;
+      grid-template-columns: auto minmax(36px, 1fr) auto;
+      align-items: center;
+      column-gap: 10px;
+      padding: 8px 12px;
+    }
+    .meta-info { display: contents; }
+    .meta-titulo { grid-column: 1; grid-row: 1; white-space: nowrap; }
+    .meta-track { grid-column: 2; grid-row: 1; }
+    .meta-info > .meta-editar,
+    .meta-info > .meta-progresso { grid-column: 3; grid-row: 1; margin-left: 0; }
+    .meta-prazo-mini { display: inline; font-weight: 700; color: var(--muted); }
+    .meta-rodape {
+      position: absolute; width: 1px; height: 1px; margin: -1px;
+      overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+    }
+    .meta-bar { position: relative; }
+  }
   /* ---------- modo lista compacta ---------- */
   .lista-compacta { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
   .lc-row {

@@ -1427,6 +1427,19 @@
     .fab:hover { transform: translate(-1px,-2px) scale(1.04); box-shadow: 5px 6px 0 var(--ink), 0 8px 20px rgba(var(--acento-rgb), 0.5); }
   }
   .fab:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 var(--ink); }
+  /* Escondido ao rolar para baixo. `visibility` tira o botão da ordem de
+     foco enquanto está fora da vista; o atraso na transição deixa a saída
+     animar antes de ele sumir. */
+  .fab.escondido {
+    transform: translateY(120px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      transform var(--dur-media) var(--ease),
+      opacity var(--dur-media) var(--ease),
+      visibility 0s var(--dur-media);
+  }
   .to-top {
     position: fixed;
     left: 16px;
