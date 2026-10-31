@@ -22,6 +22,7 @@ export default function Conversas() {
   const atividade = useStore((s) => s.atividade);
   const chatAberto = useStore((s) => s.chatAberto);
   const abrirChat = useStore((s) => s.abrirChat);
+  const fecharChat = useStore((s) => s.fecharChat);
   const carregarSocial = useStore((s) => s.carregarSocial);
 
   useEffect(() => {
@@ -104,6 +105,11 @@ export default function Conversas() {
   };
 
   const semNinguem = !amigos.length && !salas.length;
+  // Convites que esperam resposta SUA: o número vai no botão "+ Amigo",
+  // que é a porta para a tela onde eles estão.
+  const convitesPendentes = amizades.filter(
+    (a) => a.status === "pendente" && a.para === meuId
+  ).length;
 
   // ---------- por que `h2`, e por que a classe ----------
   // Medida a árvore de títulos da tela Social no navegador, ela era:
@@ -124,6 +130,26 @@ export default function Conversas() {
           pelo @nick, que é o que resolve, fica com a tela toda */}
       {!semNinguem && (
         <aside className="social-side">
+          {/* No PC a lista é o menu da tela: as duas portas de "fazer
+              conexão" (convidar pelo @nick, criar grupo) ficam aqui em
+              cima, sempre à mão, e levam ao painel da direita. No celular
+              o painel já vem abaixo da lista, então não aparecem. */}
+          <div className="side-acoes">
+            <button type="button" className="side-acao" onClick={fecharChat}>
+              + Amigo
+              {convitesPendentes > 0 && (
+                <span
+                  className="con-badge"
+                  aria-label={`${convitesPendentes} convite${convitesPendentes > 1 ? "s" : ""} esperando resposta`}
+                >
+                  {convitesPendentes}
+                </span>
+              )}
+            </button>
+            <button type="button" className="side-acao" onClick={fecharChat}>
+              + Grupo
+            </button>
+          </div>
           {amigos.length > 0 && (
             <>
               <h2 className="social-side-titulo">Amigos</h2>

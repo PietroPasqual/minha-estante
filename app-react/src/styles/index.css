@@ -8742,3 +8742,21 @@
     #app-view.publica .card > .card-main { grid-column: 1 / -1; grid-row: auto; }
     #app-view.publica .card > .card-main { display: flex; }
   }
+
+  /* ---------- atalhos "+ Amigo" e "+ Grupo" na lista de conversas ----------
+     Só onde a lista e o painel ficam lado a lado (a partir de 560px). */
+  .side-acoes { display: none; }
+  @media (min-width: 560px) {
+    .side-acoes { display: flex; gap: 6px; margin-bottom: 10px; }
+    .side-acao {
+      flex: 1;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 36px; padding: 0 8px;
+      border: 2px solid var(--ink); border-radius: 8px;
+      background: var(--surface); color: var(--ink);
+      font: inherit; font-size: 12px; font-weight: 800; text-transform: uppercase;
+      cursor: pointer;
+    }
+    .side-acao:hover { box-shadow: 2px 2px 0 var(--ink); }
+    .side-acao:active { transform: translate(1px, 1px); box-shadow: none; }
+  }
