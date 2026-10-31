@@ -1796,7 +1796,8 @@
     border: 2.5px solid var(--ink);
     border-radius: 8px;
     box-shadow: 5px 5px 0 var(--ink);
-    padding: 18px 20px 16px 28px;
+    --cp-t: 18px; --cp-r: 20px; --cp-b: 16px; --cp-l: 28px;
+    padding: var(--cp-t) var(--cp-r) var(--cp-b) var(--cp-l);
     position: relative;
     transition: transform var(--dur-curta), box-shadow var(--dur-curta);
   }
@@ -2276,6 +2277,16 @@
     background: var(--surface);
     margin-top: 10px;
     overflow: hidden;
+  }
+  /* No card a barra é o ACABAMENTO da peça: faixa colada na borda de
+     baixo, de ponta a ponta, em vez de mais uma caixa de borda grossa
+     dentro do card. As margens negativas desfazem o padding (--cp-*). */
+  .card > .progress {
+    height: 9px;
+    margin: 12px calc(var(--cp-r) * -1) calc(var(--cp-b) * -1) calc(var(--cp-l) * -1);
+    border: none;
+    border-top: 2px solid var(--ink);
+    border-radius: 0 0 5px 5px;
   }
   .progress-fill { height: 100%; background: var(--acento); border-right: 2px solid var(--ink); }
   .progress-fill.done { background: var(--green); border-right: none; }
@@ -7000,7 +7011,7 @@
   @media (max-width: 559px) {
     /* a faixa de status ocupa 8px + 2px de borda à esquerda: o conteúdo
        precisa começar depois dela, senão a capa quase encosta na faixa */
-    .card { padding: 12px 13px 12px 21px; gap: 9px; }
+    .card { --cp-t: 12px; --cp-r: 13px; --cp-b: 12px; --cp-l: 21px; gap: 9px; }
     .card-main { gap: 10px; }
     .cover { width: 62px; height: 88px; }
     .card-title { font-size: 1.05rem; line-height: 1.15; }
@@ -7078,7 +7089,7 @@
     /* Amigos, Trilha e Ranking numa linha só (ver o bloco de 559px): aqui
        o ícone sai, e o rótulo segue dizendo o que cada aba é. */
     .tabs-social-row .tab svg { display: none; }
-    .card { padding: 11px 11px 9px 19px; }
+    .card { --cp-t: 11px; --cp-r: 11px; --cp-b: 9px; --cp-l: 19px; }
     .cover { width: 50px; height: 72px; }
     .card-title { font-size: 1.05rem; }
     .cap-num, .cap-num-static { font-size: 1.2rem; min-width: 28px; }
