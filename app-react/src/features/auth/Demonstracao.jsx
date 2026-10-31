@@ -37,6 +37,12 @@ import "./publico.css";
 // lib/demonstracaoGuardada.js. Os exemplos continuam fora da conta.
 export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
   const [obras, setObras] = useState(exemplosDaDemonstracao);
+  // A faixa de convite fixa só aparece depois do primeiro toque: quem
+  // mexeu em alguma obra (progresso, favorito, nova obra…) já viu o
+  // produto funcionar, e é a hora de dizer que dá para guardar. O convite
+  // grande do fim da página continua lá para quem rola até ele.
+  const [obrasIniciais] = useState(obras);
+  const mexeu = obras !== obrasIniciais;
   const [tipo, setTipo] = useState("");
   const [aba, setAba] = useState("todos");
   const [busca, setBusca] = useState("");
@@ -279,7 +285,7 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
           </button>
         </div>
       </header>
-      <main className="container demo-wrap">
+      <main className={`container demo-wrap${mexeu ? " com-faixa" : ""}`}>
         <div className="demo-navegacao">
           <button type="button" className="auth-voltar" onClick={aoVoltar}>
             ← Voltar
@@ -463,6 +469,14 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
         </section>
         <RodapePublico aoAjuda={aoAjuda} />
       </main>
+      {mexeu && (
+        <div className="demo-faixa">
+          <span>Gostou? Crie sua conta em 10s</span>
+          <button type="button" className="btn-primary" onClick={aoCriarConta}>
+            Criar minha estante →
+          </button>
+        </div>
+      )}
       {filtrosAbertos && (
         <PainelFiltros
           modelo={modeloFiltros}
