@@ -16,6 +16,8 @@ export default function GenerosCard({ obras }) {
   const maisLidos = generosMaisLidos(obras);
   const melhores = generosMelhorAvaliados(obras);
   const orfas = semGenero(obras);
+  // A largura da barra de fundo: o gênero mais lido preenche a linha.
+  const maior = Math.max(1, ...maisLidos.map((g) => g.n));
   const abrir = (genero) => irParaEstante(useStore, { tags: tagsDoGenero(obras, genero) });
   const Nome = ({ genero }) => (
     <button
@@ -48,7 +50,7 @@ export default function GenerosCard({ obras }) {
           <p className="genero-titulo">Mais lidos</p>
           <ol className="genero-lista">
             {maisLidos.map((g) => (
-              <li key={g.genero}>
+              <li key={g.genero} style={{ "--pct": `${(g.n / maior) * 100}%` }}>
                 <Nome genero={g.genero} />
                 <span className="genero-num mono">{g.n}</span>
               </li>
@@ -61,7 +63,7 @@ export default function GenerosCard({ obras }) {
           {melhores.length ? (
             <ol className="genero-lista">
               {melhores.map((g) => (
-                <li key={g.genero}>
+                <li key={g.genero} style={{ "--pct": `${Math.min(100, (g.media / 10) * 100)}%` }}>
                   <Nome genero={g.genero} />
                   <span className="genero-num mono">{g.media}</span>
                 </li>

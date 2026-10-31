@@ -88,6 +88,14 @@
     padding: 4px 0;
     border-bottom: 1.5px dashed rgba(var(--ink-rgb), 0.14);
     font-size: 12.5px;
+    /* a barra proporcional é o próprio fundo da linha: sem elemento novo */
+    padding-inline: 6px;
+    border-radius: 5px;
+    background: linear-gradient(
+      90deg,
+      rgba(var(--acento-rgb), 0.16) var(--pct, 0%),
+      transparent var(--pct, 0%)
+    );
   }
   .genero-lista li:last-child { border-bottom: none; }
   /* O nome encolhe e corta; o número nunca — ele é a resposta, e um

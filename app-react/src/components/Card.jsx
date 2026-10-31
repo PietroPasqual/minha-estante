@@ -729,7 +729,7 @@ export function CardConteudo({
           </span>
           {!travado && (
             <button
-              className="stepper"
+              className="stepper stepper-menos"
               onClick={() => mudarCap(obra.id, -1)}
               aria-label={`Diminuir ${unidade}`}
             >
@@ -778,7 +778,7 @@ export function CardConteudo({
           {travado && totalProgresso}
           {/* O mesmo botão acompanha a conclusão e o recomeço, sem perder o foco. */}
           <button
-            className={travado ? "btn-reler" : "stepper"}
+            className={travado ? "btn-reler" : "stepper stepper-mais"}
             ref={botaoAvancar}
             onClick={() => (travado ? reler(obra.id) : mudarCap(obra.id, 1))}
             aria-label={travado ? undefined : `Aumentar ${unidade}`}
