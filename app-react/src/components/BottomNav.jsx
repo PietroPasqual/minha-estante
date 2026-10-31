@@ -175,6 +175,7 @@ export default function BottomNav() {
           className={`fab${fabEscondido ? " escondido" : ""}`}
           onClick={() => abrirForm(null)}
           aria-label={t("Nova obra")}
+          inert={fabEscondido ? "" : undefined}
         >
           +
         </button>
