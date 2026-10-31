@@ -4355,7 +4355,26 @@
     z-index: var(--z-toast);
     max-width: calc(100% - 32px);
     text-align: center;
+    overflow: hidden;
   }
+  /* Barra de tempo dos avisos com ação ("Desfazer"): encolhe durante o
+     tempo do aviso (--toast-ms, a mesma conta do timer) e pausa sob o
+     mouse ou o foco. Com movimento reduzido a animação é zerada e a barra
+     simplesmente não aparece (ver .toast.com-prazo abaixo). */
+  .toast.com-prazo::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 3px;
+    background: currentColor;
+    opacity: 0.55;
+    transform-origin: left;
+    animation: toastPrazo var(--toast-ms, 5000ms) linear forwards;
+  }
+  .toast.com-prazo:hover::after,
+  .toast.com-prazo:focus-within::after { animation-play-state: paused; }
+  @keyframes toastPrazo { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+  @media (prefers-reduced-motion: reduce) { .toast.com-prazo::after { display: none; } }
 
   button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
     outline: 3px solid var(--acento);
@@ -5120,6 +5139,8 @@
   /* ---------- micro-interações ---------- */
   @keyframes pulo { 0% { transform: scale(1); } 40% { transform: scale(1.28); } 100% { transform: scale(1); } }
   .cap-num.pulo, .cap-num-static.pulo { animation: pulo 0.28s var(--ease); }
+  @keyframes brilhoBarra { 0% { filter: brightness(1.45); } 100% { filter: brightness(1); } }
+  .progress-fill.brilho { animation: brilhoBarra 0.3s var(--ease); }
   @keyframes brilhoFav { 0% { transform: scale(1) rotate(0); } 45% { transform: scale(1.4) rotate(18deg); } 100% { transform: scale(1) rotate(0); } }
   .fav-btn.brilho { animation: brilhoFav 0.4s var(--ease); }
 
