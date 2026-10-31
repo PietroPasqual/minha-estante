@@ -3257,20 +3257,19 @@
   .chip.on[data-pub="finalizada"] { background: var(--green); color: var(--sobre-acento); border-color: var(--ink); }
   .chip.on[data-pub="pausada"] { background: var(--gold); color: var(--sobre-gold); border-color: var(--ink); }
   .chip.on.c-fav { background: var(--gold); color: var(--sobre-gold); }
-  .rating-chips { display: flex; gap: 2px; flex-wrap: wrap; align-items: center; }
+  .rating-chips { display: flex; gap: 2px; flex-wrap: wrap; align-items: center; touch-action: pan-y; }
   .star { position: relative; display: inline-block; width: 44px; height: 44px; }
   .star-ico {
     position: absolute; inset: 0;
     display: flex; align-items: center; justify-content: center;
-    font-size: 34px; line-height: 1;
-    color: rgba(var(--ink-rgb), 0.18);
     pointer-events: none;
   }
-  .star.meia .star-ico {
-    background: linear-gradient(90deg, var(--gold) 50%, rgba(var(--ink-rgb), 0.18) 50%);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-  }
-  .star.cheia .star-ico { color: var(--gold); }
+  .star-ico svg { position: absolute; width: 34px; height: 34px; }
+  .star-vazia { stroke: rgba(var(--ink-rgb), 0.35); fill: rgba(var(--ink-rgb), 0.06); }
+  .star-cheia-ico { display: none; stroke: var(--gold); fill: var(--gold); }
+  .star.cheia .star-cheia-ico { display: block; }
+  /* meia: a mesma estrela cheia, cortada ao meio */
+  .star.meia .star-cheia-ico { display: block; clip-path: inset(0 50% 0 0); }
   .star-half {
     position: absolute; top: 0; width: 50%; height: 100%;
     border: none; background: none; cursor: pointer; z-index: 1; padding: 0;
@@ -4489,7 +4488,7 @@
     .status-select { max-width: 130px; }
     .card-top { gap: 6px; }
     .star { width: 52px; height: 52px; }
-    .star-ico { font-size: 40px; }
+    .star-ico svg { width: 40px; height: 40px; }
     /* ---------- o cabeçalho do celular vira UMA faixa ----------
        Ele era um bloco de marca: `eyebrow`, título de até 2.5rem, régua
        vermelha, e só então a linha do usuário. Medido no Chromium a
