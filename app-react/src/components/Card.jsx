@@ -662,6 +662,7 @@ export function CardConteudo({
           alt={capaAlt}
           url={obra.cover_url}
           nome={obra.name}
+          tipo={obra.tipo}
           onFalha={(url) => registrarCapaQuebrada(obra.id, url)}
           onCarregou={(url) => confirmarCapaFuncionando(obra.id, url)}
         />

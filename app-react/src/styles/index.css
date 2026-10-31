@@ -2003,6 +2003,45 @@
     background-size: 9px 9px;
     user-select: none;
   }
+  /* Capa tipográfica (sem imagem): tarja na cor do tipo, nome em Anton e
+     rótulo do tipo no pé. Vale para o card (.cover-ph) e para a grade
+     (.tile-ph). O tamanho do texto vem de --capa-fs, que o tile aumenta. */
+  .capa-tipografica {
+    --capa-fs: 0.66rem;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: stretch;
+    padding: 0;
+    overflow: hidden;
+    text-align: center;
+    font-size: var(--capa-fs);
+  }
+  .capa-tarja { display: block; height: 9px; background: var(--cor-tipo, var(--ink)); border-bottom: 2px solid var(--ink); flex: none; }
+  .capa-titulo {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 4px;
+    line-height: 1.05;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .capa-tipo {
+    flex: none;
+    font-size: 0.6rem;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    padding: 2px 0 3px;
+    border-top: 2px solid var(--ink);
+    background: rgba(var(--ink-rgb), 0.06);
+  }
+  .tile-ph.capa-tipografica { --capa-fs: 1.05rem; }
+  .tile-ph.capa-tipografica .capa-tarja { height: 12px; }
+  .tile-ph.capa-tipografica .capa-tipo { font-size: 0.7rem; }
   .card-content { flex: 1; min-width: 0; }
   .card-title {
     margin: 0 0 2px;
