@@ -65,7 +65,7 @@ export default function FiltrosAtivos({
         chip(
           "tipo",
           TIPOS[filtroTipo]?.label ||
-            { leitura: "Leitura", video: "Vídeo" }[filtroTipo] ||
+            { leitura: "Ler", video: "Assistir" }[filtroTipo] ||
             filtroTipo,
           () => setFiltroTipo("")
         )}

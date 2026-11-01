@@ -5,11 +5,11 @@ import Segmentado from "./Segmentado";
 
 const OPCOES = [
   { id: "", rotulo: "Tudo" },
-  { id: "leitura", rotulo: "Leitura" },
-  { id: "video", rotulo: "Vídeo" },
+  { id: "leitura", rotulo: "Ler" },
+  { id: "video", rotulo: "Assistir" },
 ];
 
-// ---------- Tudo / Leitura / Vídeo, na superfície ----------
+// ---------- Tudo / Ler / Assistir, na superfície ----------
 // O filtro de mídia mora no painel de Filtros, a dois toques. Para quem
 // mistura mangá com série e filme, separar "o que eu leio" de "o que eu
 // assisto" é tão frequente quanto trocar de status. Só aparece quando a
@@ -35,7 +35,7 @@ export default function FiltroMidia() {
       opcoes={OPCOES}
       valor={filtroTipo}
       onChange={setFiltroTipo}
-      rotulo="Mostrar leitura, vídeo ou tudo"
+      rotulo="Mostrar o que se lê, o que se assiste ou tudo"
       className="filtro-midia"
     />
   );
