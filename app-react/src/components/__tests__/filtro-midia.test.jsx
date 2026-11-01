@@ -4,7 +4,7 @@ import { useStore } from "../../store/useStore";
 import { filtrarObras } from "../../lib/filtros";
 import FiltroMidia from "../FiltroMidia";
 
-// ---------- Tudo / Leitura / Vídeo, na superfície ----------
+// ---------- Tudo / Ler / Assistir, na superfície ----------
 const misturadas = [
   { id: "1", name: "Berserk", tipo: "manga", status: "lendo", tags: [] },
   { id: "2", name: "Dune", tipo: "livro", status: "lendo", tags: [] },
@@ -26,9 +26,9 @@ describe("o filtro rápido de mídia", () => {
     expect(nomes("anime"), "um tipo só continua valendo").toEqual([]);
   });
 
-  it("tocar em “Vídeo” grava o filtro da estante", () => {
+  it("tocar em “Assistir” grava o filtro da estante", () => {
     render(<FiltroMidia />);
-    fireEvent.click(screen.getByRole("radio", { name: "Vídeo" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Assistir" }));
     expect(useStore.getState().filtroTipo).toBe("video");
   });
 
