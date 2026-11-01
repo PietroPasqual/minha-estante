@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useCampos } from "../../store/useCampos";
 import { agruparFeed, fraseDoFeed, somenteLeituras } from "../../lib/feed";
 import { tipoDe } from "../../lib/helpers";
 import FeedPostCorpo from "./FeedPostCorpo";
+import ChipDaObra from "./ChipDaObra";
 import NomeComSelo from "../../components/NomeComSelo";
 import { classeDeAcento, estiloDeAcento } from "../../lib/paletaPerfil";
 import Avatar from "../../components/Avatar";
@@ -14,6 +15,9 @@ import { statusEmUso } from "../../lib/status";
 // — e o `.feed-avatar` sem os 36px dele desenhava a foto (e a moldura
 // por cima) do tamanho original, cobrindo o cartão inteiro.
 import "./social.css";
+
+// A ficha só é baixada quando alguém toca num chip de obra.
+const FichaDaMidia = lazy(() => import("../alta/FichaDaMidia"));
 
 const ABAS = [
   { id: "tudo", label: "Tudo" },
@@ -92,6 +96,9 @@ export default function FeedCard() {
     perfil,
     amizades,
     seguindo,
+    abrirFicha,
+    fichaAberta,
+    fecharFicha,
   } = useCampos(
     "feed",
     "feedFim",
@@ -106,9 +113,14 @@ export default function FeedCard() {
     "user",
     "perfil",
     "amizades",
-    "seguindo"
+    "seguindo",
+    "abrirFicha",
+    "fichaAberta",
+    "fecharFicha"
   );
   const [aba, setAba] = useState("tudo");
+  const [fichaJaAbriu, setFichaJaAbriu] = useState(false);
+  if (fichaAberta && !fichaJaAbriu) setFichaJaAbriu(true);
 
   // `amizades.length` na dependência e não o array: a lista é
   // reconstruída a cada carga do social, e o array como dependência
@@ -295,6 +307,7 @@ export default function FeedCard() {
                       acao={acao}
                       comObra={comObra}
                       obra={obra}
+                      aoAbrirObra={abrirFicha}
                       legenda={legenda}
                       imagem={imagem}
                       souEu={souEu}
@@ -329,7 +342,12 @@ export default function FeedCard() {
                       </header>
                       <p className="feed-post-frase">
                         {acao}
-                        {comObra && obra ? <span className="feed-obra"> {obra.name}</span> : null}
+                        {comObra && obra ? (
+                          <>
+                            {" "}
+                            <ChipDaObra obra={obra} aoAbrir={abrirFicha} />
+                          </>
+                        ) : null}
                       </p>
                       {/* Na linha agrupada, os nomes das obras vão aqui —
                           "adicionou 12 obras" sem dizer quais é um número
@@ -377,6 +395,14 @@ export default function FeedCard() {
             </button>
           )}
         </>
+      )}
+      {/* ---------- a ficha do chip da obra ----------
+          Montada só depois da primeira abertura, para a saída animada
+          funcionar nas seguintes sem baixar a ficha de quem nunca toca. */}
+      {(fichaAberta || fichaJaAbriu) && (
+        <Suspense fallback={null}>
+          <FichaDaMidia aberta={fichaAberta} aoFechar={fecharFicha} />
+        </Suspense>
       )}
     </section>
   );

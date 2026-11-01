@@ -690,3 +690,31 @@
 
 /* Filme: "＋ Fila" e "✓ Já assisti" lado a lado. */
 .botoes-catalogo { display: inline-flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+
+/* ---------- setas da tira de Populares (só com mouse) ----------
+   No celular o dedo desliza a tira e as setas só ocupariam o cabeçalho;
+   com mouse elas substituem Shift + roda. */
+.populares-setas { display: none; gap: 6px; }
+@media (hover: hover) and (pointer: fine) {
+  .populares-setas { display: inline-flex; }
+}
+.populares-setas .icon-btn svg { width: 16px; height: 16px; }
+
+/* ---------- listas em duas colunas no desktop ----------
+   Cada linha tinha ~1100px para uma capa de 40px à esquerda e um botão
+   na extrema direita, com um corredor vazio no meio: o nome da obra e o
+   botão de adicionar ficavam longe um do outro. Em duas colunas o botão
+   fica perto do título, cabe o dobro de sugestões na primeira tela e a
+   capa pode crescer um pouco. */
+@media (min-width: 900px) {
+  .em-alta,
+  .bcat-lista,
+  .pv-lista {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .em-alta-item .cover { width: 52px; height: 76px; }
+  .bcat-item .bcat-capa,
+  .pv-item .pv-capa { width: 52px; height: 76px; }
+}

@@ -28,6 +28,7 @@ import { vincular } from "../../services/midiasService";
 import { registrarEscolha } from "../../services/buscaCompartilhadaService";
 import { termoDeBusca } from "../../lib/buscaCache";
 import Estrelas from "../../components/Estrelas";
+import Capa from "../../components/Capa";
 import Modal from "../../components/Modal";
 import CampoPasta from "./CampoPasta";
 import { focoAutomatico, ehCelular } from "../../lib/media";
@@ -928,156 +929,175 @@ export default function ObraForm() {
         </div>
       </div>
 
-      <div className="field campo-largo">
-        <label htmlFor="f-name">Nome *</label>
-        <input
-          id="f-name"
-          value={nome}
-          onChange={(e) => {
-            setNome(e.target.value);
-            setErro("");
-          }}
-          placeholder="Ex.: Solo Leveling"
-          {...foco}
-        />
-        {erro && <div className="field-error">{erro}</div>}
-        {sugestoes.length > 0 && (
-          <div className="sugestoes">
-            {/* Diz de onde a lista vem e o que o toque faz: sem isso ela
-                parecia parte do formulário, e não uma escolha a fazer. */}
-            <div className="sug-cabeca" aria-hidden="true">
-              <span>Do catálogo</span>
-              <span className="sug-cabeca-dica">toque para {edit ? "vincular" : "preencher"}</span>
-            </div>
-            {sugestoes.map((sug) => (
-              <button
-                type="button"
-                className="sug-item"
-                key={sug.id}
-                onClick={() => (edit ? vincularExistente(sug) : usarSugestao(sug))}
-              >
-                {sug.capa ? (
-                  <img className="sug-capa" src={sug.capa} alt="" loading="lazy" />
-                ) : (
-                  <span className="sug-capa sug-ph display">{sug.titulo[0]}</span>
-                )}
-                <span className="sug-info">
-                  <span className="sug-nome">{sug.titulo}</span>
-                  {/* Pílulas, e não uma frase em fonte mono: o número,
-                      o ano e o "finalizada" são coisas diferentes, e
-                      juntos numa linha só um lia como continuação do
-                      outro. */}
-                  <span className="sug-meta">
-                    {/* era "caps" fixo: anime e filme apareciam com a
-                          unidade de mangá na hora de escolher */}
-                    {sug.total ? (
-                      <span className="sug-pilula forte">{`${sug.total} ${t.unidade}`}</span>
-                    ) : (
-                      <span className="sug-pilula vazia">sem contagem</span>
-                    )}
-                    {sug.ano ? <span className="sug-pilula">{sug.ano}</span> : null}
-                    {sug.nota ? (
-                      <span className="sug-pilula nota">{`★ ${sug.nota.toFixed(1)}`}</span>
-                    ) : null}
-                    {sug.pub === "finalizada" ? (
-                      <span className="sug-pilula fim">finalizada</span>
-                    ) : null}
-                  </span>
-                  {sug.sinopse && <span className="sug-sinopse">{resumo(sug.sinopse, 150)}</span>}
-                  {sug.generos && sug.generos.length > 0 && (
-                    <span className="sug-generos">
-                      {/* três bastam para reconhecer a obra; cinco
-                            empurrariam a lista para fora da tela no
-                            celular, que é onde o app mais é usado */}
-                      {sug.generos.slice(0, 3).map((g) => (
-                        <span className="sug-genero" key={g}>
-                          {emPortugues(g)}
-                        </span>
-                      ))}
-                    </span>
-                  )}
+      {/* A capa mora AO LADO do nome, e não escondida em "Mais detalhes":
+          escolher uma sugestão do catálogo preenche a capa em segundo
+          plano, e antes só dava para ver qual entrou depois de salvar.
+          A miniatura é o próprio botão de enviar uma imagem do aparelho. */}
+      <div className="obra-topo campo-largo">
+        <button
+          type="button"
+          className="obra-topo-capa"
+          onClick={() => capaRef.current?.click()}
+          disabled={enviandoCapa}
+          aria-label={enviandoCapa ? "Enviando a capa…" : "Escolher uma imagem de capa"}
+          title="Toque para enviar uma imagem"
+        >
+          <Capa url={capa} nome={nome} tipo={tipo} alt="" />
+        </button>
+        <div className="field obra-topo-nome">
+          <label htmlFor="f-name">Nome *</label>
+          <input
+            id="f-name"
+            value={nome}
+            onChange={(e) => {
+              setNome(e.target.value);
+              setErro("");
+            }}
+            placeholder="Ex.: Solo Leveling"
+            {...foco}
+          />
+          {erro && <div className="field-error">{erro}</div>}
+          {sugestoes.length > 0 && (
+            <div className="sugestoes">
+              {/* Diz de onde a lista vem e o que o toque faz: sem isso ela
+                  parecia parte do formulário, e não uma escolha a fazer. */}
+              <div className="sug-cabeca" aria-hidden="true">
+                <span>Do catálogo</span>
+                <span className="sug-cabeca-dica">
+                  toque para {edit ? "vincular" : "preencher"}
                 </span>
-                <IconChevronDir className="sug-seta" aria-hidden="true" />
+              </div>
+              {sugestoes.map((sug) => (
+                <button
+                  type="button"
+                  className="sug-item"
+                  key={sug.id}
+                  onClick={() => (edit ? vincularExistente(sug) : usarSugestao(sug))}
+                >
+                  {sug.capa ? (
+                    <img className="sug-capa" src={sug.capa} alt="" loading="lazy" />
+                  ) : (
+                    <span className="sug-capa sug-ph display">{sug.titulo[0]}</span>
+                  )}
+                  <span className="sug-info">
+                    <span className="sug-nome">{sug.titulo}</span>
+                    {/* Pílulas, e não uma frase em fonte mono: o número,
+                        o ano e o "finalizada" são coisas diferentes, e
+                        juntos numa linha só um lia como continuação do
+                        outro. */}
+                    <span className="sug-meta">
+                      {/* era "caps" fixo: anime e filme apareciam com a
+                            unidade de mangá na hora de escolher */}
+                      {sug.total ? (
+                        <span className="sug-pilula forte">{`${sug.total} ${t.unidade}`}</span>
+                      ) : (
+                        <span className="sug-pilula vazia">sem contagem</span>
+                      )}
+                      {sug.ano ? <span className="sug-pilula">{sug.ano}</span> : null}
+                      {sug.nota ? (
+                        <span className="sug-pilula nota">{`★ ${sug.nota.toFixed(1)}`}</span>
+                      ) : null}
+                      {sug.pub === "finalizada" ? (
+                        <span className="sug-pilula fim">finalizada</span>
+                      ) : null}
+                    </span>
+                    {sug.sinopse && <span className="sug-sinopse">{resumo(sug.sinopse, 150)}</span>}
+                    {sug.generos && sug.generos.length > 0 && (
+                      <span className="sug-generos">
+                        {/* três bastam para reconhecer a obra; cinco
+                              empurrariam a lista para fora da tela no
+                              celular, que é onde o app mais é usado */}
+                        {sug.generos.slice(0, 3).map((g) => (
+                          <span className="sug-genero" key={g}>
+                            {emPortugues(g)}
+                          </span>
+                        ))}
+                      </span>
+                    )}
+                  </span>
+                  <IconChevronDir className="sug-seta" aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+          )}
+          {buscandoSug && sugestoes.length === 0 && (
+            <div className="fetch-hint">procurando sugestões…</div>
+          )}
+          {/* Sem isto, limite de requisição chega na tela igual a "não
+                achei nada" — e a pessoa digita de novo, que é exatamente o
+                que empurra o limite para frente. */}
+          {!buscandoSug && esperaSug > 0 && sugestoes.length === 0 && (
+            <div className="fetch-hint">
+              O catálogo pediu uma pausa (muitas buscas seguidas). Tente de novo em {esperaSug}s —
+              ou preencha à mão, que funciona igual.
+            </div>
+          )}
+          {/* ---------- o catálogo respondeu e não tinha nada ----------
+              Sem esta linha, "não achei" e "ainda não procurei" ficavam
+              iguais na tela: a lista simplesmente não aparecia. O botão de
+              buscar capa logo abaixo sempre disse o que aconteceu; a lista
+              de sugestões, não.
+
+              Depois da pausa de propósito: quando o catálogo pede espera,
+              o motivo de não haver lista é o 429, não a obra faltar — e as
+              duas mensagens ao mesmo tempo seriam contraditórias. */}
+          {/* ---------- vincular uma obra que já existe ----------
+              Só na edição, e só quando ainda não há vínculo. O vínculo é
+              o que liga a obra ao catálogo compartilhado — é dele que saem
+              a nota da comunidade e a comparação da trilha por identidade
+              em vez de por nome.
+
+              Ficava impossível de conseguir depois da criação: as
+              sugestões eram desligadas na edição, então obra cadastrada à
+              mão (ou anterior ao catálogo) nunca teria como ganhar um.
+
+              O estado vinculado é mostrado em vez de escondido: sem isso
+              não haveria como saber se a obra tem vínculo, e o botão
+              reapareceria como se nada tivesse acontecido.
+
+              "Fechar sugestões" e não "Cancelar": o formulário já tem um
+              Cancelar no rodapé, e dois botões com o mesmo nome na mesma
+              tela, fazendo coisas diferentes, é armadilha. Só apareceu
+              porque o teste não conseguiu escolher entre os dois. */}
+          {edit &&
+            (midiaId ? (
+              <p className="fetch-hint vinculo-ok">✓ Vinculada ao catálogo</p>
+            ) : vinculando ? (
+              <button type="button" className="btn-more" onClick={() => setVinculando(false)}>
+                Fechar sugestões
+              </button>
+            ) : (
+              <button type="button" className="btn-more" onClick={() => setVinculando(true)}>
+                Vincular ao catálogo
               </button>
             ))}
-          </div>
-        )}
-        {buscandoSug && sugestoes.length === 0 && (
-          <div className="fetch-hint">procurando sugestões…</div>
-        )}
-        {/* Sem isto, limite de requisição chega na tela igual a "não
-              achei nada" — e a pessoa digita de novo, que é exatamente o
-              que empurra o limite para frente. */}
-        {!buscandoSug && esperaSug > 0 && sugestoes.length === 0 && (
-          <div className="fetch-hint">
-            O catálogo pediu uma pausa (muitas buscas seguidas). Tente de novo em {esperaSug}s — ou
-            preencha à mão, que funciona igual.
-          </div>
-        )}
-        {/* ---------- o catálogo respondeu e não tinha nada ----------
-            Sem esta linha, "não achei" e "ainda não procurei" ficavam
-            iguais na tela: a lista simplesmente não aparecia. O botão de
-            buscar capa logo abaixo sempre disse o que aconteceu; a lista
-            de sugestões, não.
+          {/* ---------- a busca não respondeu ----------
+              Série, dorama e filme já não caem para o catálogo de anime
+              quando o TMDB falha (ver `tmdbBruto`): sem esta linha, a
+              lista simplesmente não aparecia, e a pessoa não saberia se
+              a obra falta ou se a busca parou. Depois da pausa, pelo
+              mesmo motivo do "não achei" logo abaixo. */}
+          {!buscandoSug && !esperaSug && sugestaoFalhou && sugestoes.length === 0 && (
+            <div className="fetch-hint">
+              Não foi possível buscar agora. Tente de novo em instantes — ou preencha à mão, que
+              funciona igual.
+            </div>
+          )}
+          {!buscandoSug && !esperaSug && semSugestao && (
+            <div className="fetch-hint">
+              Não achei &quot;{nome.trim()}&quot; no catálogo. Dá para preencher à mão — funciona
+              igual, só não vem a capa nem a contagem.
+            </div>
+          )}
 
-            Depois da pausa de propósito: quando o catálogo pede espera,
-            o motivo de não haver lista é o 429, não a obra faltar — e as
-            duas mensagens ao mesmo tempo seriam contraditórias. */}
-        {/* ---------- vincular uma obra que já existe ----------
-            Só na edição, e só quando ainda não há vínculo. O vínculo é
-            o que liga a obra ao catálogo compartilhado — é dele que saem
-            a nota da comunidade e a comparação da trilha por identidade
-            em vez de por nome.
-
-            Ficava impossível de conseguir depois da criação: as
-            sugestões eram desligadas na edição, então obra cadastrada à
-            mão (ou anterior ao catálogo) nunca teria como ganhar um.
-
-            O estado vinculado é mostrado em vez de escondido: sem isso
-            não haveria como saber se a obra tem vínculo, e o botão
-            reapareceria como se nada tivesse acontecido.
-
-            "Fechar sugestões" e não "Cancelar": o formulário já tem um
-            Cancelar no rodapé, e dois botões com o mesmo nome na mesma
-            tela, fazendo coisas diferentes, é armadilha. Só apareceu
-            porque o teste não conseguiu escolher entre os dois. */}
-        {edit &&
-          (midiaId ? (
-            <p className="fetch-hint vinculo-ok">✓ Vinculada ao catálogo</p>
-          ) : vinculando ? (
-            <button type="button" className="btn-more" onClick={() => setVinculando(false)}>
-              Fechar sugestões
+          <div className="capa-controles">
+            <button type="button" className="btn-fetch" onClick={buscar} disabled={buscando}>
+              <IconBusca />{" "}
+              {buscando ? "Buscando…" : `Buscar ${t.rotuloTotal.toLowerCase()} e capa`}
             </button>
-          ) : (
-            <button type="button" className="btn-more" onClick={() => setVinculando(true)}>
-              Vincular ao catálogo
-            </button>
-          ))}
-        {/* ---------- a busca não respondeu ----------
-            Série, dorama e filme já não caem para o catálogo de anime
-            quando o TMDB falha (ver `tmdbBruto`): sem esta linha, a
-            lista simplesmente não aparecia, e a pessoa não saberia se
-            a obra falta ou se a busca parou. Depois da pausa, pelo
-            mesmo motivo do "não achei" logo abaixo. */}
-        {!buscandoSug && !esperaSug && sugestaoFalhou && sugestoes.length === 0 && (
-          <div className="fetch-hint">
-            Não foi possível buscar agora. Tente de novo em instantes — ou preencha à mão, que
-            funciona igual.
           </div>
-        )}
-        {!buscandoSug && !esperaSug && semSugestao && (
-          <div className="fetch-hint">
-            Não achei &quot;{nome.trim()}&quot; no catálogo. Dá para preencher à mão — funciona
-            igual, só não vem a capa nem a contagem.
-          </div>
-        )}
-
-        <div className="capa-controles">
-          <button type="button" className="btn-fetch" onClick={buscar} disabled={buscando}>
-            <IconBusca /> {buscando ? "Buscando…" : `Buscar ${t.rotuloTotal.toLowerCase()} e capa`}
-          </button>
+          {dica && <div className="fetch-hint">{dica}</div>}
         </div>
-        {dica && <div className="fetch-hint">{dica}</div>}
       </div>
 
       <div className="field">
@@ -1201,7 +1221,6 @@ export default function ObraForm() {
             />
           </div>
           <EscolherCapa nome={nome} tipo={tipo} atual={capa} aoEscolher={setCapa} />
-          {capa && <img className="capa-preview" src={capa} alt="" />}
         </div>
         <div className="field">
           <span className="rotulo-grupo" id="g-nota">

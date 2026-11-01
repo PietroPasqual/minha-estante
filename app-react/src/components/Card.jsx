@@ -258,6 +258,22 @@ export function CardConteudo({
   const listaMenu = useRef(null);
   const entradaMenu = useRef(0);
   const idMenu = useId();
+  // ---------- o progresso "sobe" na vista ----------
+  // O número troca antes de o olho ler; o pulo dele e o brilho da barra
+  // (`.pulo` e `.brilho` no CSS) dizem que mudou. Comparar na renderização
+  // evita um efeito só para ligar a marca; o timer só a desliga. O
+  // `prefers-reduced-motion` global zera a animação.
+  const [capVisto, setCapVisto] = useState(obra.chapter);
+  const [subiu, setSubiu] = useState(false);
+  if (capVisto !== obra.chapter) {
+    setCapVisto(obra.chapter);
+    setSubiu(true);
+  }
+  useEffect(() => {
+    if (!subiu) return;
+    const t = setTimeout(() => setSubiu(false), 320);
+    return () => clearTimeout(t);
+  }, [subiu, capVisto]);
   const {
     mudarCap,
     toggleFavorito,
@@ -646,6 +662,7 @@ export function CardConteudo({
           alt={capaAlt}
           url={obra.cover_url}
           nome={obra.name}
+          tipo={obra.tipo}
           onFalha={(url) => registrarCapaQuebrada(obra.id, url)}
           onCarregou={(url) => confirmarCapaFuncionando(obra.id, url)}
         />
@@ -729,7 +746,7 @@ export function CardConteudo({
           </span>
           {!travado && (
             <button
-              className="stepper"
+              className="stepper stepper-menos"
               onClick={() => mudarCap(obra.id, -1)}
               aria-label={`Diminuir ${unidade}`}
             >
@@ -765,7 +782,7 @@ export function CardConteudo({
                 />
               ) : (
                 <button
-                  className="cap-num display"
+                  className={`cap-num display${subiu ? " pulo" : ""}`}
                   ref={botaoCap}
                   onClick={() => setEditandoCap(true)}
                   title={`Editar ${unidade} de ${obra.name}`}
@@ -778,7 +795,7 @@ export function CardConteudo({
           {travado && totalProgresso}
           {/* O mesmo botão acompanha a conclusão e o recomeço, sem perder o foco. */}
           <button
-            className={travado ? "btn-reler" : "stepper"}
+            className={travado ? "btn-reler" : "stepper stepper-mais"}
             ref={botaoAvancar}
             onClick={() => (travado ? reler(obra.id) : mudarCap(obra.id, 1))}
             aria-label={travado ? undefined : `Aumentar ${unidade}`}
@@ -815,7 +832,7 @@ export function CardConteudo({
         >
           {pct > 0 && (
             <div
-              className={`progress-fill ${pct >= 100 ? "done" : ""}`}
+              className={`progress-fill ${pct >= 100 ? "done" : ""}${subiu ? " brilho" : ""}`}
               style={{ width: `${pct}%` }}
             />
           )}

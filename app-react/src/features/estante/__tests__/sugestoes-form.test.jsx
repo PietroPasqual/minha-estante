@@ -115,7 +115,7 @@ describe("a sugestão mostra o que ajuda a escolher", () => {
     buscarSugestoes.mockResolvedValue([sugestao({ sinopse: "", generos: [] })]);
     abrir();
 
-    await ate(() => expect(screen.getByText("Chainsaw Man")).toBeTruthy());
+    await ate(() => expect(document.querySelector(".sug-item")).toBeTruthy());
     expect(document.querySelector(".sug-sinopse")).toBeNull();
     expect(document.querySelector(".sug-generos")).toBeNull();
   });
@@ -128,7 +128,7 @@ describe("gêneros oferecidos como tag", () => {
   const escolher = async () => {
     buscarSugestoes.mockResolvedValue([sugestao()]);
     abrir();
-    await ate(() => expect(screen.getByText("Chainsaw Man")).toBeTruthy());
+    await ate(() => expect(document.querySelector(".sug-item")).toBeTruthy());
     fireEvent.click(document.querySelector(".sug-item"));
   };
 
@@ -161,7 +161,7 @@ describe("gêneros oferecidos como tag", () => {
     fireEvent.click(screen.getByText(/Mais detalhes/i));
     fireEvent.change(screen.getByLabelText(/Tags/i), { target: { value: "ação" } });
 
-    await ate(() => expect(screen.getByText("Chainsaw Man")).toBeTruthy());
+    await ate(() => expect(document.querySelector(".sug-item")).toBeTruthy());
     fireEvent.click(document.querySelector(".sug-item"));
 
     expect(screen.queryByRole("button", { name: "+ Ação" })).toBeNull();
@@ -171,7 +171,7 @@ describe("gêneros oferecidos como tag", () => {
   it("obra sem gênero não mostra a linha de oferta", async () => {
     buscarSugestoes.mockResolvedValue([sugestao({ generos: [] })]);
     abrir();
-    await ate(() => expect(screen.getByText("Chainsaw Man")).toBeTruthy());
+    await ate(() => expect(document.querySelector(".sug-item")).toBeTruthy());
     fireEvent.click(document.querySelector(".sug-item"));
 
     expect(document.querySelector(".tags-sugeridas")).toBeNull();
@@ -197,7 +197,7 @@ describe("gêneros oferecidos como tag", () => {
     });
     abrir("serie", "Arcane");
 
-    await ate(() => expect(screen.getByText("Arcane")).toBeTruthy());
+    await ate(() => expect(document.querySelector(".sug-item")).toBeTruthy());
     fireEvent.click(document.querySelector(".sug-item"));
 
     await ate(() => expect(document.querySelector(".tags-sugeridas")).toBeTruthy());
@@ -219,7 +219,7 @@ describe("gêneros oferecidos como tag", () => {
     });
     abrir("filme", "Duna");
 
-    await ate(() => expect(screen.getByText("Duna")).toBeTruthy());
+    await ate(() => expect(document.querySelector(".sug-item")).toBeTruthy());
     fireEvent.click(document.querySelector(".sug-item"));
 
     await ate(() =>
@@ -252,7 +252,7 @@ describe("a pausa do catálogo é explicada", () => {
     buscarSugestoes.mockResolvedValue([sugestao()]);
     abrir();
 
-    await ate(() => expect(screen.getByText("Chainsaw Man")).toBeTruthy());
+    await ate(() => expect(document.querySelector(".sug-item")).toBeTruthy());
     expect(screen.queryByText(/O catálogo pediu uma pausa/)).toBeNull();
   });
 });
@@ -281,7 +281,7 @@ describe("a busca que não respondeu é explicada", () => {
       target: { value: "Mr. Robot " },
     });
     expect(screen.queryByText(/Não foi possível buscar agora/)).toBeNull();
-    await ate(() => expect(screen.getByText("Mr. Robot")).toBeTruthy());
+    await ate(() => expect(document.querySelector(".sug-item")).toBeTruthy());
   });
 
   it("resposta vazia continua sendo «não achei», e não falha", async () => {
@@ -298,7 +298,7 @@ describe("vínculo com o catálogo", () => {
   const escolher = async (s = sugestao()) => {
     buscarSugestoes.mockResolvedValue([s]);
     abrir();
-    await ate(() => expect(screen.getByText("Chainsaw Man")).toBeTruthy());
+    await ate(() => expect(document.querySelector(".sug-item")).toBeTruthy());
     fireEvent.click(document.querySelector(".sug-item"));
   };
 
@@ -343,7 +343,7 @@ describe("vínculo com o catálogo", () => {
     vincular.mockResolvedValue("uuid-1");
     buscarSugestoes.mockResolvedValue([sugestao({ titulo: "Frieren" })]);
     abrir("anime", "Frieren");
-    await ate(() => expect(screen.getByText("Frieren")).toBeTruthy());
+    await ate(() => expect(document.querySelector(".sug-item")).toBeTruthy());
     fireEvent.click(document.querySelector(".sug-item"));
 
     await ate(() => expect(vincular).toHaveBeenCalled());
@@ -358,7 +358,7 @@ describe("a escolha alimenta o cache compartilhado", () => {
   const escolher = async (s = sugestao(), nome = "Chainsaw Man") => {
     buscarSugestoes.mockResolvedValue([s]);
     abrir("manga", nome);
-    await ate(() => expect(screen.getByText(s.titulo)).toBeTruthy());
+    await ate(() => expect(document.querySelector(".sug-item")).toBeTruthy());
     fireEvent.click(document.querySelector(".sug-item"));
   };
 
@@ -406,7 +406,7 @@ describe("a escolha alimenta o cache compartilhado", () => {
     const b = sugestao({ id: "b", titulo: "Berserk", ids: { anilist: "2" } });
     buscarSugestoes.mockResolvedValue([a]);
     abrir();
-    await ate(() => expect(screen.getByText("Chainsaw Man")).toBeTruthy());
+    await ate(() => expect(document.querySelector(".sug-item")).toBeTruthy());
 
     let responderPrimeira;
     vincular.mockReturnValueOnce(
@@ -421,7 +421,7 @@ describe("a escolha alimenta o cache compartilhado", () => {
     fireEvent.change(screen.getByPlaceholderText(/Solo Leveling/i), {
       target: { value: "Berserk" },
     });
-    await ate(() => expect(screen.getByText("Berserk")).toBeTruthy());
+    await ate(() => expect(document.querySelector(".sug-item")).toBeTruthy());
 
     vincular.mockResolvedValueOnce("uuid-do-berserk");
     fireEvent.click(document.querySelector(".sug-item"));
@@ -518,7 +518,7 @@ describe("sugestão sem contagem completa no toque", () => {
   const escolher = async (s) => {
     buscarSugestoes.mockResolvedValue([s]);
     abrir();
-    await ate(() => expect(screen.getByText(s.titulo)).toBeTruthy());
+    await ate(() => expect(document.querySelector(".sug-item")).toBeTruthy());
     fireEvent.click(document.querySelector(".sug-item"));
   };
 
@@ -733,5 +733,29 @@ describe("vincular obra já existente ao catálogo", () => {
     fireEvent.click(screen.getByRole("button", { name: /fechar sugestões/i }));
     expect(document.querySelector(".sug-item")).toBeNull();
     expect(botaoVincular()).toBeTruthy();
+  });
+});
+
+// A capa que a sugestão traz precisa aparecer NA HORA, ao lado do nome:
+// ela era escrita no campo escondido de "Mais detalhes" e só se via
+// depois de salvar.
+describe("miniatura da capa no topo do formulário", () => {
+  it("sem capa, mostra a capa tipográfica com o nome digitado", () => {
+    abrir("manga", "Chainsaw Man");
+    const topo = document.querySelector(".obra-topo-capa");
+    expect(topo.querySelector(".capa-tipografica .capa-titulo").textContent).toBe("Chainsaw Man");
+    expect(topo.querySelector("img")).toBeNull();
+  });
+
+  it("escolher a sugestão põe a capa dela na miniatura", async () => {
+    buscarSugestoes.mockResolvedValue([sugestao({ capa: "https://capas.example/csm.jpg" })]);
+    abrir();
+    await ate(() => expect(document.querySelector(".sug-item")).toBeTruthy());
+    fireEvent.click(document.querySelector(".sug-item"));
+    await ate(() =>
+      expect(document.querySelector(".obra-topo-capa img")?.getAttribute("src")).toBe(
+        "https://capas.example/csm.jpg"
+      )
+    );
   });
 });

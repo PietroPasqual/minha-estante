@@ -21,6 +21,29 @@ import { capaQueCarrega } from "../lib/sugestoes";
 // Com `onError` o que sobra na tela é UM elemento só, e é o certo dos
 // dois. O custo é um `useState` por card, que é o mesmo custo que o
 // resto do card já tem.
+// ---------- a capa que não veio vira uma capa tipográfica ----------
+// Uma letra gigante sobre pontos deixava toda obra sem imagem igual a
+// qualquer outra na grade. Com o `tipo`, o quadrinho vira uma capa de
+// livro: tarja na cor do tipo, o nome da obra e o rótulo do tipo. As
+// cores são as do app (nenhuma nova). Sem `tipo` o desenho antigo (a
+// inicial) continua, para as telas que não sabem o tipo.
+const ROTULO_TIPO = {
+  manga: "Mangá",
+  serie: "Série",
+  dorama: "Dorama",
+  anime: "Anime",
+  filme: "Filme",
+  livro: "Livro",
+};
+const COR_TIPO = {
+  manga: "var(--red)",
+  serie: "var(--blue)",
+  dorama: "var(--purple)",
+  anime: "var(--purple)",
+  filme: "var(--gold)",
+  livro: "var(--green)",
+};
+
 const classes = (...partes) => partes.filter(Boolean).join(" ");
 
 export default function Capa({
@@ -30,6 +53,7 @@ export default function Capa({
   baseClass = "cover",
   placeholderClassName = "cover-ph display",
   alt,
+  tipo,
   onFalha,
   onCarregou,
 }) {
@@ -60,16 +84,31 @@ export default function Capa({
   // `grid`), então nada depende do `display: block` que o `<div>` trazia.
   // Quem não tem capa e quem tem uma URL quebrada chegam ao mesmo desenho.
   if (!capa || urlQueFalhou === capa) {
+    const nomeLimpo = (nome || "").trim();
+    // Só vira capa tipográfica com tipo conhecido E nome: sem nome não há
+    // o que escrever, e a inicial "?" já diz isso.
+    const tipografica = ROTULO_TIPO[tipo] && nomeLimpo;
     return (
       <span
-        className={
+        className={classes(
           baseClass === "cover" && placeholderClassName === "cover-ph display"
-            ? `cover cover-ph display ${className}`.trim()
-            : classes(baseClass, placeholderClassName, className)
-        }
+            ? "cover cover-ph display"
+            : classes(baseClass, placeholderClassName),
+          tipografica && "capa-tipografica",
+          className
+        )}
+        style={tipografica ? { "--cor-tipo": COR_TIPO[tipo] } : undefined}
         aria-hidden="true"
       >
-        {((nome || "?").trim()[0] || "?").toUpperCase()}
+        {tipografica ? (
+          <>
+            <span className="capa-tarja" />
+            <span className="capa-titulo">{nomeLimpo}</span>
+            <span className="capa-tipo">{ROTULO_TIPO[tipo]}</span>
+          </>
+        ) : (
+          ((nome || "?").trim()[0] || "?").toUpperCase()
+        )}
       </span>
     );
   }

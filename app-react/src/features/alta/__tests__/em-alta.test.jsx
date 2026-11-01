@@ -216,9 +216,24 @@ describe("Populares de sempre", () => {
     await waitFor(() => expect(container.textContent).toContain("One Piece"));
     expect(container.querySelectorAll(".populares .popular-abrir")).toHaveLength(POPULARES.length);
     expect(container.querySelectorAll(".populares .popular-add")).toHaveLength(POPULARES.length);
-    expect(container.querySelectorAll(".populares button")).toHaveLength(POPULARES.length * 2);
+    // só a tira: as setas do cabeçalho são outros dois botões, de fora dela
+    expect(container.querySelectorAll(".populares-tira button")).toHaveLength(POPULARES.length * 2);
     expect(container.querySelectorAll(".populares button button")).toHaveLength(0);
     expect(container.querySelectorAll(".populares a")).toHaveLength(0);
+  });
+
+  // ---------- setas para quem usa mouse ----------
+  it("as setas do cabeçalho rolam a tira para os dois lados", async () => {
+    popularesDeSempre.mockResolvedValue(POPULARES);
+    const { container, getByRole } = render(<EmAlta />);
+    await waitFor(() => expect(container.textContent).toContain("One Piece"));
+    const tira = container.querySelector(".populares-tira");
+    tira.scrollBy = vi.fn();
+
+    fireEvent.click(getByRole("button", { name: "Ver as próximas" }));
+    expect(tira.scrollBy).toHaveBeenLastCalledWith(expect.objectContaining({ left: 320 }));
+    fireEvent.click(getByRole("button", { name: "Ver as anteriores" }));
+    expect(tira.scrollBy).toHaveBeenLastCalledWith(expect.objectContaining({ left: -320 }));
   });
 
   // ---------- o número embaixo da capa, e a unidade dele ----------

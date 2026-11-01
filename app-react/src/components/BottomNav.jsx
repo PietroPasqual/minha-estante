@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { useCampos } from "../store/useCampos";
 import { IconLivroFechado, IconPessoas, IconGlobo, IconFeed, IconPerfil } from "./Icons";
@@ -85,6 +86,24 @@ export default function BottomNav() {
   const t = (texto) => traduzir(idioma, texto);
   const parado = prefereMenosMovimento();
 
+  // ---------- o "+" sai do caminho quando a lista rola para baixo ----------
+  // Parado no canto, ele cobria a estrela e o menu da obra que passava
+  // por baixo. Rolando para baixo ele se esconde; rolando para cima, ou
+  // no topo, volta. Os 8px de folga evitam piscar com o tremor do dedo.
+  const [fabEscondido, setFabEscondido] = useState(false);
+  useEffect(() => {
+    let ultimo = window.scrollY;
+    const aoRolar = () => {
+      const y = window.scrollY;
+      if (y < 80) setFabEscondido(false);
+      else if (y > ultimo + 8) setFabEscondido(true);
+      else if (y < ultimo - 8) setFabEscondido(false);
+      if (Math.abs(y - ultimo) > 8) ultimo = y;
+    };
+    window.addEventListener("scroll", aoRolar, { passive: true });
+    return () => window.removeEventListener("scroll", aoRolar);
+  }, []);
+
   // ---------- os cinco caminhos vêm de uma lista ----------
   // Eles eram blocos de JSX quase iguais, e "quase" é o problema:
   // a marca de ativo, o `aria-current` e o alvo de toque precisam ser
@@ -152,7 +171,12 @@ export default function BottomNav() {
           Perfil e no Social ele não aparece — não é escondido por CSS,
           é não desenhado. */}
       {secao === "lib" && (
-        <button className="fab" onClick={() => abrirForm(null)} aria-label={t("Nova obra")}>
+        <button
+          className={`fab${fabEscondido ? " escondido" : ""}`}
+          onClick={() => abrirForm(null)}
+          aria-label={t("Nova obra")}
+          inert={fabEscondido ? "" : undefined}
+        >
           +
         </button>
       )}

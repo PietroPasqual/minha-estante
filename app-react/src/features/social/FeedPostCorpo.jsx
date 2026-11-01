@@ -4,6 +4,7 @@ import SpoilerBlur from "../../components/SpoilerBlur";
 import NomeComSelo from "../../components/NomeComSelo";
 import { classeDeAcento, estiloDeAcento } from "../../lib/paletaPerfil";
 import Avatar from "../../components/Avatar";
+import ChipDaObra from "./ChipDaObra";
 
 // ---------- O corpo de um post, sozinho ----------
 // Cabeçalho (avatar + nome + hora), a frase do que aconteceu, a
@@ -20,6 +21,7 @@ export default function FeedPostCorpo({
   acao,
   comObra,
   obra,
+  aoAbrirObra,
   legenda,
   imagem,
   resenhaTrecho,
@@ -110,7 +112,12 @@ export default function FeedPostCorpo({
       {acao && (
         <p className="feed-post-frase">
           {acao}
-          {comObra && obra ? <span className="feed-obra"> {obra.name}</span> : null}
+          {comObra && obra ? (
+            <>
+              {" "}
+              <ChipDaObra obra={obra} aoAbrir={aoAbrirObra} />
+            </>
+          ) : null}
         </p>
       )}
 

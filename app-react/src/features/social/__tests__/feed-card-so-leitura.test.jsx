@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { render, cleanup } from "@testing-library/react";
+import { render, cleanup, fireEvent } from "@testing-library/react";
 
 vi.mock("../../../services/feedService", () => ({
   paginaDoFeed: vi.fn(async () => []),
@@ -56,7 +56,9 @@ describe("o que a tela desenha", () => {
     montar([evento(tipo, { dados: tipo === "releu" ? { n: 2 } : {} })]);
     const { container } = render(<FeedCard />);
     expect(container.querySelectorAll(".feed-post")).toHaveLength(1);
-    expect(container.querySelector(".feed-obra").textContent.trim()).toBe("Berserk");
+    expect(container.querySelector(".feed-obra .feed-obra-nome").textContent.trim()).toBe(
+      "Berserk"
+    );
   });
 });
 
@@ -144,5 +146,25 @@ describe("o compositor e o repostar saíram junto", () => {
     expect(queryByLabelText("Desfazer repost")).toBeNull();
     expect(queryByLabelText("Citar")).toBeNull();
     expect(container.querySelector(".feed-acao-repost")).toBeNull();
+  });
+});
+
+describe("o chip da obra no post", () => {
+  it("tocar no chip abre a ficha da obra pela loja", () => {
+    montar([
+      evento("iniciou", {
+        obras: { id: "o1", name: "Berserk", tipo: "manga", cover_url: null, midia_id: "m1" },
+      }),
+    ]);
+    useStore.setState({ fichaAberta: null });
+    const { getByRole } = render(<FeedCard />);
+    fireEvent.click(getByRole("button", { name: "Ver a ficha de Berserk" }));
+    expect(useStore.getState().fichaAberta).toEqual({
+      midia_id: "m1",
+      titulo: "Berserk",
+      capa_url: null,
+      tipo: "manga",
+    });
+    useStore.setState({ fichaAberta: null });
   });
 });

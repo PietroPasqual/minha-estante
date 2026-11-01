@@ -1,14 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
-import { AnimatePresence } from "motion/react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as feed from "../../services/feedService";
 import { useStore } from "../../store/useStore";
 import Capa from "../../components/Capa";
 import CabecalhoSecao from "../../components/CabecalhoSecao";
-import ErrorBoundary from "../../components/ErrorBoundary";
+import { IconChevronEsq, IconChevronDir } from "../../components/Icons";
+import { prefereMenosMovimento } from "../../lib/media";
 import BotaoQueroComecar from "./BotaoQueroComecar";
 import BuscaCatalogo from "./BuscaCatalogo";
 import EstadoDaSecao from "./EstadoDaSecao";
-import FichaMidia from "./FichaMidia";
+import Ficha from "./FichaDaMidia";
 import ParaVoce from "./ParaVoce";
 import { indiceDaEstante } from "../../lib/vinculoCatalogo";
 import { fmtChap, tipoDe } from "../../lib/helpers";
@@ -67,6 +67,15 @@ function Populares({
   aoAbrir,
   aoAbrirFicha,
 }) {
+  const tira = useRef(null);
+  // Setas para quem usa mouse: rolar de lado sem dedo exigia Shift + roda
+  // ou arrastar a barra. Um passo é pouco mais que dois cartões (144px +
+  // 12px de vão). O dedo e o teclado seguem como estavam.
+  const rolarTira = (sentido) =>
+    tira.current?.scrollBy({
+      left: sentido * 320,
+      behavior: prefereMenosMovimento() ? "auto" : "smooth",
+    });
   // ---------- vazia some; QUEBRADA fala ----------
   // A tira não tem estado de carregamento próprio: ela simplesmente não
   // existe até chegar conteúdo, e um esqueleto piscando ao lado de uma
@@ -96,7 +105,26 @@ function Populares({
         titulo="Populares de sempre"
         nivel={3}
         subtitulo="As dez obras que mais aparecem nas estantes."
-      />
+      >
+        <span className="populares-setas">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => rolarTira(-1)}
+            aria-label="Ver as anteriores"
+          >
+            <IconChevronEsq aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => rolarTira(1)}
+            aria-label="Ver as próximas"
+          >
+            <IconChevronDir aria-hidden="true" />
+          </button>
+        </span>
+      </CabecalhoSecao>
       {/* ---------- a tira precisa receber foco ----------
           Uma região que rola só com o dedo não existe para quem usa
           teclado: o WCAG 2.1.1 pede que conteúdo rolável seja operável
@@ -114,6 +142,7 @@ function Populares({
       {/* eslint-disable jsx-a11y/no-noninteractive-tabindex */}
       <div
         className="populares-tira"
+        ref={tira}
         tabIndex={0}
         role="region"
         aria-label="As obras mais populares de sempre"
@@ -175,34 +204,6 @@ function Populares({
       </div>
       {/* eslint-enable jsx-a11y/no-noninteractive-tabindex */}
     </section>
-  );
-}
-
-// ---------- a ficha, montada aqui e não no `App.jsx` ----------
-// As outras camadas do app moram lá porque são chamadas de várias telas.
-// Esta é da descoberta e só: quem a abre são as duas listas logo acima, e
-// mantê-la junto delas deixa o pedaço da seção "Em alta" completo — quem
-// nunca abre a aba não baixa a ficha.
-//
-// O que ela NÃO faz por morar aqui é abrir mão do resto: o estado é da
-// loja (`fichaAberta`), então o Voltar do Android a fecha como fecha
-// qualquer modal — ver a tabela do `useRota.js`.
-//
-// `AnimatePresence` para a saída animada acontecer com o componente ainda
-// montado, e `ErrorBoundary` pela mesma razão dos modais do `App.jsx`: um
-// erro dentro da ficha fecha a ficha, e não a aba inteira.
-function Ficha({ aberta, aoFechar }) {
-  return (
-    <AnimatePresence>
-      {aberta && (
-        <ErrorBoundary aoFechar={aoFechar}>
-          {/* A `key` garante que trocar de obra remonte a ficha: sem ela,
-              o "Ler mais" aberto numa obra continuaria aberto na
-              seguinte, mostrando a sinopse inteira de outra. */}
-          <FichaMidia key={aberta.midia_id || aberta.titulo} />
-        </ErrorBoundary>
-      )}
-    </AnimatePresence>
   );
 }
 

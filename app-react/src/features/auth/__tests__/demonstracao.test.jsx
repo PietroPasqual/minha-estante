@@ -476,3 +476,23 @@ describe("ações compartilhadas com a estante", () => {
     rede.mockRestore();
   });
 });
+
+describe("faixa de convite da demonstração", () => {
+  it("só aparece depois do primeiro toque, e leva ao cadastro", () => {
+    const aoCriarConta = vi.fn();
+    montar({ aoCriarConta });
+    expect(document.querySelector(".demo-faixa")).toBeNull();
+
+    fireEvent.click(
+      within(screen.getByRole("article", { name: "Berserk" })).getByRole("button", {
+        name: "Aumentar capítulo",
+      })
+    );
+    const faixa = document.querySelector(".demo-faixa");
+    expect(faixa).toBeTruthy();
+    expect(faixa.textContent).toContain("Gostou?");
+
+    fireEvent.click(within(faixa).getByRole("button", { name: /Criar minha estante/ }));
+    expect(aoCriarConta).toHaveBeenCalled();
+  });
+});

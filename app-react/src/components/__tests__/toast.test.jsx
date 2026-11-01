@@ -44,3 +44,42 @@ describe("Toast com desfazer e com acao", () => {
     expect(container.querySelector("button")).toBeNull();
   });
 });
+
+// ---------- barra de tempo e pausa ----------
+// A barra só faz sentido onde há o que desfazer; e parar o mouse em cima
+// precisa parar o RELÓGIO, não só o desenho — senão a barra congelada
+// mentiria e o aviso sumiria por baixo dela.
+describe("Toast com prazo", () => {
+  afterEach(() => {
+    useStore.getState().fecharToast();
+    vi.useRealTimers();
+  });
+
+  it("só o aviso com ação ganha a barra, com a duração do timer", () => {
+    vi.useFakeTimers();
+    useStore.getState().mostrarToast("Obra excluída.", () => {});
+    const { container } = render(<Toast />);
+    const el = container.querySelector(".toast");
+    expect(el.classList.contains("com-prazo")).toBe(true);
+    expect(el.style.getPropertyValue("--toast-ms")).toBe("5000ms");
+    cleanup();
+    useStore.getState().mostrarToast("Capa enviada!");
+    expect(render(<Toast />).container.querySelector(".com-prazo")).toBeNull();
+  });
+
+  it("o mouse em cima pausa o aviso, e ao sair ele segue de onde parou", () => {
+    vi.useFakeTimers();
+    useStore.getState().mostrarToast("Obra excluída.", () => {});
+    const { container } = render(<Toast />);
+    const el = container.querySelector(".toast");
+    vi.advanceTimersByTime(3000);
+    fireEvent.mouseEnter(el);
+    vi.advanceTimersByTime(60000);
+    expect(useStore.getState().toast).not.toBeNull();
+    fireEvent.mouseLeave(el);
+    vi.advanceTimersByTime(1900);
+    expect(useStore.getState().toast).not.toBeNull();
+    vi.advanceTimersByTime(200);
+    expect(useStore.getState().toast).toBeNull();
+  });
+});

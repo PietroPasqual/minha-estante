@@ -492,6 +492,38 @@
      número junto, senão ele fica vermelho no meio de tudo verde. */
   .meta-bar.batida { border-color: var(--green); box-shadow: 2px 2px 0 var(--green); }
   .meta-bar.batida .meta-progresso { color: var(--green); }
+  /* ---------- meta em uma linha no celular ----------
+     Eram três linhas (título, barra, rodapé) antes da primeira obra.
+     Aqui o título, a barra e "12 / 30 · 3d" dividem uma linha só. O
+     rodapé continua no DOM, só fora da vista — "faltam N" e o prazo por
+     extenso seguem disponíveis para leitor de tela. */
+  .meta-prazo-mini { display: none; }
+  @media (max-width: 559px) {
+    .meta-bar {
+      display: grid;
+      grid-template-columns: auto minmax(36px, 1fr) auto;
+      align-items: center;
+      column-gap: 10px;
+      padding: 8px 12px;
+    }
+    .meta-info { display: contents; }
+    .meta-titulo { grid-column: 1; grid-row: 1; white-space: nowrap; }
+    .meta-track { grid-column: 2; grid-row: 1; }
+    .meta-info > .meta-editar,
+    .meta-info > .meta-progresso { grid-column: 3; grid-row: 1; margin-left: 0; }
+    .meta-prazo-mini { display: inline; font-weight: 700; color: var(--muted); }
+    .meta-info .meta-progresso { white-space: nowrap; }
+    .meta-rodape {
+      position: absolute; width: 1px; height: 1px; margin: -1px;
+      overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+    }
+    .meta-bar { position: relative; }
+  }
+  /* A 320px "Meta semanal" + barra + "0 / 30 · hoje" não cabiam numa linha
+     e o número quebrava em duas (medido: 54px). Lá o título é só "Meta". */
+  @media (max-width: 379px) {
+    .meta-titulo-extra { display: none; }
+  }
   /* ---------- modo lista compacta ---------- */
   .lista-compacta { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
   .lc-row {
@@ -1618,3 +1650,32 @@
     margin-top: 1px;
   }
   .linha-marca .label-hint { font-weight: 600; }
+
+/* ---------- capa ao vivo no topo do formulário de obra ----------
+   Miniatura 72x104 à esquerda do nome: mostra a capa que a sugestão do
+   catálogo (ou a URL, ou o arquivo) colocou, e é o botão de enviar imagem. */
+.obra-topo { display: flex; gap: 12px; align-items: flex-start; }
+.obra-topo-nome { flex: 1; min-width: 0; margin: 0; }
+.obra-topo-capa {
+  flex: none;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  line-height: 0;
+}
+.obra-topo-capa .cover,
+.obra-topo-capa .cover-ph { width: 72px; height: 104px; margin: 0; }
+/* o botão zera o line-height (para a imagem não abrir folga embaixo); a
+   capa tipográfica dentro dele precisa do dela */
+.obra-topo-capa .capa-tipografica { line-height: 1.1; }
+/* Ao lado da miniatura a coluna do nome fica ~70px mais estreita: a 320px
+   "Buscar capítulo final e capa" não cabia numa linha e era cortado. Ali o
+   rótulo do botão pode quebrar. */
+.obra-topo-nome .btn-fetch { white-space: normal; max-width: 100%; line-height: 1.2; padding-block: 6px; }
+.obra-topo-capa:disabled { opacity: 0.6; cursor: progress; }
+.obra-topo-capa:focus-visible { outline: 3px solid var(--acento); outline-offset: 3px; border-radius: 8px; }
+@media (max-width: 379px) {
+  .obra-topo-capa .cover,
+  .obra-topo-capa .cover-ph { width: 56px; height: 80px; }
+}

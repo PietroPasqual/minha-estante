@@ -76,12 +76,14 @@ describe("renderização dos componentes", () => {
 
   it("Card monta e mostra nome, capítulo e nota", () => {
     render(<Card obra={obra()} confirmando={false} />);
-    expect(screen.getByText("Solo Leveling")).toBeTruthy();
+    // Por papel, e não por texto: a capa tipográfica repete o nome, mas
+    // escondida de leitor de tela (aria-hidden).
+    expect(screen.getByRole("heading", { name: "Solo Leveling" })).toBeTruthy();
     expect(screen.getByText("12")).toBeTruthy();
     expect(screen.getByText(/9\/10/)).toBeTruthy();
   });
 
-  it("Card troca uma capa quebrada pela inicial da obra", () => {
+  it("Card troca uma capa quebrada pela capa tipográfica da obra", () => {
     const quebrada = obra({ cover_url: "https://capas.invalid/solo-leveling.jpg" });
     useStore.setState({ obras: [quebrada] });
     const { container } = render(<Card obra={quebrada} confirmando={false} />);
@@ -89,7 +91,10 @@ describe("renderização dos componentes", () => {
     fireEvent.error(screen.getByAltText("Capa de Solo Leveling"));
 
     expect(container.querySelector("img.cover")).toBeNull();
-    expect(container.querySelector(".cover-ph")?.textContent).toBe("S");
+    const ph = container.querySelector(".cover-ph.capa-tipografica");
+    expect(ph?.querySelector(".capa-titulo")?.textContent).toBe("Solo Leveling");
+    expect(ph?.querySelector(".capa-tipo")?.textContent).toBe("Mangá");
+    expect(ph?.getAttribute("aria-hidden")).toBe("true");
     expect(useStore.getState().capasQuebradas["1"]).toBe("https://capas.invalid/solo-leveling.jpg");
   });
 
@@ -268,5 +273,14 @@ describe("barra de filtros", () => {
 
     fireEvent.click(chips[1]);
     expect(useStore.getState().filtroTipo, "o chip não desligou o filtro").toBe("");
+  });
+});
+
+describe("Capa sem tipo", () => {
+  it("segue mostrando a inicial", async () => {
+    const { default: Capa } = await import("../Capa");
+    const { container } = render(<Capa url="" nome="Berserk" />);
+    expect(container.querySelector(".cover-ph")?.textContent).toBe("B");
+    expect(container.querySelector(".capa-tipografica")).toBeNull();
   });
 });

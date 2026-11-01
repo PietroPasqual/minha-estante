@@ -207,3 +207,24 @@
 .demo-dialogo-cabecalho h2 { margin: 0; }
 .demo-dialogo-cabecalho .icon-btn { flex: 0 0 auto; }
 .demo-dialogo-conteudo > p { font-size: 14px; line-height: 1.6; }
+
+/* ---------- faixa de convite fixa da demonstração ----------
+   Aparece depois do primeiro toque e fica na base, sempre à mão: o
+   convite grande só existe no fim da página. A página ganha folga no
+   fim (.com-faixa) para a faixa não cobrir o rodapé. */
+.demo-faixa {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: var(--z-bottomnav);
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: var(--surface);
+  border-top: 2.5px solid var(--ink);
+  font-weight: 800; font-size: 14px;
+}
+.demo-faixa .btn-primary { min-height: 40px; padding: 0 16px; white-space: nowrap; }
+.demo-wrap.com-faixa { padding-bottom: 72px; }
+@media (max-width: 559px) {
+  .demo-faixa { justify-content: space-between; gap: 8px; font-size: 13px; }
+  .demo-faixa .btn-primary { padding: 0 12px; }
+}

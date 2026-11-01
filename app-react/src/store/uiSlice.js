@@ -32,6 +32,12 @@ import { IDIOMA_PADRAO } from "../lib/i18n";
 import { PAINEIS_CONFIG } from "../lib/rota";
 
 let toastTimer = null;
+// Para pausar o aviso sob o mouse: quando ele acaba e quanto faltava ao
+// pausar. `null` = não está pausado. O `toastSeq` dá uma identidade a
+// cada aviso, para a barra de tempo reiniciar quando um substitui outro.
+let toastFim = 0;
+let toastRestante = null;
+let toastSeq = 0;
 
 // ---------- os modos de ver a estante ----------
 // Eram quatro. O quadro (Kanban) saiu: pesado de olhar e pouco útil no
@@ -692,12 +698,33 @@ export const criarUiSlice = (set, get) => ({
   // resenha é um recado que não foi dado.
   mostrarToast: (msg, desfazer = null, ms = desfazer ? 5000 : 3200, acao = null) => {
     clearTimeout(toastTimer);
-    set({ toast: { msg, desfazer, acao } });
-    if (ms !== null) toastTimer = setTimeout(() => set({ toast: null }), ms);
+    toastRestante = null;
+    set({ toast: { msg, desfazer, acao, ms, id: ++toastSeq } });
+    if (ms !== null) {
+      toastFim = Date.now() + ms;
+      toastTimer = setTimeout(() => set({ toast: null }), ms);
+    }
+  },
+
+  // Mouse ou foco em cima do aviso com ação: o relógio para, e a barra
+  // de tempo (CSS) para junto. Ao sair, ele segue do ponto em que parou.
+  pausarToast: () => {
+    if (!get().toast || get().toast.ms == null || toastRestante !== null) return;
+    clearTimeout(toastTimer);
+    toastRestante = Math.max(0, toastFim - Date.now());
+  },
+
+  retomarToast: () => {
+    if (toastRestante === null) return;
+    const restante = toastRestante;
+    toastRestante = null;
+    toastFim = Date.now() + restante;
+    toastTimer = setTimeout(() => set({ toast: null }), restante);
   },
 
   fecharToast: () => {
     clearTimeout(toastTimer);
+    toastRestante = null;
     set({ toast: null });
   },
 

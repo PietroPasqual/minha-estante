@@ -86,7 +86,7 @@ export default function MetaBar() {
     <div className={`meta-bar ${completa ? "batida" : ""}`}>
       <div className="meta-info">
         <span className="meta-titulo">
-          <IconAlvo /> Meta semanal
+          <IconAlvo /> Meta<span className="meta-titulo-extra"> semanal</span>
         </span>
         {editando ? (
           <span className="meta-progresso mono">
@@ -131,6 +131,12 @@ export default function MetaBar() {
             <span className="meta-progresso mono">
               {meta.lidos} / {meta.alvo}
               {sufixo}
+              {/* Só no celular (ver .meta-prazo-mini): lá o rodapé some da
+                  vista e o prazo sobe para a mesma linha. */}
+              <span className="meta-prazo-mini" aria-hidden="true">
+                {" · "}
+                {dias <= 1 ? "hoje" : `${dias}d`}
+              </span>
             </span>
             <IconLapis />
           </button>

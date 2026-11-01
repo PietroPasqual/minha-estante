@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
-import { render, cleanup, waitFor } from "@testing-library/react";
+import { render, cleanup, waitFor, fireEvent } from "@testing-library/react";
 vi.mock("../../../services/chatService", () => ({
   listarMensagens: vi.fn(async () => [
     { id: "m1", de: "amigo", texto: "oi", created_at: "2026-07-24T12:00:00Z" },
@@ -92,6 +92,27 @@ describe("Conversas: lista ao lado da conversa", () => {
     const { container } = render(<Conversas />);
     expect(container.querySelector("#con-nick")).toBeTruthy();
     expect(container.textContent).toContain("Escolha alguém na lista");
+  });
+
+  // Com uma conversa aberta, o painel da direita é a conversa e o campo
+  // do @nick sai de cena: os atalhos da lista são o caminho de volta.
+  it("+ Amigo e + Grupo fecham a conversa e mostram o convite; o número dos convites aparece", () => {
+    useStore.setState({
+      ...comConversa,
+      amizades: [
+        { id: "a1", de: "u1", para: "u2", status: "aceita" },
+        { id: "a2", de: "u3", para: "u1", status: "pendente" },
+      ],
+      nomes: { u2: { nome: "Yorick" }, u3: { nome: "Ana" } },
+    });
+    const { container, getByRole } = render(<Conversas />);
+    expect(container.querySelector("#con-nick")).toBeNull();
+    const botaoAmigo = getByRole("button", { name: /\+ Amigo/ });
+    expect(botaoAmigo.textContent).toContain("1");
+
+    fireEvent.click(getByRole("button", { name: /\+ Grupo/ }));
+    expect(useStore.getState().chatAberto).toBeNull();
+    expect(container.querySelector("#con-nick")).toBeTruthy();
   });
 
   // a lista da esquerda absorveu a informação que a aba Amigos repetia

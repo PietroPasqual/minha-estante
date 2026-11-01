@@ -1413,7 +1413,7 @@
     display: none;
     align-items: center;
     justify-content: center;
-    transition: transform var(--dur-curta) var(--ease), box-shadow var(--dur-curta) var(--ease);
+    transition: transform var(--dur-curta) var(--ease), box-shadow var(--dur-curta) var(--ease), opacity var(--dur-media) var(--ease);
   }
   .fab::before {
     content: "";
@@ -1427,6 +1427,14 @@
     .fab:hover { transform: translate(-1px,-2px) scale(1.04); box-shadow: 5px 6px 0 var(--ink), 0 8px 20px rgba(var(--acento-rgb), 0.5); }
   }
   .fab:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 var(--ink); }
+  /* Escondido ao rolar para baixo. Só transform e opacity animam; quem
+     tira o botão da ordem de foco e do leitor de tela é o `inert` que o
+     BottomNav põe enquanto ele está fora da vista. */
+  .fab.escondido {
+    transform: translateY(120px);
+    opacity: 0;
+    pointer-events: none;
+  }
   .to-top {
     position: fixed;
     left: 16px;
@@ -1567,6 +1575,27 @@
      que sobra com versão própria para o tema escuro — e um marrom
      queimado lê como "parou", sem o alarme do vermelho de perigo. */
   .tab.active[data-tab="dropado"] { background: var(--medalha-3); }
+  /* Bolinha na cor do status nas abas que NÃO estão ativas: a ativa já
+     vem pintada inteira, e as outras ligam o filtro ao selo do card sem
+     precisar ler o nome. Só CSS, a partir do data-tab. */
+  .tab:not(.active)[data-tab="lendo"] { --cor-aba: var(--red); }
+  .tab:not(.active)[data-tab="comecar"] { --cor-aba: var(--blue); }
+  .tab:not(.active)[data-tab="em_pausa"] { --cor-aba: var(--purple); }
+  .tab:not(.active)[data-tab="dropado"] { --cor-aba: var(--medalha-3); }
+  .tab:not(.active)[data-tab="finalizado"] { --cor-aba: var(--green); }
+  .acento-neutro .tab:not(.active) { --cor-aba: var(--ink); }
+  .tab:not(.active)[data-tab="lendo"]::before,
+  .tab:not(.active)[data-tab="comecar"]::before,
+  .tab:not(.active)[data-tab="em_pausa"]::before,
+  .tab:not(.active)[data-tab="dropado"]::before,
+  .tab:not(.active)[data-tab="finalizado"]::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--cor-aba);
+    flex-shrink: 0;
+  }
   .tab.active[data-tab="favoritos"] { background: var(--gold); color: var(--sobre-gold); }
   .tab.active[data-tab="favoritos"] .count { background: rgba(24, 20, 16, 0.15); color: var(--sobre-gold); }
 
@@ -1762,7 +1791,8 @@
     border: 2.5px solid var(--ink);
     border-radius: 8px;
     box-shadow: 5px 5px 0 var(--ink);
-    padding: 18px 20px 16px 28px;
+    --cp-t: 18px; --cp-r: 20px; --cp-b: 16px; --cp-l: 28px;
+    padding: var(--cp-t) var(--cp-r) var(--cp-b) var(--cp-l);
     position: relative;
     transition: transform var(--dur-curta), box-shadow var(--dur-curta);
   }
@@ -1969,14 +1999,80 @@
     background-size: 9px 9px;
     user-select: none;
   }
-  .card-content { flex: 1; min-width: 0; }
-  .card-title {
-    overflow-wrap: anywhere;
-    margin: 0 0 2px;
-    font-size: 1.3rem;
+  /* Capa tipográfica (sem imagem): tarja na cor do tipo, nome em Anton e
+     rótulo do tipo no pé. Vale para o card (.cover-ph), a grade (.tile-ph)
+     e a miniatura do formulário.
+
+     ---------- o texto mede a CAPA, e não a tela ----------
+     A mesma capa aparece de 56px (celular estreito) a ~150px (grade). Com
+     corpo fixo, na capa de 62px "JORNADA" quebrava no meio e o título,
+     centrado e maior que a caixa, vazava para baixo da tarja. Aqui a capa
+     é um container e o corpo é uma fração da largura dela (`cqi`), com
+     piso e teto. O título para em 4 linhas e se centra pelas margens
+     automáticas — se não couber, corta embaixo, nunca em cima. */
+  .capa-tipografica {
+    container-type: inline-size;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: stretch;
+    padding: 0;
+    overflow: hidden;
+    text-align: center;
+    font-size: 0.66rem;
+  }
+  .capa-tarja { display: block; height: 9px; background: var(--cor-tipo, var(--ink)); border-bottom: 2px solid var(--ink); flex: none; }
+  .capa-titulo {
+    margin-block: auto;
+    padding: 2px 4px;
+    font-size: clamp(7px, 15cqi, 20px);
     line-height: 1.05;
     text-transform: uppercase;
-    word-break: break-word;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    overflow: hidden;
+  }
+  .capa-tipo {
+    flex: none;
+    font-size: clamp(6px, 9cqi, 11px);
+    line-height: 1.2;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    padding: 2px 0 3px;
+    border-top: 2px solid var(--ink);
+    background: rgba(var(--ink-rgb), 0.06);
+  }
+  /* `.tile-ph` (estante.css) vem DEPOIS desta folha e pede 2.4rem e
+     `align-items: center`: sem a segunda classe a capa herdava o corpo
+     gigante, e a tarja (um span vazio) encolhia a largura zero. */
+  .tile-ph.capa-tipografica { font-size: 0.66rem; align-items: stretch; }
+  .tile-ph.capa-tipografica .capa-tarja { height: 12px; }
+  /* Na grade o pé da capa é ocupado pela barra de progresso e pelo +1:
+     o rótulo do tipo sobe, à esquerda, e fica fora do caminho dos dois. */
+  .tile-ph.capa-tipografica .capa-tipo {
+    align-self: flex-start;
+    margin: 0 0 16px 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .card-content { flex: 1; min-width: 0; }
+  .card-title {
+    margin: 0 0 2px;
+    font-size: clamp(1.1rem, 1rem + 0.4vw, 1.3rem);
+    line-height: 1.05;
+    text-transform: uppercase;
+    /* Quebra entre palavras; só uma palavra maior que a linha é cortada.
+       Duas linhas no máximo, para os cards da mesma fileira alinharem. */
+    overflow-wrap: break-word;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
   .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px; align-items: center; }
   .badge {
@@ -2010,7 +2106,14 @@
     color: var(--badge-rating-ink);
     box-shadow: inset 0 0 0 1.5px var(--badge-rating-ink);
   }
-  .badge.behind { background: var(--red); color: var(--sobre-acento); }
+  /* "Faltam N" é aviso secundário: pílula suave, para o status e a barra
+     serem os únicos blocos de vermelho cheio do card. O texto puxa um
+     pouco para a tinta para manter contraste com 11px de corpo. */
+  .badge.behind {
+    background: color-mix(in srgb, var(--red) 12%, transparent);
+    color: color-mix(in srgb, var(--red) 80%, var(--ink));
+    box-shadow: inset 0 0 0 1.5px var(--red);
+  }
   .badge.uptodate { background: var(--green); color: var(--sobre-acento); }
   .badge.shared { background: var(--badge-shared-bg); color: var(--social); }
   .badge.tipo { background: var(--ink); color: var(--paper); }
@@ -2191,6 +2294,16 @@
     margin-top: 10px;
     overflow: hidden;
   }
+  /* No card a barra é o ACABAMENTO da peça: faixa colada na borda de
+     baixo, de ponta a ponta, em vez de mais uma caixa de borda grossa
+     dentro do card. As margens negativas desfazem o padding (--cp-*). */
+  .card > .progress {
+    height: 9px;
+    margin: 12px calc(var(--cp-r) * -1) calc(var(--cp-b) * -1) calc(var(--cp-l) * -1);
+    border: none;
+    border-top: 2px solid var(--ink);
+    border-radius: 0 0 5px 5px;
+  }
   .progress-fill { height: 100%; background: var(--acento); border-right: 2px solid var(--ink); }
   .progress-fill.done { background: var(--green); border-right: none; }
   .stepper, .icon-btn {
@@ -2213,6 +2326,19 @@
   /* O "+10" de página e minuto (ver Card.jsx): mais largo, letra menor,
      para "+10" caber sem encolher o "+" ao lado. */
   .stepper.stepper-dez { width: 40px; font-size: 13px; }
+  /* Quase todo toque é no "+": ele é o botão primário do card, mais largo
+     e na cor de acento. O "−" é correção, fica discreto (sem sombra dura
+     ao passar o mouse), mas mantém a área de toque. */
+  .stepper.stepper-mais {
+    width: 42px;
+    background: var(--acento);
+    color: var(--sobre-acento);
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+  .stepper.stepper-mais:hover { box-shadow: 3px 3px 0 var(--ink); }
+  .stepper.stepper-mais:active { box-shadow: none; }
+  .stepper.stepper-menos { background: transparent; border-color: rgba(var(--ink-rgb), 0.45); }
+  .stepper.stepper-menos:hover { box-shadow: none; }
   .spacer { flex: 1; }
   .icon-btn.danger.confirm { background: var(--red); color: var(--sobre-acento); border-color: var(--red); width: auto; padding: 0 10px; font-size: 12px; }
 
@@ -3152,20 +3278,19 @@
   .chip.on[data-pub="finalizada"] { background: var(--green); color: var(--sobre-acento); border-color: var(--ink); }
   .chip.on[data-pub="pausada"] { background: var(--gold); color: var(--sobre-gold); border-color: var(--ink); }
   .chip.on.c-fav { background: var(--gold); color: var(--sobre-gold); }
-  .rating-chips { display: flex; gap: 2px; flex-wrap: wrap; align-items: center; }
+  .rating-chips { display: flex; gap: 2px; flex-wrap: wrap; align-items: center; touch-action: pan-y; }
   .star { position: relative; display: inline-block; width: 44px; height: 44px; }
   .star-ico {
     position: absolute; inset: 0;
     display: flex; align-items: center; justify-content: center;
-    font-size: 34px; line-height: 1;
-    color: rgba(var(--ink-rgb), 0.18);
     pointer-events: none;
   }
-  .star.meia .star-ico {
-    background: linear-gradient(90deg, var(--gold) 50%, rgba(var(--ink-rgb), 0.18) 50%);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-  }
-  .star.cheia .star-ico { color: var(--gold); }
+  .star-ico svg { position: absolute; width: 34px; height: 34px; }
+  .star-vazia { stroke: rgba(var(--ink-rgb), 0.35); fill: rgba(var(--ink-rgb), 0.06); }
+  .star-cheia-ico { display: none; stroke: var(--gold); fill: var(--gold); }
+  .star.cheia .star-cheia-ico { display: block; }
+  /* meia: a mesma estrela cheia, cortada ao meio */
+  .star.meia .star-cheia-ico { display: block; clip-path: inset(0 50% 0 0); }
   .star-half {
     position: absolute; top: 0; width: 50%; height: 100%;
     border: none; background: none; cursor: pointer; z-index: 1; padding: 0;
@@ -3743,10 +3868,14 @@
   .acento-neutro .chip.on.c-finalizado,
   .acento-neutro .chip.on.c-em_pausa,
   .acento-neutro .chip.on.c-dropado,
-  .acento-neutro .badge.behind,
   .acento-neutro .badge.uptodate {
     background: var(--ink);
     color: var(--paper);
+  }
+  .acento-neutro .badge.behind {
+    background: transparent;
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
   }
   /* a seta do seletor de status era branca fixa: no tema escuro, sobre
      a tinta clara, ela sumiria */
@@ -4291,7 +4420,26 @@
     z-index: var(--z-toast);
     max-width: calc(100% - 32px);
     text-align: center;
+    overflow: hidden;
   }
+  /* Barra de tempo dos avisos com ação ("Desfazer"): encolhe durante o
+     tempo do aviso (--toast-ms, a mesma conta do timer) e pausa sob o
+     mouse ou o foco. Com movimento reduzido a animação é zerada e a barra
+     simplesmente não aparece (ver .toast.com-prazo abaixo). */
+  .toast.com-prazo::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 3px;
+    background: currentColor;
+    opacity: 0.55;
+    transform-origin: left;
+    animation: toastPrazo var(--toast-ms, 5000ms) linear forwards;
+  }
+  .toast.com-prazo:hover::after,
+  .toast.com-prazo:focus-within::after { animation-play-state: paused; }
+  @keyframes toastPrazo { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+  @media (prefers-reduced-motion: reduce) { .toast.com-prazo::after { display: none; } }
 
   button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
     outline: 3px solid var(--acento);
@@ -4361,7 +4509,7 @@
     .status-select { max-width: 130px; }
     .card-top { gap: 6px; }
     .star { width: 52px; height: 52px; }
-    .star-ico { font-size: 40px; }
+    .star-ico svg { width: 40px; height: 40px; }
     /* ---------- o cabeçalho do celular vira UMA faixa ----------
        Ele era um bloco de marca: `eyebrow`, título de até 2.5rem, régua
        vermelha, e só então a linha do usuário. Medido no Chromium a
@@ -5056,6 +5204,8 @@
   /* ---------- micro-interações ---------- */
   @keyframes pulo { 0% { transform: scale(1); } 40% { transform: scale(1.28); } 100% { transform: scale(1); } }
   .cap-num.pulo, .cap-num-static.pulo { animation: pulo 0.28s var(--ease); }
+  @keyframes brilhoBarra { 0% { filter: brightness(1.45); } 100% { filter: brightness(1); } }
+  .progress-fill.brilho { animation: brilhoBarra 0.3s var(--ease); }
   @keyframes brilhoFav { 0% { transform: scale(1) rotate(0); } 45% { transform: scale(1.4) rotate(18deg); } 100% { transform: scale(1) rotate(0); } }
   .fav-btn.brilho { animation: brilhoFav 0.4s var(--ease); }
 
@@ -6876,7 +7026,7 @@
   @media (max-width: 559px) {
     /* a faixa de status ocupa 8px + 2px de borda à esquerda: o conteúdo
        precisa começar depois dela, senão a capa quase encosta na faixa */
-    .card { padding: 12px 13px 12px 21px; gap: 9px; }
+    .card { --cp-t: 12px; --cp-r: 13px; --cp-b: 12px; --cp-l: 21px; gap: 9px; }
     .card-main { gap: 10px; }
     .cover { width: 62px; height: 88px; }
     .card-title { font-size: 1.05rem; line-height: 1.15; }
@@ -6887,7 +7037,7 @@
 
     /* As ações ficam no topo; o progresso ocupa a faixa inteira. */
     .card .stepper, .card-top .icon-btn { width: 44px; height: 44px; }
-    .card .stepper:last-of-type { background: var(--ink); color: var(--paper); }
+    .card .stepper.stepper-mais { width: 48px; }
     .card-menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .card-menu .con-btn { min-height: 44px; white-space: normal; text-align: left; }
 
@@ -6954,7 +7104,7 @@
     /* Amigos, Trilha e Ranking numa linha só (ver o bloco de 559px): aqui
        o ícone sai, e o rótulo segue dizendo o que cada aba é. */
     .tabs-social-row .tab svg { display: none; }
-    .card { padding: 11px 11px 9px 19px; }
+    .card { --cp-t: 11px; --cp-r: 11px; --cp-b: 9px; --cp-l: 19px; }
     .cover { width: 50px; height: 72px; }
     .card-title { font-size: 1.05rem; }
     .cap-num, .cap-num-static { font-size: 1.2rem; min-width: 28px; }
@@ -8575,3 +8725,58 @@
 /* Filtros ativos continuam legíveis sem alargar a estante. */
 .tagbar .tagchip { max-width: 100%; min-width: 0; }
 .tagbar .filtro-rotulo { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* ---------- capa lateral no card ----------
+     A capa sai de baixo do topo e passa a ocupar a coluna da esquerda,
+     do selo de status até o título; o topo (status, ★, ⋯) fica à direita
+     dela. A capa cresce ~20% e o card perde a faixa que o topo ocupava
+     sozinho. Só a partir de 560px: no celular o conteúdo perde 78px de
+     largura, os selos quebram em duas linhas e o card CRESCE (medido:
+     276px → 303px), então lá fica empilhado como era. É só grade CSS: o `.card-main` vira `display: contents`, e
+     capa e conteúdo passam a ser células do próprio card. O menu ⋯
+     aberto, as anotações, o rodapé e o progresso ocupam a largura toda. */
+  @media (min-width: 560px) {
+    .card {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      column-gap: 12px;
+      align-items: start;
+    }
+    .card > .card-top { grid-column: 2; grid-row: 1; }
+    .card > .card-main { display: contents; }
+    .card .card-main > .cover,
+    .card .card-main > .cover-ph {
+      grid-column: 1;
+      grid-row: 1 / span 2;
+      width: 76px;
+      height: 110px;
+      margin-top: 0;
+    }
+    .card .card-main > .card-content { grid-column: 2; grid-row: 2; margin-top: 9px; }
+    .card > .card-menu { grid-column: 1 / -1; grid-row: 3; }
+    .card > .card-notes,
+    .card > .card-bottom,
+    .card > .progress { grid-column: 1 / -1; }
+    /* A estante pública tem a própria composição do card-main. */
+    #app-view.publica .card > .card-top,
+    #app-view.publica .card > .card-main { grid-column: 1 / -1; grid-row: auto; }
+    #app-view.publica .card > .card-main { display: flex; }
+  }
+
+  /* ---------- atalhos "+ Amigo" e "+ Grupo" na lista de conversas ----------
+     Só onde a lista e o painel ficam lado a lado (a partir de 560px). */
+  .side-acoes { display: none; }
+  @media (min-width: 560px) {
+    .side-acoes { display: flex; gap: 6px; margin-bottom: 10px; }
+    .side-acao {
+      flex: 1;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 36px; padding: 0 8px;
+      border: 2px solid var(--ink); border-radius: 8px;
+      background: var(--surface); color: var(--ink);
+      font: inherit; font-size: 12px; font-weight: 800; text-transform: uppercase;
+      cursor: pointer;
+    }
+    .side-acao:hover { box-shadow: 2px 2px 0 var(--ink); }
+    .side-acao:active { transform: translate(1px, 1px); box-shadow: none; }
+  }

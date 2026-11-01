@@ -86,6 +86,7 @@ function Tile({ obra }) {
         <Capa
           url={obra.cover_url}
           nome={obra.name}
+          tipo={obra.tipo}
           alt=""
           baseClass="tile-cover"
           placeholderClassName="tile-ph display"
