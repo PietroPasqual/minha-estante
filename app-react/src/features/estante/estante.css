@@ -1660,6 +1660,10 @@
 }
 .obra-topo-capa .cover,
 .obra-topo-capa .cover-ph { width: 72px; height: 104px; margin: 0; }
+/* o botão zera o line-height (para a imagem não abrir folga embaixo); a
+   capa tipográfica dentro dele precisa do dela, e um corpo menor, porque
+   a miniatura tem 72px de largura */
+.obra-topo-capa .capa-tipografica { line-height: 1.1; --capa-fs: 0.58rem; }
 .obra-topo-capa:disabled { opacity: 0.6; cursor: progress; }
 .obra-topo-capa:focus-visible { outline: 3px solid var(--acento); outline-offset: 3px; border-radius: 8px; }
 @media (max-width: 379px) {

@@ -2028,6 +2028,7 @@
   .capa-tipo {
     flex: none;
     font-size: 0.6rem;
+    line-height: 1.2;
     font-weight: 800;
     letter-spacing: 0.6px;
     text-transform: uppercase;
@@ -2035,9 +2036,20 @@
     border-top: 2px solid var(--ink);
     background: rgba(var(--ink-rgb), 0.06);
   }
-  .tile-ph.capa-tipografica { --capa-fs: 1.05rem; }
+  /* `.tile-ph` (estante.css) pede 2.4rem e vem DEPOIS desta folha: sem a
+     segunda classe o texto da capa saía gigante e quebrava no meio. */
+  .tile-ph.capa-tipografica { --capa-fs: 1.05rem; font-size: var(--capa-fs); }
   .tile-ph.capa-tipografica .capa-tarja { height: 12px; }
-  .tile-ph.capa-tipografica .capa-tipo { font-size: 0.7rem; }
+  /* Na grade o pé da capa é ocupado pela barra de progresso e pelo +1:
+     o rótulo do tipo sobe, à esquerda, e fica fora do caminho dos dois. */
+  .tile-ph.capa-tipografica .capa-tipo {
+    align-self: flex-start;
+    margin: 0 0 16px 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 0.7rem;
+  }
   .card-content { flex: 1; min-width: 0; }
   .card-title {
     margin: 0 0 2px;
