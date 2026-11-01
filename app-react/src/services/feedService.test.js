@@ -261,16 +261,18 @@ describe("paginaDoFeed", () => {
   });
 
   // ---------- só as colunas que a tela desenha ----------
-  // `colecao` e `repost_de` eram de tipos que o feed não carrega mais,
-  // e a capa deixou de ser desenhada no cartão. Cada uma voltando é um
-  // campo baixado e guardado na loja a cada página sem ninguém ler.
-  it("não pede colecao, repost_de nem a capa da obra", async () => {
+  // `colecao` e `repost_de` eram de tipos que o feed não carrega mais:
+  // voltando, seriam campos baixados a cada página sem ninguém ler. A capa
+  // e o `midia_id` da obra voltaram de propósito, para o chip do post.
+  it("não pede colecao nem repost_de; pede a capa e o midia_id para o chip", async () => {
     let colunas = "";
     const q = encadeavel({ data: [], error: null });
     q.select = (c) => ((colunas = c), q);
     from.mockReturnValueOnce(q);
     await paginaDoFeed(["u1"], null, 20);
-    expect(colunas).toBe("id,user_id,tipo,obra_id,dados,created_at,obras(id,name,tipo)");
+    expect(colunas).toBe(
+      "id,user_id,tipo,obra_id,dados,created_at,obras(id,name,tipo,cover_url,midia_id)"
+    );
   });
 
   it("erro na página principal vira exceção", async () => {

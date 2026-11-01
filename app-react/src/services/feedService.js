@@ -71,10 +71,15 @@ export async function publicarAtividades(eventos) {
 // paginação pela contagem que o banco devolveu.
 //
 // ---------- só as colunas que a tela desenha ----------
-// Saíram `colecao` (do `listou`), `repost_de` (do `repostou`) e a
-// `cover_url` da obra: nenhum dos dois tipos está no `TIPOS_DO_FEED`,
-// e a capa deixou de ser desenhada no cartão. Eram bytes baixados a cada
-// página e guardados na loja (`feed`) sem ninguém ler. Com eles foi a
+// Saíram `colecao` (do `listou`) e `repost_de` (do `repostou`): nenhum
+// dos dois tipos está no `TIPOS_DO_FEED`. Eram bytes baixados a cada
+// página e guardados na loja (`feed`) sem ninguém ler.
+//
+// A `cover_url` e o `midia_id` da obra VOLTARAM, e agora têm leitor: o
+// chip da obra no post (ChipDaObra) desenha uma miniatura de 28x40 e,
+// quando a obra está ligada ao catálogo, abre a ficha dela. A capa
+// grande segue fora do cartão; o que voltou é só o necessário para o
+// chip. Com eles foi a
 // segunda consulta que buscava o `original` de cada repost — ela só
 // entrava quando a página tinha `repost_de`, e o filtro de tipos
 // garante que nunca tem.
@@ -88,7 +93,7 @@ export async function paginaDoFeed(ids, cursor, limite = 20) {
   if (!ids || !ids.length) return [];
   let q = sb
     .from("atividades")
-    .select("id,user_id,tipo,obra_id,dados,created_at,obras(id,name,tipo)")
+    .select("id,user_id,tipo,obra_id,dados,created_at,obras(id,name,tipo,cover_url,midia_id)")
     .in("user_id", ids)
     // ---------- só o que a pessoa viu ou está vendo ----------
     // A lista fechada mora no `lib/feed.js`, com o porquê de cada
