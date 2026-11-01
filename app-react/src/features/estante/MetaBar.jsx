@@ -86,7 +86,7 @@ export default function MetaBar() {
     <div className={`meta-bar ${completa ? "batida" : ""}`}>
       <div className="meta-info">
         <span className="meta-titulo">
-          <IconAlvo /> Meta semanal
+          <IconAlvo /> Meta<span className="meta-titulo-extra"> semanal</span>
         </span>
         {editando ? (
           <span className="meta-progresso mono">

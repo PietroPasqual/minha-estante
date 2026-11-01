@@ -512,11 +512,17 @@
     .meta-info > .meta-editar,
     .meta-info > .meta-progresso { grid-column: 3; grid-row: 1; margin-left: 0; }
     .meta-prazo-mini { display: inline; font-weight: 700; color: var(--muted); }
+    .meta-info .meta-progresso { white-space: nowrap; }
     .meta-rodape {
       position: absolute; width: 1px; height: 1px; margin: -1px;
       overflow: hidden; clip-path: inset(50%); white-space: nowrap;
     }
     .meta-bar { position: relative; }
+  }
+  /* A 320px "Meta semanal" + barra + "0 / 30 · hoje" não cabiam numa linha
+     e o número quebrava em duas (medido: 54px). Lá o título é só "Meta". */
+  @media (max-width: 379px) {
+    .meta-titulo-extra { display: none; }
   }
   /* ---------- modo lista compacta ---------- */
   .lista-compacta { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
@@ -1661,9 +1667,12 @@
 .obra-topo-capa .cover,
 .obra-topo-capa .cover-ph { width: 72px; height: 104px; margin: 0; }
 /* o botão zera o line-height (para a imagem não abrir folga embaixo); a
-   capa tipográfica dentro dele precisa do dela, e um corpo menor, porque
-   a miniatura tem 72px de largura */
-.obra-topo-capa .capa-tipografica { line-height: 1.1; --capa-fs: 0.58rem; }
+   capa tipográfica dentro dele precisa do dela */
+.obra-topo-capa .capa-tipografica { line-height: 1.1; }
+/* Ao lado da miniatura a coluna do nome fica ~70px mais estreita: a 320px
+   "Buscar capítulo final e capa" não cabia numa linha e era cortado. Ali o
+   rótulo do botão pode quebrar. */
+.obra-topo-nome .btn-fetch { white-space: normal; max-width: 100%; line-height: 1.2; padding-block: 6px; }
 .obra-topo-capa:disabled { opacity: 0.6; cursor: progress; }
 .obra-topo-capa:focus-visible { outline: 3px solid var(--acento); outline-offset: 3px; border-radius: 8px; }
 @media (max-width: 379px) {

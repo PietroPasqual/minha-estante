@@ -2000,34 +2000,43 @@
     user-select: none;
   }
   /* Capa tipográfica (sem imagem): tarja na cor do tipo, nome em Anton e
-     rótulo do tipo no pé. Vale para o card (.cover-ph) e para a grade
-     (.tile-ph). O tamanho do texto vem de --capa-fs, que o tile aumenta. */
+     rótulo do tipo no pé. Vale para o card (.cover-ph), a grade (.tile-ph)
+     e a miniatura do formulário.
+
+     ---------- o texto mede a CAPA, e não a tela ----------
+     A mesma capa aparece de 56px (celular estreito) a ~150px (grade). Com
+     corpo fixo, na capa de 62px "JORNADA" quebrava no meio e o título,
+     centrado e maior que a caixa, vazava para baixo da tarja. Aqui a capa
+     é um container e o corpo é uma fração da largura dela (`cqi`), com
+     piso e teto. O título para em 4 linhas e se centra pelas margens
+     automáticas — se não couber, corta embaixo, nunca em cima. */
   .capa-tipografica {
-    --capa-fs: 0.66rem;
+    container-type: inline-size;
     flex-direction: column;
     justify-content: space-between;
     align-items: stretch;
     padding: 0;
     overflow: hidden;
     text-align: center;
-    font-size: var(--capa-fs);
+    font-size: 0.66rem;
   }
   .capa-tarja { display: block; height: 9px; background: var(--cor-tipo, var(--ink)); border-bottom: 2px solid var(--ink); flex: none; }
   .capa-titulo {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    margin-block: auto;
     padding: 2px 4px;
+    font-size: clamp(7px, 15cqi, 20px);
     line-height: 1.05;
     text-transform: uppercase;
     overflow-wrap: anywhere;
-    min-height: 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
     overflow: hidden;
   }
   .capa-tipo {
     flex: none;
-    font-size: 0.6rem;
+    font-size: clamp(6px, 9cqi, 11px);
     line-height: 1.2;
     font-weight: 800;
     letter-spacing: 0.6px;
@@ -2036,9 +2045,10 @@
     border-top: 2px solid var(--ink);
     background: rgba(var(--ink-rgb), 0.06);
   }
-  /* `.tile-ph` (estante.css) pede 2.4rem e vem DEPOIS desta folha: sem a
-     segunda classe o texto da capa saía gigante e quebrava no meio. */
-  .tile-ph.capa-tipografica { --capa-fs: 1.05rem; font-size: var(--capa-fs); }
+  /* `.tile-ph` (estante.css) vem DEPOIS desta folha e pede 2.4rem e
+     `align-items: center`: sem a segunda classe a capa herdava o corpo
+     gigante, e a tarja (um span vazio) encolhia a largura zero. */
+  .tile-ph.capa-tipografica { font-size: 0.66rem; align-items: stretch; }
   .tile-ph.capa-tipografica .capa-tarja { height: 12px; }
   /* Na grade o pé da capa é ocupado pela barra de progresso e pelo +1:
      o rótulo do tipo sobe, à esquerda, e fica fora do caminho dos dois. */
@@ -2048,7 +2058,6 @@
     padding: 0;
     border: 0;
     background: none;
-    font-size: 0.7rem;
   }
   .card-content { flex: 1; min-width: 0; }
   .card-title {
