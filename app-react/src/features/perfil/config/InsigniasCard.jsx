@@ -145,7 +145,7 @@ export default function InsigniasCard() {
           chegar.
         </p>
       ) : (
-        <div className="chips grade-3" role="group" aria-labelledby="g-insignias">
+        <div className="chips grade-3 insignias-grade" role="group" aria-labelledby="g-insignias">
           {disponiveis.map((id) => {
             const c = conquistaPorId(id);
             const on = escolhidas.includes(id);

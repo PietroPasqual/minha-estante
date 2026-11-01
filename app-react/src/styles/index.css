@@ -5152,8 +5152,23 @@
      mais o "Sem cor" são quinze, cinco linhas de três. Quando a conta
      não fecha, o último atravessa a linha (`ultimo-largo`, logo
      abaixo). */
-  .chips.grade-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .chips.grade-3 .chip { justify-content: center; text-align: center; }
+  /* `minmax(0, 1fr)` e não `1fr`: o `1fr` tem mínimo igual ao conteúdo mais
+     largo, e uma palavra como "APAIXONADO" em caixa alta fazia a coluna
+     crescer além do contêiner (medido a 411px: colunas somando 377px numa
+     área de 359px) — o painel do Perfil cortava a terceira coluna. */
+  .chips.grade-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .chips.grade-3 .chip { justify-content: center; text-align: center; min-width: 0; overflow-wrap: anywhere; }
+  /* A lista de insígnias tem nomes longos ("ESTANTE ILUSTRADA", "ALÉM DO
+     HORIZONTE"): em vez de fixar três colunas, cabem quantas couberem com
+     pelo menos 116px cada — duas em tela estreita, três quando há espaço. */
+  .chips.grade-3.insignias-grade {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 116px), 1fr));
+  }
+  /* Selecionada, a insígnia vira um bloco cheio de tinta. O deslocamento
+     de 1px e a sombra de 3px da regra geral (`.chip.on`) têm a MESMA cor
+     do preenchimento, então se fundiam nele e deixavam uma "orelha" torta
+     no canto de baixo. Aqui o preenchimento sozinho já diz "marcada". */
+  .chips.grade-3.insignias-grade .chip.on { transform: none; box-shadow: none; }
   /* ---------- o "atravessa" virou pedido, e não sorte de ser o último ----------
      A regra era `.chips.grade-3 > :last-child`, escrita para a paleta.
      Só que `grade-3` é a grade de TODO grupo de três colunas, e ela
