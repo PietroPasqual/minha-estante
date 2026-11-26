@@ -1,0 +1,218 @@
+{
+  "gerado_de": "app-react/src/lib/fila.js",
+  "gerado_em": "2026-09-11",
+  "constantes": {
+    "TENTATIVAS_MAX": 7,
+    "ESPERA_BASE_MS": 30000,
+    "ESPERA_TETO_MS": 1800000
+  },
+  "permanentes": [
+    "rls",
+    "validacao",
+    "fk"
+  ],
+  "classes": [
+    {
+      "nome": "nulo",
+      "erro": null,
+      "classe": "desconhecido",
+      "duplicata": false
+    },
+    {
+      "nome": "rls por código",
+      "erro": {
+        "code": "42501",
+        "message": "permission denied"
+      },
+      "classe": "rls",
+      "duplicata": false
+    },
+    {
+      "nome": "rls por mensagem",
+      "erro": {
+        "message": "new row violates row-level security policy"
+      },
+      "classe": "rls",
+      "duplicata": false
+    },
+    {
+      "nome": "chave estrangeira",
+      "erro": {
+        "code": "23503",
+        "message": "violates foreign key constraint"
+      },
+      "classe": "fk",
+      "duplicata": false
+    },
+    {
+      "nome": "check",
+      "erro": {
+        "code": "23514",
+        "message": "violates check constraint"
+      },
+      "classe": "validacao",
+      "duplicata": false
+    },
+    {
+      "nome": "tipo inválido",
+      "erro": {
+        "code": "22P02",
+        "message": "invalid input syntax"
+      },
+      "classe": "validacao",
+      "duplicata": false
+    },
+    {
+      "nome": "not null",
+      "erro": {
+        "code": "23502",
+        "message": "null value in column"
+      },
+      "classe": "validacao",
+      "duplicata": false
+    },
+    {
+      "nome": "coluna ausente",
+      "erro": {
+        "code": "42703",
+        "message": "column does not exist"
+      },
+      "classe": "ausente",
+      "duplicata": false
+    },
+    {
+      "nome": "tabela ausente",
+      "erro": {
+        "code": "42P01",
+        "message": "relation does not exist"
+      },
+      "classe": "ausente",
+      "duplicata": false
+    },
+    {
+      "nome": "PostgREST 204",
+      "erro": {
+        "code": "PGRST204",
+        "message": "Could not find the column"
+      },
+      "classe": "ausente",
+      "duplicata": false
+    },
+    {
+      "nome": "PostgREST 202",
+      "erro": {
+        "code": "PGRST202",
+        "message": "Could not find the function"
+      },
+      "classe": "ausente",
+      "duplicata": false
+    },
+    {
+      "nome": "timeout por código",
+      "erro": {
+        "code": "57014",
+        "message": "canceling statement"
+      },
+      "classe": "timeout",
+      "duplicata": false
+    },
+    {
+      "nome": "timeout por mensagem",
+      "erro": {
+        "message": "request timed out"
+      },
+      "classe": "timeout",
+      "duplicata": false
+    },
+    {
+      "nome": "rede: Failed to fetch",
+      "erro": {
+        "message": "Failed to fetch"
+      },
+      "classe": "rede",
+      "duplicata": false
+    },
+    {
+      "nome": "rede: NetworkError",
+      "erro": {
+        "message": "NetworkError when attempting to fetch"
+      },
+      "classe": "rede",
+      "duplicata": false
+    },
+    {
+      "nome": "rede: Load failed",
+      "erro": {
+        "message": "Load failed"
+      },
+      "classe": "rede",
+      "duplicata": false
+    },
+    {
+      "nome": "duplicata",
+      "erro": {
+        "code": "23505",
+        "message": "duplicate key value"
+      },
+      "classe": "desconhecido",
+      "duplicata": true
+    },
+    {
+      "nome": "desconhecido",
+      "erro": {
+        "code": "99999",
+        "message": "algo novo"
+      },
+      "classe": "desconhecido",
+      "duplicata": false
+    },
+    {
+      "nome": "string solta",
+      "erro": "deu ruim",
+      "classe": "desconhecido",
+      "duplicata": false
+    }
+  ],
+  "backoff": [
+    {
+      "tentativas": 1,
+      "esperaMs": 30000,
+      "quarentenaPorTeto": false
+    },
+    {
+      "tentativas": 2,
+      "esperaMs": 60000,
+      "quarentenaPorTeto": false
+    },
+    {
+      "tentativas": 3,
+      "esperaMs": 120000,
+      "quarentenaPorTeto": false
+    },
+    {
+      "tentativas": 4,
+      "esperaMs": 240000,
+      "quarentenaPorTeto": false
+    },
+    {
+      "tentativas": 5,
+      "esperaMs": 480000,
+      "quarentenaPorTeto": false
+    },
+    {
+      "tentativas": 6,
+      "esperaMs": 960000,
+      "quarentenaPorTeto": false
+    },
+    {
+      "tentativas": 7,
+      "esperaMs": 1800000,
+      "quarentenaPorTeto": true
+    },
+    {
+      "tentativas": 8,
+      "esperaMs": 1800000,
+      "quarentenaPorTeto": true
+    }
+  ]
+}

@@ -1,0 +1,165 @@
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { Appearance, Text } from "react-native";
+
+import { ProvedorDeTema, useTema } from "@/design/tema";
+import type { EscolhaDeTema } from "@/nucleo/aparencia";
+
+// ---------- a tela Aparência e o provedor do tema (Passo 12i, ADR 0045) ----------
+jest.mock("expo-router", () => ({
+  useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
+  Stack: { Screen: () => null },
+}));
+jest.mock(
+  "react-native-safe-area-context",
+  () =>
+    (
+      jest.requireActual("react-native-safe-area-context/jest/mock") as {
+        default: Record<string, unknown>;
+      }
+    ).default
+);
+const mockAviso = jest.fn();
+jest.mock("@/seguranca/logger", () => ({
+  registrar: { erro: jest.fn(), aviso: (...a: unknown[]) => mockAviso(...a), info: jest.fn() },
+}));
+
+const Aparencia = (
+  jest.requireActual("../../app/aparencia") as { default: () => React.ReactElement }
+).default;
+
+// O tema que o provedor está dando, escrito na tela para o teste ler.
+function Espiao() {
+  const { nome, cor } = useTema();
+  return <Text testID="espiao">{`${nome} ${cor.paper}`}</Text>;
+}
+
+const mockGravar = jest.fn<Promise<void>, [EscolhaDeTema]>();
+let setColorScheme: jest.SpyInstance;
+
+function montar(escolhaInicial?: EscolhaDeTema) {
+  render(
+    <ProvedorDeTema {...(escolhaInicial ? { escolhaInicial } : {})} gravar={mockGravar}>
+      <Aparencia />
+      <Espiao />
+    </ProvedorDeTema>
+  );
+}
+
+const radio = (nome: string) => screen.getByRole("radio", { name: nome });
+const espiao = () => String(screen.getByTestId("espiao").props.children);
+
+beforeAll(async () => {
+  const { unmount } = render(
+    <ProvedorDeTema>
+      <Aparencia />
+    </ProvedorDeTema>
+  );
+  await waitFor(() => expect(screen.getByText("Tema")).toBeTruthy());
+  unmount();
+}, 30_000);
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockGravar.mockResolvedValue(undefined);
+  setColorScheme = jest.spyOn(Appearance, "setColorScheme").mockImplementation(() => {});
+});
+
+afterEach(() => setColorScheme.mockRestore());
+
+it("três opções, e a do sistema marcada quando nada foi escolhido", () => {
+  montar();
+  expect(screen.getAllByRole("radio")).toHaveLength(3);
+  expect(radio("Do sistema").props.accessibilityState).toEqual({ checked: true });
+  expect(radio("Claro").props.accessibilityState).toEqual({ checked: false });
+  expect(radio("Escuro").props.accessibilityState).toEqual({ checked: false });
+  expect(setColorScheme).toHaveBeenLastCalledWith("unspecified");
+});
+
+it("a escolha guardada abre marcada, e o tema já vem nela", () => {
+  montar("escuro");
+  expect(radio("Escuro").props.accessibilityState).toEqual({ checked: true });
+  expect(espiao()).toMatch(/^escuro /);
+  expect(setColorScheme).toHaveBeenLastCalledWith("dark");
+});
+
+it("escolher muda o tema na hora, diz ao sistema e grava no aparelho", async () => {
+  montar("claro");
+  expect(espiao()).toMatch(/^claro /);
+  await act(async () => {
+    fireEvent.press(radio("Escuro"));
+  });
+  expect(espiao()).toMatch(/^escuro /);
+  expect(radio("Escuro").props.accessibilityState).toEqual({ checked: true });
+  expect(radio("Claro").props.accessibilityState).toEqual({ checked: false });
+  expect(setColorScheme).toHaveBeenLastCalledWith("dark");
+  expect(mockGravar).toHaveBeenCalledWith("escuro");
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("as cores mudam junto com o nome", async () => {
+  montar("claro");
+  const claro = espiao();
+  await act(async () => {
+    fireEvent.press(radio("Escuro"));
+  });
+  expect(espiao()).not.toBe(claro.replace(/^claro/, "escuro"));
+});
+
+it("voltar ao do sistema devolve a decisão ao celular", async () => {
+  montar("escuro");
+  await act(async () => {
+    fireEvent.press(radio("Do sistema"));
+  });
+  expect(setColorScheme).toHaveBeenLastCalledWith("unspecified");
+  expect(mockGravar).toHaveBeenCalledWith("sistema");
+});
+
+it("tocar na que já está marcada não grava de novo", async () => {
+  montar("claro");
+  await act(async () => {
+    fireEvent.press(radio("Claro"));
+  });
+  expect(mockGravar).not.toHaveBeenCalled();
+});
+
+it("a gravação que falha é dita: o tema mudou, mas não ficou guardado", async () => {
+  mockGravar.mockRejectedValueOnce(new Error("disco"));
+  montar("claro");
+  await act(async () => {
+    fireEvent.press(radio("Escuro"));
+  });
+  await waitFor(() =>
+    expect(screen.getByRole("alert").props.children).toBe(
+      "O tema mudou, mas não deu para guardar a escolha neste aparelho: ao reabrir, o app volta ao tema anterior."
+    )
+  );
+  expect(espiao()).toMatch(/^escuro /);
+  expect(mockAviso).toHaveBeenCalledWith(
+    "não deu para guardar a escolha do tema",
+    expect.any(Error)
+  );
+  // e a próxima escolha que dá certo apaga o aviso
+  await act(async () => {
+    fireEvent.press(radio("Do sistema"));
+  });
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("diz que a escolha é deste aparelho", () => {
+  montar();
+  expect(screen.getByText(/^A escolha fica neste aparelho/)).toBeTruthy();
+});
+
+it("sem quem grave (os testes das outras telas), o provedor funciona do mesmo jeito", async () => {
+  render(
+    <ProvedorDeTema>
+      <Aparencia />
+      <Espiao />
+    </ProvedorDeTema>
+  );
+  await act(async () => {
+    fireEvent.press(radio("Escuro"));
+  });
+  expect(espiao()).toMatch(/^escuro /);
+  expect(screen.queryByRole("alert")).toBeNull();
+});

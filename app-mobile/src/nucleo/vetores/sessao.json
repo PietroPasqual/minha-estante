@@ -1,0 +1,627 @@
+{
+  "gerado_de": "app-react/src/lib/sessaoRecusada.js",
+  "gerado_em": "2026-10-01",
+  "janela_ms": 60000,
+  "cenarios": [
+    {
+      "nome": "token aceito passa direto, sem renovar",
+      "validos": [
+        "A1"
+      ],
+      "renovacoes": [],
+      "pedidos": [
+        {
+          "grupo": 1,
+          "em": 0,
+          "token": "A1",
+          "url": "/rest/v1/obras?select=id"
+        }
+      ],
+      "esperado": {
+        "pedidos": [
+          {
+            "enviados": [
+              "A1"
+            ],
+            "status": 200
+          }
+        ],
+        "renovadas": 0
+      }
+    },
+    {
+      "nome": "401 com token de usuário: renova uma vez e repete com o novo",
+      "validos": [
+        "A2"
+      ],
+      "renovacoes": [
+        "A2"
+      ],
+      "pedidos": [
+        {
+          "grupo": 1,
+          "em": 0,
+          "token": "A1",
+          "url": "/rest/v1/obras?select=id"
+        }
+      ],
+      "esperado": {
+        "pedidos": [
+          {
+            "enviados": [
+              "A1",
+              "A2"
+            ],
+            "status": 200
+          }
+        ],
+        "renovadas": 1
+      }
+    },
+    {
+      "nome": "o corpo de um POST vai de novo na repetição",
+      "validos": [
+        "A2"
+      ],
+      "renovacoes": [
+        "A2"
+      ],
+      "pedidos": [
+        {
+          "grupo": 1,
+          "em": 0,
+          "token": "A1",
+          "url": "/rest/v1/obras?select=id",
+          "corpo": "texto"
+        }
+      ],
+      "esperado": {
+        "pedidos": [
+          {
+            "enviados": [
+              "A1",
+              "A2"
+            ],
+            "status": 200
+          }
+        ],
+        "renovadas": 1
+      }
+    },
+    {
+      "nome": "renovação que devolve nada: fica o 401",
+      "validos": [
+        "A2"
+      ],
+      "renovacoes": [
+        null
+      ],
+      "pedidos": [
+        {
+          "grupo": 1,
+          "em": 0,
+          "token": "A1",
+          "url": "/rest/v1/obras?select=id"
+        }
+      ],
+      "esperado": {
+        "pedidos": [
+          {
+            "enviados": [
+              "A1"
+            ],
+            "status": 401
+          }
+        ],
+        "renovadas": 1
+      }
+    },
+    {
+      "nome": "renovação que estoura: fica o 401, sem estourar junto",
+      "validos": [
+        "A2"
+      ],
+      "renovacoes": [
+        "erro"
+      ],
+      "pedidos": [
+        {
+          "grupo": 1,
+          "em": 0,
+          "token": "A1",
+          "url": "/rest/v1/obras?select=id"
+        }
+      ],
+      "esperado": {
+        "pedidos": [
+          {
+            "enviados": [
+              "A1"
+            ],
+            "status": 401
+          }
+        ],
+        "renovadas": 1
+      }
+    },
+    {
+      "nome": "renovação que devolve o MESMO token: fica o 401",
+      "validos": [],
+      "renovacoes": [
+        "A1"
+      ],
+      "pedidos": [
+        {
+          "grupo": 1,
+          "em": 0,
+          "token": "A1",
+          "url": "/rest/v1/obras?select=id"
+        }
+      ],
+      "esperado": {
+        "pedidos": [
+          {
+            "enviados": [
+              "A1"
+            ],
+            "status": 401
+          }
+        ],
+        "renovadas": 1
+      }
+    },
+    {
+      "nome": "vários pedidos recusados juntos esperam a MESMA renovação",
+      "validos": [
+        "A2"
+      ],
+      "renovacoes": [
+        "A2",
+        "A3"
+      ],
+      "pedidos": [
+        {
+          "grupo": 1,
+          "em": 0,
+          "token": "A1",
+          "url": "/rest/v1/obras?select=id"
+        },
+        {
+          "grupo": 1,
+          "em": 0,
+          "token": "A1",
+          "url": "/rest/v1/obras?select=id"
+        },
+        {
+          "grupo": 1,
+          "em": 0,
+          "token": "A1",
+          "url": "/rest/v1/obras?select=id"
+        }
+      ],
+      "esperado": {
+        "pedidos": [
+          {
+            "enviados": [
+              "A1",
+              "A2"
+            ],
+            "status": 200
+          },
+          {
+            "enviados": [
+              "A1",
+              "A2"
+            ],
+            "status": 200
+          },
+          {
+            "enviados": [
+              "A1",
+              "A2"
+            ],
+            "status": 200
+          }
+        ],
+        "renovadas": 1
+      }
+    },
+    {
+      "nome": "pedido que saiu com o token já trocado usa a troca, sem renovar",
+      "validos": [
+        "A2"
+      ],
+      "renovacoes": [
+        "A2",
+        "A3"
+      ],
+      "pedidos": [
+        {
+          "grupo": 1,
+          "em": 0,
+          "token": "A1",
+          "url": "/rest/v1/obras?select=id"
+        },
+        {
+          "grupo": 2,
+          "em": 5000,
+          "token": "A1",
+          "url": "/rest/v1/obras?select=id"
+        }
+      ],
+      "esperado": {
+        "pedidos": [
+          {
+            "enviados": [
+              "A1",
+              "A2"
+            ],
+            "status": 200
+          },
+          {
+            "enviados": [
+              "A1",
+              "A2"
+            ],
+            "status": 200
+          }
+        ],
+        "renovadas": 1
+      }
+    },
+    {
+      "nome": "o token recém-renovado que volta 401 não renova de novo (sem laço)",
+      "validos": [],
+      "renovacoes": [
+        "A2",
+        "A3"
+      ],
+      "pedidos": [
+        {
+          "grupo": 1,
+          "em": 0,
+          "token": "A1",
+          "url": "/rest/v1/obras?select=id"
+        },
+        {
+          "grupo": 2,
+          "em": 10000,
+          "token": "A2",
+          "url": "/rest/v1/obras?select=id"
+        }
+      ],
+      "esperado": {
+        "pedidos": [
+          {
+            "enviados": [
+              "A1",
+              "A2"
+            ],
+            "status": 401
+          },
+          {
+            "enviados": [
+              "A2"
+            ],
+            "status": 401
+          }
+        ],
+        "renovadas": 1
+      }
+    },
+    {
+      "nome": "passada a janela, o renovado que venceu pode renovar de novo",
+      "validos": [
+        "A3"
+      ],
+      "renovacoes": [
+        "A2",
+        "A3"
+      ],
+      "pedidos": [
+        {
+          "grupo": 1,
+          "em": 0,
+          "token": "A1",
+          "url": "/rest/v1/obras?select=id"
+        },
+        {
+          "grupo": 2,
+          "em": 60001,
+          "token": "A2",
+          "url": "/rest/v1/obras?select=id"
+        }
+      ],
+      "esperado": {
+        "pedidos": [
+          {
+            "enviados": [
+              "A1",
+              "A2"
+            ],
+            "status": 401
+          },
+          {
+            "enviados": [
+              "A2",
+              "A3"
+            ],
+            "status": 200
+          }
+        ],
+        "renovadas": 2
+      }
+    },
+    {
+      "nome": "B recusado depois da renovação de A renova a sessão de B",
+      "validos": [
+        "A2",
+        "B2"
+      ],
+      "renovacoes": [
+        "A2",
+        "B2"
+      ],
+      "pedidos": [
+        {
+          "grupo": 1,
+          "em": 0,
+          "token": "A1",
+          "url": "/rest/v1/obras?select=id"
+        },
+        {
+          "grupo": 2,
+          "em": 1000,
+          "token": "B1",
+          "url": "/rest/v1/obras?select=id"
+        }
+      ],
+      "esperado": {
+        "pedidos": [
+          {
+            "enviados": [
+              "A1",
+              "A2"
+            ],
+            "status": 200
+          },
+          {
+            "enviados": [
+              "B1",
+              "B2"
+            ],
+            "status": 200
+          }
+        ],
+        "renovadas": 2
+      }
+    },
+    {
+      "nome": "pedido de A que volta depois da troca não é repetido com a sessão de B",
+      "validos": [],
+      "renovacoes": [
+        "B2"
+      ],
+      "pedidos": [
+        {
+          "grupo": 1,
+          "em": 0,
+          "token": "A1",
+          "url": "/rest/v1/obras?select=id"
+        }
+      ],
+      "esperado": {
+        "pedidos": [
+          {
+            "enviados": [
+              "A1"
+            ],
+            "status": 401
+          }
+        ],
+        "renovadas": 1
+      }
+    },
+    {
+      "nome": "renovação em voo de uma conta não serve ao pedido da outra",
+      "validos": [],
+      "renovacoes": [
+        "A2"
+      ],
+      "pedidos": [
+        {
+          "grupo": 1,
+          "em": 0,
+          "token": "A1",
+          "url": "/rest/v1/obras?select=id"
+        },
+        {
+          "grupo": 1,
+          "em": 0,
+          "token": "B1",
+          "url": "/rest/v1/obras?select=id"
+        }
+      ],
+      "esperado": {
+        "pedidos": [
+          {
+            "enviados": [
+              "A1",
+              "A2"
+            ],
+            "status": 401
+          },
+          {
+            "enviados": [
+              "B1"
+            ],
+            "status": 401
+          }
+        ],
+        "renovadas": 1
+      }
+    },
+    {
+      "nome": "as rotas de login não se renovam por este fetch",
+      "validos": [],
+      "renovacoes": [
+        "A2"
+      ],
+      "pedidos": [
+        {
+          "grupo": 1,
+          "em": 0,
+          "token": "A1",
+          "url": "/auth/v1/token?grant_type=refresh_token"
+        }
+      ],
+      "esperado": {
+        "pedidos": [
+          {
+            "enviados": [
+              "A1"
+            ],
+            "status": 401
+          }
+        ],
+        "renovadas": 0
+      }
+    },
+    {
+      "nome": "pedido anônimo (JWT de anon) não renova",
+      "validos": [],
+      "renovacoes": [
+        "A2"
+      ],
+      "pedidos": [
+        {
+          "grupo": 1,
+          "em": 0,
+          "token": "anon",
+          "url": "/rest/v1/obras?select=id"
+        }
+      ],
+      "esperado": {
+        "pedidos": [
+          {
+            "enviados": [
+              "anon"
+            ],
+            "status": 401
+          }
+        ],
+        "renovadas": 0
+      }
+    },
+    {
+      "nome": "chave publicável (nem é JWT) não renova",
+      "validos": [],
+      "renovacoes": [
+        "A2"
+      ],
+      "pedidos": [
+        {
+          "grupo": 1,
+          "em": 0,
+          "token": "publicavel",
+          "url": "/rest/v1/obras?select=id"
+        }
+      ],
+      "esperado": {
+        "pedidos": [
+          {
+            "enviados": [
+              "publicavel"
+            ],
+            "status": 401
+          }
+        ],
+        "renovadas": 0
+      }
+    },
+    {
+      "nome": "pedido sem token não renova",
+      "validos": [],
+      "renovacoes": [
+        "A2"
+      ],
+      "pedidos": [
+        {
+          "grupo": 1,
+          "em": 0,
+          "token": null,
+          "url": "/rest/v1/obras?select=id"
+        }
+      ],
+      "esperado": {
+        "pedidos": [
+          {
+            "enviados": [
+              null
+            ],
+            "status": 401
+          }
+        ],
+        "renovadas": 0
+      }
+    },
+    {
+      "nome": "corpo que não dá para mandar duas vezes (stream) não repete",
+      "validos": [
+        "A2"
+      ],
+      "renovacoes": [
+        "A2"
+      ],
+      "pedidos": [
+        {
+          "grupo": 1,
+          "em": 0,
+          "token": "A1",
+          "url": "/rest/v1/obras?select=id",
+          "corpo": "stream"
+        }
+      ],
+      "esperado": {
+        "pedidos": [
+          {
+            "enviados": [
+              "A1"
+            ],
+            "status": 401
+          }
+        ],
+        "renovadas": 0
+      }
+    },
+    {
+      "nome": "um Request já montado não é repetido",
+      "validos": [
+        "A2"
+      ],
+      "renovacoes": [
+        "A2"
+      ],
+      "pedidos": [
+        {
+          "grupo": 1,
+          "em": 0,
+          "token": "A1",
+          "url": "/rest/v1/obras?select=id",
+          "endereco": "request"
+        }
+      ],
+      "esperado": {
+        "pedidos": [
+          {
+            "enviados": [
+              "A1"
+            ],
+            "status": 401
+          }
+        ],
+        "renovadas": 0
+      }
+    }
+  ]
+}

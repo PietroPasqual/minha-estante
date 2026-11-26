@@ -1,0 +1,950 @@
+import * as Haptics from "expo-haptics";
+import { useFocusEffect, useNavigation, useRouter } from "expo-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  BackHandler,
+  FlatList,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+  useWindowDimensions,
+} from "react-native";
+
+import { AvisoComDesfazer } from "@/componentes/AvisoComDesfazer";
+import { BarraDeSelecao, Marcavel } from "@/componentes/BarraDeSelecao";
+import { CartaoDaObra, CartaoDeGrade } from "@/componentes/CartaoDaObra";
+import { CartaoDePasta, PastaDeGrade } from "@/componentes/CartaoDePasta";
+import { Chip, FiltrosDaEstante, type MudancaDeFiltro } from "@/componentes/FiltrosDaEstante";
+import {
+  IconeBusca,
+  IconeEtiqueta,
+  IconeGrade,
+  IconeLista,
+  IconeLombadas,
+  IconeMais,
+  IconePasta,
+  IconeSelecionar,
+} from "@/componentes/Icones";
+import { Pontilhado } from "@/componentes/Pontilhado";
+import { Lombada } from "@/componentes/Lombada";
+import { Masthead } from "@/componentes/Tela";
+import { useUserId } from "@/dados/useUserId";
+import { useTema } from "@/design/tema";
+import {
+  borda,
+  espaco,
+  familias,
+  raio,
+  status as tokensDeStatus,
+  tipografia,
+} from "@/design/tokens";
+import {
+  chaveDoContexto,
+  contarFiltros,
+  criarOrdemEstavel,
+  filtrarObras,
+  tagsVisiveis,
+  type Criterios,
+} from "@/nucleo/filtros";
+import { agruparEmPastas, membrosDaPasta, type EntradaDaEstante } from "@/nucleo/pastas";
+import { ABAS, TIPOS, type NomeDeAba, type NomeDeStatus, type NomeDeTipo } from "@/nucleo/tipos";
+import {
+  avisoDoArquivo,
+  avisoDoAvanco,
+  avisoDoLote,
+  avisoDoReler,
+  type Aviso,
+  type AvisoDoLote,
+} from "@/recursos/estante/avisoDoAvanco";
+import { ESPERAS_DA_RELEITURA } from "@/recursos/conquistas/useConquistasDaConta";
+import { ouvirEstante } from "@/recursos/estante/avisos";
+import { obterRepositorio } from "@/recursos/estante/contexto";
+import type { Obra } from "@/recursos/estante/repositorio";
+import { mensagemDeVazio } from "@/recursos/estante/vazio";
+import { registrar } from "@/seguranca/logger";
+
+// ---------- a Estante (Passo 9a, ADR 0027) ----------
+// Lê a estante INTEIRA do SQLite uma vez e filtra na memória com
+// `filtrarObras`, a regra da web portada e conferida por vetor. Digitar na
+// busca não volta ao banco; marcar um capítulo relê e a lista se refaz.
+//
+// A lista é a própria rolagem da tela (`FlatList`), e não uma lista dentro
+// de um `ScrollView`: antes, todo card era montado de uma vez, e a maior
+// estante de produção tem 736 obras.
+type Modo = "lista" | "grade" | "lombada";
+
+const MODOS: readonly { id: Modo; rotulo: string }[] = [
+  { id: "lista", rotulo: "Lista" },
+  { id: "grade", rotulo: "Grade" },
+  { id: "lombada", rotulo: "Lombadas" },
+];
+
+const LARGURA_DA_LOMBADA = 36;
+
+// O aviso de uma obra só (`volta`) vira o do lote (`voltas`): o desfazer
+// lembra de QUAIS obras ele fala, e não do que estiver no topo da lista.
+const doAviso = (aviso: Aviso, obraId: string): AvisoDoLote =>
+  aviso.volta ? { texto: aviso.texto, voltas: [{ id: obraId, volta: aviso.volta }] } : aviso;
+
+// O aviso da leitura que falhou é um objeto só: a leitura seguinte que der
+// certo o reconhece e tira da tela (ADR 0051).
+const FALHA_DA_LEITURA: AvisoDoLote = { texto: "Não foi possível ler a estante deste aparelho." };
+
+export default function Estante() {
+  const { cor } = useTema();
+  const router = useRouter();
+  const navegacao = useNavigation();
+  const userId = useUserId();
+  const { width } = useWindowDimensions();
+  const [todas, setTodas] = useState<Obra[]>([]);
+  // O selo 🆕 de cada obra (a conferida diária, ADR 0032).
+  const [novidades, setNovidades] = useState<Record<string, number>>({});
+  const [lida, setLida] = useState(false);
+  // A última leitura falhou: sem nada lido, a tela não sabe se a estante
+  // está vazia, e não pode dizer que está (regra 5, ADR 0051).
+  const [falhou, setFalhou] = useState(false);
+  const [criterios, setCriterios] = useState<Criterios>({});
+  const [modo, setModo] = useState<Modo>("lista");
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
+  const [aviso, setAviso] = useState<AvisoDoLote | null>(null);
+  const [ordemEstavel] = useState(criarOrdemEstavel);
+  // ---------- a pasta aberta e a seleção (Passo 9d, ADR 0030) ----------
+  // Como na web, abrir a pasta é um estado da Estante, e não uma tela: a
+  // busca, as abas e os filtros continuam onde estavam na volta.
+  const [pasta, setPasta] = useState<string | null>(null);
+  const [selecionando, setSelecionando] = useState(false);
+  const [marcadas, setMarcadas] = useState<string[]>([]);
+
+  // Sem conta não há o que ler: "carregando" é derivado, e não um estado
+  // que um efeito desliga.
+  const carregando = Boolean(userId) && !lida;
+
+  // ---------- a leitura que falhou tenta de novo sozinha (Passo 16f, ADR 0061) ----------
+  // No terceiro APK, a leitura falhou enquanto a sincronização gravava, e o
+  // aviso ficou até a pessoa sair e voltar. Agora ela tenta de novo duas
+  // vezes; o aviso some na primeira que der certo.
+  const tentativas = useRef(0);
+  const [releitura, setReleitura] = useState(0);
+
+  const recarregar = useCallback(async () => {
+    if (!userId) return;
+    try {
+      const repo = await obterRepositorio();
+      setTodas(await repo.todas(userId));
+      setNovidades(await repo.novidades(userId));
+      setFalhou(false);
+      tentativas.current = 0;
+      setAviso((atual) => (atual === FALHA_DA_LEITURA ? null : atual));
+    } catch (erro) {
+      registrar.erro("não foi possível ler a estante", erro);
+      setFalhou(true);
+      setAviso(FALHA_DA_LEITURA);
+      if (tentativas.current < ESPERAS_DA_RELEITURA.length) {
+        tentativas.current += 1;
+        setReleitura((r) => r + 1);
+      }
+    } finally {
+      setLida(true);
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    if (releitura === 0) return undefined;
+    const espera = ESPERAS_DA_RELEITURA[tentativas.current - 1] ?? 0;
+    const tique = setTimeout(() => void recarregar(), espera);
+    return () => clearTimeout(tique);
+  }, [releitura, recarregar]);
+
+  // Ao voltar do detalhe, o que mudou lá (favorito, status, nota) aparece.
+  useFocusEffect(
+    useCallback(() => {
+      void recarregar();
+    }, [recarregar])
+  );
+
+  // A descida e a troca de id gravam em segundo plano (avisos.ts).
+  useEffect(
+    () =>
+      ouvirEstante((dono) => {
+        if (dono === userId) void recarregar();
+      }),
+    [recarregar, userId]
+  );
+
+  // ---------- quando a ordem congelada é esquecida ----------
+  // Na web ela cai quando a estante desmonta (ir ao Social, ao Perfil). No
+  // app as abas não desmontam, então a fronteira é TROCAR DE ABA: quem leu
+  // dez capítulos no Ler e volta quer ver o que leu no topo. Abrir o
+  // detalhe não conta — a pessoa volta para o mesmo lugar da lista. A
+  // diferença entre os dois: trocando de aba, o grupo das abas continua em
+  // foco; abrindo o detalhe, que é uma tela por cima dele, não.
+  //
+  // A seleção cai junto, como na troca de tela da web: marcar três obras,
+  // ir ao Perfil e voltar não deixa a barra de lote esperando.
+  useEffect(
+    () =>
+      navegacao.addListener("blur", () => {
+        if (!navegacao.getParent()?.isFocused()) return;
+        ordemEstavel.esquecer();
+        setSelecionando(false);
+        setMarcadas([]);
+      }),
+    [navegacao, ordemEstavel]
+  );
+
+  // ---------- o voltar do Android ----------
+  // Primeiro sai da seleção, depois fecha a pasta; só então sai da tela.
+  useFocusEffect(
+    useCallback(() => {
+      const assinatura = BackHandler.addEventListener("hardwareBackPress", () => {
+        if (selecionando) {
+          setSelecionando(false);
+          setMarcadas([]);
+          return true;
+        }
+        if (pasta !== null) {
+          setPasta(null);
+          return true;
+        }
+        return false;
+      });
+      return () => assinatura.remove();
+    }, [selecionando, pasta])
+  );
+
+  const visiveis = useMemo(
+    () => ordemEstavel.aplicar(filtrarObras(todas, criterios), chaveDoContexto(criterios)),
+    [todas, criterios, ordemEstavel]
+  );
+
+  const naPasta = useMemo(
+    () =>
+      pasta === null ? null : membrosDaPasta(todas, pasta, Boolean(criterios.mostrarArquivadas)),
+    [todas, pasta, criterios.mostrarArquivadas]
+  );
+
+  // Na lista e na grade, duas ou mais obras da mesma pasta viram uma pilha
+  // (a regra da web, por vetor). Na lombada não: ela é a estante vista de
+  // lado, como o modo compacto da web, que também não agrupa.
+  const itens = useMemo((): EntradaDaEstante<Obra>[] => {
+    const soObras = (lista: readonly Obra[]) => lista.map((it) => ({ tipo: "obra" as const, it }));
+    if (naPasta) return soObras(naPasta);
+    if (modo === "lombada") return soObras(visiveis);
+    return agruparEmPastas(visiveis);
+  }, [naPasta, visiveis, modo]);
+
+  // A tag reservada do arquivo nunca vira chip (na web ela vira: ADR 0027).
+  const tags = useMemo(
+    () =>
+      [...new Set(todas.flatMap((o) => tagsVisiveis(o)))].sort((a, b) =>
+        a.localeCompare(b, "pt-BR")
+      ),
+    [todas]
+  );
+
+  const mudar = (mudanca: MudancaDeFiltro & { aba?: NomeDeAba; busca?: string }) =>
+    setCriterios((c) => ({ ...c, ...mudanca }));
+  const limpar = () => setCriterios((c) => ({ ...c, tipo: "", tags: [], notaMin: 0, busca: "" }));
+
+  const abrir = (obra: Obra) => router.push({ pathname: "/obra/[id]", params: { id: obra.id } });
+
+  // ---------- erro dito, e não só registrado ----------
+  // A gravação é local e quase nunca falha; quando falhar, a pessoa
+  // precisa saber que o toque não ficou (regra 5).
+  const comRepo = async (
+    oque: string,
+    tarefa: (
+      repo: Awaited<ReturnType<typeof obterRepositorio>>
+    ) => Promise<AvisoDoLote | null | void>
+  ) => {
+    if (!userId) return;
+    try {
+      const novo = await tarefa(await obterRepositorio());
+      setAviso(novo ?? null);
+      await recarregar();
+    } catch (erro) {
+      registrar.erro(`não foi possível salvar ${oque}`, erro);
+      setAviso({ texto: `Não foi possível salvar ${oque}. Tente de novo.` });
+    }
+  };
+
+  // As regras de fim moram no repositório (ADR 0028); aqui só se conta o
+  // resultado: chegou ao fim (com desfazer), esbarrou no total, está travada.
+  const avancar = (obra: Obra) => {
+    void Haptics.selectionAsync();
+    void comRepo("o capítulo", async (repo) => {
+      const novo = avisoDoAvanco(obra, await repo.avancar(userId as string, obra.id));
+      return novo && doAviso(novo, obra.id);
+    });
+  };
+
+  const reler = (obra: Obra) => {
+    void Haptics.selectionAsync();
+    void comRepo("o recomeço", async (repo) => {
+      const { mudanca, volta } = await repo.reler(userId as string, obra.id);
+      return doAviso(avisoDoReler(obra, mudanca.releituras, volta), obra.id);
+    });
+  };
+
+  const desfazer = (voltas: NonNullable<AvisoDoLote["voltas"]>) => {
+    void Haptics.selectionAsync();
+    void comRepo("o desfazer", async (repo) => {
+      await repo.desfazerTodas(userId as string, voltas);
+    });
+  };
+
+  const favoritar = (obra: Obra) => {
+    void Haptics.selectionAsync();
+    void comRepo("o favorito", async (repo) => {
+      await repo.mudarCampos(userId as string, obra.id, { favorite: !obra.favorite });
+    });
+  };
+
+  // ---------- a seleção ----------
+  // Segurar um card entra no modo e já marca aquele; o "Selecionar" do
+  // cabeçalho entra sem marcar nada — é a porta de quem usa leitor de tela
+  // ou não consegue segurar (na web, o `selecionarPrimeira`).
+  const segurar = (obra: Obra) => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setSelecionando(true);
+    setMarcadas((atuais) => (atuais.includes(obra.id) ? atuais : [...atuais, obra.id]));
+  };
+  const alternarMarca = (obra: Obra) => {
+    void Haptics.selectionAsync();
+    setMarcadas((atuais) =>
+      atuais.includes(obra.id) ? atuais.filter((id) => id !== obra.id) : [...atuais, obra.id]
+    );
+  };
+  const sairDaSelecao = () => {
+    setSelecionando(false);
+    setMarcadas([]);
+  };
+
+  // A seleção é limpa ANTES de gravar, como na web: o lote age sobre o que
+  // estava marcado no toque.
+  const emLote = (oque: string, tarefa: Parameters<typeof comRepo>[1]) => {
+    void Haptics.selectionAsync();
+    sairDaSelecao();
+    void comRepo(oque, tarefa);
+  };
+  const moverMarcadas = (status: NomeDeStatus) =>
+    emLote("o status", async (repo) =>
+      avisoDoLote(await repo.mudarEmLote(userId as string, marcadas, { status }))
+    );
+  const favoritarMarcadas = () =>
+    emLote("o favorito", async (repo) =>
+      avisoDoLote(await repo.mudarEmLote(userId as string, marcadas, { favorite: true }))
+    );
+  const arquivarMarcadas = () =>
+    emLote("o arquivo", async (repo) => ({
+      texto: avisoDoArquivo(await repo.arquivarEmLote(userId as string, marcadas)),
+    }));
+
+  // As contagens do `.tab .count` da web: quantas obras cada aba mostraria,
+  // com a mesma regra que a aba usa para filtrar.
+  const contagens = useMemo(
+    () =>
+      Object.fromEntries(
+        ABAS.map((a) => [a.id, filtrarObras(todas, { aba: a.id }).length])
+      ) as Record<NomeDeAba, number>,
+    [todas]
+  );
+  const filtrosAtivos = contarFiltros({ ...criterios, busca: "" });
+  const naoLida = falhou && todas.length === 0;
+  const vazio =
+    naPasta === null
+      ? mensagemDeVazio({ carregando: carregando || naoLida, visiveis, todas, criterios })
+      : naPasta.length === 0
+        ? "Nenhuma obra nesta pasta por aqui."
+        : null;
+  const total = naPasta === null ? visiveis.length : naPasta.length;
+
+  const colunas =
+    modo === "lista"
+      ? 1
+      : modo === "grade"
+        ? 3
+        : Math.max(
+            1,
+            Math.floor(
+              (width - espaco.folgado * 2 + espaco.apertado) /
+                (LARGURA_DA_LOMBADA + espaco.apertado)
+            )
+          );
+  const larguraDaGrade = Math.floor((width - espaco.folgado * 2 - espaco.padrao * 2) / 3);
+
+  return (
+    <View style={{ flex: 1, backgroundColor: cor.paper }}>
+      <Pontilhado cor={cor.ink} opacidade={0.05} />
+      <Masthead titulo="Estante" naAba />
+      <FlatList
+        key={`${modo}-${colunas}`}
+        data={itens}
+        numColumns={colunas}
+        keyExtractor={(e) => (e.tipo === "pasta" ? `pasta:${e.serie}` : e.it.id)}
+        keyboardShouldPersistTaps="handled"
+        initialNumToRender={modo === "lombada" ? 60 : 10}
+        contentContainerStyle={{
+          padding: espaco.folgado,
+          paddingBottom: selecionando ? espaco.bloco : 96,
+        }}
+        columnWrapperStyle={
+          colunas > 1 ? { gap: modo === "grade" ? espaco.padrao : espaco.apertado } : undefined
+        }
+        ItemSeparatorComponent={modo === "lombada" ? SeparadorCurto : SeparadorPadrao}
+        ListHeaderComponentStyle={{ marginBottom: espaco.padrao }}
+        ListHeaderComponent={
+          <CabecalhoDaEstante
+            criterios={criterios}
+            modo={modo}
+            total={total}
+            contagens={contagens}
+            pasta={pasta}
+            selecionando={selecionando}
+            carregando={carregando}
+            naoLida={naoLida}
+            filtrosAtivos={filtrosAtivos}
+            aviso={aviso}
+            vazio={vazio}
+            aoMudar={mudar}
+            aoLimpar={limpar}
+            aoModo={setModo}
+            aoAbrirFiltros={() => setFiltrosAbertos(true)}
+            aoSelecionar={() => setSelecionando(true)}
+            aoFecharPasta={() => setPasta(null)}
+            aoFecharAviso={() => setAviso(null)}
+            aoDesfazer={aviso?.voltas ? () => desfazer(aviso.voltas ?? []) : undefined}
+          />
+        }
+        renderItem={({ item: entrada }) => {
+          if (entrada.tipo === "pasta") {
+            const abrirPasta = () => setPasta(entrada.serie);
+            return modo === "grade" ? (
+              <PastaDeGrade
+                serie={entrada.serie}
+                membros={entrada.membros}
+                largura={larguraDaGrade}
+                aoAbrir={abrirPasta}
+              />
+            ) : (
+              <CartaoDePasta serie={entrada.serie} membros={entrada.membros} aoAbrir={abrirPasta} />
+            );
+          }
+          const item = entrada.it;
+          const cartao =
+            modo === "lista" ? (
+              <CartaoDaObra
+                obra={item}
+                aoAbrir={() => abrir(item)}
+                aoAvancar={() => avancar(item)}
+                aoReler={() => reler(item)}
+                aoFavoritar={() => favoritar(item)}
+                aoSegurar={() => segurar(item)}
+                novos={novidades[item.id]}
+              />
+            ) : modo === "grade" ? (
+              <CartaoDeGrade
+                obra={item}
+                largura={larguraDaGrade}
+                aoAbrir={() => abrir(item)}
+                aoFavoritar={() => favoritar(item)}
+                aoSegurar={() => segurar(item)}
+              />
+            ) : (
+              <Lombada obra={item} aoAbrir={() => abrir(item)} aoSegurar={() => segurar(item)} />
+            );
+          return selecionando ? (
+            <Marcavel
+              nome={item.name}
+              marcada={marcadas.includes(item.id)}
+              aoAlternar={() => alternarMarca(item)}
+            >
+              {cartao}
+            </Marcavel>
+          ) : (
+            cartao
+          );
+        }}
+      />
+      {/* O "+" redondo do site (`.fab`), no canto de baixo: adicionar é o
+          gesto mais comum da estante, e ele fica à mão em qualquer altura
+          da rolagem. Some na seleção, que tem a própria barra. */}
+      {!selecionando && pasta === null ? (
+        <Pressable
+          onPress={() => router.push("/obra/nova")}
+          accessibilityRole="button"
+          accessibilityLabel="Adicionar obra à estante"
+          style={({ pressed }) => ({
+            position: "absolute",
+            right: espaco.folgado,
+            bottom: espaco.folgado,
+            width: 60,
+            height: 60,
+            borderRadius: 30,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: cor.red,
+            borderWidth: borda.enfase,
+            borderColor: cor.ink,
+            transform: pressed ? [{ translateX: 2 }, { translateY: 2 }] : undefined,
+          })}
+        >
+          <IconeMais tamanho={30} cor={cor.sobreRed} />
+        </Pressable>
+      ) : null}
+      {selecionando ? (
+        <BarraDeSelecao
+          marcadas={marcadas.length}
+          aoMudarStatus={moverMarcadas}
+          aoFavoritar={favoritarMarcadas}
+          aoArquivar={arquivarMarcadas}
+          aoCancelar={sairDaSelecao}
+        />
+      ) : null}
+      <FiltrosDaEstante
+        visivel={filtrosAbertos}
+        criterios={criterios}
+        tags={tags}
+        total={visiveis.length}
+        aoMudar={mudar}
+        aoLimpar={limpar}
+        aoFechar={() => setFiltrosAbertos(false)}
+      />
+    </View>
+  );
+}
+
+const SeparadorPadrao = () => <View style={{ height: espaco.padrao }} />;
+const SeparadorCurto = () => <View style={{ height: espaco.apertado }} />;
+
+// ---------- o cabeçalho da lista ----------
+// Um componente de verdade, passado como ELEMENTO: uma função anônima no
+// `ListHeaderComponent` seria um componente novo a cada renderização, e o
+// campo de busca perderia o foco a cada letra digitada.
+// ---------- as peças da barra (Passo 16b, ADR 0057) ----------
+// O botão quadrado do site (`.icon-btn`): borda de tinta e o ícone no meio.
+function BotaoQuadrado({
+  rotulo,
+  aoTocar,
+  ativo = false,
+  children,
+}: {
+  rotulo: string;
+  aoTocar: () => void;
+  ativo?: boolean;
+  children: React.ReactNode;
+}) {
+  const { cor } = useTema();
+  return (
+    <Pressable
+      onPress={aoTocar}
+      accessibilityRole="button"
+      accessibilityLabel={rotulo}
+      style={({ pressed }) => ({
+        width: 46,
+        height: 46,
+        alignItems: "center",
+        justifyContent: "center",
+        borderWidth: borda.padrao,
+        borderColor: cor.ink,
+        borderRadius: raio.medio,
+        backgroundColor: ativo ? cor.ink : cor.surface,
+        transform: pressed ? [{ translateX: 1 }, { translateY: 1 }] : undefined,
+      })}
+    >
+      {children}
+    </Pressable>
+  );
+}
+
+// A aba com a contagem dentro (o `.tab` com `.count` da web). Ativa, ela
+// ganha a cor do status (Todos e Favoritos ficam na tinta) e a sombra.
+// O nome continua sendo só o da aba; a contagem vai no valor, que o
+// leitor de tela lê depois do nome.
+function ChipDeAba({
+  rotulo,
+  contagem,
+  ativo,
+  corAtiva,
+  aoTocar,
+}: {
+  rotulo: string;
+  contagem: number;
+  ativo: boolean;
+  corAtiva: string | null;
+  aoTocar: () => void;
+}) {
+  const { cor } = useTema();
+  const fundo = ativo ? (corAtiva ?? cor.ink) : cor.surface2;
+  const tinta = ativo ? (corAtiva ? cor.sobreStatus : cor.paper) : cor.ink;
+  return (
+    <View style={{ paddingRight: 3, paddingBottom: 3 }}>
+      {ativo ? (
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            left: 3,
+            top: 3,
+            right: 0,
+            bottom: 0,
+            borderRadius: raio.pilula,
+            backgroundColor: cor.ink,
+          }}
+        />
+      ) : null}
+      <Pressable
+        onPress={aoTocar}
+        accessibilityRole="button"
+        accessibilityLabel={rotulo}
+        accessibilityState={{ selected: ativo }}
+        accessibilityValue={{ text: `${contagem} ${contagem === 1 ? "obra" : "obras"}` }}
+        style={{
+          minHeight: 44,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 7,
+          paddingHorizontal: 15,
+          borderRadius: raio.pilula,
+          borderWidth: borda.padrao,
+          borderColor: ativo ? cor.ink : "transparent",
+          backgroundColor: fundo,
+        }}
+      >
+        <Text
+          style={{
+            fontFamily: familias.corpoExtrabold,
+            fontSize: 12.5,
+            letterSpacing: 0.4,
+            textTransform: "uppercase",
+            color: tinta,
+          }}
+        >
+          {rotulo}
+        </Text>
+        <View
+          style={{
+            minWidth: 22,
+            paddingHorizontal: 6,
+            borderRadius: raio.pilula,
+            backgroundColor: ativo ? cor.surface : cor.linha,
+          }}
+        >
+          <Text
+            style={{
+              fontFamily: familias.corpoExtrabold,
+              fontSize: 11,
+              textAlign: "center",
+              color: cor.ink,
+            }}
+          >
+            {contagem}
+          </Text>
+        </View>
+      </Pressable>
+    </View>
+  );
+}
+
+function CabecalhoDaEstante({
+  criterios,
+  modo,
+  total,
+  contagens,
+  pasta,
+  selecionando,
+  carregando,
+  naoLida,
+  filtrosAtivos,
+  aviso,
+  vazio,
+  aoMudar,
+  aoLimpar,
+  aoModo,
+  aoAbrirFiltros,
+  aoSelecionar,
+  aoFecharPasta,
+  aoFecharAviso,
+  aoDesfazer,
+}: {
+  criterios: Criterios;
+  modo: Modo;
+  total: number;
+  contagens: Record<NomeDeAba, number>;
+  pasta: string | null;
+  selecionando: boolean;
+  carregando: boolean;
+  naoLida: boolean;
+  filtrosAtivos: number;
+  aviso: AvisoDoLote | null;
+  vazio: string | null;
+  aoMudar: (mudanca: MudancaDeFiltro & { aba?: NomeDeAba; busca?: string }) => void;
+  aoLimpar: () => void;
+  aoModo: (modo: Modo) => void;
+  aoAbrirFiltros: () => void;
+  aoSelecionar: () => void;
+  aoFecharPasta: () => void;
+  aoFecharAviso: () => void;
+  aoDesfazer?: () => void;
+}) {
+  const { cor } = useTema();
+  const aba = criterios.aba ?? "todos";
+  const tipo = criterios.tipo ?? "";
+  const tagsAtivas = criterios.tags ?? [];
+  const notaMin = criterios.notaMin ?? 0;
+
+  const avisoNaTela = aviso ? (
+    <AvisoComDesfazer texto={aviso.texto} aoDesfazer={aoDesfazer} aoFechar={aoFecharAviso} />
+  ) : null;
+
+  // ---------- os três modos, num controle só (o `.segmentado` da web) ----------
+  const segmentado = (
+    <View
+      accessibilityLabel="Modo de ver a estante"
+      style={{
+        flexDirection: "row",
+        gap: 2,
+        padding: 3,
+        borderWidth: borda.padrao,
+        borderColor: cor.ink,
+        borderRadius: raio.grande,
+        backgroundColor: cor.surface,
+      }}
+    >
+      {MODOS.map((m) => {
+        const ativo = modo === m.id;
+        const Icone = m.id === "lista" ? IconeLista : m.id === "grade" ? IconeGrade : IconeLombadas;
+        return (
+          <Pressable
+            key={m.id}
+            onPress={() => aoModo(m.id)}
+            accessibilityRole="button"
+            accessibilityLabel={m.rotulo}
+            accessibilityState={{ selected: ativo }}
+            style={{
+              width: 44,
+              height: 38,
+              alignItems: "center",
+              justifyContent: "center",
+              borderRadius: raio.pequeno,
+              backgroundColor: ativo ? cor.ink : "transparent",
+            }}
+          >
+            <Icone tamanho={20} cor={ativo ? cor.paper : cor.muted} />
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+
+  const botaoSelecionar =
+    !selecionando && total > 0 ? (
+      <BotaoQuadrado rotulo="Selecionar várias obras" aoTocar={aoSelecionar}>
+        <IconeSelecionar tamanho={20} />
+      </BotaoQuadrado>
+    ) : null;
+
+  const modos = (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}>
+      {segmentado}
+      {botaoSelecionar}
+    </View>
+  );
+
+  // ---------- dentro da pasta ----------
+  // Busca, abas e filtros somem: a pasta mostra a coleção inteira, e um
+  // filtro que não filtra nada seria mentira na tela.
+  if (pasta !== null) {
+    return (
+      <View style={{ gap: espaco.padrao }}>
+        {avisoNaTela}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}>
+          <Chip
+            rotulo="← Voltar"
+            rotuloAcessivel="Fechar a pasta"
+            ativo={false}
+            aoTocar={aoFecharPasta}
+          />
+          <IconePasta tamanho={18} />
+          <Text
+            accessibilityRole="header"
+            numberOfLines={2}
+            style={{ flex: 1, fontFamily: familias.corpoBold, fontSize: 17, color: cor.ink }}
+          >
+            {pasta}
+          </Text>
+          <Text style={{ fontFamily: familias.contador, fontSize: 13, color: cor.muted }}>
+            {total} {total === 1 ? "obra" : "obras"}
+          </Text>
+        </View>
+        {modos}
+        {vazio ? (
+          <Text style={{ fontSize: tipografia.corpo.tamanho, color: cor.muted, lineHeight: 24 }}>
+            {vazio}
+          </Text>
+        ) : null}
+      </View>
+    );
+  }
+
+  return (
+    <View style={{ gap: espaco.padrao }}>
+      {avisoNaTela}
+
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: espaco.apertado,
+          borderWidth: borda.padrao,
+          borderColor: cor.ink,
+          borderRadius: raio.grande,
+          paddingHorizontal: espaco.padrao,
+          backgroundColor: cor.surface,
+        }}
+      >
+        <IconeBusca tamanho={18} cor={cor.muted} />
+        <TextInput
+          value={criterios.busca ?? ""}
+          onChangeText={(busca) => aoMudar({ busca })}
+          placeholder="Buscar por nome, #tag ou pasta…"
+          placeholderTextColor={cor.muted}
+          accessibilityLabel="Buscar na estante"
+          autoCorrect={false}
+          style={{
+            flex: 1,
+            fontFamily: familias.corpo,
+            fontSize: tipografia.corpo.tamanho,
+            color: cor.ink,
+            paddingVertical: espaco.apertado,
+            minHeight: 44,
+          }}
+        />
+      </View>
+
+      <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}>
+        <Text
+          numberOfLines={1}
+          style={{ flex: 1, fontFamily: familias.mono, fontSize: 14, color: cor.muted }}
+        >
+          {carregando
+            ? "Carregando…"
+            : naoLida
+              ? "Estante não lida"
+              : `${total} ${total === 1 ? "obra" : "obras"}`}
+        </Text>
+        {segmentado}
+        <BotaoQuadrado
+          rotulo={filtrosAtivos > 0 ? `Filtros, ${filtrosAtivos} ativos` : "Filtros e ordenação"}
+          aoTocar={aoAbrirFiltros}
+          ativo={filtrosAtivos > 0}
+        >
+          <IconeEtiqueta tamanho={20} cor={filtrosAtivos > 0 ? cor.paper : cor.ink} />
+          {filtrosAtivos > 0 ? (
+            <Text
+              style={{
+                position: "absolute",
+                top: 2,
+                right: 4,
+                fontFamily: familias.corpoExtrabold,
+                fontSize: 10,
+                color: cor.paper,
+              }}
+            >
+              {filtrosAtivos}
+            </Text>
+          ) : null}
+        </BotaoQuadrado>
+        {botaoSelecionar}
+      </View>
+
+      {/* As abas numa fileira que corre de lado, como a `.tabs` da web: em
+          duas linhas, elas empurravam a primeira obra para o meio da tela. */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ marginHorizontal: -espaco.folgado }}
+        contentContainerStyle={{ paddingHorizontal: espaco.folgado, gap: espaco.apertado }}
+      >
+        {ABAS.map((a) => (
+          <ChipDeAba
+            key={a.id}
+            rotulo={a.label}
+            contagem={contagens[a.id] ?? 0}
+            ativo={a.id === aba}
+            corAtiva={
+              a.id === "todos" || a.id === "favoritos" ? null : cor[tokensDeStatus[a.id].cor]
+            }
+            aoTocar={() => {
+              void Haptics.selectionAsync();
+              aoMudar({ aba: a.id });
+            }}
+          />
+        ))}
+      </ScrollView>
+
+      {/* Os filtros ativos ficam à vista, cada um com o próprio "tirar" —
+          o mesmo papel da Tagbar da web. */}
+      {filtrosAtivos > 0 ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.respiro }}>
+          {tipo ? (
+            <Chip
+              rotulo={`✕ ${TIPOS[tipo as NomeDeTipo]?.label ?? tipo}`}
+              rotuloAcessivel={`Tirar o filtro de tipo ${TIPOS[tipo as NomeDeTipo]?.label ?? tipo}`}
+              ativo
+              aoTocar={() => aoMudar({ tipo: "" })}
+            />
+          ) : null}
+          {tagsAtivas.map((t) => (
+            <Chip
+              key={t}
+              rotulo={`✕ #${t}`}
+              rotuloAcessivel={`Tirar o filtro da tag ${t}`}
+              ativo
+              aoTocar={() => aoMudar({ tags: tagsAtivas.filter((x) => x !== t) })}
+            />
+          ))}
+          {notaMin > 0 ? (
+            <Chip
+              rotulo={`✕ ★ ${notaMin}+`}
+              rotuloAcessivel={`Tirar o filtro de nota ${notaMin} ou mais`}
+              ativo
+              aoTocar={() => aoMudar({ notaMin: 0 })}
+            />
+          ) : null}
+          <Chip rotulo="Limpar" ativo={false} aoTocar={aoLimpar} />
+        </View>
+      ) : null}
+
+      {criterios.mostrarArquivadas ? (
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: espaco.apertado,
+            backgroundColor: cor.surface2,
+            borderRadius: raio.pequeno,
+            padding: espaco.apertado,
+          }}
+        >
+          <Text style={{ flex: 1, fontFamily: familias.corpoBold, fontSize: 13, color: cor.ink }}>
+            Vendo o arquivo
+          </Text>
+          <Chip
+            rotulo="Voltar à estante"
+            ativo={false}
+            aoTocar={() => aoMudar({ mostrarArquivadas: false })}
+          />
+        </View>
+      ) : null}
+
+      {vazio ? (
+        <Text style={{ fontSize: tipografia.corpo.tamanho, color: cor.muted, lineHeight: 24 }}>
+          {vazio}
+        </Text>
+      ) : null}
+    </View>
+  );
+}

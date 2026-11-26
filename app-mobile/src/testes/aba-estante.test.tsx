@@ -1,0 +1,543 @@
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+
+import { IconeClaquete } from "@/componentes/Icones";
+import { ProvedorDeTema } from "@/design/tema";
+import { avisarEstante } from "@/recursos/estante/avisos";
+import type { Obra } from "@/recursos/estante/repositorio";
+import { sumiu } from "@/testes/esperar";
+
+// ---------- a aba Estante, desenhada inteira (Passo 14d, ADR 0051) ----------
+// A regra dos filtros, das pastas e da ordem tem vetor da web; o
+// repositório tem SQLite em memória; os componentes (cartões, estrela,
+// painel de filtros) têm `estante-tela.test.tsx`. A tela inteira nunca
+// tinha sido desenhada. Aqui ela é, com a regra de verdade e o repositório
+// simulado: a leitura (e a falha dela), a busca, as abas, os modos, a
+// pasta, o +, o favorito, o desfazer, a seleção e o lote.
+const mockPush = jest.fn();
+let mockAoSair: (() => void) | null = null;
+let mockAbasEmFoco = true;
+jest.mock("expo-router", () => ({
+  useRouter: () => ({ push: mockPush, back: jest.fn() }),
+  useNavigation: () => ({
+    addListener: (_evento: string, f: () => void) => {
+      mockAoSair = f;
+      return () => {
+        mockAoSair = null;
+      };
+    },
+    getParent: () => ({ isFocused: () => mockAbasEmFoco }),
+  }),
+  useFocusEffect: (efeito: () => void | (() => void)) => {
+    (jest.requireActual("react") as typeof import("react")).useEffect(efeito, [efeito]);
+  },
+}));
+jest.mock(
+  "react-native-safe-area-context",
+  () =>
+    (
+      jest.requireActual("react-native-safe-area-context/jest/mock") as {
+        default: Record<string, unknown>;
+      }
+    ).default
+);
+jest.mock("expo-haptics", () => ({
+  selectionAsync: jest.fn(),
+  impactAsync: jest.fn(),
+  ImpactFeedbackStyle: { Medium: "medium" },
+}));
+jest.mock("@/dados/useUserId", () => ({ useUserId: () => "ana" }));
+const mockRepo = {
+  todas: jest.fn(),
+  novidades: jest.fn(),
+  avancar: jest.fn(),
+  reler: jest.fn(),
+  desfazerTodas: jest.fn(async () => undefined),
+  mudarCampos: jest.fn(async () => undefined),
+  mudarEmLote: jest.fn(),
+  arquivarEmLote: jest.fn(),
+};
+jest.mock("@/recursos/estante/contexto", () => ({ obterRepositorio: async () => mockRepo }));
+const mockErro = jest.fn();
+jest.mock("@/seguranca/logger", () => ({
+  registrar: { erro: (...a: unknown[]) => mockErro(...a), aviso: jest.fn(), info: jest.fn() },
+}));
+
+const Estante = (
+  jest.requireActual("../../app/(abas)/estante") as { default: () => React.ReactElement }
+).default;
+
+const obra = (id: string, name: string, campos: Partial<Obra> = {}): Obra =>
+  ({
+    id,
+    name,
+    chapter: 10,
+    lastChapter: null,
+    status: "lendo",
+    tipo: "manga",
+    coverUrl: null,
+    favorite: false,
+    rating: null,
+    tags: [],
+    serie: null,
+    primeiroCapitulo: null,
+    releituras: [],
+    finalizacoes: [],
+    criadaEm: null,
+    resenha: null,
+    resenhaSpoiler: false,
+    nota: null,
+    notaPublica: false,
+    volumes: [],
+    temporada: null,
+    midiaId: null,
+    pubStatus: null,
+    link: null,
+    atualizadaEm: 1,
+    ...campos,
+  }) as Obra;
+
+const BERSERK = obra("o1", "Berserk");
+const VAGABOND = obra("o2", "Vagabond", { status: "finalizado" });
+const MONSTER = obra("o3", "Monster", { status: "comecar", favorite: true });
+const ESTANTE = [BERSERK, VAGABOND, MONSTER];
+
+const cartao = (nome: string) => screen.getByLabelText(new RegExp(`^Abrir ${nome},`));
+const semCartao = (nome: string) => sumiu(screen.queryByLabelText(new RegExp(`^Abrir ${nome},`)));
+
+async function abrir(obras: Obra[] = ESTANTE) {
+  mockRepo.todas.mockResolvedValue(obras);
+  render(
+    <ProvedorDeTema>
+      <Estante />
+    </ProvedorDeTema>
+  );
+  await waitFor(() => sumiu(screen.queryByText("Carregando…")));
+}
+
+beforeAll(async () => {
+  mockRepo.novidades.mockResolvedValue({});
+  await abrir();
+  screen.unmount();
+}, 30_000);
+
+// A FlatList desenha as células em lotes, num temporizador de 50 ms. Com o
+// relógio falso, ele só anda quando o `waitFor` (ou o fim do caso) o
+// avança, dentro do act — e não solto no meio de uma espera.
+beforeEach(() => jest.useFakeTimers());
+afterEach(() => {
+  act(() => jest.runOnlyPendingTimers());
+  jest.useRealTimers();
+});
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockAbasEmFoco = true;
+  mockRepo.novidades.mockResolvedValue({});
+  mockRepo.avancar.mockResolvedValue({ capitulo: 11, mudou: true });
+});
+
+describe("a leitura", () => {
+  it("lê a estante da conta e conta as obras", async () => {
+    await abrir();
+    expect(mockRepo.todas).toHaveBeenCalledWith("ana");
+    expect(screen.getByText("3 obras")).toBeTruthy();
+    for (const nome of ["Berserk", "Vagabond", "Monster"]) expect(cartao(nome)).toBeTruthy();
+  });
+
+  it("a estante vazia de verdade ensina a adicionar", async () => {
+    await abrir([]);
+    expect(
+      screen.getByText("Estante vazia. Toque no + vermelho, no canto, para pôr a primeira obra.")
+    ).toBeTruthy();
+    expect(screen.getByText("0 obras")).toBeTruthy();
+  });
+
+  it("a leitura que falha diz isso, e não que a estante está vazia", async () => {
+    mockRepo.todas.mockRejectedValueOnce(new Error("disco"));
+    render(
+      <ProvedorDeTema>
+        <Estante />
+      </ProvedorDeTema>
+    );
+    expect(await screen.findByText("Não foi possível ler a estante deste aparelho.")).toBeTruthy();
+    expect(mockErro).toHaveBeenCalledWith("não foi possível ler a estante", expect.any(Error));
+    sumiu(screen.queryByText(/Estante vazia/));
+    sumiu(screen.queryByText("0 obras"));
+    expect(screen.getByText("Estante não lida")).toBeTruthy();
+  });
+
+  it("a leitura seguinte que dá certo tira o aviso da falha", async () => {
+    mockRepo.todas.mockRejectedValueOnce(new Error("disco"));
+    render(
+      <ProvedorDeTema>
+        <Estante />
+      </ProvedorDeTema>
+    );
+    await screen.findByText("Não foi possível ler a estante deste aparelho.");
+    mockRepo.todas.mockResolvedValue(ESTANTE);
+    await act(async () => avisarEstante("ana"));
+    expect(cartao("Berserk")).toBeTruthy();
+    sumiu(screen.queryByText("Não foi possível ler a estante deste aparelho."));
+  });
+
+  // ---------- a falha tenta de novo sozinha (Passo 16f, ADR 0061) ----------
+  // No terceiro APK, o aviso ficou até a pessoa sair e voltar, enquanto a
+  // sincronização gravava depois de uma queda de rede.
+  it("a leitura que falha tenta de novo sozinha, e o aviso some quando dá certo", async () => {
+    jest.useFakeTimers();
+    try {
+      mockRepo.todas.mockRejectedValueOnce(new Error("database is locked"));
+      render(
+        <ProvedorDeTema>
+          <Estante />
+        </ProvedorDeTema>
+      );
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(100);
+      });
+      expect(screen.getByText("Não foi possível ler a estante deste aparelho.")).toBeTruthy();
+      mockRepo.todas.mockResolvedValue(ESTANTE);
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(1600);
+      });
+      expect(cartao("Berserk")).toBeTruthy();
+      expect(screen.queryByText("Não foi possível ler a estante deste aparelho.")).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("as tentativas sozinhas param em duas", async () => {
+    jest.useFakeTimers();
+    try {
+      mockRepo.todas.mockRejectedValue(new Error("database is locked"));
+      render(
+        <ProvedorDeTema>
+          <Estante />
+        </ProvedorDeTema>
+      );
+      for (const passo of [100, 1600, 4100, 10000]) {
+        await act(async () => {
+          await jest.advanceTimersByTimeAsync(passo);
+        });
+      }
+      expect(mockRepo.todas).toHaveBeenCalledTimes(3);
+      expect(screen.getByText("Não foi possível ler a estante deste aparelho.")).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+      mockRepo.todas.mockResolvedValue(ESTANTE);
+    }
+  });
+
+  it("a falha depois de uma leitura boa mantém as obras e a contagem", async () => {
+    await abrir();
+    mockRepo.todas.mockRejectedValueOnce(new Error("disco"));
+    await act(async () => avisarEstante("ana"));
+    expect(screen.getByText("Não foi possível ler a estante deste aparelho.")).toBeTruthy();
+    expect(cartao("Berserk")).toBeTruthy();
+    expect(screen.getByText("3 obras")).toBeTruthy();
+  });
+
+  it("depois da falha, a leitura que acha a estante vazia diz que está vazia", async () => {
+    mockRepo.todas.mockRejectedValueOnce(new Error("disco"));
+    render(
+      <ProvedorDeTema>
+        <Estante />
+      </ProvedorDeTema>
+    );
+    await screen.findByText("Estante não lida");
+    mockRepo.todas.mockResolvedValue([]);
+    await act(async () => avisarEstante("ana"));
+    expect(screen.getByText("0 obras")).toBeTruthy();
+    expect(screen.getByText(/^Estante vazia/)).toBeTruthy();
+  });
+
+  it("a descida de outra conta não relê esta", async () => {
+    await abrir();
+    mockRepo.todas.mockClear();
+    await act(async () => avisarEstante("bia"));
+    expect(mockRepo.todas).not.toHaveBeenCalled();
+    await act(async () => avisarEstante("ana"));
+    expect(mockRepo.todas).toHaveBeenCalledWith("ana");
+  });
+});
+
+describe("buscar e filtrar", () => {
+  it("a busca filtra na memória, sem voltar ao banco", async () => {
+    await abrir();
+    mockRepo.todas.mockClear();
+    fireEvent.changeText(screen.getByLabelText("Buscar na estante"), "berserk");
+    expect(cartao("Berserk")).toBeTruthy();
+    semCartao("Vagabond");
+    expect(screen.getByText("1 obra")).toBeTruthy();
+    expect(mockRepo.todas).not.toHaveBeenCalled();
+    // a busca não é um filtro do painel: o botão não acende
+    expect(screen.getByLabelText("Filtros e ordenação")).toBeTruthy();
+  });
+
+  it("a busca sem resultado diz que é o filtro", async () => {
+    await abrir();
+    fireEvent.changeText(screen.getByLabelText("Buscar na estante"), "nada disso");
+    expect(screen.getByText("Nada encontrado com esses filtros.")).toBeTruthy();
+  });
+
+  it("as abas separam por status, e a Fila é o 'comecar'", async () => {
+    await abrir();
+    // o card do Monster também diz "Fila"; a aba vem antes dele
+    fireEvent.press(screen.getAllByRole("button", { name: "Fila" })[0]!);
+    expect(cartao("Monster")).toBeTruthy();
+    semCartao("Berserk");
+    fireEvent.press(screen.getByRole("button", { name: "Finalizados" }));
+    expect(cartao("Vagabond")).toBeTruthy();
+    semCartao("Monster");
+  });
+
+  it("os favoritos sem nenhum ensinam a marcar", async () => {
+    await abrir([BERSERK]);
+    fireEvent.press(screen.getByRole("button", { name: "★ Favoritos" }));
+    expect(
+      screen.getByText("Nenhum favorito ainda. Toque na estrela de uma obra para marcá-la.")
+    ).toBeTruthy();
+  });
+});
+
+describe("o painel de filtros", () => {
+  it("um filtro de tipo aparece à vista, com o próprio 'tirar'", async () => {
+    await abrir([BERSERK, obra("f1", "Akira", { tipo: "filme", chapter: 30 })]);
+    fireEvent.press(screen.getByLabelText("Filtros e ordenação"));
+    // Pelo rótulo, e não pelo papel: o cartão do Akira também diz "Filme"
+    // no selo do tipo, e o nome de um botão inclui o texto de dentro.
+    // o chip leva o ícone do tipo, como no site (Passo 16d, ADR 0059)
+    expect(within(screen.getByLabelText("Filme")).UNSAFE_getAllByType(IconeClaquete)).toHaveLength(
+      1
+    );
+    fireEvent.press(screen.getByLabelText("Filme"));
+    // o fundo fica fora da área modal (accessibilityViewIsModal): o leitor
+    // de tela fecha pelo botão que diz quantas obras sobraram
+    fireEvent.press(screen.getByRole("button", { name: "Ver 1 obra" }));
+    expect(screen.getByLabelText("Filtros, 1 ativos")).toBeTruthy();
+    expect(cartao("Akira")).toBeTruthy();
+    semCartao("Berserk");
+    fireEvent.press(screen.getByLabelText("Tirar o filtro de tipo Filme"));
+    expect(cartao("Berserk")).toBeTruthy();
+    expect(screen.getByLabelText("Filtros e ordenação")).toBeTruthy();
+  });
+});
+
+describe("os modos", () => {
+  it("lista, grade e lombadas mostram as mesmas obras", async () => {
+    await abrir();
+    fireEvent.press(screen.getByRole("button", { name: "Grade" }));
+    expect(cartao("Berserk")).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Lombadas" }));
+    expect(screen.getByLabelText("Berserk, Lendo")).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Lista" }));
+    expect(screen.getByLabelText("Avançar um capítulo de Berserk")).toBeTruthy();
+  });
+});
+
+describe("tocar numa obra", () => {
+  it("abrir leva ao detalhe", async () => {
+    await abrir();
+    fireEvent.press(cartao("Berserk"));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: "/obra/[id]", params: { id: "o1" } });
+  });
+
+  it("o + redondo do canto leva à Nova obra", async () => {
+    await abrir();
+    fireEvent.press(screen.getByLabelText("Adicionar obra à estante"));
+    expect(mockPush).toHaveBeenCalledWith("/obra/nova");
+  });
+
+  // Passo 16b (ADR 0057): a fileira de abas é a do site, com a contagem
+  // dentro; o nome continua sendo só o da aba, e a contagem vai no valor.
+  it("cada aba diz quantas obras mostraria", async () => {
+    await abrir();
+    const valor = (nome: string) =>
+      screen.getAllByRole("button", { name: nome })[0]!.props.accessibilityValue;
+    expect(valor("Todos")).toMatchObject({ text: "3 obras" });
+    expect(valor("Fila")).toMatchObject({ text: "1 obra" });
+    expect(valor("Finalizados")).toMatchObject({ text: "1 obra" });
+    expect(valor("Em pausa")).toMatchObject({ text: "0 obras" });
+  });
+
+  it("o modo de ver em uso fica marcado", async () => {
+    await abrir();
+    expect(screen.getByRole("button", { name: "Lista" }).props.accessibilityState).toEqual({
+      selected: true,
+    });
+    fireEvent.press(screen.getByRole("button", { name: "Grade" }));
+    expect(screen.getByRole("button", { name: "Grade" }).props.accessibilityState).toEqual({
+      selected: true,
+    });
+    expect(screen.getByRole("button", { name: "Lista" }).props.accessibilityState).toEqual({
+      selected: false,
+    });
+  });
+
+  it("na seleção, o + do canto sai: a seleção tem a própria barra", async () => {
+    await abrir();
+    fireEvent.press(screen.getByLabelText("Selecionar várias obras"));
+    sumiu(screen.queryByLabelText("Adicionar obra à estante"));
+  });
+
+  it("o + avança e relê", async () => {
+    await abrir();
+    mockRepo.todas.mockClear();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("Avançar um capítulo de Berserk"));
+    });
+    expect(mockRepo.avancar).toHaveBeenCalledWith("ana", "o1");
+    expect(mockRepo.todas).toHaveBeenCalledWith("ana");
+  });
+
+  it("o fim da obra avisa, e o desfazer volta aquela obra", async () => {
+    const volta = { status: "lendo", chapter: 10 };
+    mockRepo.avancar.mockResolvedValue({ capitulo: 11, mudou: true, fim: { volta } });
+    await abrir();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("Avançar um capítulo de Berserk"));
+    });
+    expect(screen.getByText('🏁 Chegou ao fim de "Berserk"!')).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("Desfazer"));
+    });
+    expect(mockRepo.desfazerTodas).toHaveBeenCalledWith("ana", [{ id: "o1", volta }]);
+    sumiu(screen.queryByText('🏁 Chegou ao fim de "Berserk"!'));
+  });
+
+  it("a gravação que falha é dita, e vai ao registro", async () => {
+    mockRepo.avancar.mockRejectedValue(new Error("disco"));
+    await abrir();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("Avançar um capítulo de Berserk"));
+    });
+    expect(screen.getByText("Não foi possível salvar o capítulo. Tente de novo.")).toBeTruthy();
+    expect(mockErro).toHaveBeenCalledWith("não foi possível salvar o capítulo", expect.any(Error));
+  });
+
+  it("a finalizada oferece o Reler no lugar do +, e o aviso desfaz", async () => {
+    const volta = { status: "finalizado", releituras: [] };
+    mockRepo.reler.mockResolvedValue({ mudanca: { releituras: ["2026-10-06"] }, volta });
+    await abrir();
+    sumiu(screen.queryByLabelText("Avançar um capítulo de Vagabond"));
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("Reler Vagabond do começo"));
+    });
+    expect(mockRepo.reler).toHaveBeenCalledWith("ana", "o2");
+    expect(screen.getByText('"Vagabond" — 2ª vez começando agora.')).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("Desfazer"));
+    });
+    expect(mockRepo.desfazerTodas).toHaveBeenCalledWith("ana", [{ id: "o2", volta }]);
+  });
+
+  it("a estrela favorita e desfavorita", async () => {
+    await abrir();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("Favoritar Berserk"));
+    });
+    expect(mockRepo.mudarCampos).toHaveBeenCalledWith("ana", "o1", { favorite: true });
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("Remover Monster dos favoritos"));
+    });
+    expect(mockRepo.mudarCampos).toHaveBeenCalledWith("ana", "o3", { favorite: false });
+  });
+});
+
+describe("a pasta", () => {
+  const PASTA = [
+    obra("p1", "Fullmetal 1", { serie: "Fullmetal" }),
+    obra("p2", "Fullmetal 2", { serie: "Fullmetal" }),
+    BERSERK,
+  ];
+
+  it("duas obras da mesma série viram uma pasta, que abre e fecha", async () => {
+    await abrir(PASTA);
+    semCartao("Fullmetal 1");
+    fireEvent.press(screen.getByLabelText("Abrir pasta Fullmetal com 2 obras"));
+    expect(cartao("Fullmetal 1")).toBeTruthy();
+    expect(cartao("Fullmetal 2")).toBeTruthy();
+    semCartao("Berserk");
+    expect(screen.getByText("2 obras")).toBeTruthy();
+    fireEvent.press(screen.getByLabelText("Fechar a pasta"));
+    expect(cartao("Berserk")).toBeTruthy();
+  });
+
+  it("nas lombadas não há pasta", async () => {
+    await abrir(PASTA);
+    fireEvent.press(screen.getByRole("button", { name: "Lombadas" }));
+    expect(screen.getByLabelText("Fullmetal 1, Lendo")).toBeTruthy();
+  });
+});
+
+describe("a seleção", () => {
+  it("'Selecionar' entra sem marcar nada, e o lote age sobre as marcadas", async () => {
+    mockRepo.mudarEmLote.mockResolvedValue({ feitas: 2, barradas: 0, voltas: [] });
+    await abrir();
+    fireEvent.press(screen.getByLabelText("Selecionar várias obras"));
+    expect(screen.getByText("Toque nas obras para marcar")).toBeTruthy();
+    sumiu(screen.queryByLabelText("Selecionar várias obras"));
+    fireEvent.press(screen.getByRole("checkbox", { name: "Berserk" }));
+    fireEvent.press(screen.getByRole("checkbox", { name: "Monster" }));
+    expect(screen.getByText("2 obras marcadas")).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("Mover para Finalizado"));
+    });
+    expect(mockRepo.mudarEmLote).toHaveBeenCalledWith("ana", ["o1", "o3"], {
+      status: "finalizado",
+    });
+    // a seleção sai antes de gravar
+    sumiu(screen.queryByLabelText("Sair da seleção"));
+  });
+
+  it("segurar um card entra na seleção já com ele marcado", async () => {
+    mockRepo.arquivarEmLote.mockResolvedValue({ arquivadas: 1, semEspaco: 0 });
+    await abrir();
+    fireEvent(cartao("Vagabond"), "longPress");
+    expect(screen.getByText("1 obra marcada")).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("Arquivar"));
+    });
+    expect(mockRepo.arquivarEmLote).toHaveBeenCalledWith("ana", ["o2"]);
+  });
+
+  it("favoritar em lote favorita as marcadas", async () => {
+    mockRepo.mudarEmLote.mockResolvedValue({ feitas: 1, barradas: 0, voltas: [] });
+    await abrir();
+    fireEvent.press(screen.getByLabelText("Selecionar várias obras"));
+    fireEvent.press(screen.getByRole("checkbox", { name: "Vagabond" }));
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("Favoritar"));
+    });
+    expect(mockRepo.mudarEmLote).toHaveBeenCalledWith("ana", ["o2"], { favorite: true });
+  });
+
+  it("desmarcar tira da lista, e sair da seleção não grava nada", async () => {
+    await abrir();
+    fireEvent.press(screen.getByLabelText("Selecionar várias obras"));
+    fireEvent.press(screen.getByRole("checkbox", { name: "Berserk" }));
+    expect(screen.getByText("1 obra marcada")).toBeTruthy();
+    fireEvent.press(screen.getByRole("checkbox", { name: "Berserk" }));
+    expect(screen.getByText("Toque nas obras para marcar")).toBeTruthy();
+    fireEvent.press(screen.getByLabelText("Sair da seleção"));
+    sumiu(screen.queryByRole("checkbox", { name: "Berserk" }));
+    expect(mockRepo.mudarEmLote).not.toHaveBeenCalled();
+  });
+
+  it("abrir o detalhe por cima não solta a seleção", async () => {
+    await abrir();
+    fireEvent.press(screen.getByLabelText("Selecionar várias obras"));
+    mockAbasEmFoco = false;
+    act(() => mockAoSair?.());
+    expect(screen.getByLabelText("Sair da seleção")).toBeTruthy();
+  });
+
+  it("trocar de aba solta a seleção", async () => {
+    await abrir();
+    fireEvent.press(screen.getByLabelText("Selecionar várias obras"));
+    expect(mockAoSair).not.toBeNull();
+    act(() => mockAoSair?.());
+    sumiu(screen.queryByLabelText("Sair da seleção"));
+  });
+});

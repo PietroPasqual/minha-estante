@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "Estanty",
+    "slug": "estanty",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "estanty",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "icon": "./assets/icone.png",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#181410"
+    },
+    "ios": {
+      "bundleIdentifier": "br.com.estanty.app",
+      "supportsTablet": true,
+      "deploymentTarget": "16.0"
+    },
+    "android": {
+      "package": "br.com.estanty.app",
+      "minSdkVersion": 26,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icone-adaptativo.png",
+        "backgroundColor": "#181410"
+      },
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
+      "expo-sqlite"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

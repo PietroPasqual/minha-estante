@@ -13,6 +13,12 @@ npm run test             # testes
 npm run build            # gera dist/ para publicar
 ```
 
+Node 22 — é o que está no `.nvmrc`, e o CI lê a versão de lá. O CI roda,
+nesta ordem: `npm audit --omit=dev --audit-level=high`, `npm run lint`,
+`npm run format:check`, `npm run typecheck`, `npm run test:coverage`,
+`npm run build` e `npm run orcamento` (ver `.github/workflows/ci.yml`).
+Rodar a mesma fila na máquina antes de abrir o PR poupa uma volta.
+
 As credenciais vêm de `.env` (que não vai para o git). Sem elas o app sobe,
 mas nenhuma requisição chega ao banco — o console diz exatamente o que
 falta. Os testes não dependem do `.env`: usam valores de mentira definidos
@@ -20,9 +26,13 @@ no `vite.config.js`.
 
 Deploy no Cloudflare Pages: **diretório raiz** `app-react`, **build**
 `npm run build`, **saída** `dist`, e as variáveis `VITE_SUPABASE_URL` e
-`VITE_SUPABASE_ANON_KEY` em *Settings › Environment variables*. O Vite
+`VITE_SUPABASE_ANON_KEY` em *Settings › Variables and Secrets* — em
+Production **e** em Preview, que lá são ambientes separados (o
+`.env.example` explica o sintoma de esquecer a segunda). O Vite
 embute os valores no momento do build, então trocar uma variável exige um
-novo deploy.
+novo deploy. As opcionais (`VITE_PIX_CHAVE`, `VITE_APOIO_URL`,
+`VITE_AMAZON_TAG`) também estão explicadas no `.env.example`: sem elas, o
+cartão "Apoiar" e o "Comprar ↗" simplesmente não aparecem.
 
 ## Status da migração
 
@@ -44,7 +54,7 @@ novo deploy.
 | Chat 1-a-1 e de grupo (tempo real) | ✅ migrado |
 | Perfil, @nick, senha, tema, estante pública | ✅ migrado |
 | Stats + gráfico semanal | ✅ migrado |
-| 44 conquistas | ✅ migrado |
+| 44 conquistas (hoje 43 no `lib/conquistas.js`, contadas em 22/10/2026) | ✅ migrado |
 | Estante Wrapped | ✅ migrado |
 | Roleta (sortear o que ler) | ✅ migrado |
 | Backup (exportar/importar) | ✅ migrado |
@@ -57,28 +67,61 @@ novo deploy.
 | Endereço próprio para cada seção, aba e modal (`?secao=`, `?aba=`, `?modal=`) | ✅ novo |
 | Atalho "pular para o conteúdo" e foco no `<main>` ao trocar de seção | ✅ novo |
 | Aviso de versão nova, sem recarregar por baixo de quem está digitando | ✅ novo |
-| Denunciar perfil, obra e mensagem (banco pronto, sem painel de moderação) | ✅ novo |
+| Denunciar perfil, obra, mensagem e depoimento (banco pronto, sem painel de moderação) | ✅ novo |
 
 ## Estrutura
 
 ```
 src/
 ├── main.jsx            entrada
-├── App.jsx             decide entre login e app
-├── pages/HomePage.jsx  compõe a tela principal
+├── App.jsx             decide entre login e app; monta os modais adiados
+├── pages/HomePage.jsx  compõe a tela principal e escolhe a seção
 ├── features/
-│   ├── auth/           tela de entrada
-│   ├── estante/        lista, toolbar, formulário de obra
-│   ├── social/         (placeholder)
-│   ├── chat/           (placeholder)
-│   └── perfil/         (placeholder)
-├── components/         Card, Tabs, Masthead, BottomNav, Toast, Icons
-├── services/           toda a conversa com o Supabase
-├── store/useStore.js   estado global (Zustand) + testes
-├── hooks/useAuth.js    sessão
-├── lib/                supabase, helpers + testes
-└── styles/index.css    CSS espelhado do app atual
+│   ├── alta/           "For you": busca no catálogo, recomendações, populares
+│   ├── auth/           tela de entrada, demonstração, ajuda pública
+│   ├── chat/           conversas 1-a-1 e de grupo
+│   ├── estante/        lista, toolbar, formulário de obra, pastas, roleta
+│   ├── guia/           Guia da Estante
+│   ├── onboarding/     "Primeiros passos" da conta nova
+│   ├── perfil/         perfil, configurações, depoimentos, backup
+│   ├── publica/        estante e lista públicas (`?share=`, `?lista=`)
+│   ├── sessao/         sessão de leitura (timer, painel flutuante)
+│   ├── social/         amigos, trilha, ranking, feed, denúncia
+│   └── stats/          estatísticas
+├── components/         Card, Tabs, Masthead, BottomNav, RailNav, Modal, Icons…
+├── services/           toda a conversa com o Supabase (`// @ts-check`, fora importers/)
+├── store/              useStore.js (Zustand) + uma fatia por área (*Slice.js)
+├── hooks/              useAuth, useRota, useSync, useAtualizacao…
+├── lib/                lógica pura (rota, fila offline, cache, filtros…) + testes
+├── tipos/tabelas.js    `@typedef` das tabelas, para o typecheck
+└── styles/index.css    CSS base; quase toda feature tem folha própria
+
+functions/              Pages Functions: _middleware.js + previa.js
+plugins/                csp-por-hash.js e apresentacao-no-html.js (no build)
+public/                 sw.js, manifest.json, _headers, _redirects, 404.html…
+scripts/orcamento.js    a trava de tamanho (`npm run orcamento`)
 ```
+
+A árvore acima foi refeita em 22/10/2026: a versão anterior ainda
+mostrava `social/`, `chat/` e `perfil/` como *placeholder*, do começo da
+migração.
+
+**A navegação**, conferida no código em 22/10/2026: cinco destinos —
+Estante (id `lib`), For you (id `alta`; o rótulo era "Em alta", e só o
+rótulo mudou), Feed (id `feed`, de volta à navegação desde 24/09/2026,
+commit d74dee9, mostrando só leituras), Social (abas `amigos`, `trilha` e
+`ranking`) e Perfil. A barra de baixo (`components/BottomNav.jsx`) e o
+rail do PC (`components/RailNav.jsx`) seguem a mesma ordem; o que o
+endereço aceita é o `SECOES` e o `ABAS_SOCIAIS` do `lib/rota.js`.
+
+**As Pages Functions** (`functions/`) rodam na borda da Cloudflare, antes
+do HTML ser entregue. O `_middleware.js` só age quando a URL tem
+`?share=`: busca o `resumo_publico` e troca as metas `og:` do
+`index.html`, para o link colado no WhatsApp ou no Discord mostrar o nome
+da estante em vez do cartão genérico. O texto do cartão sai do
+`previa.js`, separado para poder ser testado (`lib/previa-do-link.test.js`
+e `lib/previa-middleware.test.js`). Qualquer falha devolve a página
+original — uma prévia bonita não vale uma estante que não abre.
 
 ## Paridade
 
@@ -166,11 +209,22 @@ Por isso a **paginação por `.range()` não entrou**: ela é mudança de
 arquitetura (o cache local, a busca e as pastas passariam a ver só um
 pedaço da estante), e o passo barato já resolveu.
 
+*Nota de 22/10/2026:* a **leitura** da estante passou a ir em páginas —
+`lerPaginas` no `estanteService.js`, cursor pela chave (`id`) com
+`limit(500)` e `gt`, até vir uma página vazia. Isso não contradiz o
+parágrafo acima: a estante inteira continua chegando ao store, e o que se
+pagina é o transporte, não a tela. O que mudou é que um cursor que não
+avança agora aborta a carga ("Não foi possível avançar a leitura da
+estante.") — foi isso que derrubou a varredura de layout de 19/10/2026,
+cujo dublê de rede devolvia as mesmas obras na segunda página.
+
 ### O peso tem trava
 
-`npm run orcamento` soma o gzip de `dist/assets/` e falha se passar do teto
-guardado em `orcamento.json`. O CI roda isso depois do build, então um
-`npm install` distraído não engorda o app em silêncio.
+`npm run orcamento` mede o gzip do build e falha se passar do teto
+guardado em `orcamento.json` (até 16/09/2026 a medida era a soma de
+`dist/assets/`; ver a nota no fim desta seção). O CI roda isso depois
+do build, então um `npm install` distraído não engorda o app em
+silêncio.
 
 Medição de 16/08/2026: **275,5 kB** somando os 29 arquivos (gzip nível 9);
 teto em 302,7 kB, o valor de hoje + 10%. O número não é o que uma pessoa
@@ -180,6 +234,17 @@ para comparar dois commits, e é só isso que precisa ser.
 
 Subir o teto é uma linha visível no diff, e o motivo vai no commit que a
 sobe.
+
+*Nota de 22/10/2026:* desde 16/09/2026 o teto não cobra mais a soma de
+`dist/assets/`, e sim a **entrada** — os `/assets/*.js` e `*.css` que o
+`index.html` referencia, que é o que alguém baixa ao abrir o site. A soma
+da pasta continua impressa no relatório, sem trava. O porquê está em
+`scripts/orcamento.js` e no próprio `orcamento.json`, que guarda o
+histórico de cada subida. Medição de 21/10/2026: **entrada em 251,5 kB**
+(gzip -9), **teto de 252,0 kB** (`teto_entrada_gzip_bytes: 258000`; o
+relatório divide por 1024) — **sobra 0,5 kB**. A próxima coisa que entrar
+no caminho de abertura ou vai adiada, ou vem com a subida do teto
+justificada no commit.
 
 ## Eficiência
 
@@ -214,7 +279,9 @@ sobrescrito por ela.
 
 ## Testes
 
-3320 testes cobrindo lógica pura (filtros, fila offline, conquistas, meta,
+7.727 testes passando e 3 pulados, em 561 arquivos (contagem de
+26/11/2026, Node 22; eram 3320 quando esta seção foi escrita), cobrindo
+lógica pura (filtros, fila offline, conquistas, meta,
 agrupamento de gravações) **e renderização de componentes** — os de render
 usam `@testing-library/react` e montam os componentes de verdade, o que pegou
 um erro que nenhuma verificação estática tinha achado.
@@ -230,9 +297,13 @@ perde em silêncio.
 existe — sem migrar nada para TypeScript, sem o Vite compilar coisa
 nenhuma. O `jsconfig.json` tem `checkJs: false` e `strict: true`: só valem
 os arquivos que pedem, com `// @ts-check` no topo, e cada um entra verde.
-Hoje são `estanteService.js`, `perfilService.js` e `socialService.js`,
-apoiados nos `@typedef` de `src/tipos/tabelas.js` (uma tabela do Supabase
-por bloco). O CI roda o passo depois do lint.
+Começou com `estanteService.js`, `perfilService.js` e `socialService.js`;
+em 22/10/2026 são 30 arquivos — os 24 de `src/services/` (todos; o
+`lib/ts-check-obrigatorio.test.js` impede que um serviço novo nasça sem o
+pragma, e `services/importers/` fica de fora de propósito), cinco de
+`src/lib/` e o `features/perfil/modulos.js` —, apoiados nos `@typedef` de
+`src/tipos/tabelas.js` (uma tabela do Supabase por bloco). O CI roda o
+passo depois do lint e do formatador.
 
 **O que a verificação NÃO alcança, e o que cobre esse buraco.** O risco
 que o item ataca é o nome de coluna: `.select("cover_url")` errado só
@@ -274,8 +345,13 @@ chamando `carimbar_updated_at()`. E ele não conhecia `atividades`,
 O Dependabot (`.github/dependabot.yml`) olha o npm do `app-react` toda
 segunda e junta as correções de patch num PR só — sem agrupar, uma semana
 comum abre seis PRs de dependência de build, e o que vira ruído ninguém
-olha. `minor` e `major` continuam chegando separados, porque são os que
-podem quebrar.
+olha. `minor` e `major` chegavam separados, porque são os que podem
+quebrar — até 03/09/2026, quando se mediu que três PRs estavam parados
+havia 18 dias porque eram metade de um par e nem instalavam (`ERESOLVE`).
+Desde então os pares acoplados chegam juntos, num grupo cada: `react` +
+`react-dom`, o `eslint` com os plugins, `vitest` + `@vitest/*` e `vite` +
+`@vitejs/*`; o porquê, pacote por pacote, está no próprio
+`dependabot.yml`.
 
 O CI roda `npm audit --omit=dev --audit-level=high`, e ele **derruba o
 build**. O `--omit=dev` não é para afrouxar: hoje a árvore de
@@ -291,6 +367,16 @@ vulnerabilidades** hoje, em qualquer nível.
 Quando o Vite subir e a árvore de desenvolvimento ficar limpa, o
 `--omit=dev` sai. Até lá é o Dependabot que empurra.
 
+*Nota de 21/10/2026:* o Vite subiu (hoje `^8.2.2`, com Vitest `^4.1.11`),
+e a árvore de desenvolvimento ainda não está limpa — por outros motivos.
+`npm audit --omit=dev` dá **zero**; `npm audit` com as de desenvolvimento
+dá 4 *high* e 3 *moderate*, todas de build e teste (o próprio Vite
+8.2.0–8.2.2, `undici`, `brace-expansion`, `source-map-js`, `vitest` /
+`@vitest/coverage-v8`). O PR #345 do Dependabot (Vite 8.2.2 → 8.3.4,
+`@vitejs/plugin-react` 6.1.2) passou no CI em 19/10/2026 e ainda não foi
+mergeado. O `--omit=dev` continua no `ci.yml`, e o comentário de lá
+ainda fala do esbuild.
+
 ### Cobertura
 
 `npm run test:coverage` mede e falha se cair abaixo do piso. Medição de
@@ -298,6 +384,19 @@ Quando o Vite subir e a árvore de desenvolvimento ficar limpa, o
 ramos, 80,34% de funções.** Os pisos no `vite.config.js` são esses números
 arredondados para baixo — catraca contra regressão, não meta. Subir é
 bem-vindo, e é uma linha visível no diff.
+
+*Nota de 22/10/2026:* os números acima são da régua do Vitest 2. Na
+subida para o Vitest 4 o provider v8 passou a contar por AST, que é outra
+unidade, e os pisos foram medidos de novo em 03/09/2026: hoje são **87%
+de linhas, 86% de instruções, 83% de funções e 81% de ramos**. O
+comentário do `vite.config.js` traz a tabela das duas réguas sobre o
+mesmo código, e o `lib/catraca-da-cobertura.test.js` quebra se alguém
+trocar a major do Vitest sem refazer a medição (`CALIBRADO_PARA_VITEST`).
+Parte do que a lista abaixo chama de tarefa futura andou depois: o
+`App.jsx` é montado por `App-conta.test.jsx`, `App-form-adiado.test.jsx` e
+`App-form-erro.test.jsx`, a `EstantePublica.jsx` ganhou testes em
+`features/publica/__tests__/`, e há um E2E de verdade para a fila offline
+(`.github/workflows/e2e-fila.yml`, com `docs/telas/e2e-fila.mjs`).
 
 `src/tipos/tabelas.js` ficou de fora da conta, junto com o `main.jsx`. São
 230 linhas de `@typedef` e **uma** de código (`export {}`) — o cabeçalho dele
@@ -473,6 +572,16 @@ próprio conteúdo. Os três que sobram são os que alguém consegue alcançar
 hoje. O banco já aceita `publicacao` e `comentario` no `check`, então o
 dia em que o Feed voltar é a lista do app que cresce, sem migração.
 
+*Nota de 22/10/2026:* o Feed voltou à navegação em 24/09/2026 (commit
+d74dee9), mas só com leituras — `iniciou`, `releu` e `finalizou`
+(`TIPOS_DO_FEED` no `lib/feed.js`); post livre, repost e resenha não
+aparecem nele. Curtir e comentar ficaram, e o comentário tem tela de novo
+(`ComentariosModal`), mas `comentario` ainda não é denunciável. A lista do
+app (`TIPOS` no `lib/denuncias.js`) é `perfil`, `obra`, `mensagem`,
+`mensagem_grupo` e `depoimento` — este último entrou com os depoimentos,
+com botão ao lado de cada um no perfil. O comentário em cima dessa lista
+ainda diz que o Feed está desligado.
+
 **Provado num PostgreSQL 16**, com o esquema real carregado e um
 `auth.uid()` de mentira igual ao do Supabase: 31 casos, entre eles
 denunciar o próprio conteúdo, alvo de estranho, mensagem de conversa
@@ -516,6 +625,17 @@ outra pessoa. O arquivo é idempotente — rodar de novo não perde linha.
   resenha perderia o texto. O `skipWaiting()` do `sw.js` ficou, e o
   motivo está escrito lá.
 
+  *Nota de 22/10/2026:* os pedaços adiados cresceram — são 21 `lazy()` no
+  `App.jsx` e 7 na `HomePage.jsx`. E a hospedagem não devolve mais o
+  `index.html` para um arquivo sumido: a linha `/assets/*  /404.html  404`
+  do `public/_redirects` responde 404 de verdade. Medido em 21–22/10/2026,
+  a Cloudflare Pages também ignora o curinga `/* /index.html 200` quando
+  existe `404.html` — `/lib`, `/perfil` e qualquer caminho que não seja
+  arquivo dão 404. Não afeta ninguém, porque o app só usa query string em
+  `/` (`?secao=`, `?share=`, `?lista=`). O `lib/adiado.js` continua
+  valendo: o `import()` falha do mesmo jeito, só que com 404 em vez de
+  HTML.
+
 - **Reabrir o app com sessão de leitura avisava que a obra tinha sumido:**
   a sessão é restaurada no import do módulo; a estante chega depois, por
   efeito (`obras: []`, `carregando: true`). Entre os dois instantes o
@@ -557,6 +677,11 @@ outra pessoa. O arquivo é idempotente — rodar de novo não perde linha.
   ouvia "Shelf", "Profile" e "Guide" com fonética portuguesa — justamente
   para quem o atributo existe.
 
+  *Nota de 22/10/2026:* dos dois exemplos, o Feed voltou à navegação em
+  24/09/2026; o Quadro continua fora, e o `Kanban.jsx` nem está mais em
+  `src/`. O seletor de idioma segue desligado (`IDIOMA_PADRAO = "pt"` no
+  `lib/i18n.js`), e o dicionário tem hoje 18 entradas.
+
 - **O Voltar do Android fechava o app em vez de fechar o modal:** seção, aba
   social e todas as camadas por cima viviam só no Zustand, e não havia um
   `pushState` no projeto inteiro — então, no PWA instalado, o botão que o
@@ -592,7 +717,11 @@ outra pessoa. O arquivo é idempotente — rodar de novo não perde linha.
 - **A fila offline sobrevivia ao logout:** alterações pendentes de uma conta
   podiam ser enviadas na conta seguinte. Sair agora envia a fila antes; se
   estiver sem internet, avisa e não deixa sair, em vez de descartar o que
-  você fez.
+  você fez. Depois a fila passou a ser **de uma conta**, e não do
+  aparelho (`sync:fila:<id>`, ver `lib/fila.js`): sessão expirada, token
+  que não renova e login de outra aba não passam pelo "Sair", e por ali o
+  que a conta A escreveu sem rede ainda saía com as credenciais de B
+  (`lib/fila-por-conta.test.js` guarda isso).
 
 - **Renovação de token recarregava o app inteiro:** o Supabase renova a sessão
   de hora em hora e entrega um objeto `user` novo a cada evento. Como os
@@ -624,6 +753,9 @@ real — a última alteração podia se perder ao fechar o app. Foi revertido, e
 - **Esqueleto podia ficar girando para sempre:** se o JavaScript não
   carregasse (rede ruim, bloqueador), a pessoa ficava olhando os blocos
   animados sem resposta. Após 12 s aparece um aviso com botão de recarregar.
+  (Hoje a rede de segurança espera 20 s: o evento `error` do script cobre
+  o caso rápido, e o prazo não pode disparar em cima de conexão lenta —
+  ver o `index.html`.)
 
 - **O cache ficava parado no momento do carregamento:** marcar capítulos e
   reabrir o app mostrava os números antigos até a rede responder. Agora toda
@@ -722,10 +854,16 @@ lança — foi a origem da tela preta no chat.
 - **Faltava o redirect de SPA (`public/_redirects`):** sem ele, abrir
   um link `?share=` direto ou recarregar a página daria 404 em produção — logo,
   a estante pública não abriria para quem recebesse o link. Corrigido.
+  (*Nota de 22/10/2026:* medido em produção, a Cloudflare Pages ignora
+  esse curinga porque existe `404.html`; e o `?share=` nunca dependeu
+  dele, já que é query string em `/`. Ver a nota do item "Publicar com a
+  aba aberta", no começo de "Correções recentes". O comentário do
+  `_redirects` que fala em `/lista/...` não corresponde ao que acontece.)
 - **Service worker podia falhar em vez de degradar:** ao ficar offline sem o
   recurso em cache, retornava `undefined` (erro de rede). Agora sempre devolve
   uma resposta válida, com fallback para a raiz em navegação. Versão do cache
-  subiu para `v2` (limpa o antigo no deploy).
+  subiu para `v2` (limpa o antigo no deploy). Em 22/10/2026 ela está em
+  `estanty-v5`.
 - **Estante pública podia atualizar após sair da tela:** o carregamento por
   link agora aborta se você fechar ou trocar de `?share=` no meio (flag `vivo`
   no efeito), evitando erro de estado no React.
@@ -757,7 +895,9 @@ privada de cada pessoa.
 
 **Avisos de capítulo novo.** Ative no Perfil. O app confere uma vez por dia
 enquanto aberto e mostra a notificação do sistema. Para receber com o app
-**fechado**, veja `supabase/README-push.md`.
+**fechado**, veja `supabase/README-push.md` — em 21–22/10/2026 a Edge
+Function `avisar-capitulos` está no repositório, mas **não** publicada no
+projeto do Supabase, então esse caminho ainda não está no ar.
 
 
 **Aviso de capítulo novo.** O botão 🔎 Novidades confere nas APIs se saíram
@@ -771,7 +911,9 @@ e um mapa dos últimos 6 meses nas estatísticas. Calculados a partir da tabela
 
 **Quadro Kanban.** Quarta visualização: colunas Começar / Lendo / Finalizado
 com cartões arrastáveis (arrastar entre colunas muda o status). No celular as
-colunas rolam na horizontal.
+colunas rolam na horizontal. *Saiu depois:* hoje são três modos (`VIEWS`
+no `uiSlice.js`: lista, grade e compacto), e quem tinha "kanban" guardado
+no aparelho cai na lista; o porquê está no comentário de `VIEWS`.
 
 **Recomendar obra no chat.** Botão no card envia a obra — com sua nota e o
 link — direto na conversa com o amigo escolhido.
@@ -780,8 +922,12 @@ link — direto na conversa com o amigo escolhido.
 atrasadas e paradas há tempo aparecem mais; obras em hiato aparecem menos. O
 modal explica por que aquela obra foi escolhida.
 
-**Conquistas com progresso.** As bloqueadas mostram barra e "37/50". O alvo é
-lido do próprio código do teste da conquista, então nunca diverge dele.
+**Conquistas com progresso.** As bloqueadas mostram barra e "37/50". O alvo
+era lido do próprio código do teste da conquista — e isso quebrou em
+produção: o build minifica o texto da função, a leitura parou de bater e a
+barra sumiu de todas as conquistas, enquanto o `npm run dev` e os testes
+seguiam funcionando. Hoje o campo e o alvo são anotados à mão ao lado de
+cada `test` (`progressoCampo` e `progressoAlvo` no `lib/conquistas.js`).
 
 
 **Animações (biblioteca Motion).** Os modais entram e saem com transição
@@ -794,7 +940,8 @@ fora/arraste em cada um.
 Este app também tem uma funcionalidade que a versão antiga não tinha:
 **filtros combinados** — várias tags ao mesmo tempo (modo "todas" ⋂ ou
 "qualquer uma" ⋃), cruzando com tipo de mídia, aba e nota mínima.
-A lógica fica em `lib/filtros.js` como função pura, coberta por 12 testes.
+A lógica fica em `lib/filtros.js` como função pura, coberta por 12 testes
+(15 em 22/10/2026).
 
 ### Como a paridade foi conferida
 
@@ -851,10 +998,37 @@ receber os hashes novos: o cabeçalho viaja na `Response`, e o `sw.js`
 devolve a resposta guardada com os cabeçalhos dela — HTML velho anda junto
 da CSP velha. A navegação é rede-primeiro; o cache só entra offline.
 
+*Nota de 22/10/2026:* o plugin dá hash a **todo** `<script>` sem `src`,
+inclusive o JSON-LD que o `plugins/apresentacao-no-html.js` injeta — no
+build de 21/10/2026 são quatro hashes no `dist/_headers`. E há um script
+que não passa pelo build: a Cloudflare Pages injeta no HTML servido o
+beacon do Web Analytics (`static.cloudflareinsights.com/beacon.min.js`).
+Sem hash e fora do `script-src`, a CSP o recusa — dois "Refused to load
+the script" no console em **toda** visita, e o Analytics não registra
+nada. Medido em produção em 21–22/10/2026; ninguém mexeu ainda. A decisão
+é do dono, e são duas saídas: desligar o Web Analytics no painel da
+Cloudflare, ou acrescentar `https://static.cloudflareinsights.com` ao
+`script-src` e `https://cloudflareinsights.com` ao `connect-src` do
+`public/_headers`. Os cabeçalhos do arquivo foram conferidos ao vivo na
+mesma data (CSP por hash, `X-Frame-Options`, `nosniff`,
+`Referrer-Policy`, `Permissions-Policy`), e dois chegam de fora dele: o
+`Strict-Transport-Security: max-age=2592000` (30 dias, sem
+`includeSubDomains` nem `preload`), que não está no `_headers`, e o
+`access-control-allow-origin: *` que a Cloudflare acrescenta.
+
 ### O deploy
 
 Já é este app que está no ar. No Cloudflare Pages: *diretório raiz*
-`app-react`, build `npm run build`, saída `dist`.
+`app-react`, build `npm run build`, saída `dist`, mais as Pages Functions
+de `functions/` (ver "Estrutura").
+
+*Conferido em 21–22/10/2026:* o endereço é **https://estanty.com.br**;
+`https://estanty.com`, `https://www.estanty.com.br` e
+`http://estanty.com.br` respondem 301 para ele. O que está no ar é o
+`main` do merge do PR #349 (`cfdfc25`) — o CSS publicado é byte a byte o
+do build local desse commit. `robots.txt`, `sitemap.xml`, `manifest.json`
+e `sw.js` respondem 200, o `security.txt` vale até 2027-08-01, e a
+prévia de um `?share=` com uuid inexistente cai na genérica, como deve.
 
 A versão antiga foi para `legacy/app-atual/` e está congelada — nada ali é
 usado pelo site, e não deve receber correção nem funcionalidade nova.

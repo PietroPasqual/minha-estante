@@ -1,0 +1,68 @@
+{
+  "teto_export_bytes": {
+    "ios": 5372000,
+    "android": 6639000
+  },
+  "regua": "bundle Hermes (.hbc) + assets de cada plataforma, em bytes crus, como o `expo export` os grava — ver scripts/orcamento.js",
+  "medido_em": "2026-10-07",
+  "medido_export_bytes": {
+    "ios": {
+      "bundle": 4443735,
+      "assets": 666780
+    },
+    "android": {
+      "bundle": 4744311,
+      "assets": 1632938
+    }
+  },
+  "por_que_subir_aparece_aqui": "o teto é uma linha visível no diff, e o motivo medido vai junto, como no app-react/orcamento.json",
+  "por_que_subiu_em_07_10": [
+    "O dono decidiu em 07/10, depois do Passo 16b (ADR 0057: o desenho do site no app), repetir a regra de 02/10: o medido mais 256 KiB, arredondado para baixo. iOS 5.110.515 + 262.144 → 5.372.000; Android 6.377.249 + 262.144 → 6.639.000.",
+    "O que levou a folga a zero: o resto do Passo 12 e o Passo 14 (12b a 14g, de 02/10 a 06/10) e as duas rodadas do que o dono viu no aparelho — 16a (+2,2 KiB: o topo, a margem e a barra) e 16b (+12,8 KiB: o cartão do site, a capa, a Estante, o topo, o pontilhado). Só JavaScript; os assets não mudaram.",
+    "Dependência nova continua pedindo justificativa de peso pela regra 10, com ou sem folga."
+  ],
+  "por_que_subiu_no_passo_9d": [
+    "O Passo 9d (ADR 0030: pastas, volumes e seleção múltipla) levou o export a iOS 4.590.782 bytes e Android 5.858.150, medidos numa cópia limpa com as variáveis de mentira do CI: o iOS passou do teto antigo (4.590.000) por 782 bytes, e o Android ficou com 2 KiB de folga.",
+    "A folga de ~104 KiB do Passo 15 foi gasta nas quatro partes do Passo 9, todas em JavaScript (os assets não mudaram um byte desde o Passo 15): 9a +26 KiB, 9b +35, 9c +16, 9d +27. Nenhuma dependência entrou.",
+    "O teto novo repete a regra com que ele nasceu: o medido mais uns 100 KiB (iOS 104.218 bytes de folga, Android 103.850). É a ordem de três ou quatro passos como estes, e continua não cabendo uma dependência nativa média — essa ainda pede justificativa de peso (regra 10).",
+    "O que NÃO foi feito para caber: nada. Cortar 782 bytes do 9d (a pasta na grade, por exemplo) só adiaria a mesma linha para o próximo passo, e o recorte foi o aprovado."
+  ],
+  "depois_do_passo_9e": [
+    "O Passo 9e (ADR 0031: a Descobrir e o vínculo com o catálogo) custou +36,4 KiB por plataforma, de novo só JavaScript: iOS 4.628.011 bytes, Android 5.895.322, medidos numa cópia limpa. Folga de 65 KiB nas duas, dentro do teto proposto no 9d — que continua esperando o dono. Com o teto antigo, o iOS passaria por 38.011 bytes."
+  ],
+  "por_que_subiu_de_novo_no_passo_9f": [
+    "O dono aceitou em 01/10 o teto proposto no 9d e pediu folga para o que vem. A conta: as cinco partes do Passo 9 custaram 26, 35, 16, 27 e 36 KiB (média de 28 KiB por passo com tela), e ainda faltam umas oito peças desse tamanho até a próxima revisão (9f, 9g, editar a obra por inteiro, Perfil e as telas do Social).",
+    "O teto novo é o medido depois do 9e mais 256 KiB, arredondado para baixo: iOS 4.628.011 + 262.144 → 4.890.000; Android 5.895.322 + 262.144 → 6.157.000.",
+    "O que ele continua pegando: o defeito que o fez nascer (1.753 KiB de fontes sobrando por plataforma, Passo 15) e qualquer dependência pesada que passe sem ninguém ver. Dependência nova continua pedindo justificativa de peso pela regra 10, com ou sem folga."
+  ],
+  "depois_do_passo_9f": [
+    "O Passo 9f (ADR 0032: as novidades de capítulo) custou +29,6 KiB por plataforma, só JavaScript: iOS 4.658.294 bytes, Android 5.925.618, medidos numa cópia limpa. Folga de 226 KiB nas duas."
+  ],
+  "depois_do_passo_12b": [
+    "O Passo 12b (ADR 0038: as conquistas) custou +41,6 KiB no iOS (+42.552 bytes) e +41,4 KiB no Android (+42.390), só JavaScript — a lista, as regras e os 43 ícones traçados: iOS 4.892.092 bytes, Android 6.159.133, medidos numa cópia limpa. Folga de 214 KiB nas duas, no teto de 02/10."
+  ],
+  "por_que_subiu_em_02_10": [
+    "O dono decidiu em 02/10, depois do Passo 12a, repetir a regra que aceitou em 01/10: o medido mais 256 KiB, arredondado para baixo. iOS 4.849.540 + 262.144 → 5.111.000; Android 6.116.743 + 262.144 → 6.378.000.",
+    "A folga, 256 KiB por plataforma, é a ordem de seis a oito passos de tela no ritmo dos últimos (22 a 57 KiB cada, só JavaScript): o 12b (conquistas, nível e título) e o resto do Passo 12. Dependência nova continua pedindo justificativa de peso pela regra 10, com ou sem folga."
+  ],
+  "depois_do_passo_12a": [
+    "O Passo 12a (ADR 0037: as Estatísticas) custou +34,7 KiB por plataforma (iOS +35.551 bytes, Android +35.489), só JavaScript: iOS 4.849.540 bytes, Android 6.116.743, medidos numa cópia limpa. Folga de 40 KiB no iOS e 39 KiB no Android — o próximo passo de tela não cabe sem nova conta do dono."
+  ],
+  "depois_do_passo_9j": [
+    "O Passo 9j (ADR 0036: a estante pública pela folha do sistema) custou +22,6 KiB no iOS (+23.116 bytes) e +22,5 KiB no Android (+23.040), só JavaScript: iOS 4.813.989 bytes, Android 6.081.254, medidos numa cópia limpa. Folga de 74 KiB nas duas — menos que qualquer passo de tela desde o 9g (22 a 57 KiB). O teto precisa de nova conta do dono antes do próximo."
+  ],
+  "depois_do_passo_9i": [
+    "O Passo 9i (ADR 0035: importar a lista do AniList) custou +29,3 KiB por plataforma (iOS +29.964 bytes, Android +29.992), só JavaScript: iOS 4.790.873 bytes, Android 6.058.214, medidos numa cópia limpa. Folga de 97 KiB no iOS e 96 KiB no Android — ao ritmo dos últimos passos, dois ou três de tela."
+  ],
+  "depois_do_passo_9h": [
+    "O Passo 9h (ADR 0034: editar a obra por inteiro) custou +43,2 KiB no iOS (+44.261 bytes) e +43,3 KiB no Android (+44.307), só JavaScript: iOS 4.760.909 bytes, Android 6.028.222, medidos numa cópia limpa. Folga de 126 KiB nas duas."
+  ],
+  "depois_do_passo_9g": [
+    "O Passo 9g (ADR 0033: o \"Para você\") custou +57,0 KiB por plataforma, só JavaScript (iOS +58.354 bytes, Android +58.297): iOS 4.716.648 bytes, Android 5.983.915, medidos numa cópia limpa. Folga de 169 KiB nas duas. O vetor de teste (82 KB) não entra no bundle."
+  ],
+  "por_que_o_teto_nasceu_assim": [
+    "Medido no Passo 15 (ADR 0026) numa cópia limpa, com as variáveis de mentira do CI e as fontes já importadas peso a peso: iOS 4.483.416 bytes (3.727 KiB de bundle + 651 KiB de assets) e Android 5.750.616 (4.021 + 1.595).",
+    "A folga é de uns 100 KiB por plataforma (106.584 no iOS, 109.384 no Android). É a ordem de algumas telas: a Pilha do Passo 8 custou ~12 KiB de bundle. Não cabe uma dependência nativa média — o expo-notifications do Passo 10 custou ~148 KiB —, e é de propósito: dependência nova já pede justificativa de peso (regra 10), e esta é a linha onde o peso fica escrito.",
+    "O que NÃO foi feito para caber: nada. O teto nasceu depois de o defeito das fontes sair (19 arquivos .ttf no binário para 5 desenhados, 1.753 KiB por plataforma); medir antes do conserto teria deixado essa sobra como folga."
+  ]
+}

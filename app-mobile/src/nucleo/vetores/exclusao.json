@@ -1,0 +1,150 @@
+{
+  "gerado_de": "app-react/src/lib/exclusao.js",
+  "gerado_em": "2026-09-15",
+  "insolucionaveis": [],
+  "comInsoluvel": [
+    {
+      "faltou": [
+        "passo_de_teste"
+      ],
+      "repetir": false,
+      "mensagem": "A conta NÃO foi apagada por inteiro. Ficou pendente: passo_de_teste. Isto é um problema do nosso lado, e repetir não vai resolver. Escreva para o suporte pedindo a exclusão — a sua conta continua inteira até lá."
+    },
+    {
+      "faltou": [
+        "storage",
+        "passo_de_teste"
+      ],
+      "repetir": false,
+      "mensagem": "A conta NÃO foi apagada por inteiro. Ficou pendente: storage, passo_de_teste. Isto é um problema do nosso lado, e repetir não vai resolver. Escreva para o suporte pedindo a exclusão — a sua conta continua inteira até lá."
+    }
+  ],
+  "repetirResolve": [
+    {
+      "faltou": [],
+      "saida": false
+    },
+    {
+      "faltou": [
+        "storage"
+      ],
+      "saida": true
+    },
+    {
+      "faltou": [
+        "capas_anuladas"
+      ],
+      "saida": true
+    },
+    {
+      "faltou": [
+        "storage",
+        "capas_anuladas"
+      ],
+      "saida": true
+    },
+    {
+      "faltou": [
+        "denuncias_anonimizadas"
+      ],
+      "saida": true
+    },
+    {
+      "faltou": [
+        "storage",
+        "denuncias_anonimizadas"
+      ],
+      "saida": true
+    }
+  ],
+  "mensagemDoQueFaltou": [
+    {
+      "faltou": [
+        "storage"
+      ],
+      "saida": "A conta NÃO foi apagada por inteiro. Ficou pendente: storage. A sua conta continua inteira. Entre de novo e repita — cada tentativa encontra menos coisa. Se continuar falhando, escreva para o suporte."
+    },
+    {
+      "faltou": [
+        "capas_anuladas"
+      ],
+      "saida": "A conta NÃO foi apagada por inteiro. Ficou pendente: capas_anuladas. A sua conta continua inteira. Entre de novo e repita — cada tentativa encontra menos coisa. Se continuar falhando, escreva para o suporte."
+    },
+    {
+      "faltou": [
+        "storage",
+        "capas_anuladas"
+      ],
+      "saida": "A conta NÃO foi apagada por inteiro. Ficou pendente: storage, capas_anuladas. A sua conta continua inteira. Entre de novo e repita — cada tentativa encontra menos coisa. Se continuar falhando, escreva para o suporte."
+    },
+    {
+      "faltou": [
+        "denuncias_anonimizadas"
+      ],
+      "saida": "A conta NÃO foi apagada por inteiro. Ficou pendente: denuncias_anonimizadas. A sua conta continua inteira. Entre de novo e repita — cada tentativa encontra menos coisa. Se continuar falhando, escreva para o suporte."
+    },
+    {
+      "faltou": [
+        "storage",
+        "denuncias_anonimizadas"
+      ],
+      "saida": "A conta NÃO foi apagada por inteiro. Ficou pendente: storage, denuncias_anonimizadas. A sua conta continua inteira. Entre de novo e repita — cada tentativa encontra menos coisa. Se continuar falhando, escreva para o suporte."
+    }
+  ],
+  "confirmacao": [
+    {
+      "digitado": "fulano",
+      "alvo": "fulano",
+      "saida": true,
+      "confere_com_o_esperado": true
+    },
+    {
+      "digitado": "  fulano  ",
+      "alvo": "fulano",
+      "saida": true,
+      "confere_com_o_esperado": true
+    },
+    {
+      "digitado": "@fulano",
+      "alvo": "fulano",
+      "saida": true,
+      "confere_com_o_esperado": true
+    },
+    {
+      "digitado": "FULANO",
+      "alvo": "fulano",
+      "saida": true,
+      "confere_com_o_esperado": true
+    },
+    {
+      "digitado": "ful ano",
+      "alvo": "fulano",
+      "saida": false,
+      "confere_com_o_esperado": true
+    },
+    {
+      "digitado": "fulan",
+      "alvo": "fulano",
+      "saida": false,
+      "confere_com_o_esperado": true
+    },
+    {
+      "digitado": "fulanoo",
+      "alvo": "fulano",
+      "saida": false,
+      "confere_com_o_esperado": true
+    },
+    {
+      "digitado": "",
+      "alvo": "fulano",
+      "saida": false,
+      "confere_com_o_esperado": true
+    },
+    {
+      "digitado": "fulano",
+      "alvo": "",
+      "saida": false,
+      "confere_com_o_esperado": true
+    }
+  ]
+}

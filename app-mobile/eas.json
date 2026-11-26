@@ -1,0 +1,28 @@
+{
+  "cli": { "version": ">= 12.0.0" },
+  "build": {
+    "local": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "channel": "local"
+    },
+    "preview": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "channel": "preview"
+    },
+    "teste": {
+      "distribution": "internal",
+      "channel": "teste",
+      "android": { "buildType": "apk" }
+    },
+    "producao": {
+      "distribution": "store",
+      "channel": "producao",
+      "autoIncrement": true
+    }
+  },
+  "submit": {
+    "producao": {}
+  }
+}

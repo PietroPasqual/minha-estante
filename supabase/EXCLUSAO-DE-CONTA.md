@@ -1,5 +1,14 @@
 # Excluir a conta — o plano
 
+> **Nota de 22/10/2026 — este plano foi executado.** A Edge Function
+> `apagar-conta` está publicada em produção desde 06/09/2026 (v1, com
+> `verify_jwt` ligado), o `alter` que deixa `denuncias.denunciante_id`
+> aceitar nulo rodou (conferido no banco: `is_nullable = YES`), e o fluxo
+> "Apagar minha conta" fica em Perfil › Configurações › Sua conta. O texto
+> abaixo é o plano como foi escrito em 03/09/2026 e fica como registro:
+> onde ele diz "não existe" ou "NÃO publicada", leia "não existia" e "não
+> estava publicada" naquela data.
+
 **Hoje não existe.** Não há botão, não há função, não há SQL: quem quer
 sair do Estanty não tem como. Este documento é o plano para isso, com os
 fatos do banco levantados — não é código publicado, e nada aqui está
@@ -245,7 +254,8 @@ Serão apagados:
 1. ~~**Sua decisão** nos dois pontos da seção 4.~~ — tomadas em
    03/09/2026, e escritas lá.
 2. `supabase/functions/apagar-conta/` — **escrita em 03/09/2026, e NÃO
-   publicada.** São três arquivos, e a divisão é o que a torna
+   publicada** naquela data. *(Publicada em 06/09/2026 — v1 em produção,
+   conferido em 22/10/2026.)* São três arquivos, e a divisão é o que a torna
    verificável sem deploy:
 
    - `plano.ts` — as decisões (quem é apagado, o que é essencial, a

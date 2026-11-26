@@ -1,0 +1,135 @@
+import { fireEvent, render, screen } from "@testing-library/react-native";
+
+import {
+  CarrosselDeLombadas,
+  CartaoDaSessao,
+  PrimeiroUso,
+  UltimosProgressos,
+} from "@/componentes/CartoesDaPilha";
+import { ProvedorDeTema } from "@/design/tema";
+import { criarSessaoLeitura, criarTimer } from "@/nucleo/sessaoLeitura";
+import type { Obra } from "@/recursos/estante/repositorio";
+import { resumoDaSessao } from "@/recursos/sessao/resumo";
+
+// Os cartões não navegam (recebem a ação por propriedade), mas o
+// `TituloDeSecao` mora em Tela.tsx, que importa o expo-router — e o Jest
+// não carrega o ESM dele. O router de mentira só existe para o import
+// (o babel-jest eleva o `jest.mock` para antes dos imports).
+jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }) }));
+
+const comTema = (no: React.ReactElement) => render(<ProvedorDeTema>{no}</ProvedorDeTema>);
+
+const obra = (id: string, name: string, status: Obra["status"] = "lendo"): Obra => ({
+  id,
+  name,
+  chapter: 10,
+  lastChapter: null,
+  status,
+  tipo: "manga",
+  coverUrl: null,
+  favorite: false,
+  rating: null,
+  tags: [],
+  serie: null,
+  primeiroCapitulo: null,
+  releituras: [],
+  finalizacoes: [],
+  criadaEm: null,
+  resenha: null,
+  resenhaSpoiler: false,
+  nota: null,
+  notaPublica: false,
+  volumes: [],
+  temporada: null,
+  midiaId: null,
+  pubStatus: null,
+  link: null,
+  atualizadaEm: 0,
+});
+
+// ---------- o aceite do Passo 8 ----------
+// "Abrir o app e voltar a ler leva no máximo dois toques." A Pilha é a
+// primeira tela (rota `index`); com uma sessão em andamento, o card é o
+// toque, e diz o tempo que falta antes de ser tocado.
+describe("o card da sessão", () => {
+  const sessao = {
+    ...criarSessaoLeitura("o1", 0, "u1"),
+    limiteLeitura: criarTimer(25, 0)!,
+  };
+
+  it("diz a obra e o tempo que falta, e um toque volta a ler", () => {
+    const aoAbrir = jest.fn();
+    comTema(
+      <CartaoDaSessao obra="Berserk" resumo={resumoDaSessao(sessao, 60_000)} aoAbrir={aoAbrir} />
+    );
+    expect(screen.getByText("Berserk")).toBeTruthy();
+    expect(screen.getByText("24:00")).toBeTruthy();
+    const card = screen.getByLabelText(
+      "Sessão de leitura. Berserk. Lendo. Leitura: 24:00. Toque para voltar a ler"
+    );
+    fireEvent.press(card);
+    expect(aoAbrir).toHaveBeenCalledTimes(1);
+  });
+
+  it("sem obra, diz que é só o cronômetro", () => {
+    comTema(<CartaoDaSessao obra={null} resumo={resumoDaSessao(sessao, 0)} aoAbrir={() => {}} />);
+    expect(screen.getByText("Sessão só com o cronômetro")).toBeTruthy();
+  });
+});
+
+describe("o primeiro uso", () => {
+  it("leva a adicionar a primeira obra", () => {
+    const aoAdicionar = jest.fn();
+    comTema(<PrimeiroUso aoAdicionar={aoAdicionar} />);
+    fireEvent.press(screen.getByLabelText("Adicionar a primeira obra"));
+    expect(aoAdicionar).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("os últimos progressos", () => {
+  it("cada linha diz obra, quanto e quando, e abre a obra", () => {
+    const aoAbrir = jest.fn();
+    comTema(
+      <UltimosProgressos
+        itens={[{ chave: "a", nome: "Berserk", quanto: "+3 cap.", quando: "hoje", aoAbrir }]}
+      />
+    );
+    fireEvent.press(screen.getByLabelText("Berserk, +3 cap., hoje"));
+    expect(aoAbrir).toHaveBeenCalledTimes(1);
+  });
+
+  it("sem progresso, a seção não aparece", () => {
+    comTema(<UltimosProgressos itens={[]} />);
+    expect(screen.queryByText("Últimos progressos")).toBeNull();
+  });
+});
+
+describe("as lombadas em carrossel", () => {
+  it("cada lombada é um botão com nome e status, e abre a obra", () => {
+    const aoAbrir = jest.fn();
+    comTema(
+      <CarrosselDeLombadas
+        obras={[obra("o1", "Berserk"), obra("o2", "Vagabond", "dropado")]}
+        aoAbrir={aoAbrir}
+        aoVerTudo={() => {}}
+      />
+    );
+    expect(screen.getByLabelText("Vagabond, Dropado")).toBeTruthy();
+    fireEvent.press(screen.getByLabelText("Berserk, Lendo"));
+    expect(aoAbrir).toHaveBeenCalledWith(expect.objectContaining({ id: "o1" }));
+  });
+
+  it("'Ver tudo' leva à estante", () => {
+    const aoVerTudo = jest.fn();
+    comTema(
+      <CarrosselDeLombadas obras={[obra("o1", "X")]} aoAbrir={() => {}} aoVerTudo={aoVerTudo} />
+    );
+    fireEvent.press(screen.getByLabelText("Ver a estante inteira"));
+    expect(aoVerTudo).toHaveBeenCalledTimes(1);
+  });
+
+  it("estante vazia, nada de carrossel", () => {
+    comTema(<CarrosselDeLombadas obras={[]} aoAbrir={() => {}} aoVerTudo={() => {}} />);
+    expect(screen.queryByText("Na estante")).toBeNull();
+  });
+});
