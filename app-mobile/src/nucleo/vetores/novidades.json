@@ -1,0 +1,557 @@
+{
+  "gerado_de": "app-react/src/lib/novidades.js (aplicarConferida) + lib/buscaCache.js + lib/mangaupdates.js",
+  "gerado_em": "2026-10-01",
+  "conferidas": [
+    {
+      "nome": "nunca conferida: o que passou do total cadastrado é novidade",
+      "obra": {
+        "last_chapter": 100,
+        "pub_status": "lancamento"
+      },
+      "conhecido": null,
+      "r": {
+        "total": 103,
+        "pub": "lancamento"
+      },
+      "novos": 3,
+      "atualizar": {
+        "id": "c0",
+        "last_chapter": 103
+      },
+      "conhecidoDepois": 103
+    },
+    {
+      "nome": "já conferida: conta a partir do que se sabia",
+      "obra": {
+        "last_chapter": 103,
+        "pub_status": "lancamento"
+      },
+      "conhecido": 101,
+      "r": {
+        "total": 103,
+        "pub": "lancamento"
+      },
+      "novos": 2,
+      "atualizar": null,
+      "conhecidoDepois": 103
+    },
+    {
+      "nome": "nada novo",
+      "obra": {
+        "last_chapter": 103,
+        "pub_status": "lancamento"
+      },
+      "conhecido": 103,
+      "r": {
+        "total": 103,
+        "pub": "lancamento"
+      },
+      "novos": null,
+      "atualizar": null,
+      "conhecidoDepois": 103
+    },
+    {
+      "nome": "a fonte atrasada não rebaixa o total nem anuncia",
+      "obra": {
+        "last_chapter": 112,
+        "pub_status": "lancamento"
+      },
+      "conhecido": 112,
+      "r": {
+        "total": 76,
+        "pub": "lancamento"
+      },
+      "novos": null,
+      "atualizar": null,
+      "conhecidoDepois": 112
+    },
+    {
+      "nome": "a fonte voltando de 76 para 80 não é novidade de quem já sabe 112",
+      "obra": {
+        "last_chapter": 112,
+        "pub_status": "lancamento"
+      },
+      "conhecido": 76,
+      "r": {
+        "total": 80,
+        "pub": "lancamento"
+      },
+      "novos": 4,
+      "atualizar": null,
+      "conhecidoDepois": 112
+    },
+    {
+      "nome": "a publicação acabou: só a situação muda",
+      "obra": {
+        "last_chapter": 50,
+        "pub_status": "lancamento"
+      },
+      "conhecido": 50,
+      "r": {
+        "total": 50,
+        "pub": "finalizada"
+      },
+      "novos": null,
+      "atualizar": {
+        "id": "c5",
+        "pub_status": "finalizada"
+      },
+      "conhecidoDepois": 50
+    },
+    {
+      "nome": "total e situação juntos",
+      "obra": {
+        "last_chapter": 10,
+        "pub_status": "lancamento"
+      },
+      "conhecido": 10,
+      "r": {
+        "total": 12,
+        "pub": "pausada"
+      },
+      "novos": 2,
+      "atualizar": {
+        "id": "c6",
+        "last_chapter": 12,
+        "pub_status": "pausada"
+      },
+      "conhecidoDepois": 12
+    },
+    {
+      "nome": "sem total cadastrado e nunca conferida",
+      "obra": {
+        "last_chapter": null,
+        "pub_status": "lancamento"
+      },
+      "conhecido": null,
+      "r": {
+        "total": 120,
+        "pub": "lancamento"
+      },
+      "novos": 120,
+      "atualizar": {
+        "id": "c7",
+        "last_chapter": 120
+      },
+      "conhecidoDepois": 120
+    },
+    {
+      "nome": "sem total cadastrado, mas já conferida",
+      "obra": {
+        "last_chapter": null,
+        "pub_status": "lancamento"
+      },
+      "conhecido": 118,
+      "r": {
+        "total": 120,
+        "pub": "lancamento"
+      },
+      "novos": 2,
+      "atualizar": {
+        "id": "c8",
+        "last_chapter": 120
+      },
+      "conhecidoDepois": 120
+    },
+    {
+      "nome": "a fonte não achou nada",
+      "obra": {
+        "last_chapter": 10,
+        "pub_status": "lancamento"
+      },
+      "conhecido": 10,
+      "r": null,
+      "novos": null,
+      "atualizar": null,
+      "conhecidoDepois": 10
+    },
+    {
+      "nome": "a fonte achou, mas sem contagem",
+      "obra": {
+        "last_chapter": 10,
+        "pub_status": "lancamento"
+      },
+      "conhecido": 10,
+      "r": {
+        "total": 0,
+        "pub": "finalizada"
+      },
+      "novos": null,
+      "atualizar": null,
+      "conhecidoDepois": 10
+    },
+    {
+      "nome": "número escrito como texto",
+      "obra": {
+        "last_chapter": "10",
+        "pub_status": "lancamento"
+      },
+      "conhecido": null,
+      "r": {
+        "total": "12.5",
+        "pub": "lancamento"
+      },
+      "novos": 2.5,
+      "atualizar": {
+        "id": "c11",
+        "last_chapter": 12.5
+      },
+      "conhecidoDepois": 12.5
+    },
+    {
+      "nome": "sem situação na resposta, a da obra fica",
+      "obra": {
+        "last_chapter": 10,
+        "pub_status": "pausada"
+      },
+      "conhecido": 10,
+      "r": {
+        "total": 11
+      },
+      "novos": 1,
+      "atualizar": {
+        "id": "c12",
+        "last_chapter": 11
+      },
+      "conhecidoDepois": 11
+    }
+  ],
+  "pares": [
+    {
+      "buscado": "One Piece",
+      "encontrado": "One Piece",
+      "confia": true
+    },
+    {
+      "buscado": "one piece!",
+      "encontrado": "ONE PIECE",
+      "confia": true
+    },
+    {
+      "buscado": "Solo Leveling",
+      "encontrado": "Solo Leveling: Ragnarok",
+      "confia": false
+    },
+    {
+      "buscado": "Berserk",
+      "encontrado": "Berserk of Gluttony",
+      "confia": false
+    },
+    {
+      "buscado": "Kingdom",
+      "encontrado": "Kingdom Hearts",
+      "confia": false
+    },
+    {
+      "buscado": "Vinland Saga",
+      "encontrado": "Vinland Saga Season 2",
+      "confia": false
+    },
+    {
+      "buscado": "Dr. Stone",
+      "encontrado": "Dr Stone",
+      "confia": true
+    },
+    {
+      "buscado": "",
+      "encontrado": "Algo",
+      "confia": false
+    },
+    {
+      "buscado": "Algo",
+      "encontrado": null,
+      "confia": false
+    },
+    {
+      "buscado": "나 혼자만 레벨업",
+      "encontrado": "Solo Leveling",
+      "confia": false
+    },
+    {
+      "buscado": "Leveling",
+      "encontrado": "Solo Leveling",
+      "confia": false
+    }
+  ],
+  "linhas": [
+    {
+      "buscado": "Solo Leveling",
+      "linha": {
+        "titulo": "Na Honjaman Level Up",
+        "titulo_alt": [
+          "Solo Leveling"
+        ]
+      },
+      "confere": true
+    },
+    {
+      "buscado": "Solo Leveling",
+      "linha": {
+        "titulo": "Outra",
+        "titulo_alt": [
+          "Mais outra",
+          3
+        ]
+      },
+      "confere": false
+    },
+    {
+      "buscado": "Solo Leveling",
+      "linha": {
+        "titulo": "Solo Leveling",
+        "titulo_alt": "não é lista"
+      },
+      "confere": true
+    },
+    {
+      "buscado": "Solo Leveling",
+      "linha": null,
+      "confere": false
+    }
+  ],
+  "midias": [
+    {
+      "linha": {
+        "titulo": "Berserk",
+        "total": 375,
+        "pub": "pausada",
+        "capa_url": "https://c",
+        "generos": [
+          "Action",
+          null,
+          ""
+        ]
+      },
+      "resultado": {
+        "titulo": "Berserk",
+        "total": 375,
+        "aprox": false,
+        "pub": "pausada",
+        "capa": "https://c",
+        "generos": [
+          "Action"
+        ],
+        "doCatalogo": true
+      }
+    },
+    {
+      "linha": {
+        "titulo": "Sem total",
+        "total": null,
+        "pub": null
+      },
+      "resultado": {
+        "titulo": "Sem total",
+        "total": 0,
+        "aprox": false,
+        "pub": "lancamento",
+        "capa": null,
+        "generos": [],
+        "doCatalogo": true
+      }
+    },
+    {
+      "linha": {
+        "titulo": "Total texto",
+        "total": "12",
+        "pub": "finalizada",
+        "generos": "não é lista"
+      },
+      "resultado": {
+        "titulo": "Total texto",
+        "total": 12,
+        "aprox": false,
+        "pub": "finalizada",
+        "capa": null,
+        "generos": [],
+        "doCatalogo": true
+      }
+    },
+    {
+      "linha": {
+        "titulo": "Negativo",
+        "total": -3
+      },
+      "resultado": {
+        "titulo": "Negativo",
+        "total": 0,
+        "aprox": false,
+        "pub": "lancamento",
+        "capa": null,
+        "generos": [],
+        "doCatalogo": true
+      }
+    },
+    {
+      "linha": {
+        "titulo": "",
+        "total": 10
+      },
+      "resultado": null
+    },
+    {
+      "linha": null,
+      "resultado": null
+    }
+  ],
+  "termos": [
+    {
+      "nome": "  One Piece!  ",
+      "termo": "one piece"
+    },
+    {
+      "nome": "Dr. Stone",
+      "termo": "dr stone"
+    },
+    {
+      "nome": "",
+      "termo": null
+    },
+    {
+      "nome": null,
+      "termo": null
+    },
+    {
+      "nome": "나 혼자만 레벨업",
+      "termo": null
+    }
+  ],
+  "series": [
+    {
+      "detalhe": {
+        "title": "Berserk",
+        "type": "Manga",
+        "status": "374 Chapters (Ongoing)",
+        "latest_chapter": 0,
+        "completed": false
+      },
+      "serie": {
+        "titulo": "Berserk",
+        "total": 374,
+        "aprox": true,
+        "pub": "lancamento"
+      }
+    },
+    {
+      "detalhe": {
+        "title": "Vagabond",
+        "type": "Manga",
+        "status": "327 Chapters (Complete)\n37 Volumes",
+        "completed": true
+      },
+      "serie": {
+        "titulo": "Vagabond",
+        "total": 327,
+        "aprox": false,
+        "pub": "finalizada"
+      }
+    },
+    {
+      "detalhe": {
+        "title": "Hunter x Hunter",
+        "type": "Manga",
+        "status": "400 Chapters (Hiatus)",
+        "latest_chapter": 401
+      },
+      "serie": {
+        "titulo": "Hunter x Hunter",
+        "total": 401,
+        "aprox": true,
+        "pub": "pausada"
+      }
+    },
+    {
+      "detalhe": {
+        "title": "Cancelada",
+        "type": "Manhwa",
+        "status": "45 chapters (Cancelled)"
+      },
+      "serie": {
+        "titulo": "Cancelada",
+        "total": 45,
+        "aprox": true,
+        "pub": "pausada"
+      }
+    },
+    {
+      "detalhe": {
+        "title": "Light novel",
+        "type": "Novel",
+        "status": "100 Chapters (Ongoing)"
+      },
+      "serie": null
+    },
+    {
+      "detalhe": {
+        "title": "Sem tipo",
+        "type": "",
+        "status": "10 Chapters"
+      },
+      "serie": null
+    },
+    {
+      "detalhe": {
+        "title": "Só o campo",
+        "type": "Manhua",
+        "status": "",
+        "latest_chapter": "88.5",
+        "completed": true
+      },
+      "serie": {
+        "titulo": "Só o campo",
+        "total": 88.5,
+        "aprox": false,
+        "pub": "finalizada"
+      }
+    },
+    {
+      "detalhe": {
+        "title": "Dois números",
+        "type": "Manga",
+        "status": "12 Chapters + 3 Extra chapters (Ongoing)"
+      },
+      "serie": {
+        "titulo": "Dois números",
+        "total": 12,
+        "aprox": true,
+        "pub": "lancamento"
+      }
+    },
+    {
+      "detalhe": null,
+      "serie": null
+    }
+  ],
+  "status": [
+    {
+      "texto": "120 Chapters (Ongoing)",
+      "completo": false,
+      "total": 120,
+      "estado": "lancamento"
+    },
+    {
+      "texto": "Hiatus",
+      "completo": false,
+      "total": 0,
+      "estado": "pausada"
+    },
+    {
+      "texto": "",
+      "completo": true,
+      "total": 0,
+      "estado": "finalizada"
+    },
+    {
+      "texto": null,
+      "completo": false,
+      "total": 0,
+      "estado": "lancamento"
+    },
+    {
+      "texto": "Chapter 5.5 and 12 chapters",
+      "completo": false,
+      "total": 12,
+      "estado": "lancamento"
+    }
+  ]
+}

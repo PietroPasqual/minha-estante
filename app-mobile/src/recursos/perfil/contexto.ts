@@ -1,0 +1,90 @@
+import { obterCliente } from "@/dados/supabase";
+import { obterRepositorio } from "@/recursos/estante/contexto";
+import type { LinhaLocal } from "@/recursos/leituras/repositorio";
+import type { FonteDoPerfil, Resposta } from "@/recursos/perfil/servico";
+import { registrar } from "@/seguranca/logger";
+
+// O cliente de verdade atrás da `FonteDoPerfil`. A RLS de `perfis` deixa o
+// dono ver e mudar a própria linha (conferida em produção em 02/10); os
+// CHECKs do banco aceitam só os 43 nomes no título e no máximo três ids de
+// conquista, sem repetir, nas insígnias.
+export function fonteDoPerfil(): FonteDoPerfil {
+  const cliente = obterCliente();
+  return {
+    ler: async (userId, colunas) =>
+      (await cliente
+        .from("perfis")
+        .select(colunas)
+        .eq("user_id", userId)
+        .maybeSingle()) as Resposta,
+    gravar: async (userId, campos, colunas) =>
+      (await cliente
+        .from("perfis")
+        .update(campos)
+        .eq("user_id", userId)
+        .select(colunas)
+        .maybeSingle()) as Resposta,
+    totais: async (userId, fuso) =>
+      (await cliente.rpc("estatisticas_publicas", { alvo: userId, fuso })) as Resposta,
+  };
+}
+
+// O fuso só muda a "maior maratona" da mesma função, que esta tela não
+// usa; vai assim mesmo, como na web, para a resposta ser a mesma.
+export function fusoDoAparelho(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch {
+    return "UTC";
+  }
+}
+
+// O nome da conta mora no metadado do login, como na web.
+export async function nomeDaSessao(): Promise<unknown> {
+  try {
+    const { data } = await obterCliente().auth.getSession();
+    return (data.session?.user.user_metadata as Record<string, unknown> | undefined)?.display_name;
+  } catch (erro) {
+    registrar.aviso("não deu para ler o nome da sessão", erro);
+    return null;
+  }
+}
+
+// ---------- quando a conta nasceu e quando entrou pela última vez ----------
+// As duas primeiras caixinhas do alto do Perfil ("Entrou" e "Última vez
+// online"), como na web: as duas datas vêm do usuário da sessão, sem
+// consulta nova. Só as datas saem daqui — o e-mail e o token, não.
+export type DatasDaSessao = { criadaEm: string | null; ultimoAcesso: string | null };
+
+export async function datasDaSessao(): Promise<DatasDaSessao> {
+  try {
+    const { data } = await obterCliente().auth.getSession();
+    const usuario = data.session?.user;
+    return {
+      criadaEm: usuario?.created_at ?? null,
+      ultimoAcesso: usuario?.last_sign_in_at ?? null,
+    };
+  } catch (erro) {
+    registrar.aviso("não deu para ler as datas da sessão", erro);
+    return { criadaEm: null, ultimoAcesso: null };
+  }
+}
+
+// ---------- as leituras com a obra, para o "Lendo agora" ----------
+// Os mesmos seis meses que a web carrega (`leiturasRecentes`): a obra do
+// capítulo marcado mais recente. Sem as leituras, o bloco ainda responde,
+// pela "Lendo" mexida por último.
+const SEIS_MESES_MS = 182 * 86_400_000;
+
+export async function leiturasDoPerfil(
+  userId: string,
+  agora: number = Date.now()
+): Promise<LinhaLocal[]> {
+  try {
+    const repo = await obterRepositorio();
+    return await repo.leituras.recentes(userId, new Date(agora - SEIS_MESES_MS).toISOString());
+  } catch (erro) {
+    registrar.aviso("não deu para ler as leituras do perfil", erro);
+    return [];
+  }
+}

@@ -1,0 +1,370 @@
+{
+  "gerado_de": "app-react/src/lib/relacao.js",
+  "VISIBILIDADES": [
+    "privado",
+    "amigos",
+    "publico"
+  ],
+  "VISIBILIDADE_PADRAO": "amigos",
+  "ESTANTES": [
+    "privado",
+    "amigos",
+    "publico"
+  ],
+  "ESTANTE_PADRAO": "amigos",
+  "relacoes": {
+    "nenhuma": null,
+    "euMesmo": {
+      "euMesmo": true,
+      "amigo": false,
+      "pendente": false,
+      "euSigo": false
+    },
+    "amigo": {
+      "euMesmo": false,
+      "amigo": true,
+      "pendente": false,
+      "euSigo": false
+    },
+    "convitePendente": {
+      "euMesmo": false,
+      "amigo": false,
+      "pendente": true,
+      "euSigo": false
+    },
+    "soSegue": {
+      "euMesmo": false,
+      "amigo": false,
+      "pendente": false,
+      "euSigo": true
+    },
+    "desconhecido": {
+      "euMesmo": false,
+      "amigo": false,
+      "pendente": false,
+      "euSigo": false
+    }
+  },
+  "lidos": [
+    {
+      "perfil": null,
+      "visibilidade": "amigos",
+      "estante": "amigos"
+    },
+    {
+      "perfil": {},
+      "visibilidade": "amigos",
+      "estante": "amigos"
+    },
+    {
+      "perfil": {
+        "visibilidade": "privado",
+        "estante_visivel": "privado"
+      },
+      "visibilidade": "privado",
+      "estante": "privado"
+    },
+    {
+      "perfil": {
+        "visibilidade": "amigos",
+        "estante_visivel": "amigos"
+      },
+      "visibilidade": "amigos",
+      "estante": "amigos"
+    },
+    {
+      "perfil": {
+        "visibilidade": "publico",
+        "estante_visivel": "publico"
+      },
+      "visibilidade": "publico",
+      "estante": "publico"
+    },
+    {
+      "perfil": {
+        "visibilidade": "PUBLICO",
+        "estante_visivel": "PUBLICO"
+      },
+      "visibilidade": "amigos",
+      "estante": "amigos"
+    },
+    {
+      "perfil": {
+        "visibilidade": "",
+        "estante_visivel": ""
+      },
+      "visibilidade": "amigos",
+      "estante": "amigos"
+    },
+    {
+      "perfil": {
+        "visibilidade": null,
+        "estante_visivel": null
+      },
+      "visibilidade": "amigos",
+      "estante": "amigos"
+    },
+    {
+      "perfil": {
+        "visibilidade": 3,
+        "estante_visivel": 3
+      },
+      "visibilidade": "amigos",
+      "estante": "amigos"
+    }
+  ],
+  "quemVe": [
+    {
+      "relacao": "nenhuma",
+      "valor": "privado",
+      "perfil": false,
+      "estante": false
+    },
+    {
+      "relacao": "nenhuma",
+      "valor": "amigos",
+      "perfil": false,
+      "estante": false
+    },
+    {
+      "relacao": "nenhuma",
+      "valor": "publico",
+      "perfil": false,
+      "estante": false
+    },
+    {
+      "relacao": "nenhuma",
+      "valor": "PUBLICO",
+      "perfil": false,
+      "estante": false
+    },
+    {
+      "relacao": "nenhuma",
+      "valor": "",
+      "perfil": false,
+      "estante": false
+    },
+    {
+      "relacao": "nenhuma",
+      "valor": null,
+      "perfil": false,
+      "estante": false
+    },
+    {
+      "relacao": "nenhuma",
+      "valor": 3,
+      "perfil": false,
+      "estante": false
+    },
+    {
+      "relacao": "euMesmo",
+      "valor": "privado",
+      "perfil": true,
+      "estante": true
+    },
+    {
+      "relacao": "euMesmo",
+      "valor": "amigos",
+      "perfil": true,
+      "estante": true
+    },
+    {
+      "relacao": "euMesmo",
+      "valor": "publico",
+      "perfil": true,
+      "estante": true
+    },
+    {
+      "relacao": "euMesmo",
+      "valor": "PUBLICO",
+      "perfil": true,
+      "estante": true
+    },
+    {
+      "relacao": "euMesmo",
+      "valor": "",
+      "perfil": true,
+      "estante": true
+    },
+    {
+      "relacao": "euMesmo",
+      "valor": null,
+      "perfil": true,
+      "estante": true
+    },
+    {
+      "relacao": "euMesmo",
+      "valor": 3,
+      "perfil": true,
+      "estante": true
+    },
+    {
+      "relacao": "amigo",
+      "valor": "privado",
+      "perfil": true,
+      "estante": false
+    },
+    {
+      "relacao": "amigo",
+      "valor": "amigos",
+      "perfil": true,
+      "estante": true
+    },
+    {
+      "relacao": "amigo",
+      "valor": "publico",
+      "perfil": true,
+      "estante": true
+    },
+    {
+      "relacao": "amigo",
+      "valor": "PUBLICO",
+      "perfil": true,
+      "estante": true
+    },
+    {
+      "relacao": "amigo",
+      "valor": "",
+      "perfil": true,
+      "estante": true
+    },
+    {
+      "relacao": "amigo",
+      "valor": null,
+      "perfil": true,
+      "estante": true
+    },
+    {
+      "relacao": "amigo",
+      "valor": 3,
+      "perfil": true,
+      "estante": true
+    },
+    {
+      "relacao": "convitePendente",
+      "valor": "privado",
+      "perfil": true,
+      "estante": false
+    },
+    {
+      "relacao": "convitePendente",
+      "valor": "amigos",
+      "perfil": true,
+      "estante": false
+    },
+    {
+      "relacao": "convitePendente",
+      "valor": "publico",
+      "perfil": true,
+      "estante": true
+    },
+    {
+      "relacao": "convitePendente",
+      "valor": "PUBLICO",
+      "perfil": true,
+      "estante": false
+    },
+    {
+      "relacao": "convitePendente",
+      "valor": "",
+      "perfil": true,
+      "estante": false
+    },
+    {
+      "relacao": "convitePendente",
+      "valor": null,
+      "perfil": true,
+      "estante": false
+    },
+    {
+      "relacao": "convitePendente",
+      "valor": 3,
+      "perfil": true,
+      "estante": false
+    },
+    {
+      "relacao": "soSegue",
+      "valor": "privado",
+      "perfil": false,
+      "estante": false
+    },
+    {
+      "relacao": "soSegue",
+      "valor": "amigos",
+      "perfil": true,
+      "estante": false
+    },
+    {
+      "relacao": "soSegue",
+      "valor": "publico",
+      "perfil": true,
+      "estante": true
+    },
+    {
+      "relacao": "soSegue",
+      "valor": "PUBLICO",
+      "perfil": true,
+      "estante": false
+    },
+    {
+      "relacao": "soSegue",
+      "valor": "",
+      "perfil": true,
+      "estante": false
+    },
+    {
+      "relacao": "soSegue",
+      "valor": null,
+      "perfil": true,
+      "estante": false
+    },
+    {
+      "relacao": "soSegue",
+      "valor": 3,
+      "perfil": true,
+      "estante": false
+    },
+    {
+      "relacao": "desconhecido",
+      "valor": "privado",
+      "perfil": false,
+      "estante": false
+    },
+    {
+      "relacao": "desconhecido",
+      "valor": "amigos",
+      "perfil": false,
+      "estante": false
+    },
+    {
+      "relacao": "desconhecido",
+      "valor": "publico",
+      "perfil": true,
+      "estante": true
+    },
+    {
+      "relacao": "desconhecido",
+      "valor": "PUBLICO",
+      "perfil": false,
+      "estante": false
+    },
+    {
+      "relacao": "desconhecido",
+      "valor": "",
+      "perfil": false,
+      "estante": false
+    },
+    {
+      "relacao": "desconhecido",
+      "valor": null,
+      "perfil": false,
+      "estante": false
+    },
+    {
+      "relacao": "desconhecido",
+      "valor": 3,
+      "perfil": false,
+      "estante": false
+    }
+  ]
+}

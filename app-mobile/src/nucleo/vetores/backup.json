@@ -1,0 +1,915 @@
+{
+  "gerado_de": "app-react/src/lib/backup.js",
+  "CAMPOS_DA_OBRA": [
+    "name",
+    "link",
+    "chapter",
+    "status",
+    "favorite",
+    "rating",
+    "cover_url",
+    "tags",
+    "last_chapter",
+    "first_chapter",
+    "serie",
+    "pub_status",
+    "tipo",
+    "temporada",
+    "volumes",
+    "releituras",
+    "finalizacoes",
+    "resenha",
+    "resenha_spoiler",
+    "notes"
+  ],
+  "VERSAO": 1,
+  "TAMANHO_MAX": 20971520,
+  "obras": [
+    {
+      "obra": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "user_id": "11111111-1111-4111-8111-111111111111",
+        "name": "Obra 1",
+        "link": null,
+        "chapter": 0,
+        "status": "lendo",
+        "favorite": false,
+        "rating": null,
+        "cover_url": null,
+        "tags": [],
+        "last_chapter": null,
+        "first_chapter": null,
+        "serie": null,
+        "pub_status": null,
+        "tipo": "manga",
+        "temporada": null,
+        "volumes": null,
+        "releituras": [],
+        "finalizacoes": [],
+        "resenha": null,
+        "resenha_spoiler": false,
+        "midia_id": null,
+        "compartilhada_de": null,
+        "created_at": "2026-03-01T12:00:00.000Z",
+        "updated_at": "2026-09-30T12:00:00.000Z",
+        "notes": null,
+        "notes_publica": false
+      },
+      "limpa": {
+        "name": "Obra 1",
+        "link": null,
+        "chapter": 0,
+        "status": "lendo",
+        "favorite": false,
+        "rating": null,
+        "cover_url": null,
+        "tags": [],
+        "last_chapter": null,
+        "first_chapter": null,
+        "serie": null,
+        "pub_status": null,
+        "tipo": "manga",
+        "temporada": null,
+        "volumes": null,
+        "releituras": [],
+        "finalizacoes": [],
+        "resenha": null,
+        "resenha_spoiler": false,
+        "notes": null
+      }
+    },
+    {
+      "obra": {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "user_id": "11111111-1111-4111-8111-111111111111",
+        "name": "Berserk",
+        "link": "https://exemplo.invalid/berserk",
+        "chapter": 364,
+        "status": "finalizado",
+        "favorite": true,
+        "rating": 10,
+        "cover_url": "https://exemplo.invalid/capa.jpg",
+        "tags": [
+          "seinen",
+          "fantasia"
+        ],
+        "last_chapter": 374,
+        "first_chapter": 1,
+        "serie": "Clássicos",
+        "pub_status": "lancamento",
+        "tipo": "manga",
+        "temporada": null,
+        "volumes": [
+          {
+            "v": 1,
+            "de": 1,
+            "ate": 9
+          },
+          {
+            "v": 2,
+            "de": 10,
+            "ate": 20
+          }
+        ],
+        "releituras": [
+          "2025-01-02"
+        ],
+        "finalizacoes": [
+          "2024-12-30",
+          "2025-06-01"
+        ],
+        "resenha": "Uma obra-prima.",
+        "resenha_spoiler": true,
+        "midia_id": "22222222-2222-4222-8222-222222222222",
+        "compartilhada_de": null,
+        "created_at": "2026-03-01T12:00:00.000Z",
+        "updated_at": "2026-09-30T12:00:00.000Z",
+        "notes": "lida no ônibus",
+        "notes_publica": true
+      },
+      "limpa": {
+        "name": "Berserk",
+        "link": "https://exemplo.invalid/berserk",
+        "chapter": 364,
+        "status": "finalizado",
+        "favorite": true,
+        "rating": 10,
+        "cover_url": "https://exemplo.invalid/capa.jpg",
+        "tags": [
+          "seinen",
+          "fantasia"
+        ],
+        "last_chapter": 374,
+        "first_chapter": 1,
+        "serie": "Clássicos",
+        "pub_status": "lancamento",
+        "tipo": "manga",
+        "temporada": null,
+        "volumes": [
+          {
+            "v": 1,
+            "de": 1,
+            "ate": 9
+          },
+          {
+            "v": 2,
+            "de": 10,
+            "ate": 20
+          }
+        ],
+        "releituras": [
+          "2025-01-02"
+        ],
+        "finalizacoes": [
+          "2024-12-30",
+          "2025-06-01"
+        ],
+        "resenha": "Uma obra-prima.",
+        "resenha_spoiler": true,
+        "notes": "lida no ônibus"
+      }
+    },
+    {
+      "obra": {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "user_id": "11111111-1111-4111-8111-111111111111",
+        "name": "Breaking Bad",
+        "link": null,
+        "chapter": 7,
+        "status": "em_pausa",
+        "favorite": false,
+        "rating": null,
+        "cover_url": null,
+        "tags": [
+          "_arquivada"
+        ],
+        "last_chapter": null,
+        "first_chapter": null,
+        "serie": null,
+        "pub_status": null,
+        "tipo": "serie",
+        "temporada": 3,
+        "volumes": null,
+        "releituras": [],
+        "finalizacoes": [],
+        "resenha": null,
+        "resenha_spoiler": false,
+        "midia_id": null,
+        "compartilhada_de": null,
+        "created_at": "2026-03-01T12:00:00.000Z",
+        "updated_at": "2026-09-30T12:00:00.000Z",
+        "notes": "anotação privada",
+        "notes_publica": false
+      },
+      "limpa": {
+        "name": "Breaking Bad",
+        "link": null,
+        "chapter": 7,
+        "status": "em_pausa",
+        "favorite": false,
+        "rating": null,
+        "cover_url": null,
+        "tags": [
+          "_arquivada"
+        ],
+        "last_chapter": null,
+        "first_chapter": null,
+        "serie": null,
+        "pub_status": null,
+        "tipo": "serie",
+        "temporada": 3,
+        "volumes": null,
+        "releituras": [],
+        "finalizacoes": [],
+        "resenha": null,
+        "resenha_spoiler": false,
+        "notes": "anotação privada"
+      }
+    },
+    {
+      "obra": {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "user_id": "11111111-1111-4111-8111-111111111111",
+        "name": "Duna",
+        "link": null,
+        "chapter": 412,
+        "status": "comecar",
+        "favorite": false,
+        "rating": 7.5,
+        "cover_url": null,
+        "tags": [],
+        "last_chapter": null,
+        "first_chapter": null,
+        "serie": null,
+        "pub_status": null,
+        "tipo": "livro",
+        "temporada": null,
+        "volumes": null,
+        "releituras": [],
+        "finalizacoes": [],
+        "resenha": null,
+        "resenha_spoiler": false,
+        "midia_id": null,
+        "compartilhada_de": null,
+        "created_at": "2026-03-01T12:00:00.000Z",
+        "updated_at": "2026-09-30T12:00:00.000Z",
+        "notes": null,
+        "notes_publica": false
+      },
+      "limpa": {
+        "name": "Duna",
+        "link": null,
+        "chapter": 412,
+        "status": "comecar",
+        "favorite": false,
+        "rating": 7.5,
+        "cover_url": null,
+        "tags": [],
+        "last_chapter": null,
+        "first_chapter": null,
+        "serie": null,
+        "pub_status": null,
+        "tipo": "livro",
+        "temporada": null,
+        "volumes": null,
+        "releituras": [],
+        "finalizacoes": [],
+        "resenha": null,
+        "resenha_spoiler": false,
+        "notes": null
+      }
+    },
+    {
+      "obra": {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "user_id": "11111111-1111-4111-8111-111111111111",
+        "name": "Akira",
+        "link": null,
+        "chapter": 124,
+        "status": "dropado",
+        "favorite": false,
+        "rating": null,
+        "cover_url": null,
+        "tags": [],
+        "last_chapter": null,
+        "first_chapter": null,
+        "serie": null,
+        "pub_status": null,
+        "tipo": "filme",
+        "temporada": null,
+        "volumes": null,
+        "releituras": [],
+        "finalizacoes": [],
+        "resenha": null,
+        "resenha_spoiler": false,
+        "midia_id": null,
+        "compartilhada_de": null,
+        "created_at": "2026-03-01T12:00:00.000Z",
+        "updated_at": "2026-09-30T12:00:00.000Z",
+        "notes": null,
+        "notes_publica": false
+      },
+      "limpa": {
+        "name": "Akira",
+        "link": null,
+        "chapter": 124,
+        "status": "dropado",
+        "favorite": false,
+        "rating": null,
+        "cover_url": null,
+        "tags": [],
+        "last_chapter": null,
+        "first_chapter": null,
+        "serie": null,
+        "pub_status": null,
+        "tipo": "filme",
+        "temporada": null,
+        "volumes": null,
+        "releituras": [],
+        "finalizacoes": [],
+        "resenha": null,
+        "resenha_spoiler": false,
+        "notes": null
+      }
+    }
+  ],
+  "importacao": {
+    "tamanhos": [
+      {
+        "tamanho": 0,
+        "problema": null
+      },
+      {
+        "tamanho": 100,
+        "problema": null
+      },
+      {
+        "tamanho": 20971520,
+        "problema": null
+      },
+      {
+        "tamanho": 20971521,
+        "problema": "Arquivo grande demais (20 MB; o limite é 20 MB)."
+      },
+      {
+        "tamanho": 52428800,
+        "problema": "Arquivo grande demais (50 MB; o limite é 20 MB)."
+      },
+      {
+        "tamanho": {
+          "indefinido": true
+        },
+        "problema": null
+      },
+      {
+        "tamanho": {
+          "especial": "NaN"
+        },
+        "problema": null
+      }
+    ],
+    "arquivos": [
+      {
+        "dados": [],
+        "tamanho": 100,
+        "problema": null
+      },
+      {
+        "dados": [],
+        "tamanho": 20971521,
+        "problema": "Arquivo grande demais (20 MB; o limite é 20 MB)."
+      },
+      {
+        "dados": [
+          {
+            "name": "a"
+          }
+        ],
+        "tamanho": 100,
+        "problema": null
+      },
+      {
+        "dados": [
+          {
+            "name": "a"
+          }
+        ],
+        "tamanho": 20971521,
+        "problema": "Arquivo grande demais (20 MB; o limite é 20 MB)."
+      },
+      {
+        "dados": null,
+        "tamanho": 100,
+        "problema": "Arquivo não é um backup do Estanty."
+      },
+      {
+        "dados": null,
+        "tamanho": 20971521,
+        "problema": "Arquivo grande demais (20 MB; o limite é 20 MB)."
+      },
+      {
+        "dados": "texto",
+        "tamanho": 100,
+        "problema": "Arquivo não é um backup do Estanty."
+      },
+      {
+        "dados": "texto",
+        "tamanho": 20971521,
+        "problema": "Arquivo grande demais (20 MB; o limite é 20 MB)."
+      },
+      {
+        "dados": 42,
+        "tamanho": 100,
+        "problema": "Arquivo não é um backup do Estanty."
+      },
+      {
+        "dados": 42,
+        "tamanho": 20971521,
+        "problema": "Arquivo grande demais (20 MB; o limite é 20 MB)."
+      },
+      {
+        "dados": {},
+        "tamanho": 100,
+        "problema": "Arquivo sem a lista de obras."
+      },
+      {
+        "dados": {},
+        "tamanho": 20971521,
+        "problema": "Arquivo grande demais (20 MB; o limite é 20 MB)."
+      },
+      {
+        "dados": {
+          "obras": "x"
+        },
+        "tamanho": 100,
+        "problema": "Arquivo sem a lista de obras."
+      },
+      {
+        "dados": {
+          "obras": "x"
+        },
+        "tamanho": 20971521,
+        "problema": "Arquivo grande demais (20 MB; o limite é 20 MB)."
+      },
+      {
+        "dados": {
+          "obras": []
+        },
+        "tamanho": 100,
+        "problema": null
+      },
+      {
+        "dados": {
+          "obras": []
+        },
+        "tamanho": 20971521,
+        "problema": "Arquivo grande demais (20 MB; o limite é 20 MB)."
+      },
+      {
+        "dados": {
+          "app": "Minha Estante",
+          "obras": []
+        },
+        "tamanho": 100,
+        "problema": null
+      },
+      {
+        "dados": {
+          "app": "Minha Estante",
+          "obras": []
+        },
+        "tamanho": 20971521,
+        "problema": "Arquivo grande demais (20 MB; o limite é 20 MB)."
+      },
+      {
+        "dados": {
+          "versao": 1,
+          "obras": []
+        },
+        "tamanho": 100,
+        "problema": null
+      },
+      {
+        "dados": {
+          "versao": 1,
+          "obras": []
+        },
+        "tamanho": 20971521,
+        "problema": "Arquivo grande demais (20 MB; o limite é 20 MB)."
+      },
+      {
+        "dados": {
+          "versao": 2,
+          "obras": []
+        },
+        "tamanho": 100,
+        "problema": "Arquivo de uma versão mais nova (2) do que este app entende (1)."
+      },
+      {
+        "dados": {
+          "versao": 2,
+          "obras": []
+        },
+        "tamanho": 20971521,
+        "problema": "Arquivo grande demais (20 MB; o limite é 20 MB)."
+      },
+      {
+        "dados": {
+          "versao": "1",
+          "obras": []
+        },
+        "tamanho": 100,
+        "problema": null
+      },
+      {
+        "dados": {
+          "versao": "1",
+          "obras": []
+        },
+        "tamanho": 20971521,
+        "problema": "Arquivo grande demais (20 MB; o limite é 20 MB)."
+      },
+      {
+        "dados": {
+          "versao": "abc",
+          "obras": []
+        },
+        "tamanho": 100,
+        "problema": "Arquivo de uma versão mais nova (abc) do que este app entende (1)."
+      },
+      {
+        "dados": {
+          "versao": "abc",
+          "obras": []
+        },
+        "tamanho": 20971521,
+        "problema": "Arquivo grande demais (20 MB; o limite é 20 MB)."
+      },
+      {
+        "dados": {
+          "versao": null,
+          "obras": []
+        },
+        "tamanho": 100,
+        "problema": null
+      },
+      {
+        "dados": {
+          "versao": null,
+          "obras": []
+        },
+        "tamanho": 20971521,
+        "problema": "Arquivo grande demais (20 MB; o limite é 20 MB)."
+      },
+      {
+        "dados": {
+          "versao": 0,
+          "obras": []
+        },
+        "tamanho": 100,
+        "problema": null
+      },
+      {
+        "dados": {
+          "versao": 0,
+          "obras": []
+        },
+        "tamanho": 20971521,
+        "problema": "Arquivo grande demais (20 MB; o limite é 20 MB)."
+      }
+    ],
+    "problemas": [
+      {
+        "obra": null,
+        "problema": "não é uma obra"
+      },
+      {
+        "obra": [],
+        "problema": "não é uma obra"
+      },
+      {
+        "obra": "x",
+        "problema": "não é uma obra"
+      },
+      {
+        "obra": {},
+        "problema": "sem nome"
+      },
+      {
+        "obra": {
+          "name": ""
+        },
+        "problema": "sem nome"
+      },
+      {
+        "obra": {
+          "name": "   "
+        },
+        "problema": "sem nome"
+      },
+      {
+        "obra": {
+          "name": 123
+        },
+        "problema": "sem nome"
+      },
+      {
+        "obra": {
+          "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "problema": null
+      },
+      {
+        "obra": {
+          "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "problema": "nome longo demais"
+      },
+      {
+        "obra": {
+          "name": "A",
+          "chapter": "abc"
+        },
+        "problema": "capítulo não é número"
+      },
+      {
+        "obra": {
+          "name": "A",
+          "chapter": "12"
+        },
+        "problema": null
+      },
+      {
+        "obra": {
+          "name": "A",
+          "chapter": null
+        },
+        "problema": null
+      },
+      {
+        "obra": {
+          "name": "A",
+          "chapter": true
+        },
+        "problema": null
+      },
+      {
+        "obra": {
+          "name": "A",
+          "tags": "x"
+        },
+        "problema": "etiquetas em formato errado"
+      },
+      {
+        "obra": {
+          "name": "A",
+          "tags": []
+        },
+        "problema": null
+      },
+      {
+        "obra": {
+          "name": "A",
+          "status": "zzz"
+        },
+        "problema": "status desconhecido (zzz)"
+      },
+      {
+        "obra": {
+          "name": "A",
+          "status": "dropado"
+        },
+        "problema": null
+      },
+      {
+        "obra": {
+          "name": "A",
+          "status": "comecar"
+        },
+        "problema": null
+      },
+      {
+        "obra": {
+          "name": "A",
+          "status": null
+        },
+        "problema": null
+      },
+      {
+        "obra": {
+          "name": "A",
+          "status": "toString"
+        },
+        "problema": "status desconhecido (toString)"
+      },
+      {
+        "obra": {
+          "name": "A",
+          "status": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        "problema": "status desconhecido (xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx)"
+      }
+    ],
+    "particao": {
+      "lista": [
+        {
+          "name": "Berserk",
+          "chapter": 10
+        },
+        {
+          "name": "  berserk  "
+        },
+        {
+          "name": "Vagabond",
+          "extra": "campo estranho",
+          "notes": "nota"
+        },
+        {
+          "name": ""
+        },
+        "lixo",
+        {
+          "name": "Monster",
+          "status": "zzz"
+        },
+        {
+          "name": "JÁ TENHO"
+        },
+        {
+          "name": "Pluto",
+          "tags": [
+            "a"
+          ]
+        }
+      ],
+      "atuais": [
+        {
+          "name": "já tenho"
+        },
+        {
+          "name": null
+        },
+        {}
+      ],
+      "resultado": {
+        "validas": [
+          {
+            "linha": 1,
+            "obra": {
+              "name": "Berserk",
+              "chapter": 10
+            }
+          },
+          {
+            "linha": 3,
+            "obra": {
+              "name": "Vagabond",
+              "notes": "nota"
+            }
+          },
+          {
+            "linha": 8,
+            "obra": {
+              "name": "Pluto",
+              "tags": [
+                "a"
+              ]
+            }
+          }
+        ],
+        "duplicadas": 2,
+        "invalidas": [
+          {
+            "linha": 4,
+            "nome": "(sem nome)",
+            "motivo": "sem nome"
+          },
+          {
+            "linha": 5,
+            "nome": "(sem nome)",
+            "motivo": "não é uma obra"
+          },
+          {
+            "linha": 6,
+            "nome": "Monster",
+            "motivo": "status desconhecido (zzz)"
+          }
+        ]
+      }
+    },
+    "particaoSemAtuais": {
+      "validas": [
+        {
+          "linha": 1,
+          "obra": {
+            "name": "A"
+          }
+        }
+      ],
+      "duplicadas": 0,
+      "invalidas": []
+    },
+    "particaoVazia": {
+      "validas": [],
+      "duplicadas": 0,
+      "invalidas": []
+    },
+    "resumos": [
+      {
+        "contas": {},
+        "frase": "O arquivo não tinha obra nenhuma."
+      },
+      {
+        "contas": {
+          "criadas": 1
+        },
+        "frase": "1 importada."
+      },
+      {
+        "contas": {
+          "criadas": 3
+        },
+        "frase": "3 importadas."
+      },
+      {
+        "contas": {
+          "duplicadas": 1
+        },
+        "frase": "1 já estava aqui."
+      },
+      {
+        "contas": {
+          "duplicadas": 2
+        },
+        "frase": "2 já estavam aqui."
+      },
+      {
+        "contas": {
+          "invalidas": 1
+        },
+        "frase": "1 não entrou."
+      },
+      {
+        "contas": {
+          "falhas": 2
+        },
+        "frase": "2 não entraram."
+      },
+      {
+        "contas": {
+          "invalidas": 1,
+          "falhas": 1,
+          "criadas": 5,
+          "duplicadas": 1
+        },
+        "frase": "2 não entraram, 5 importadas, 1 já estava aqui."
+      }
+    ],
+    "quando": "2026-10-02T15:00:00.000Z",
+    "relatorios": [
+      {
+        "entrada": {
+          "invalidas": [],
+          "falhas": []
+        },
+        "texto": "Relatório de importação — Estanty\n2026-10-02T15:00:00.000Z\n\nNão entraram: 0\n"
+      },
+      {
+        "entrada": {
+          "invalidas": [
+            {
+              "linha": 4,
+              "nome": "(sem nome)",
+              "motivo": "sem nome"
+            }
+          ],
+          "falhas": []
+        },
+        "texto": "Relatório de importação — Estanty\n2026-10-02T15:00:00.000Z\n\nNão entraram: 1\n\n--- o arquivo trouxe assim ---\nlinha 4: (sem nome) — sem nome\n"
+      },
+      {
+        "entrada": {
+          "invalidas": [
+            {
+              "linha": 2,
+              "nome": "X",
+              "motivo": "não é uma obra"
+            }
+          ],
+          "falhas": [
+            {
+              "linha": 7,
+              "nome": "Y",
+              "motivo": "recusada pelo servidor"
+            }
+          ]
+        },
+        "texto": "Relatório de importação — Estanty\n2026-10-02T15:00:00.000Z\n\nNão entraram: 2\n\n--- o arquivo trouxe assim ---\nlinha 2: X — não é uma obra\n\n--- o servidor recusou ---\nlinha 7: Y — recusada pelo servidor"
+      },
+      {
+        "entrada": {},
+        "texto": "Relatório de importação — Estanty\n2026-10-02T15:00:00.000Z\n\nNão entraram: 0\n"
+      }
+    ]
+  }
+}

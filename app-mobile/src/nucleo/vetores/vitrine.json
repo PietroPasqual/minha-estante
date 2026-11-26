@@ -1,0 +1,991 @@
+{
+  "gerado_em": "2026-10-07",
+  "fuso": "America/Sao_Paulo",
+  "obras": [
+    {
+      "tags": [],
+      "favorite": true,
+      "rating": 9,
+      "releituras": [],
+      "finalizacoes": [],
+      "id": "m1",
+      "name": "Berserk",
+      "tipo": "manga",
+      "status": "lendo",
+      "chapter": 370,
+      "last_chapter": 375,
+      "created_at": "2026-07-09T12:00:00.000Z",
+      "updated_at": "2026-10-01T10:00:00.000Z"
+    },
+    {
+      "tags": [],
+      "favorite": false,
+      "rating": 10,
+      "releituras": [
+        "2026-08-10T12:00:00.000Z",
+        "",
+        null,
+        "2026-09-05T12:00:00.000Z"
+      ],
+      "finalizacoes": [
+        "2026-08-01T02:00:00.000Z",
+        "2026-08-20T12:00:00.000Z",
+        7
+      ],
+      "id": "m2",
+      "name": "Vagabond",
+      "tipo": "manga",
+      "status": "finalizado",
+      "chapter": 327,
+      "last_chapter": 327,
+      "created_at": "2026-06-02T12:00:00.000Z",
+      "updated_at": "2026-09-01T10:00:00.000Z"
+    },
+    {
+      "tags": [],
+      "favorite": false,
+      "rating": null,
+      "releituras": [],
+      "finalizacoes": [],
+      "id": "m3",
+      "name": "Akira",
+      "tipo": "manga",
+      "status": "comecar",
+      "chapter": 0,
+      "last_chapter": 120,
+      "created_at": "2026-09-01T12:00:00.000Z",
+      "updated_at": "2026-09-01T12:00:00.000Z"
+    },
+    {
+      "tags": [],
+      "favorite": false,
+      "rating": 0,
+      "releituras": [],
+      "finalizacoes": [],
+      "id": "m4",
+      "name": "Monster",
+      "tipo": "manga",
+      "status": "comecar",
+      "chapter": 3,
+      "last_chapter": 162,
+      "created_at": "2026-09-02T12:00:00.000Z",
+      "updated_at": "2026-09-02T12:00:00.000Z"
+    },
+    {
+      "tags": [],
+      "favorite": false,
+      "rating": null,
+      "releituras": [],
+      "finalizacoes": [],
+      "id": "m5",
+      "name": "Dorohedoro",
+      "tipo": "manga",
+      "status": "dropado",
+      "chapter": 0,
+      "last_chapter": null,
+      "created_at": "2026-09-03T12:00:00.000Z",
+      "updated_at": "2026-09-03T12:00:00.000Z"
+    },
+    {
+      "tags": [],
+      "favorite": false,
+      "rating": null,
+      "releituras": [],
+      "finalizacoes": [],
+      "id": "m6",
+      "name": "Blame!",
+      "tipo": "manga",
+      "status": "dropado",
+      "chapter": 11,
+      "first_chapter": 10,
+      "last_chapter": null,
+      "created_at": "2026-09-04T12:00:00.000Z",
+      "updated_at": "2026-09-04T12:00:00.000Z"
+    },
+    {
+      "tags": [
+        "seinen",
+        "_arquivada"
+      ],
+      "favorite": true,
+      "rating": 7.5,
+      "releituras": [],
+      "finalizacoes": [],
+      "id": "m7",
+      "name": "Pluto",
+      "tipo": "manga",
+      "status": "em_pausa",
+      "chapter": 20,
+      "last_chapter": 65,
+      "created_at": "data-ruim",
+      "updated_at": "2026-08-15T12:00:00.000Z"
+    },
+    {
+      "tags": [],
+      "favorite": false,
+      "rating": 8,
+      "releituras": [],
+      "finalizacoes": [],
+      "id": "l1",
+      "name": "Duna",
+      "tipo": "livro",
+      "status": "lendo",
+      "chapter": 130,
+      "last_chapter": 600,
+      "created_at": "2026-09-20T12:00:00.000Z",
+      "updated_at": "2026-09-30T12:00:00.000Z"
+    },
+    {
+      "tags": [],
+      "favorite": false,
+      "rating": null,
+      "releituras": [],
+      "finalizacoes": [],
+      "id": "x1",
+      "name": "Sem Tipo",
+      "tipo": null,
+      "status": "estranho",
+      "chapter": 4,
+      "last_chapter": null,
+      "created_at": "2026-09-21T12:00:00.000Z",
+      "updated_at": "2026-09-21T12:00:00.000Z"
+    },
+    {
+      "tags": [],
+      "favorite": true,
+      "rating": 10,
+      "releituras": [],
+      "finalizacoes": [
+        "2026-07-30T12:00:00.000Z"
+      ],
+      "id": "a1",
+      "name": "Frieren",
+      "tipo": "anime",
+      "status": "finalizado",
+      "chapter": 28,
+      "last_chapter": 28,
+      "created_at": "2026-07-10T12:00:00.000Z",
+      "updated_at": "2026-07-30T12:00:00.000Z"
+    },
+    {
+      "tags": [],
+      "favorite": false,
+      "rating": 8,
+      "releituras": [],
+      "finalizacoes": [],
+      "id": "a2",
+      "name": "Bleach",
+      "tipo": "anime",
+      "status": "lendo",
+      "chapter": 6,
+      "last_chapter": 13,
+      "created_at": "2026-07-11T12:00:00.000Z",
+      "updated_at": "2026-10-02T12:00:00.000Z"
+    },
+    {
+      "tags": [],
+      "favorite": false,
+      "rating": null,
+      "releituras": [],
+      "finalizacoes": [],
+      "id": "s1",
+      "name": "Gavião Arqueiro",
+      "tipo": "serie",
+      "status": "lendo",
+      "chapter": 3,
+      "last_chapter": 6,
+      "temporada": 2,
+      "created_at": "2026-07-15T12:00:00.000Z",
+      "updated_at": "2026-09-29T12:00:00.000Z"
+    },
+    {
+      "tags": [],
+      "favorite": false,
+      "rating": null,
+      "releituras": [
+        "2026-08-17T12:00:00.000Z"
+      ],
+      "finalizacoes": [],
+      "id": "s2",
+      "name": "Lanternas",
+      "tipo": "serie",
+      "status": "em_pausa",
+      "chapter": 3,
+      "last_chapter": null,
+      "temporada": null,
+      "created_at": "2026-07-17T12:00:00.000Z",
+      "updated_at": "2026-08-17T12:00:00.000Z"
+    },
+    {
+      "tags": [
+        "_arquivada"
+      ],
+      "favorite": false,
+      "rating": null,
+      "releituras": [],
+      "finalizacoes": [],
+      "id": "d1",
+      "name": "Uncontrollably Fond",
+      "tipo": "dorama",
+      "status": "dropado",
+      "chapter": 5,
+      "last_chapter": 20,
+      "temporada": 1,
+      "created_at": "2026-07-18T12:00:00.000Z",
+      "updated_at": "2026-07-25T12:00:00.000Z"
+    },
+    {
+      "tags": [],
+      "favorite": false,
+      "rating": 6,
+      "releituras": [],
+      "finalizacoes": [
+        "2026-07-14T14:00:00.000Z"
+      ],
+      "id": "f1",
+      "name": "Gigantes de Aço",
+      "tipo": "filme",
+      "status": "finalizado",
+      "chapter": 127,
+      "last_chapter": 127,
+      "created_at": "2026-07-14T12:00:00.000Z",
+      "updated_at": "2026-07-14T14:00:00.000Z"
+    },
+    {
+      "tags": [],
+      "favorite": false,
+      "rating": null,
+      "releituras": [],
+      "finalizacoes": [
+        "2026-07-14T14:00:00.000Z"
+      ],
+      "id": "f2",
+      "name": "Amélie",
+      "tipo": "filme",
+      "status": "finalizado",
+      "chapter": 122,
+      "last_chapter": 122,
+      "created_at": "2026-07-14T12:00:00.000Z",
+      "updated_at": "2026-07-14T14:00:00.000Z"
+    }
+  ],
+  "leituras": [
+    {
+      "obra_id": "m1",
+      "created_at": "2026-10-01T10:00:00.000Z"
+    },
+    {
+      "obra_id": "a2",
+      "created_at": "2026-10-02T09:00:00.000Z"
+    },
+    {
+      "obra_id": "d1",
+      "created_at": "2026-10-03T09:00:00.000Z"
+    },
+    {
+      "obra_id": "sumiu",
+      "created_at": "2026-10-04T09:00:00.000Z"
+    },
+    {
+      "obra_id": "l1",
+      "created_at": null
+    }
+  ],
+  "grupos": {
+    "anime": {
+      "total": 7,
+      "notaMedia": 8,
+      "favoritos": 1,
+      "arquivadas": 1,
+      "porStatus": {
+        "lendo": 2,
+        "comecar": 0,
+        "em_pausa": 1,
+        "dropado": 0,
+        "finalizado": 3
+      },
+      "releituras": {
+        "vezes": 1,
+        "obras": 1
+      },
+      "campeas": [
+        {
+          "id": "s2",
+          "vezes": 1
+        }
+      ]
+    },
+    "manga": {
+      "total": 9,
+      "notaMedia": 6.75,
+      "favoritos": 1,
+      "arquivadas": 1,
+      "porStatus": {
+        "lendo": 2,
+        "comecar": 2,
+        "em_pausa": 0,
+        "dropado": 2,
+        "finalizado": 1
+      },
+      "releituras": {
+        "vezes": 2,
+        "obras": 1
+      },
+      "campeas": [
+        {
+          "id": "m2",
+          "vezes": 2
+        }
+      ]
+    },
+    "todos": {
+      "total": 16,
+      "notaMedia": 7.285714285714286,
+      "favoritos": 2,
+      "arquivadas": 2,
+      "porStatus": {
+        "lendo": 4,
+        "comecar": 2,
+        "em_pausa": 1,
+        "dropado": 2,
+        "finalizado": 4
+      },
+      "releituras": {
+        "vezes": 3,
+        "obras": 2
+      },
+      "campeas": [
+        {
+          "id": "m2",
+          "vezes": 2
+        },
+        {
+          "id": "s2",
+          "vezes": 1
+        }
+      ]
+    },
+    "vazio": {
+      "total": 0,
+      "notaMedia": 0,
+      "favoritos": 0,
+      "arquivadas": 0,
+      "porStatus": {
+        "lendo": 0,
+        "comecar": 0,
+        "em_pausa": 0,
+        "dropado": 0,
+        "finalizado": 0
+      },
+      "releituras": {
+        "vezes": 0,
+        "obras": 0
+      },
+      "campeas": []
+    }
+  },
+  "releituras": {
+    "totais": {
+      "vezes": 3,
+      "obras": 2
+    },
+    "mais": [
+      {
+        "id": "m2",
+        "vezes": 2
+      },
+      {
+        "id": "s2",
+        "vezes": 1
+      }
+    ],
+    "vazio": {
+      "vezes": 0,
+      "obras": 0
+    }
+  },
+  "lendo_agora": [
+    {
+      "caso": "a escolhida vence",
+      "escolhida": "s1",
+      "leituras": [
+        {
+          "obra_id": "m1",
+          "created_at": "2026-10-01T10:00:00.000Z"
+        },
+        {
+          "obra_id": "a2",
+          "created_at": "2026-10-02T09:00:00.000Z"
+        },
+        {
+          "obra_id": "d1",
+          "created_at": "2026-10-03T09:00:00.000Z"
+        },
+        {
+          "obra_id": "sumiu",
+          "created_at": "2026-10-04T09:00:00.000Z"
+        },
+        {
+          "obra_id": "l1",
+          "created_at": null
+        }
+      ],
+      "saida": "s1"
+    },
+    {
+      "caso": "a escolhida arquivada não vale",
+      "escolhida": "m7",
+      "leituras": [
+        {
+          "obra_id": "m1",
+          "created_at": "2026-10-01T10:00:00.000Z"
+        },
+        {
+          "obra_id": "a2",
+          "created_at": "2026-10-02T09:00:00.000Z"
+        },
+        {
+          "obra_id": "d1",
+          "created_at": "2026-10-03T09:00:00.000Z"
+        },
+        {
+          "obra_id": "sumiu",
+          "created_at": "2026-10-04T09:00:00.000Z"
+        },
+        {
+          "obra_id": "l1",
+          "created_at": null
+        }
+      ],
+      "saida": "a2"
+    },
+    {
+      "caso": "a escolhida que não existe não vale",
+      "escolhida": "nada",
+      "leituras": [
+        {
+          "obra_id": "m1",
+          "created_at": "2026-10-01T10:00:00.000Z"
+        },
+        {
+          "obra_id": "a2",
+          "created_at": "2026-10-02T09:00:00.000Z"
+        },
+        {
+          "obra_id": "d1",
+          "created_at": "2026-10-03T09:00:00.000Z"
+        },
+        {
+          "obra_id": "sumiu",
+          "created_at": "2026-10-04T09:00:00.000Z"
+        },
+        {
+          "obra_id": "l1",
+          "created_at": null
+        }
+      ],
+      "saida": "a2"
+    },
+    {
+      "caso": "a leitura mais recente, sem arquivada nem obra sumida",
+      "escolhida": null,
+      "leituras": [
+        {
+          "obra_id": "m1",
+          "created_at": "2026-10-01T10:00:00.000Z"
+        },
+        {
+          "obra_id": "a2",
+          "created_at": "2026-10-02T09:00:00.000Z"
+        },
+        {
+          "obra_id": "d1",
+          "created_at": "2026-10-03T09:00:00.000Z"
+        },
+        {
+          "obra_id": "sumiu",
+          "created_at": "2026-10-04T09:00:00.000Z"
+        },
+        {
+          "obra_id": "l1",
+          "created_at": null
+        }
+      ],
+      "saida": "a2"
+    },
+    {
+      "caso": "sem leitura, a Lendo mexida por último",
+      "escolhida": null,
+      "leituras": [],
+      "saida": "a2"
+    },
+    {
+      "caso": "leitura de obra sumida cai na regra de baixo",
+      "escolhida": null,
+      "leituras": [
+        {
+          "obra_id": "sumiu",
+          "created_at": "2026-10-04T09:00:00.000Z"
+        }
+      ],
+      "saida": "a2"
+    }
+  ],
+  "sem_lendo": null,
+  "posicoes": {
+    "m1": "Capítulo 370 de 375",
+    "m2": "Capítulo 327 de 327",
+    "m3": "Capítulo 0 de 120",
+    "m4": "Capítulo 3 de 162",
+    "m5": "Capítulo 0",
+    "m6": "Capítulo 11",
+    "m7": "Capítulo 20 de 65",
+    "l1": "Página 130 de 600",
+    "x1": "Capítulo 4",
+    "a1": "Episódio 28 de 28",
+    "a2": "Episódio 6 de 13",
+    "s1": "T2 · Episódio 3 de 6",
+    "s2": "Episódio 3",
+    "d1": "T1 · Episódio 5 de 20",
+    "f1": "Minuto 127 de 127",
+    "f2": "Minuto 122 de 122"
+  },
+  "eventos": [
+    {
+      "tipo": "comecou",
+      "obra": "x1",
+      "n": 1,
+      "quando": "2026-09-21T12:00:00.000Z",
+      "t": 1789992000000,
+      "exato": true,
+      "frase": "começou a ler"
+    },
+    {
+      "tipo": "comecou",
+      "obra": "l1",
+      "n": 1,
+      "quando": "2026-09-20T12:00:00.000Z",
+      "t": 1789905600000,
+      "exato": true,
+      "frase": "começou a ler"
+    },
+    {
+      "tipo": "recomecou",
+      "obra": "m2",
+      "n": 3,
+      "quando": "2026-09-05T12:00:00.000Z",
+      "t": 1788609600000,
+      "exato": true,
+      "frase": "começou a 3ª leitura de"
+    },
+    {
+      "tipo": "comecou",
+      "obra": "m6",
+      "n": 1,
+      "quando": "2026-09-04T12:00:00.000Z",
+      "t": 1788523200000,
+      "exato": true,
+      "frase": "começou a ler"
+    },
+    {
+      "tipo": "comecou",
+      "obra": "m4",
+      "n": 1,
+      "quando": "2026-09-02T12:00:00.000Z",
+      "t": 1788350400000,
+      "exato": true,
+      "frase": "começou a ler"
+    },
+    {
+      "tipo": "terminou",
+      "obra": "m2",
+      "n": 2,
+      "quando": "2026-08-20T12:00:00.000Z",
+      "t": 1787227200000,
+      "exato": true,
+      "frase": "terminou a 2ª leitura de"
+    },
+    {
+      "tipo": "recomecou",
+      "obra": "s2",
+      "n": 2,
+      "quando": "2026-08-17T12:00:00.000Z",
+      "t": 1786968000000,
+      "exato": true,
+      "frase": "começou a 2ª vez de"
+    },
+    {
+      "tipo": "recomecou",
+      "obra": "m2",
+      "n": 2,
+      "quando": "2026-08-10T12:00:00.000Z",
+      "t": 1786363200000,
+      "exato": true,
+      "frase": "começou a 2ª leitura de"
+    },
+    {
+      "tipo": "terminou",
+      "obra": "m2",
+      "n": 1,
+      "quando": "2026-08-01T02:00:00.000Z",
+      "t": 1785549600000,
+      "exato": true,
+      "frase": "terminou"
+    },
+    {
+      "tipo": "terminou",
+      "obra": "a1",
+      "n": 1,
+      "quando": "2026-07-30T12:00:00.000Z",
+      "t": 1785412800000,
+      "exato": true,
+      "frase": "terminou"
+    },
+    {
+      "tipo": "comecou",
+      "obra": "d1",
+      "n": 1,
+      "quando": "2026-07-18T12:00:00.000Z",
+      "t": 1784376000000,
+      "exato": true,
+      "frase": "começou a ver"
+    },
+    {
+      "tipo": "comecou",
+      "obra": "s2",
+      "n": 1,
+      "quando": "2026-07-17T12:00:00.000Z",
+      "t": 1784289600000,
+      "exato": true,
+      "frase": "começou a ver"
+    },
+    {
+      "tipo": "comecou",
+      "obra": "s1",
+      "n": 1,
+      "quando": "2026-07-15T12:00:00.000Z",
+      "t": 1784116800000,
+      "exato": true,
+      "frase": "começou a ver"
+    },
+    {
+      "tipo": "terminou",
+      "obra": "f2",
+      "n": 1,
+      "quando": "2026-07-14T14:00:00.000Z",
+      "t": 1784037600000,
+      "exato": true,
+      "frase": "terminou"
+    },
+    {
+      "tipo": "terminou",
+      "obra": "f1",
+      "n": 1,
+      "quando": "2026-07-14T14:00:00.000Z",
+      "t": 1784037600000,
+      "exato": true,
+      "frase": "terminou"
+    },
+    {
+      "tipo": "comecou",
+      "obra": "f2",
+      "n": 1,
+      "quando": "2026-07-14T12:00:00.000Z",
+      "t": 1784030400000,
+      "exato": true,
+      "frase": "começou a ver"
+    },
+    {
+      "tipo": "comecou",
+      "obra": "f1",
+      "n": 1,
+      "quando": "2026-07-14T12:00:00.000Z",
+      "t": 1784030400000,
+      "exato": true,
+      "frase": "começou a ver"
+    },
+    {
+      "tipo": "comecou",
+      "obra": "a2",
+      "n": 1,
+      "quando": "2026-07-11T12:00:00.000Z",
+      "t": 1783771200000,
+      "exato": true,
+      "frase": "começou a ver"
+    },
+    {
+      "tipo": "comecou",
+      "obra": "a1",
+      "n": 1,
+      "quando": "2026-07-10T12:00:00.000Z",
+      "t": 1783684800000,
+      "exato": true,
+      "frase": "começou a ver"
+    },
+    {
+      "tipo": "comecou",
+      "obra": "m1",
+      "n": 1,
+      "quando": "2026-07-09T12:00:00.000Z",
+      "t": 1783598400000,
+      "exato": true,
+      "frase": "começou a ler"
+    },
+    {
+      "tipo": "comecou",
+      "obra": "m2",
+      "n": 1,
+      "quando": "2026-06-02T12:00:00.000Z",
+      "t": 1780401600000,
+      "exato": true,
+      "frase": "começou a ler"
+    }
+  ],
+  "meses": [
+    {
+      "mes": "2026-09",
+      "label": "setembro de 2026",
+      "eventos": [
+        {
+          "tipo": "comecou",
+          "obra": "x1",
+          "n": 1,
+          "quando": "2026-09-21T12:00:00.000Z",
+          "t": 1789992000000,
+          "exato": true,
+          "frase": "começou a ler"
+        },
+        {
+          "tipo": "comecou",
+          "obra": "l1",
+          "n": 1,
+          "quando": "2026-09-20T12:00:00.000Z",
+          "t": 1789905600000,
+          "exato": true,
+          "frase": "começou a ler"
+        },
+        {
+          "tipo": "recomecou",
+          "obra": "m2",
+          "n": 3,
+          "quando": "2026-09-05T12:00:00.000Z",
+          "t": 1788609600000,
+          "exato": true,
+          "frase": "começou a 3ª leitura de"
+        },
+        {
+          "tipo": "comecou",
+          "obra": "m6",
+          "n": 1,
+          "quando": "2026-09-04T12:00:00.000Z",
+          "t": 1788523200000,
+          "exato": true,
+          "frase": "começou a ler"
+        },
+        {
+          "tipo": "comecou",
+          "obra": "m4",
+          "n": 1,
+          "quando": "2026-09-02T12:00:00.000Z",
+          "t": 1788350400000,
+          "exato": true,
+          "frase": "começou a ler"
+        }
+      ],
+      "resumo": "5 começos"
+    },
+    {
+      "mes": "2026-08",
+      "label": "agosto de 2026",
+      "eventos": [
+        {
+          "tipo": "terminou",
+          "obra": "m2",
+          "n": 2,
+          "quando": "2026-08-20T12:00:00.000Z",
+          "t": 1787227200000,
+          "exato": true,
+          "frase": "terminou a 2ª leitura de"
+        },
+        {
+          "tipo": "recomecou",
+          "obra": "s2",
+          "n": 2,
+          "quando": "2026-08-17T12:00:00.000Z",
+          "t": 1786968000000,
+          "exato": true,
+          "frase": "começou a 2ª vez de"
+        },
+        {
+          "tipo": "recomecou",
+          "obra": "m2",
+          "n": 2,
+          "quando": "2026-08-10T12:00:00.000Z",
+          "t": 1786363200000,
+          "exato": true,
+          "frase": "começou a 2ª leitura de"
+        }
+      ],
+      "resumo": "2 começos · 1 terminada"
+    },
+    {
+      "mes": "2026-07",
+      "label": "julho de 2026",
+      "eventos": [
+        {
+          "tipo": "terminou",
+          "obra": "m2",
+          "n": 1,
+          "quando": "2026-08-01T02:00:00.000Z",
+          "t": 1785549600000,
+          "exato": true,
+          "frase": "terminou"
+        },
+        {
+          "tipo": "terminou",
+          "obra": "a1",
+          "n": 1,
+          "quando": "2026-07-30T12:00:00.000Z",
+          "t": 1785412800000,
+          "exato": true,
+          "frase": "terminou"
+        },
+        {
+          "tipo": "comecou",
+          "obra": "d1",
+          "n": 1,
+          "quando": "2026-07-18T12:00:00.000Z",
+          "t": 1784376000000,
+          "exato": true,
+          "frase": "começou a ver"
+        },
+        {
+          "tipo": "comecou",
+          "obra": "s2",
+          "n": 1,
+          "quando": "2026-07-17T12:00:00.000Z",
+          "t": 1784289600000,
+          "exato": true,
+          "frase": "começou a ver"
+        },
+        {
+          "tipo": "comecou",
+          "obra": "s1",
+          "n": 1,
+          "quando": "2026-07-15T12:00:00.000Z",
+          "t": 1784116800000,
+          "exato": true,
+          "frase": "começou a ver"
+        },
+        {
+          "tipo": "terminou",
+          "obra": "f2",
+          "n": 1,
+          "quando": "2026-07-14T14:00:00.000Z",
+          "t": 1784037600000,
+          "exato": true,
+          "frase": "terminou"
+        },
+        {
+          "tipo": "terminou",
+          "obra": "f1",
+          "n": 1,
+          "quando": "2026-07-14T14:00:00.000Z",
+          "t": 1784037600000,
+          "exato": true,
+          "frase": "terminou"
+        },
+        {
+          "tipo": "comecou",
+          "obra": "f2",
+          "n": 1,
+          "quando": "2026-07-14T12:00:00.000Z",
+          "t": 1784030400000,
+          "exato": true,
+          "frase": "começou a ver"
+        },
+        {
+          "tipo": "comecou",
+          "obra": "f1",
+          "n": 1,
+          "quando": "2026-07-14T12:00:00.000Z",
+          "t": 1784030400000,
+          "exato": true,
+          "frase": "começou a ver"
+        },
+        {
+          "tipo": "comecou",
+          "obra": "a2",
+          "n": 1,
+          "quando": "2026-07-11T12:00:00.000Z",
+          "t": 1783771200000,
+          "exato": true,
+          "frase": "começou a ver"
+        },
+        {
+          "tipo": "comecou",
+          "obra": "a1",
+          "n": 1,
+          "quando": "2026-07-10T12:00:00.000Z",
+          "t": 1783684800000,
+          "exato": true,
+          "frase": "começou a ver"
+        },
+        {
+          "tipo": "comecou",
+          "obra": "m1",
+          "n": 1,
+          "quando": "2026-07-09T12:00:00.000Z",
+          "t": 1783598400000,
+          "exato": true,
+          "frase": "começou a ler"
+        }
+      ],
+      "resumo": "8 começos · 4 terminadas"
+    },
+    {
+      "mes": "2026-06",
+      "label": "junho de 2026",
+      "eventos": [
+        {
+          "tipo": "comecou",
+          "obra": "m2",
+          "n": 1,
+          "quando": "2026-06-02T12:00:00.000Z",
+          "t": 1780401600000,
+          "exato": true,
+          "frase": "começou a ler"
+        }
+      ],
+      "resumo": "1 começo"
+    }
+  ],
+  "meses_limite_2": [
+    "2026-09",
+    "2026-08"
+  ],
+  "titulos": {
+    "todos": "O que você andou lendo e vendo",
+    "so_ler": "O que você andou lendo",
+    "so_ver": "O que você andou vendo",
+    "vazio": "O que você andou lendo"
+  },
+  "nomes_de_mes": [
+    {
+      "chave": "2026-01",
+      "nome": "janeiro de 2026"
+    },
+    {
+      "chave": "2026-12",
+      "nome": "dezembro de 2026"
+    },
+    {
+      "chave": "2026-13",
+      "nome": "2026-13"
+    },
+    {
+      "chave": "lixo",
+      "nome": "lixo"
+    }
+  ]
+}

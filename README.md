@@ -62,6 +62,7 @@ no repositório.
 
 ```
 app-react/        o app  ← é isto que está no ar
+app-mobile/       o app nativo (iOS/Android, Expo) — separado, ainda não publicado
 supabase/         SQL do banco e do storage, Edge Functions e a instalação do zero
 docs/             auditorias, entregas, rascunhos legais e as capturas de tela
                   (o índice está em docs/README.md)
@@ -174,7 +175,7 @@ npm test             # roda uma vez e sai
 npm run test:watch   # fica observando os arquivos
 ```
 
-Eram **7.726 testes em 561 arquivos** em 26/11/2026 (mais 3 pulados), em
+Eram **7.727 testes em 561 arquivos** em 26/11/2026 (mais 3 pulados), em
 Vitest, cobrindo a lógica pura (`lib/`), a camada de dados (`services/`),
 o estado global (`store/`), as telas críticas e a lógica das Edge
 Functions (os `.test.ts` de `supabase/functions/`, que o
@@ -816,6 +817,7 @@ Nem tudo cabe aqui, e o que não cabe tem endereço:
 | `docs/AUDITORIA-REDESENHO.md`, `docs/ENTREGA-REDESENHO.md`, `docs/ENTREGA-ENTRADA.md` | o redesenho e a tela de entrada: o que foi olhado, o que mudou e por quê |
 | `app-react/README.md` | a estrutura de pastas do app e o histórico da migração |
 | `app-react/orcamento.json` | o teto de peso do bundle, e o motivo escrito de cada vez que ele subiu |
+| `app-mobile/README.md` | o app nativo: o que já tem, o que falta para publicar e onde retomar |
 | `docs/README.md` | o índice de tudo que mora em `docs/` |
 | `CONTRIBUTING.md` | branches, PRs, mensagens de commit, Dependabot e como apagar branch velha sem perder nada |
 | `SECURITY.md` | o canal para avisar de falha de segurança e a lista do que nunca é versionado |

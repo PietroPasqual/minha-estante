@@ -12,6 +12,11 @@ escreve direto nela**: toda mudança chega por pull request, com o CI
 verde (`.github/workflows/ci.yml`: lint, formatação, tipos, testes com
 cobertura, build e orçamento do bundle).
 
+O app nativo (`app-mobile/`) tem o CI dele, `.github/workflows/mobile.yml`,
+que só roda quando a mudança toca algo que o app lê (`app-mobile/`,
+`supabase/`, `app-react/src/lib` e `src/store`). Ele não é publicado
+junto com o site.
+
 PR em **rascunho** não aluga runner. Marcar como "pronto para revisão"
 dispara o CI inteiro de uma vez.
 

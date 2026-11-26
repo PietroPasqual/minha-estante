@@ -1,0 +1,705 @@
+{
+  "gerado_de": "app-react/src/lib/{tmdb,openlibrary,limite,sinopse}.js",
+  "gerado_em": "2026-09-12",
+  "estadoDe": [
+    {
+      "entrada": "Ended",
+      "saida": "finalizada"
+    },
+    {
+      "entrada": "Canceled",
+      "saida": "pausada"
+    },
+    {
+      "entrada": "Cancelled",
+      "saida": "pausada"
+    },
+    {
+      "entrada": "Returning Series",
+      "saida": "lancamento"
+    },
+    {
+      "entrada": "In Production",
+      "saida": "lancamento"
+    },
+    {
+      "entrada": "Planned",
+      "saida": "lancamento"
+    },
+    {
+      "entrada": "Pilot",
+      "saida": "lancamento"
+    },
+    {
+      "entrada": "Released",
+      "saida": "finalizada"
+    },
+    {
+      "entrada": "Post Production",
+      "saida": "lancamento"
+    },
+    {
+      "entrada": "Rumored",
+      "saida": "lancamento"
+    },
+    {
+      "entrada": "ENDED",
+      "saida": "finalizada"
+    },
+    {
+      "entrada": " ended ",
+      "saida": "finalizada"
+    },
+    {
+      "entrada": "",
+      "saida": "lancamento"
+    },
+    {
+      "entrada": null,
+      "saida": "lancamento"
+    },
+    {
+      "entrada": "nada disso",
+      "saida": "lancamento"
+    }
+  ],
+  "capaDe": [
+    {
+      "entrada": "/abc.jpg",
+      "saida": "https://image.tmdb.org/t/p/w500/abc.jpg"
+    },
+    {
+      "entrada": "  /x.jpg  ",
+      "saida": "https://image.tmdb.org/t/p/w500/x.jpg"
+    },
+    {
+      "entrada": "",
+      "saida": null
+    },
+    {
+      "entrada": null,
+      "saida": null
+    },
+    {
+      "entrada": 42,
+      "saida": null
+    }
+  ],
+  "mapaDeTemporadas": [
+    {
+      "nome": "com especiais e temporada vazia",
+      "entrada": [
+        {
+          "season_number": 0,
+          "episode_count": 8
+        },
+        {
+          "season_number": 1,
+          "episode_count": 7
+        },
+        {
+          "season_number": 2,
+          "episode_count": 13
+        },
+        {
+          "season_number": 3,
+          "episode_count": 0
+        }
+      ],
+      "saida": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 7
+        },
+        {
+          "v": 2,
+          "de": 8,
+          "ate": 20
+        }
+      ]
+    },
+    {
+      "nome": "fora de ordem",
+      "entrada": [
+        {
+          "season_number": 2,
+          "episode_count": 10
+        },
+        {
+          "season_number": 1,
+          "episode_count": 5
+        }
+      ],
+      "saida": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 5
+        },
+        {
+          "v": 2,
+          "de": 6,
+          "ate": 15
+        }
+      ]
+    },
+    {
+      "nome": "nada",
+      "entrada": null,
+      "saida": []
+    }
+  ],
+  "lerSerie": [
+    {
+      "nome": "com total oficial",
+      "entrada": {
+        "id": 1396,
+        "name": "Breaking Bad",
+        "original_name": "Breaking Bad",
+        "status": "Ended",
+        "poster_path": "/ggFHVNu6YYI5L9pCfOacjizRGt.jpg",
+        "first_air_date": "2008-01-20",
+        "overview": "Walter White, um professor <b>de química</b>, descobre que tem câncer.",
+        "adult": false,
+        "genres": [
+          "Drama",
+          "Crime"
+        ],
+        "number_of_episodes": 62,
+        "external_ids": {
+          "imdb_id": "tt0903747"
+        },
+        "seasons": [
+          {
+            "season_number": 0,
+            "episode_count": 8
+          },
+          {
+            "season_number": 1,
+            "episode_count": 7
+          },
+          {
+            "season_number": 2,
+            "episode_count": 13
+          },
+          {
+            "season_number": 3,
+            "episode_count": 0
+          }
+        ]
+      },
+      "saida": {
+        "titulo": "Breaking Bad",
+        "total": 62,
+        "aprox": false,
+        "pub": "finalizada",
+        "capa": "https://image.tmdb.org/t/p/w500/ggFHVNu6YYI5L9pCfOacjizRGt.jpg",
+        "ano": 2008,
+        "sinopse": "Walter White, um professor de química, descobre que tem câncer.",
+        "adulto": false,
+        "generos": [
+          "Drama",
+          "Crime"
+        ],
+        "temporadas": [
+          {
+            "v": 1,
+            "de": 1,
+            "ate": 7
+          },
+          {
+            "v": 2,
+            "de": 8,
+            "ate": 20
+          }
+        ],
+        "ids": {
+          "tmdb": "1396",
+          "imdb": "tt0903747"
+        }
+      }
+    },
+    {
+      "nome": "sem total oficial, somado das temporadas",
+      "entrada": {
+        "id": 1396,
+        "name": "Breaking Bad",
+        "original_name": "Breaking Bad",
+        "status": "Ended",
+        "poster_path": "/ggFHVNu6YYI5L9pCfOacjizRGt.jpg",
+        "first_air_date": "2008-01-20",
+        "overview": "Walter White, um professor <b>de química</b>, descobre que tem câncer.",
+        "adult": false,
+        "genres": [
+          "Drama",
+          "Crime"
+        ],
+        "number_of_episodes": 0,
+        "external_ids": {
+          "imdb_id": "tt0903747"
+        },
+        "seasons": [
+          {
+            "season_number": 0,
+            "episode_count": 8
+          },
+          {
+            "season_number": 1,
+            "episode_count": 7
+          },
+          {
+            "season_number": 2,
+            "episode_count": 13
+          },
+          {
+            "season_number": 3,
+            "episode_count": 0
+          }
+        ]
+      },
+      "saida": {
+        "titulo": "Breaking Bad",
+        "total": 20,
+        "aprox": true,
+        "pub": "finalizada",
+        "capa": "https://image.tmdb.org/t/p/w500/ggFHVNu6YYI5L9pCfOacjizRGt.jpg",
+        "ano": 2008,
+        "sinopse": "Walter White, um professor de química, descobre que tem câncer.",
+        "adulto": false,
+        "generos": [
+          "Drama",
+          "Crime"
+        ],
+        "temporadas": [
+          {
+            "v": 1,
+            "de": 1,
+            "ate": 7
+          },
+          {
+            "v": 2,
+            "de": 8,
+            "ate": 20
+          }
+        ],
+        "ids": {
+          "tmdb": "1396",
+          "imdb": "tt0903747"
+        }
+      }
+    },
+    {
+      "nome": "sem título",
+      "entrada": {
+        "id": 9
+      },
+      "saida": null
+    },
+    {
+      "nome": "nulo",
+      "entrada": null,
+      "saida": null
+    }
+  ],
+  "lerFilme": [
+    {
+      "nome": "normal",
+      "entrada": {
+        "id": 27205,
+        "title": "A Origem",
+        "original_title": "Inception",
+        "status": "Released",
+        "runtime": 148,
+        "poster_path": "/abc.jpg",
+        "release_date": "2010-07-15",
+        "overview": "Um ladrão que rouba segredos.",
+        "adult": false,
+        "genres": [
+          "Ação"
+        ],
+        "imdb_id": "tt1375666"
+      },
+      "saida": {
+        "titulo": "A Origem",
+        "total": 148,
+        "aprox": false,
+        "pub": "finalizada",
+        "capa": "https://image.tmdb.org/t/p/w500/abc.jpg",
+        "ano": 2010,
+        "sinopse": "Um ladrão que rouba segredos.",
+        "adulto": false,
+        "generos": [
+          "Ação"
+        ],
+        "temporadas": [],
+        "ids": {
+          "tmdb": "27205",
+          "imdb": "tt1375666"
+        }
+      }
+    },
+    {
+      "nome": "sem duração",
+      "entrada": {
+        "id": 27205,
+        "title": "A Origem",
+        "original_title": "Inception",
+        "status": "Released",
+        "runtime": 0,
+        "poster_path": "/abc.jpg",
+        "release_date": "2010-07-15",
+        "overview": "Um ladrão que rouba segredos.",
+        "adult": false,
+        "genres": [
+          "Ação"
+        ],
+        "imdb_id": "tt1375666"
+      },
+      "saida": {
+        "titulo": "A Origem",
+        "total": 0,
+        "aprox": false,
+        "pub": "finalizada",
+        "capa": "https://image.tmdb.org/t/p/w500/abc.jpg",
+        "ano": 2010,
+        "sinopse": "Um ladrão que rouba segredos.",
+        "adulto": false,
+        "generos": [
+          "Ação"
+        ],
+        "temporadas": [],
+        "ids": {
+          "tmdb": "27205",
+          "imdb": "tt1375666"
+        }
+      }
+    },
+    {
+      "nome": "sem título",
+      "entrada": {
+        "id": 9
+      },
+      "saida": null
+    }
+  ],
+  "lerLista": [
+    {
+      "nome": "série",
+      "tipo": "serie",
+      "entrada": {
+        "resultados": [
+          {
+            "id": 1396,
+            "name": "Breaking Bad",
+            "poster_path": "/a.jpg",
+            "first_air_date": "2008-01-20",
+            "overview": "x",
+            "adult": false
+          },
+          {
+            "id": 2,
+            "original_name": "Só o original",
+            "poster_path": null,
+            "first_air_date": "abcd",
+            "overview": "",
+            "adult": true
+          },
+          {
+            "id": 3,
+            "overview": "sem título nenhum"
+          }
+        ]
+      },
+      "saida": [
+        {
+          "id": "1396",
+          "titulo": "Breaking Bad",
+          "total": 0,
+          "pub": "lancamento",
+          "capa": "https://image.tmdb.org/t/p/w500/a.jpg",
+          "ano": 2008,
+          "sinopse": "x",
+          "generos": [],
+          "altTitles": [],
+          "adulto": false,
+          "ids": {
+            "tmdb": "1396"
+          }
+        },
+        {
+          "id": "2",
+          "titulo": "Só o original",
+          "total": 0,
+          "pub": "lancamento",
+          "capa": null,
+          "ano": null,
+          "sinopse": "",
+          "generos": [],
+          "altTitles": [],
+          "adulto": true,
+          "ids": {
+            "tmdb": "2"
+          }
+        }
+      ]
+    },
+    {
+      "nome": "filme",
+      "tipo": "filme",
+      "entrada": {
+        "resultados": [
+          {
+            "id": 27205,
+            "title": "A Origem",
+            "poster_path": "/b.jpg",
+            "release_date": "2010-07-15",
+            "overview": "y",
+            "adult": false
+          }
+        ]
+      },
+      "saida": [
+        {
+          "id": "27205",
+          "titulo": "A Origem",
+          "total": 0,
+          "pub": "lancamento",
+          "capa": "https://image.tmdb.org/t/p/w500/b.jpg",
+          "ano": 2010,
+          "sinopse": "y",
+          "generos": [],
+          "altTitles": [],
+          "adulto": false,
+          "ids": {
+            "tmdb": "27205"
+          }
+        }
+      ]
+    },
+    {
+      "nome": "resposta sem resultados",
+      "tipo": "serie",
+      "entrada": {},
+      "saida": []
+    }
+  ],
+  "lerBuscaOpenLibrary": [
+    {
+      "nome": "três documentos",
+      "limite": 5,
+      "entrada": {
+        "docs": [
+          {
+            "key": "/works/OL27448W",
+            "title": "O Senhor dos Anéis",
+            "author_name": [
+              "J. R. R. Tolkien"
+            ],
+            "first_publish_year": 1954,
+            "cover_i": 8231851,
+            "number_of_pages_median": 1216,
+            "subject": [
+              "Fantasy",
+              "Adventure"
+            ]
+          },
+          {
+            "key": "/works/OL2",
+            "title": "Sem capa nem páginas"
+          },
+          {
+            "key": "/works/OL3"
+          }
+        ]
+      },
+      "saida": [
+        {
+          "id": "OL27448W",
+          "titulo": "O Senhor dos Anéis",
+          "total": 1216,
+          "pub": "finalizada",
+          "capa": "https://covers.openlibrary.org/b/id/8231851-M.jpg",
+          "ano": 1954,
+          "sinopse": "",
+          "generos": [
+            "Fantasia",
+            "Aventura"
+          ],
+          "altTitles": [],
+          "adulto": false,
+          "ids": {
+            "openlibrary": "OL27448W"
+          }
+        },
+        {
+          "id": "OL2",
+          "titulo": "Sem capa nem páginas",
+          "total": 0,
+          "pub": "finalizada",
+          "capa": null,
+          "ano": null,
+          "sinopse": "",
+          "generos": [],
+          "altTitles": [],
+          "adulto": false,
+          "ids": {
+            "openlibrary": "OL2"
+          }
+        }
+      ]
+    },
+    {
+      "nome": "limite corta",
+      "limite": 1,
+      "entrada": {
+        "docs": [
+          {
+            "key": "/works/OL27448W",
+            "title": "O Senhor dos Anéis",
+            "author_name": [
+              "J. R. R. Tolkien"
+            ],
+            "first_publish_year": 1954,
+            "cover_i": 8231851,
+            "number_of_pages_median": 1216,
+            "subject": [
+              "Fantasy",
+              "Adventure"
+            ]
+          },
+          {
+            "key": "/works/OL2",
+            "title": "Sem capa nem páginas"
+          },
+          {
+            "key": "/works/OL3"
+          }
+        ]
+      },
+      "saida": [
+        {
+          "id": "OL27448W",
+          "titulo": "O Senhor dos Anéis",
+          "total": 1216,
+          "pub": "finalizada",
+          "capa": "https://covers.openlibrary.org/b/id/8231851-M.jpg",
+          "ano": 1954,
+          "sinopse": "",
+          "generos": [
+            "Fantasia",
+            "Aventura"
+          ],
+          "altTitles": [],
+          "adulto": false,
+          "ids": {
+            "openlibrary": "OL27448W"
+          }
+        }
+      ]
+    },
+    {
+      "nome": "vazio",
+      "limite": 5,
+      "entrada": {},
+      "saida": []
+    }
+  ],
+  "limpar": [
+    {
+      "entrada": "",
+      "saida": ""
+    },
+    {
+      "entrada": "Texto simples.",
+      "saida": "Texto simples."
+    },
+    {
+      "entrada": "Antes ~!o vilão morre no fim!~ depois",
+      "saida": "Antes depois"
+    },
+    {
+      "entrada": "Linha um\n---\nlinks e créditos de scan",
+      "saida": "Linha um"
+    },
+    {
+      "entrada": "Um<br>dois</p>três",
+      "saida": "Um\ndois\n\ntrês"
+    },
+    {
+      "entrada": "&lt;script&gt;alerta&lt;/script&gt;",
+      "saida": "<script>alerta</script>"
+    },
+    {
+      "entrada": "&amp; &quot; &#39; &nbsp;fim",
+      "saida": "& \" ' fim"
+    }
+  ],
+  "segundosDeRetry": [
+    {
+      "entrada": null,
+      "saida": null
+    },
+    {
+      "entrada": "",
+      "saida": null
+    },
+    {
+      "entrada": "30",
+      "saida": 30
+    },
+    {
+      "entrada": "0",
+      "saida": 0
+    },
+    {
+      "entrada": "-5",
+      "saida": null
+    },
+    {
+      "entrada": "5.5",
+      "saida": null
+    },
+    {
+      "entrada": "Wed, 21 Oct 2015 07:28:00 GMT",
+      "saida": 30
+    },
+    {
+      "entrada": "texto qualquer",
+      "saida": null
+    }
+  ],
+  "porteiro": {
+    "agora": 1445412450000,
+    "passos": [
+      {
+        "o": "espera inicial",
+        "valor": 0
+      },
+      {
+        "o": "barrado inicial",
+        "valor": false
+      },
+      {
+        "o": "barrar sem cabeçalho",
+        "valor": 60
+      },
+      {
+        "o": "espera depois",
+        "valor": 60
+      },
+      {
+        "o": "barrado depois",
+        "valor": true
+      },
+      {
+        "o": "barrar com 30",
+        "valor": 30
+      },
+      {
+        "o": "barrar acima do teto",
+        "valor": 300
+      }
+    ]
+  }
+}

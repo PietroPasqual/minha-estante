@@ -1,0 +1,222 @@
+{
+  "gerado_de": "app-react/src/lib/generos.js",
+  "gerado_em": "2026-10-01",
+  "nao_reconhecidas": [],
+  "canonico": {
+    "acao": "Ação",
+    "action": "Ação",
+    "adventure": "Aventura",
+    "adventure stories": "Aventura",
+    "animacao": "Animação",
+    "animation": "Animação",
+    "aventura": "Aventura",
+    "biografia": "Biografia",
+    "biography": "Biografia",
+    "boys' love": "Boys' love",
+    "catastrofe": "Catástrofe",
+    "comedia": "Comédia",
+    "comedy": "Comédia",
+    "cotidiano": "Cotidiano",
+    "crime": "Crime",
+    "curta": "Curta",
+    "detective and mystery stories": "Mistério",
+    "disaster": "Catástrofe",
+    "documentario": "Documentário",
+    "documentary": "Documentário",
+    "drama": "Drama",
+    "eastern": "Oriental",
+    "ecchi": "Ecchi",
+    "esportes": "Esportes",
+    "evento esportivo": "Evento esportivo",
+    "familia": "Família",
+    "family": "Família",
+    "fan film": "Fan film",
+    "fantasia": "Fantasia",
+    "fantasy": "Fantasia",
+    "fantasy fiction": "Fantasia",
+    "faroeste": "Faroeste",
+    "ficcao cientifica": "Ficção científica",
+    "film noir": "Film noir",
+    "filosofico": "Filosófico",
+    "fim de ano": "Fim de ano",
+    "garotas magicas": "Garotas mágicas",
+    "girls' love": "Girls' love",
+    "guerra": "Guerra",
+    "historical": "Histórico",
+    "historical fiction": "Histórico",
+    "historico": "Histórico",
+    "holiday": "Fim de ano",
+    "horror": "Terror",
+    "humor": "Comédia",
+    "indie": "Indie",
+    "isekai": "Isekai",
+    "magical girls": "Garotas mágicas",
+    "mahou shoujo": "Garotas mágicas",
+    "mecha": "Mecha",
+    "medical": "Medicina",
+    "medicina": "Medicina",
+    "misterio": "Mistério",
+    "music": "Música",
+    "musica": "Música",
+    "musical": "Musical",
+    "mystery": "Mistério",
+    "oriental": "Oriental",
+    "philosophical": "Filosófico",
+    "psicologico": "Psicológico",
+    "psychological": "Psicológico",
+    "road": "Road movie",
+    "road movie": "Road movie",
+    "romance": "Romance",
+    "sci-fi": "Ficção científica",
+    "science fiction": "Ficção científica",
+    "short": "Curta",
+    "slice of life": "Cotidiano",
+    "sobrenatural": "Sobrenatural",
+    "sporting event": "Evento esportivo",
+    "sports": "Esportes",
+    "super-heroi": "Super-herói",
+    "superhero": "Super-herói",
+    "supernatural": "Sobrenatural",
+    "suspense": "Suspense",
+    "terror": "Terror",
+    "thriller": "Suspense",
+    "thrillers": "Suspense",
+    "tragedia": "Tragédia",
+    "tragedy": "Tragédia",
+    "war": "Guerra",
+    "western": "Faroeste",
+    "wuxia": "Wuxia"
+  },
+  "chaves": [
+    {
+      "entrada": "Ação",
+      "saida": "acao"
+    },
+    {
+      "entrada": "ação",
+      "saida": "acao"
+    },
+    {
+      "entrada": "  AÇÃO  ",
+      "saida": "acao"
+    },
+    {
+      "entrada": "acao",
+      "saida": "acao"
+    },
+    {
+      "entrada": "AcAo",
+      "saida": "acao"
+    },
+    {
+      "entrada": "",
+      "saida": ""
+    },
+    {
+      "entrada": null,
+      "saida": ""
+    }
+  ],
+  "recusadas": [
+    {
+      "entrada": "reler depois",
+      "saida": null
+    },
+    {
+      "entrada": "_arquivada",
+      "saida": null
+    },
+    {
+      "entrada": "Accessible book",
+      "saida": null
+    },
+    {
+      "entrada": "Protected DAISY",
+      "saida": null
+    },
+    {
+      "entrada": "",
+      "saida": null
+    },
+    {
+      "entrada": null,
+      "saida": null
+    }
+  ],
+  "oferecer": [
+    {
+      "generos": [
+        "Action",
+        "Drama",
+        "Slice of Life"
+      ],
+      "tags": [
+        "ação",
+        "seinen"
+      ],
+      "oferecidos": [
+        "Drama",
+        "Cotidiano"
+      ]
+    },
+    {
+      "generos": [
+        "Action",
+        "Ação",
+        "action"
+      ],
+      "tags": [],
+      "oferecidos": [
+        "Ação"
+      ]
+    },
+    {
+      "generos": [
+        "Fantasia",
+        "Mistério"
+      ],
+      "tags": [
+        " FANTASIA ",
+        "misterio"
+      ],
+      "oferecidos": []
+    },
+    {
+      "generos": [
+        "Dark Fantasy",
+        "Isekai"
+      ],
+      "tags": [],
+      "oferecidos": [
+        "Dark Fantasy",
+        "Isekai"
+      ]
+    },
+    {
+      "generos": [
+        "",
+        null,
+        "Romance"
+      ],
+      "tags": [
+        null,
+        ""
+      ],
+      "oferecidos": [
+        "Romance"
+      ]
+    },
+    {
+      "generos": [],
+      "tags": [
+        "x"
+      ],
+      "oferecidos": []
+    },
+    {
+      "generos": null,
+      "tags": null,
+      "oferecidos": []
+    }
+  ]
+}
