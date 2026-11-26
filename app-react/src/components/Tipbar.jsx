@@ -10,7 +10,7 @@ import { escrever, ler } from "../lib/armazenamento";
 //
 // O "›" passa para a seguinte. Antes o único gesto era o ✕, e ele
 // desligava TODAS as dicas para sempre: quem só não queria aquela dica
-// (porque já sabia, ou porque não servia) perdia as outras quarenta.
+// (porque já sabia, ou porque não servia) perdia todas as outras.
 export default function Tipbar() {
   const [oculta, setOculta] = useState(ler("estante:dicas-off") === "1");
   // Só o que muda a escolha das dicas: a visualização, a ordem e se há
