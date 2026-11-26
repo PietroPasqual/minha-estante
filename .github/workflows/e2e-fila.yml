@@ -37,9 +37,12 @@ on:
 permissions:
   contents: read
 
+# Mesma regra do `ci.yml`: em PR o push novo cancela o anterior; na
+# `main` cada commit tem grupo próprio, para nenhum merge ficar sem o
+# teste da fila por ter chegado logo depois de outro.
 concurrency:
-  group: e2e-fila-${{ github.ref }}
-  cancel-in-progress: true
+  group: e2e-fila-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   fila:
@@ -65,7 +68,7 @@ jobs:
 
       - name: Instalar dependências
         working-directory: app-react
-        run: npm ci
+        run: npm ci --no-audit --no-fund
 
       # `--no-save`, exatamente como na varredura: o Playwright entra no
       # `node_modules` deste job e NÃO no `package.json`. É a diferença

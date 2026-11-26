@@ -34,18 +34,93 @@ on:
 permissions:
   contents: read
 
-# Uma nova atualização do mesmo PR ou da main cancela a anterior.
+# ---------- cancelar a execução velha, mas só em PR ----------
+# Num PR, o push novo torna o anterior irrelevante: cancelar economiza
+# runner. Na `main` é o contrário. Cada merge é um commit que vai para
+# o ar, e cancelar a verificação dele porque outro merge chegou logo
+# depois deixa um commit publicado que NINGUÉM verificou — se o
+# seguinte quebrar, não há como saber qual dos dois trouxe o defeito.
+#
+# Por isso, fora de PR, o grupo é o próprio commit, e não a branch. Só
+# `cancel-in-progress: false` não bastava: o GitHub guarda UMA execução
+# pendente por grupo, e com três merges seguidos o do meio era trocado
+# pelo último sem rodar. Com um grupo por commit, nenhum espera nem
+# substitui o outro. (O `queue: max` resolveria do mesmo jeito, mas é
+# proibido junto de `cancel-in-progress: true`, que o PR precisa.)
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  verificar:
+  # ============================================================
+  #  Validações do repositório
+  # ============================================================
+  # O que nenhum teste do app enxerga: marcador de conflito esquecido,
+  # segredo commitado, `.env` forçado com `git add -f`, arquivo de vários
+  # MB, nomes que colidem no Windows, Edge Function fora do botão de
+  # publicar — e os próprios arquivos de workflow.
+  #
+  # É o job mais rápido da fila (~15 s, sem `npm ci`), e por isso é
+  # separado: um `.env` commitado aparece em segundos, e não depois da
+  # suíte inteira.
+  higiene:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    name: Validações do repositório
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # O script roda igual na máquina de quem quiser conferir antes do
+      # push — o cabeçalho dele explica cada verificação.
+      - name: Higiene do repositório
+        run: bash .github/scripts/higiene-do-repositorio.sh
+
+      # ---------- o CI também é código ----------
+      # Um erro de digitação num `${{ }}`, uma chave no nível errado ou
+      # um `needs:` apontando para job que não existe só aparecem quando
+      # o fluxo roda — e às vezes é o fluxo do botão de publicar, que
+      # roda uma vez por mês. O actionlint lê os `.yml` e acusa antes.
+      #
+      # Versão exata e com o hash conferido, pela mesma razão do Deno lá
+      # embaixo: verificador que se atualiza sozinho fica vermelho num
+      # dia em que ninguém mexeu em nada. O hash é o publicado em
+      # `actionlint_<versão>_checksums.txt` no release do projeto.
+      #
+      # `-shellcheck=` desliga a revisão de estilo dos `run:` (aspas,
+      # variável sem uso). Ela é útil, mas acusa estilo em scripts que já
+      # funcionam, e uma trava que nasce vermelha é desligada no mesmo
+      # dia; ligá-la é um passo à parte, com os achados corrigidos junto. O que fica ligado é o que
+      # quebra de verdade: sintaxe, expressão, contexto e tipo.
+      - name: actionlint nos workflows
+        env:
+          VERSAO: 1.7.12
+          SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          arquivo="actionlint_${VERSAO}_linux_amd64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$arquivo" \
+            "https://github.com/rhysd/actionlint/releases/download/v${VERSAO}/${arquivo}"
+          echo "$SHA256  $RUNNER_TEMP/$arquivo" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$arquivo" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -color -shellcheck= -pyflakes=
+
+  # ============================================================
+  #  Lint, tipos e build
+  # ============================================================
+  # ---------- por que separado dos testes ----------
+  # Até aqui era um job só, em fila: lint, formatação, tipos, os testes
+  # (10 minutos e meio no runner do GitHub, medido em 26/11/2026) e só
+  # DEPOIS o build e o orçamento. Um import quebrado que o build pega em
+  # um segundo esperava onze minutos para aparecer. Em paralelo, o que é
+  # rápido responde em ~1 minuto, e os testes correm ao lado.
+  qualidade:
     # PR em rascunho recebe os eventos acima, mas não aluga um runner.
     # Ao marcar como pronto, o evento ready_for_review executa tudo.
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
-    name: Testes e build
+    name: Lint, tipos e build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     defaults:
       run:
@@ -61,17 +136,21 @@ jobs:
           cache-dependency-path: app-react/package-lock.json
 
       # ci em vez de install: instala exatamente o que está no
-      # package-lock e falha se os dois estiverem fora de sincronia
+      # package-lock e falha se os dois estiverem fora de sincronia.
+      # `--no-audit` porque o audit tem passo próprio logo abaixo, com
+      # critério escrito; `--no-fund` porque é só texto no log.
       - name: Instalar dependências
-        run: npm ci
+        run: npm ci --no-audit --no-fund
 
       # ---------- vulnerabilidade no que VAI PARA O NAVEGADOR ----------
       # `--omit=dev` não é para afrouxar: é para a trava significar alguma
-      # coisa. Sem ele, o que o `npm audit` acusa hoje é uma falha do
-      # servidor de DESENVOLVIMENTO do esbuild (GHSA-67mh-4wv8-2f99,
-      # gravidade "moderate"), que o npm propaga como "critical" para o
-      # vite e o vitest só por dependerem dele — e cuja correção é subir
-      # o Vite duas versões maiores. Nada disso chega a um navegador.
+      # coisa. Ele entrou por causa de uma falha do servidor de
+      # DESENVOLVIMENTO do esbuild (GHSA-67mh-4wv8-2f99), que o npm
+      # propagava como "critical" para o vite e o vitest só por
+      # dependerem dele. Em 26/11/2026 o que a árvore de desenvolvimento
+      # acusa é outro (brace-expansion, source-map-js e undici, por tabela
+      # de ferramenta de build e teste) — e continua sem chegar a um
+      # navegador.
       #
       # Uma trava que grita todo dia por algo que ninguém vai consertar
       # hoje é uma trava que se aprende a ignorar; é a mesma razão de o
@@ -80,14 +159,13 @@ jobs:
       # é emergência de verdade, e o CI para.
       #
       # As de build ficam com o Dependabot (.github/dependabot.yml), que
-      # abre PR e roda o CI inteiro por cima. Quando o Vite subir e a
-      # árvore de desenvolvimento ficar limpa, o `--omit=dev` sai daqui.
+      # abre PR e roda o CI inteiro por cima.
       - name: Vulnerabilidades conhecidas
         run: npm audit --omit=dev --audit-level=high
 
-      # Passo separado dos testes de propósito: quando o CI fica vermelho,
-      # a primeira coisa que se quer saber é SE foi lógica ou estilo, e
-      # dois passos respondem isso pelo nome, sem abrir o log.
+      # Passo separado da formatação de propósito: quando o CI fica
+      # vermelho, a primeira coisa que se quer saber é SE foi lógica ou
+      # estilo, e dois passos respondem isso pelo nome, sem abrir o log.
       #
       # Sem `--max-warnings 0`: os avisos que sobram são dívida
       # reconhecida e documentada em eslint.config.js. Transformá-los em
@@ -95,33 +173,17 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      # ---------- por que o formatador entra na fila agora ----------
       # O script `format:check` existia desde sempre e ninguém o rodava:
-      # ficou vermelho em 54 arquivos, e um verificador que vive vermelho
-      # é um verificador que se aprende a ignorar. Os 49 que restavam
-      # foram formatados de uma vez, num commit só de estilo, com testes,
-      # lint, typecheck e build verdes por cima.
-      #
-      # Sem este passo, ele volta a apodrecer no primeiro arquivo novo. É
-      # o passo mais barato da fila (segundos, sem runner extra) e o
-      # conserto é uma linha: `npm run format`.
+      # ficou vermelho em 54 arquivos. Sem este passo, ele volta a
+      # apodrecer no primeiro arquivo novo. O conserto é uma linha:
+      # `npm run format`.
       - name: Formatação
         run: npm run format:check
 
-      # Depois do lint, e antes dos testes: o `tsc` não roda o código, só
-      # o lê — é a verificação mais barata da fila, e a que responde
-      # "isto sequer faz sentido?" antes de gastar 90 segundos de suíte.
-      #
-      # Vale só nos arquivos com `// @ts-check` no topo (ver jsconfig.json).
+      # O `tsc` não roda o código, só o lê — vale só nos arquivos com
+      # `// @ts-check` no topo (ver jsconfig.json).
       - name: Verificação de tipo
         run: npm run typecheck
-
-      # Com cobertura, e não `npm test` puro: os pisos do `vite.config.js`
-      # são catraca contra regressão, e catraca que só roda na máquina de
-      # quem lembra de rodar não é catraca. É a MESMA execução da suíte —
-      # o custo é a instrumentação, uns 20 segundos.
-      - name: Testes (com cobertura)
-        run: npm run test:coverage
 
       # o build não precisa das chaves do Supabase para compilar; as
       # de verdade ficam no painel do Cloudflare Pages —
@@ -139,6 +201,130 @@ jobs:
         run: npm run orcamento
 
   # ============================================================
+  #  Testes, em três fatias
+  # ============================================================
+  # ---------- por que fatiar ----------
+  # A suíte (564 arquivos, ~7.800 testes) levava 10 min 30 s num runner
+  # só — quase todo o tempo do CI. O grosso é montar o jsdom de cada
+  # arquivo, que não depende de um arquivo para o outro: dividido em
+  # três runners, cada fatia leva um terço. Medido localmente em
+  # 26/11/2026: 220 s inteira, 77 s / 76 s / 76 s fatiada.
+  #
+  # ---------- e por que a cobertura não se perde ----------
+  # Cada fatia grava o resultado num "blob" (`--reporter=blob`), e o job
+  # `testes` abaixo junta os três com `--merge-reports`: a contagem de
+  # testes sai igual à da suíte inteira, a cobertura praticamente igual
+  # (90,93% de comandos contra 90,99%, medido em 26/11/2026 — bem acima
+  # do piso de 86), e os PISOS do `vite.config.js` são cobrados ali,
+  # sobre o total.
+  #
+  # Nas fatias os pisos vão a zero pela linha de comando, e é de
+  # propósito: uma fatia sozinha cobre ~55% do código, e reprovaria
+  # sempre. A catraca não afrouxou, ela mudou de lugar — conferido em
+  # 26/11/2026 com um piso de 99% na junção, que reprovou como devia.
+  fatia:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    name: Testes (fatia ${{ matrix.fatia }}/3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    strategy:
+      # Sem fail-fast: com um teste quebrado na fatia 1, as outras duas
+      # continuam e o PR mostra TODAS as falhas de uma vez, em vez de uma
+      # por push.
+      fail-fast: false
+      matrix:
+        fatia: [1, 2, 3]
+
+    defaults:
+      run:
+        working-directory: app-react
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: app-react/.nvmrc
+          cache: npm
+          cache-dependency-path: app-react/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci --no-audit --no-fund
+
+      - name: Testes
+        run: >-
+          npx vitest run
+          --shard=${{ matrix.fatia }}/3
+          --reporter=blob
+          --reporter=dot
+          --coverage
+          --coverage.reporter=text-summary
+          --coverage.thresholds.lines=0
+          --coverage.thresholds.statements=0
+          --coverage.thresholds.functions=0
+          --coverage.thresholds.branches=0
+
+      # `include-hidden-files`: a pasta do blob começa com ponto, e a
+      # upload-artifact ignora arquivo oculto desde a v4. Sem isto o
+      # passo "funciona" e sobe um artefato vazio.
+      #
+      # `always()`: se um teste quebrou, o blob da fatia ainda é escrito,
+      # e é ele que leva a falha até o relatório juntado.
+      - name: Guardar o resultado da fatia
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: vitest-fatia-${{ matrix.fatia }}
+          path: app-react/.vitest-reports/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  # O nome antigo do job era "Testes e build"; este é o que diz se a
+  # suíte inteira passou e se a cobertura ficou acima dos pisos.
+  testes:
+    # `!cancelled()` e não o padrão: com uma fatia vermelha, o padrão
+    # pularia a junção, e o relatório que diz QUAIS testes quebraram nas
+    # três fatias juntas não sairia. Cancelado (push novo no PR) pula.
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
+    needs: fatia
+    name: Testes e cobertura
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    defaults:
+      run:
+        working-directory: app-react
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: app-react/.nvmrc
+          cache: npm
+          cache-dependency-path: app-react/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci --no-audit --no-fund
+
+      - name: Juntar as fatias
+        uses: actions/download-artifact@v7
+        with:
+          pattern: vitest-fatia-*
+          path: app-react/.vitest-reports
+          merge-multiple: true
+
+      # Os pisos do `vite.config.js` valem AQUI, sobre a suíte inteira.
+      # É o mesmo `npm run test:coverage` de quem roda na máquina, só
+      # que lendo os três blobs em vez de rodar os testes de novo: a
+      # saída tem a contagem de testes, as falhas (se houver) e o resumo
+      # da cobertura, e sai com 1 se um teste quebrou ou um piso caiu.
+      - name: Testes (com cobertura)
+        run: npm run test:coverage -- --merge-reports
+
+  # ============================================================
   #  A sonda de RLS
   # ============================================================
   # ---------- por que ela é um job, e não mais um passo acima ----------
@@ -150,7 +336,7 @@ jobs:
   #
   # O `concurrency` lá em cima agrupa por `github.ref`: dois PRs
   # diferentes são dois grupos, e rodam ao mesmo tempo de propósito. Se a
-  # sonda vivesse dentro do `verificar`, duas execuções paralelas
+  # sonda vivesse dentro do job de testes, duas execuções paralelas
   # brigariam pelo mesmo interruptor — uma religa enquanto a outra
   # confere o silêncio, e a conferência acusa "estante desligada
   # respondeu ao link" num banco correto. Sairia vermelho, com código 1,
@@ -164,14 +350,14 @@ jobs:
   # meio a deixa entre o desliga e o religa.
   #
   # De quebra, um job separado responde pelo nome o que o log responderia
-  # depois de aberto: "Testes e build" vermelho é código; "Sonda de RLS"
+  # depois de aberto: "Testes e cobertura" vermelho é código; "Sonda de RLS"
   # vermelho é banco, e não se conserta no editor. É a mesma razão de o
   # lint e o formatador serem dois passos e não um.
   #
-  # ---------- e por que ela não espera o `verificar` ----------
+  # ---------- e por que ela não espera os testes ----------
   # Sem `needs:`. A sonda mede o BANCO, que não muda porque este PR mudou
   # um componente — o resultado dela é o mesmo com o lint verde ou
-  # vermelho. Pendurá-la no `verificar` faria uma vírgula mal formatada
+  # vermelho. Pendurá-la nos testes faria uma vírgula mal formatada
   # adiar a única medição que diz se a estante de alguém está aberta para
   # estranhos. Roda em paralelo, custa um runner de ~20 segundos, e não
   # instala nada: a sonda é `fetch` puro, sem uma dependência.
@@ -181,6 +367,10 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     name: Sonda de RLS
     runs-on: ubuntu-latest
+    # ~20 s quando roda. O teto é para o Supabase que não responde: sem
+    # ele, o job fica preso até as 6 horas padrão — e, pior, segura a
+    # fila da `sonda-rls` logo abaixo, travando a sonda de todo PR.
+    timeout-minutes: 5
 
     concurrency:
       group: sonda-rls
@@ -324,6 +514,7 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     name: Tipos das Edge Functions
     runs-on: ubuntu-latest
+    timeout-minutes: 5
 
     steps:
       - uses: actions/checkout@v7

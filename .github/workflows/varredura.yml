@@ -41,6 +41,10 @@ jobs:
   varrer:
     name: Oito larguras, no navegador
     runs-on: ubuntu-latest
+    # ~12 minutos medidos. O teto é o dobro e um pouco: folga para um
+    # runner lento, e corte para o navegador que trava esperando uma
+    # página que não vem — sem ele, o job gasta até 6 horas de runner.
+    timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@v7
@@ -53,7 +57,7 @@ jobs:
 
       - name: Instalar dependências
         working-directory: app-react
-        run: npm ci
+        run: npm ci --no-audit --no-fund
 
       # `--no-save`: o Playwright entra no `node_modules` deste job e NÃO
       # no `package.json`. É a diferença entre "o CI da varredura precisa
@@ -132,14 +136,14 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # `@v5` e não `@v4`: a primeira execução avisou que a v4 ainda tem
-      # como alvo o Node 20, que o runner deprecou e já está forçando
-      # para o 24. Um aviso por execução é o tipo de coisa que se aprende
-      # a ignorar — e o dia em que o forçado virar recusado, o passo que
-      # cai é o que GUARDA o resultado.
+      # `@v7`, a mesma major do checkout e do setup-node. A troca da v4
+      # para a v5 foi por aviso de Node 20 deprecado; depois ela ficou
+      # duas majors para trás sem ninguém notar. Um aviso por execução é o tipo
+      # de coisa que se aprende a ignorar — e o dia em que o forçado
+      # virar recusado, o passo que cai é o que GUARDA o resultado.
       - name: Guardar a saída
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: varredura
           path: |

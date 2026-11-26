@@ -216,18 +216,28 @@ mesma árvore mede 252,1 kB e a trava acusa estouro de 0,1 kB (medido em
 e o número que vale é o dele; para reproduzi-lo, rode o build com as duas
 variáveis preenchidas.
 
-O GitHub Actions (`.github/workflows/ci.yml`) roda tudo na ordem —
-`npm ci`, `npm audit --omit=dev --audit-level=high`, lint, formatação,
-tipos, testes com cobertura, build e orçamento — a cada push na `main` e a
-cada PR que sai do rascunho. PR em rascunho recebe o evento e **não** aluga
-runner: o CI se paga quando o conjunto está pronto.
+O GitHub Actions (`.github/workflows/ci.yml`) roda a cada push na `main` e a
+cada PR que sai do rascunho, com jobs em paralelo que dizem pelo nome o que
+quebrou:
 
-No mesmo fluxo, em paralelo, correm mais dois jobs: os **Tipos das Edge
-Functions** (`deno check` nos `.ts` de `supabase/functions/`) e a **Sonda
-de RLS** (o `supabase/sondar-rls.mjs`, descrito em "Banco de dados"). A
-sonda sai verde sem sondar nada quando faltam os segredos dela — e
-faltavam os seis na última execução do main (14/10/2026, PR #349). Ver o
-item 13 do `PENDENTE.md`.
+- **Validações do repositório** — marcador de conflito esquecido, segredo
+  commitado, `.env` versionado, arquivo grande, nomes que colidem no
+  Windows, Edge Function fora do botão de publicar e o `actionlint` nos
+  próprios workflows. Dá para rodar antes do push:
+  `bash .github/scripts/higiene-do-repositorio.sh`.
+- **Lint, tipos e build** — `npm audit --omit=dev --audit-level=high`, lint,
+  formatação, tipos, build e orçamento.
+- **Testes (fatia 1/3, 2/3, 3/3)** e **Testes e cobertura** — a suíte
+  dividida em três runners e juntada no fim; os pisos de cobertura valem
+  sobre o total.
+- **Tipos das Edge Functions** (`deno check` nos `.ts` de
+  `supabase/functions/`) e **Sonda de RLS** (o `supabase/sondar-rls.mjs`,
+  descrito em "Banco de dados"). A sonda sai verde sem sondar nada quando
+  faltam os segredos dela — e faltavam os seis na última execução do main
+  (14/10/2026, PR #349). Ver o item 13 do `PENDENTE.md`.
+
+PR em rascunho recebe o evento e **não** aluga runner: o CI se paga quando o
+conjunto está pronto.
 
 Há mais dois fluxos que abrem o app num navegador de verdade (Playwright).
 Os dois moram fora do `ci.yml` porque o Playwright são ~200 MB que

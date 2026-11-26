@@ -112,4 +112,26 @@ describe("o CI roda a suíte com a cobertura ligada", () => {
   it("e não roda a suíte duas vezes", () => {
     expect(ci).not.toMatch(/run: npm test\s*$/m);
   });
+
+  // ---------- as fatias zeram o piso; a junção, não ----------
+  // A suíte roda em três fatias e cada uma sozinha cobre ~55% do código,
+  // então nelas os pisos vão a zero pela linha de comando. O que mantém
+  // a catraca de pé é a junção (`--merge-reports`) cobrar os pisos do
+  // `vite.config.js` sobre o total. Se o zero vazar para a junção — um
+  // copiar e colar basta —, a catraca some sem nenhum teste falhar.
+  it("cobra os pisos na junção das fatias, e zera só dentro delas", () => {
+    // Só o código: os comentários do YAML falam das duas coisas juntas.
+    const semComentario = ci
+      .split("\n")
+      .filter((l) => !l.trim().startsWith("#"))
+      .join("\n");
+    const passos = semComentario.split(/\n\s*- name: /);
+    const juncao = passos.filter((p) => p.includes("--merge-reports"));
+    expect(juncao).toHaveLength(1);
+    expect(juncao[0]).toContain("test:coverage");
+    expect(juncao[0]).not.toContain("thresholds");
+    for (const p of passos.filter((p) => p.includes("thresholds"))) {
+      expect(p).toContain("--shard=");
+    }
+  });
 });

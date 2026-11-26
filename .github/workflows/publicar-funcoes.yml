@@ -56,6 +56,7 @@ on:
           - buscar-tmdb
           - buscar-mangadex
           - buscar-mangaupdates
+          - buscar-trakt
           - avisar-capitulos
           - apagar-conta
           - catalogo-verificado
@@ -67,20 +68,35 @@ permissions:
 
 # Duas publicações da mesma função ao mesmo tempo é sempre engano.
 concurrency:
-  group: publicar-funcao-${{ github.event.inputs.funcao }}
+  group: publicar-funcao-${{ inputs.funcao }}
   cancel-in-progress: false
 
 jobs:
   publicar:
-    name: Publicar ${{ github.event.inputs.funcao }}
+    name: Publicar ${{ inputs.funcao }}
     runs-on: ubuntu-latest
+    # Uma publicação leva menos de um minuto. O teto é para o CLI que
+    # trava esperando rede: sem ele, o job fica pendurado até as 6 horas
+    # padrão do GitHub, gastando minuto de runner à toa.
+    timeout-minutes: 10
 
     steps:
       - uses: actions/checkout@v7
 
-      - uses: supabase/setup-cli@v1
+      # ---------- `@v3` e `^3`, e não `@v1` e `latest` ----------
+      # A `@v1` roda em Node 20, que o runner já deprecou: hoje é aviso,
+      # no dia em que virar recusa o botão de publicar para de funcionar
+      # sem ninguém ter mexido em nada.
+      #
+      # E o `latest` instalava a CLI que tivesse saído na véspera. A
+      # major 4 já está em pré-lançamento (`4.0.0-next`): no dia em que
+      # ela virasse `latest`, a publicação passaria a rodar uma CLI com
+      # mudança incompatível sem nenhuma linha deste repositório mudar.
+      # `^3` continua recebendo correção dentro da major de hoje; subir
+      # para a 4 é um PR de uma linha, como deve ser.
+      - uses: supabase/setup-cli@v3
         with:
-          version: latest
+          version: ^3
 
       # ---------- avisa ANTES de gastar a chamada ----------
       # Sem os segredos, o `deploy` falha lá dentro com uma mensagem do
@@ -132,21 +148,31 @@ jobs:
       # Sem `--no-verify-jwt`, e é decisão registrada: as funções de
       # catálogo gastam cota em nome deste projeto, e quem as chama é o
       # app, que só existe depois do login. Ver o README.
+      # Os valores entram por `env`, e não interpolados direto no
+      # script: `${{ }}` dentro de `run:` é colado no bash ANTES de ele
+      # rodar, e é assim que entrada de usuário vira comando. Aqui a
+      # entrada é uma lista fechada, mas o hábito certo custa nada.
       - name: Publicar
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: |
-          supabase functions deploy "${{ github.event.inputs.funcao }}" \
-            --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
+          REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          FUNCAO: ${{ inputs.funcao }}
+        run: supabase functions deploy "$FUNCAO" --project-ref "$REF"
 
       - name: O que conferir agora
+        env:
+          FUNCAO: ${{ inputs.funcao }}
         run: |
-          echo "Publicada: ${{ github.event.inputs.funcao }}"
+          echo "Publicada: $FUNCAO"
           echo
           echo "A catalogo-verificado precisa do catalogo-verificado.sql rodado ANTES"
           echo "(sem ele, toda escolha responde 503 e a obra salva sem vínculo) e do"
           echo "segredo TMDB_KEY no painel. O catalogo-corte.sql vem só DEPOIS dela"
           echo "e do app novo no ar — ver docs/SECURITY-PRODUCTION-CHECKLIST.md."
+          echo
+          echo "A buscar-trakt precisa do segredo TRAKT_CLIENT_ID no painel; sem ele"
+          echo "responde {\"semChave\":true} e a importação diz que a fonte não está"
+          echo "configurada."
           echo
           echo "A buscar-tmdb tem dois modos. Para conferir o da recomendação"
           echo "(18 é Drama no TMDB), com a chave anon do painel:"
