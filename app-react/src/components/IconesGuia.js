@@ -23,7 +23,6 @@ import {
   IconCompartilhar,
   IconChatBalao,
   IconClaquete,
-  IconPerfil,
   IconRota,
   IconPasta,
   IconLapis,
@@ -44,6 +43,7 @@ import {
   IconPessoas,
   IconGrade,
   IconOrdenar,
+  IconEnviar,
 } from "./Icons";
 
 export const ICONE_GUIA = {
@@ -52,7 +52,6 @@ export const ICONE_GUIA = {
   Compartilhadas: IconCompartilhar,
   Grupos: IconChatBalao,
   "Tipos de mídia": IconClaquete,
-  "@nick": IconPerfil,
   Trilha: IconRota,
   Pastas: IconPasta,
   "Capítulo rápido": IconLapis,
@@ -62,19 +61,21 @@ export const ICONE_GUIA = {
   Estatísticas: IconGrafico,
   Tags: IconEtiqueta,
   Favoritos: IconEstrela,
-  "Estante pública": IconCompartilhar,
+  // O avião de papel, e não a seta de compartilhar: esta já é a das
+  // Compartilhadas, e duas linhas com o mesmo desenho na mesma tela
+  // pareciam o mesmo recurso.
+  "Estante pública": IconEnviar,
   Extensão: IconBaixar,
   "Meta semanal": IconAlvo,
   Backup: IconCaixa,
   Desfazer: IconDesfazer,
   "Funciona offline": IconOffline,
-  "3 visualizações": IconOlho,
+  // O mesmo ícone da opção Grade no seletor da barra — o verbete
+  // "Grade" se fundiu neste, e o desenho veio junto.
+  "3 visualizações": IconGrade,
   Amigos: IconPessoas,
-  Grade: IconGrade,
   Ordenações: IconOrdenar,
-  // Os três controles de privacidade e a aba nova. `IconOlho` é o
-  // mesmo do "3 visualizações" e `IconCompartilhar` o mesmo da estante
-  // pública: repetir desenho entre verbetes já é o padrão daqui (ver
+  // Os três controles de privacidade e a aba nova. Repetir desenho entre verbetes já é o padrão daqui (ver
   // Comprar e Backup), e inventar um ícone novo para cada um destes
   // diria menos que o desenho que a pessoa já reconhece.
   "Quem vê sua estante": IconOlho,

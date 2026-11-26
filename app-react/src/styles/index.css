@@ -3239,6 +3239,19 @@
     flex-shrink: 0;
   }
   .guia-grid .achv { background: var(--surface); opacity: 1; border-style: solid; box-shadow: 2px 2px 0 var(--ink); }
+  /* ---------- o Guia por partes ----------
+     As quatro partes ocupam a largura toda: é a navegação do modal, e
+     não um filtro encaixado ao lado de outra coisa. Sem contagem nos
+     rótulos — a 360px "PROGRESSO 8" já empurrava a última aba para fora,
+     e o número não ajuda a escolher. */
+  .guia-partes { display: flex; width: 100%; margin: 4px 0 14px; }
+  .guia-partes .seg-item { padding-inline: 6px; }
+  .guia-grid { display: grid; gap: 10px; }
+  .guia-grid .guia-texto { flex: 1; min-width: 0; }
+  /* O botão "ir lá" fica à direita do texto e não encolhe: o texto é que
+     quebra linha. `align-self: center` porque os verbetes de privacidade
+     têm quatro linhas e o botão colado no topo parecia de outro bloco. */
+  .guia-grid .guia-ir { flex: 0 0 auto; align-self: center; font-weight: 800; }
   .field-row .field { flex: 1; }
   .chips { display: flex; gap: 8px; flex-wrap: wrap; }
   .chip {

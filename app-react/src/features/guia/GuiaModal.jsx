@@ -1,14 +1,25 @@
-import { useEffect } from "react";
+import { useEffect, useId, useState } from "react";
 import { useStore } from "../../store/useStore";
-import { GUIA } from "../../lib/guia";
+import { GUIA, PARTES_DO_GUIA } from "../../lib/guia";
+import { acaoDoVerbete } from "../../lib/acoesDoGuia";
 import Modal from "../../components/Modal";
+import Segmentado from "../../components/Segmentado";
 import { escrever } from "../../lib/armazenamento";
 import { ICONE_GUIA } from "../../components/IconesGuia";
 import { IconGuia } from "../../components/Icons";
 
 // ---------- Guia da Estante ----------
+// Uma parte por vez (ver PARTES_DO_GUIA): o Guia é tela de CONSULTA, e
+// consulta começa pelo assunto. Os 29 verbetes num grid só pediam uma
+// rolagem longa para achar um.
 export default function GuiaModal() {
   const fecharGuia = useStore((s) => s.fecharGuia);
+  // Só o que decide se o botão do Sortear aparece. Assinar a estante
+  // inteira redesenharia o Guia a cada capítulo marcado — o mesmo
+  // cuidado da Tipbar.
+  const temFila = useStore((s) => s.obras.some((o) => o.status === "comecar"));
+  const [parte, setParte] = useState(PARTES_DO_GUIA[0].id);
+  const idPainel = useId();
 
   useEffect(() => {
     escrever("estante:guia-v1", "1"); // não abre sozinho de novo
@@ -16,6 +27,9 @@ export default function GuiaModal() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [fecharGuia]);
+
+  const estado = { obras: temFila ? [{ status: "comecar" }] : [] };
+  const verbetes = GUIA.filter((g) => g.parte === parte);
 
   return (
     <Modal onClose={fecharGuia} className="medio" rotulo="Guia da Estante">
@@ -26,25 +40,50 @@ export default function GuiaModal() {
       <h2 className="display">
         <IconGuia aria-hidden="true" /> Guia da Estante
       </h2>
-      <div className="guia-grid">
-        {GUIA.map((g) => {
+      <Segmentado
+        className="guia-partes"
+        como="tablist"
+        rotulo="Partes do Guia"
+        idPainel={idPainel}
+        opcoes={PARTES_DO_GUIA}
+        valor={parte}
+        onChange={setParte}
+      />
+      <div className="guia-grid" id={idPainel} role="tabpanel">
+        {verbetes.map((g) => {
           const Icone = ICONE_GUIA[g.nome];
+          const acao = acaoDoVerbete(g.nome, estado);
           return (
             <div className="achv" key={g.nome}>
               <span className="emo">
                 <Icone />
               </span>
-              <span>
+              <span className="guia-texto">
                 <span className="nm">{g.nome}</span>
                 <br />
                 <span className="ds">{g.desc}</span>
               </span>
+              {acao && (
+                <button
+                  type="button"
+                  className="tagchip guia-ir"
+                  onClick={() => {
+                    // Fecha antes: a ação pode abrir outro modal (Pastas,
+                    // Estatísticas, a roleta), e dois empilhados deixariam
+                    // o Guia por cima do lugar para onde ele mandou.
+                    fecharGuia();
+                    acao.fazer(useStore.getState());
+                  }}
+                >
+                  {acao.rotulo}
+                </button>
+              )}
             </div>
           );
         })}
       </div>
-      {/* `fixa`: são 25 verbetes, e a 360px a saída ficava no fim de uma
-          rolagem longa. Ver .modal-actions.fixa no CSS. */}
+      {/* `fixa`: a 360px a saída ficava no fim de uma rolagem longa. Ver
+          .modal-actions.fixa no CSS. */}
       <div className="modal-actions fixa">
         <button type="button" className="btn-primary" onClick={fecharGuia}>
           Entendi
