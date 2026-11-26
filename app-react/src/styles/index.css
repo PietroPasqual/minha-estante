@@ -3285,34 +3285,6 @@
     line-height: 1.25;
     color: var(--ink);
   }
-  /* ---------- Comece por aqui ----------
-     Uma caixa só, sem sombra: fica acima das abas e não pode parecer mais
-     um verbete. Some de vez quando os três passos estão feitos. */
-  .guia-comece {
-    border: 2px dashed var(--ink);
-    border-radius: 8px;
-    padding: 10px 12px;
-    margin: 4px 0 14px;
-  }
-  .guia-comece h3 {
-    margin: 0 0 8px;
-    font-size: 11px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.8px;
-  }
-  .guia-comece ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-  .guia-comece li { display: flex; align-items: center; gap: 10px; }
-  .guia-comece .nm { font-size: 12px; font-weight: 800; text-transform: uppercase; }
-  .guia-comece .ds { font-size: 10.5px; color: var(--muted); font-weight: 600; }
-  .guia-passo-num {
-    flex: 0 0 26px;
-    font-size: 12px;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-  }
-  .guia-comece li.feito { color: var(--muted); }
-  .guia-comece li.feito .nm { text-decoration: line-through; }
   .field-row .field { flex: 1; }
   .chips { display: flex; gap: 8px; flex-wrap: wrap; }
   .chip {

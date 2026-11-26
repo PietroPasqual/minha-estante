@@ -26,3 +26,21 @@ export function passosDoOnboarding({ obras = [], metaEscolhida = false, instalad
     instalacao: Boolean(instalado),
   };
 }
+
+// ---------- um "comece por aqui" de cada vez ----------
+// Na primeira visita o Guia nasce aberto (ver `guiaAberto` no uiSlice) e,
+// numa conta nova, o onboarding também aparece — a estante está vazia.
+// Os dois juntos eram dois modais empilhados, cada um com seu "comece
+// por aqui". O onboarding é o que pede AÇÃO (trazer a primeira obra), e
+// por isso tem a vez; o Guia é consulta, e espera.
+//
+// Esperar é não aparecer nesta visita SEM gravar que foi visto: ele
+// volta sozinho na próxima, quando o onboarding já saiu de cena. E
+// enquanto a estante carrega não dá para saber se o onboarding virá, então
+// o Guia da primeira visita também espera a carga.
+//
+// Só vale para o Guia que abriu SOZINHO. O que a pessoa abre pelo botão
+// já gravou a chave na primeira montagem e nunca cai aqui.
+export function guiaEspera({ primeiraVisita, carregando, onboardingNaTela }) {
+  return primeiraVisita && (carregando || onboardingNaTela);
+}

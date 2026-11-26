@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense } from "react";
+import { Fragment, lazy, Suspense, useEffect } from "react";
 import { AnimatePresence } from "motion/react";
 import { useAuth } from "./hooks/useAuth";
 import { useSync } from "./hooks/useSync";
@@ -22,7 +22,8 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import PortaDeEntrada from "./features/auth/PortaDeEntrada";
 import { adiar } from "./lib/adiado";
 import { chaveRascunhoObra } from "./lib/rascunhoObra";
-import { onboardingIniciado } from "./lib/onboarding";
+import { ler } from "./lib/armazenamento";
+import { guiaEspera, onboardingEncerrado, onboardingIniciado } from "./lib/onboarding";
 
 // Modais raros e a estante pública viram "pedaços" carregados só quando
 // abertos — quem faz login não baixa o código do Guia, da roleta, etc.
@@ -120,6 +121,25 @@ export default function App() {
   const estanteVazia = useStore((s) => s.obras.length === 0);
   const forcarOnboarding = busca.get("onboarding") === "1";
   const mostrarOnboarding = forcarOnboarding || estanteVazia || onboardingIniciado(user?.id);
+  // O componente some sozinho quando encerrado; aqui a pergunta é se ele
+  // vai, de fato, ocupar a tela — é o que decide se o Guia espera.
+  const onboardingNaTela =
+    Boolean(user) &&
+    !carregandoObras &&
+    mostrarOnboarding &&
+    (forcarOnboarding || !onboardingEncerrado(user?.id));
+  const guiaEsperando = guiaEspera({
+    primeiraVisita: !ler("estante:guia-v1"),
+    carregando: carregandoObras,
+    onboardingNaTela,
+  });
+  // Ceder a vez é FECHAR, e não só deixar de desenhar: com o Guia ainda
+  // aberto na loja, ele pularia na tela no primeiro redesenho depois de
+  // o onboarding sair — um modal surgindo do nada, no meio do uso. Fechar
+  // sem gravar `estante:guia-v1` o devolve na próxima visita.
+  useEffect(() => {
+    if (onboardingNaTela && !ler("estante:guia-v1")) useStore.getState().fecharGuia();
+  }, [onboardingNaTela]);
   // A cor de quem é dono da tela aberta: a HomePage pinta o `#app-view`
   // com ela, e os modais abaixo, que nascem FORA dele, recebem a mesma.
   // Chamado aqui, antes dos `return` de cima, porque hook não pode
@@ -242,7 +262,7 @@ export default function App() {
               </ErrorBoundary>
             )}
             {recoveryAberto && <RecoveryModal />}
-            {guiaAberto && (
+            {guiaAberto && !guiaEsperando && (
               <ErrorBoundary aoFechar={() => useStore.getState().fecharGuia()}>
                 <GuiaModal />
               </ErrorBoundary>
