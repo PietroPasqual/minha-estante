@@ -65,7 +65,7 @@ jobs:
 
       - name: Instalar dependências
         working-directory: app-react
-        run: npm ci
+        run: npm ci --no-audit --no-fund
 
       # `--no-save`, exatamente como na varredura: o Playwright entra no
       # `node_modules` deste job e NÃO no `package.json`. É a diferença

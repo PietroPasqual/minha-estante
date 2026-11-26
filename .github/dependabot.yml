@@ -117,6 +117,16 @@ updates:
     # três deles, e o modo como estrangula é o pior possível: em silêncio.
     open-pull-requests-limit: 8
 
+    # ---------- a versão nova espera uns dias antes de virar PR ----------
+    # Os ataques de cadeia de suprimento no npm seguem o mesmo roteiro:
+    # versão maliciosa publicada, descoberta e retirada em horas ou
+    # poucos dias. Quem atualiza no dia em que sai é quem instala. A
+    # espera não vale para alerta de SEGURANÇA — esse o Dependabot abre
+    # na hora, por fora desta regra —, só para a atualização de rotina.
+    cooldown:
+      default-days: 3
+      semver-major-days: 7
+
     labels:
       - dependências
 
@@ -141,6 +151,18 @@ updates:
       day: monday
       time: "07:00"
       timezone: America/Sao_Paulo
+    # ---------- todas as actions num PR só ----------
+    # Com um PR por action, o `upload-artifact` ficou duas majors para
+    # trás (v5 com a v7 no ar) e o `supabase/setup-cli` também (v1 com a
+    # v3 no ar). Um PR por semana com tudo junto é um PR que se olha.
+    # Atualização de action quase nunca conflita entre si, e
+    # o CI inteiro roda por cima do PR do mesmo jeito.
+    groups:
+      actions:
+        patterns:
+          - "*"
+    cooldown:
+      default-days: 3
     open-pull-requests-limit: 3
     labels:
       - dependências
