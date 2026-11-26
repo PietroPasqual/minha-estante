@@ -1,8 +1,12 @@
 /* =================================================================
    CONFIGURAÇÃO — chaves do projeto Supabase
+   Ficam em branco no repositório de propósito: este código é só
+   consulta, e com a chave real ele escrevia no banco de produção.
+   Para rodar, cole a "Project URL" e a chave "anon/public" (NUNCA a
+   service_role) de um projeto de TESTE. Ver legacy/README.md.
    ================================================================= */
-const SUPABASE_URL = "https://tyeaxmbsndzmjxnreklm.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_Co0KgsWJKzBLiYH99FxHDQ_SMqEwyfb";
+const SUPABASE_URL = "COLE_AQUI_A_PROJECT_URL";
+const SUPABASE_ANON_KEY = "COLE_AQUI_A_CHAVE_ANON";
 /* ================================================================= */
 
 const STATUS = {

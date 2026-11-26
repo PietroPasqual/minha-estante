@@ -310,3 +310,14 @@ grupo-clube.sql
 # Rodar fora de ordem não estraga nada: ele lê o catálogo e é
 # idempotente. Só não faria efeito nas políticas ainda não criadas.
 rls-uma-vez-por-consulta.sql
+
+# ---------- 10. os tokens de push do app nativo ----------
+# Tabela própria, separada da `push_inscricoes` (que é de Web Push). Vem
+# DEPOIS do `rls-uma-vez-por-consulta.sql` de propósito: ela já nasce com
+# `(select auth.uid())` nas quatro políticas, então não tem o que aquele
+# passo consertaria — e pô-la antes faria o passo 9 reescrever políticas
+# que já estavam certas, sem ganho e com uma linha a mais de diferença
+# entre o que este arquivo diz e o que o banco tem.
+#
+# Não depende de nada acima além do `auth.users`, que o Supabase já traz.
+push-nativo.sql

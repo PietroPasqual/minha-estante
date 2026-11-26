@@ -1,0 +1,1220 @@
+{
+  "gerado_de": "app-react/src/lib/importar.js",
+  "gerado_em": "2026-10-01",
+  "brutos": [
+    {
+      "bruto": "CURRENT",
+      "chave": "CURRENT",
+      "status": "lendo"
+    },
+    {
+      "bruto": "WATCHING",
+      "chave": "WATCHING",
+      "status": "lendo"
+    },
+    {
+      "bruto": "READING",
+      "chave": "READING",
+      "status": "lendo"
+    },
+    {
+      "bruto": "REPEATING",
+      "chave": "REPEATING",
+      "status": "lendo"
+    },
+    {
+      "bruto": "PLANNING",
+      "chave": "PLANNING",
+      "status": "comecar"
+    },
+    {
+      "bruto": "Plan to Read",
+      "chave": "PLANTOREAD",
+      "status": "comecar"
+    },
+    {
+      "bruto": "Plan to Watch",
+      "chave": "PLANTOWATCH",
+      "status": "comecar"
+    },
+    {
+      "bruto": "COMPLETED",
+      "chave": "COMPLETED",
+      "status": "finalizado"
+    },
+    {
+      "bruto": "Completed",
+      "chave": "COMPLETED",
+      "status": "finalizado"
+    },
+    {
+      "bruto": "PAUSED",
+      "chave": "PAUSED",
+      "status": "em_pausa"
+    },
+    {
+      "bruto": "On-Hold",
+      "chave": "ONHOLD",
+      "status": "em_pausa"
+    },
+    {
+      "bruto": "on_hold",
+      "chave": "ONHOLD",
+      "status": "em_pausa"
+    },
+    {
+      "bruto": "DROPPED",
+      "chave": "DROPPED",
+      "status": "dropado"
+    },
+    {
+      "bruto": "Dropped",
+      "chave": "DROPPED",
+      "status": "dropado"
+    },
+    {
+      "bruto": "watching",
+      "chave": "WATCHING",
+      "status": "lendo"
+    },
+    {
+      "bruto": "",
+      "chave": "",
+      "status": "comecar"
+    },
+    {
+      "bruto": null,
+      "chave": "",
+      "status": "comecar"
+    },
+    {
+      "bruto": "Algo novo",
+      "chave": "ALGONOVO",
+      "status": "comecar"
+    }
+  ],
+  "entradas": [
+    {
+      "nome": "completa",
+      "entrada": {
+        "fonte": "anilist",
+        "idExterno": "1",
+        "titulo": "Berserk",
+        "titulos": [
+          "Berserk",
+          "ベルセルク"
+        ],
+        "tipo": "manga",
+        "statusExterno": "CURRENT",
+        "progresso": 120,
+        "total": 380,
+        "nota": 9.5,
+        "pub": "pausada",
+        "capa": "https://s4.anilist.co/b.jpg",
+        "notas": "",
+        "generos": [
+          "Action",
+          "Drama",
+          "Fantasy"
+        ]
+      },
+      "obra": {
+        "name": "Berserk",
+        "tipo": "manga",
+        "chapter": 120,
+        "status": "lendo",
+        "last_chapter": 380,
+        "tags": [
+          "Ação",
+          "Drama",
+          "Fantasia"
+        ],
+        "rating": 9.5,
+        "cover_url": "https://s4.anilist.co/b.jpg",
+        "pub_status": "pausada"
+      },
+      "chaves": [
+        "berserk"
+      ]
+    },
+    {
+      "nome": "terminou lá sem contar episódio",
+      "entrada": {
+        "fonte": "anilist",
+        "idExterno": "1",
+        "titulo": "Berserk",
+        "titulos": [
+          "Berserk",
+          "ベルセルク"
+        ],
+        "tipo": "manga",
+        "statusExterno": "COMPLETED",
+        "progresso": 0,
+        "total": 380,
+        "nota": 9.5,
+        "pub": "pausada",
+        "capa": "https://s4.anilist.co/b.jpg",
+        "notas": "",
+        "generos": [
+          "Action",
+          "Drama",
+          "Fantasy"
+        ]
+      },
+      "obra": {
+        "name": "Berserk",
+        "tipo": "manga",
+        "chapter": 380,
+        "status": "finalizado",
+        "last_chapter": 380,
+        "tags": [
+          "Ação",
+          "Drama",
+          "Fantasia"
+        ],
+        "rating": 9.5,
+        "cover_url": "https://s4.anilist.co/b.jpg",
+        "pub_status": "pausada"
+      },
+      "chaves": [
+        "berserk"
+      ]
+    },
+    {
+      "nome": "terminou e o total é desconhecido",
+      "entrada": {
+        "fonte": "anilist",
+        "idExterno": "1",
+        "titulo": "Berserk",
+        "titulos": [
+          "Berserk",
+          "ベルセルク"
+        ],
+        "tipo": "manga",
+        "statusExterno": "COMPLETED",
+        "progresso": 0,
+        "total": 0,
+        "nota": 9.5,
+        "pub": "pausada",
+        "capa": "https://s4.anilist.co/b.jpg",
+        "notas": "",
+        "generos": [
+          "Action",
+          "Drama",
+          "Fantasy"
+        ]
+      },
+      "obra": {
+        "name": "Berserk",
+        "tipo": "manga",
+        "chapter": 0,
+        "status": "finalizado",
+        "last_chapter": null,
+        "tags": [
+          "Ação",
+          "Drama",
+          "Fantasia"
+        ],
+        "rating": 9.5,
+        "cover_url": "https://s4.anilist.co/b.jpg",
+        "pub_status": "pausada"
+      },
+      "chaves": [
+        "berserk"
+      ]
+    },
+    {
+      "nome": "progresso passa do total",
+      "entrada": {
+        "fonte": "anilist",
+        "idExterno": "1",
+        "titulo": "Berserk",
+        "titulos": [
+          "Berserk",
+          "ベルセルク"
+        ],
+        "tipo": "manga",
+        "statusExterno": "CURRENT",
+        "progresso": 412,
+        "total": 380,
+        "nota": 9.5,
+        "pub": "pausada",
+        "capa": "https://s4.anilist.co/b.jpg",
+        "notas": "",
+        "generos": [
+          "Action",
+          "Drama",
+          "Fantasy"
+        ]
+      },
+      "obra": {
+        "name": "Berserk",
+        "tipo": "manga",
+        "chapter": 412,
+        "status": "lendo",
+        "last_chapter": 412,
+        "tags": [
+          "Ação",
+          "Drama",
+          "Fantasia"
+        ],
+        "rating": 9.5,
+        "cover_url": "https://s4.anilist.co/b.jpg",
+        "pub_status": "pausada"
+      },
+      "chaves": [
+        "berserk"
+      ]
+    },
+    {
+      "nome": "progresso e total quebrados",
+      "entrada": {
+        "fonte": "anilist",
+        "idExterno": "1",
+        "titulo": "Berserk",
+        "titulos": [
+          "Berserk",
+          "ベルセルク"
+        ],
+        "tipo": "manga",
+        "statusExterno": "CURRENT",
+        "progresso": "12.7",
+        "total": "abc",
+        "nota": 9.5,
+        "pub": "pausada",
+        "capa": "https://s4.anilist.co/b.jpg",
+        "notas": "",
+        "generos": [
+          "Action",
+          "Drama",
+          "Fantasy"
+        ]
+      },
+      "obra": {
+        "name": "Berserk",
+        "tipo": "manga",
+        "chapter": 12,
+        "status": "lendo",
+        "last_chapter": null,
+        "tags": [
+          "Ação",
+          "Drama",
+          "Fantasia"
+        ],
+        "rating": 9.5,
+        "cover_url": "https://s4.anilist.co/b.jpg",
+        "pub_status": "pausada"
+      },
+      "chaves": [
+        "berserk"
+      ]
+    },
+    {
+      "nome": "negativo e nulo",
+      "entrada": {
+        "fonte": "anilist",
+        "idExterno": "1",
+        "titulo": "Berserk",
+        "titulos": [
+          "Berserk",
+          "ベルセルク"
+        ],
+        "tipo": "manga",
+        "statusExterno": "CURRENT",
+        "progresso": -3,
+        "total": null,
+        "nota": 9.5,
+        "pub": "pausada",
+        "capa": "https://s4.anilist.co/b.jpg",
+        "notas": "",
+        "generos": [
+          "Action",
+          "Drama",
+          "Fantasy"
+        ]
+      },
+      "obra": {
+        "name": "Berserk",
+        "tipo": "manga",
+        "chapter": 0,
+        "status": "lendo",
+        "last_chapter": null,
+        "tags": [
+          "Ação",
+          "Drama",
+          "Fantasia"
+        ],
+        "rating": 9.5,
+        "cover_url": "https://s4.anilist.co/b.jpg",
+        "pub_status": "pausada"
+      },
+      "chaves": [
+        "berserk"
+      ]
+    },
+    {
+      "nome": "nota zero não é nota",
+      "entrada": {
+        "fonte": "anilist",
+        "idExterno": "1",
+        "titulo": "Berserk",
+        "titulos": [
+          "Berserk",
+          "ベルセルク"
+        ],
+        "tipo": "manga",
+        "statusExterno": "CURRENT",
+        "progresso": 120,
+        "total": 380,
+        "nota": 0,
+        "pub": "pausada",
+        "capa": "https://s4.anilist.co/b.jpg",
+        "notas": "",
+        "generos": [
+          "Action",
+          "Drama",
+          "Fantasy"
+        ]
+      },
+      "obra": {
+        "name": "Berserk",
+        "tipo": "manga",
+        "chapter": 120,
+        "status": "lendo",
+        "last_chapter": 380,
+        "tags": [
+          "Ação",
+          "Drama",
+          "Fantasia"
+        ],
+        "cover_url": "https://s4.anilist.co/b.jpg",
+        "pub_status": "pausada"
+      },
+      "chaves": [
+        "berserk"
+      ]
+    },
+    {
+      "nome": "nota com casas e acima de 10",
+      "entrada": {
+        "fonte": "anilist",
+        "idExterno": "1",
+        "titulo": "Berserk",
+        "titulos": [
+          "Berserk",
+          "ベルセルク"
+        ],
+        "tipo": "manga",
+        "statusExterno": "CURRENT",
+        "progresso": 120,
+        "total": 380,
+        "nota": 10.04,
+        "pub": "pausada",
+        "capa": "https://s4.anilist.co/b.jpg",
+        "notas": "",
+        "generos": [
+          "Action",
+          "Drama",
+          "Fantasy"
+        ]
+      },
+      "obra": {
+        "name": "Berserk",
+        "tipo": "manga",
+        "chapter": 120,
+        "status": "lendo",
+        "last_chapter": 380,
+        "tags": [
+          "Ação",
+          "Drama",
+          "Fantasia"
+        ],
+        "rating": 10,
+        "cover_url": "https://s4.anilist.co/b.jpg",
+        "pub_status": "pausada"
+      },
+      "chaves": [
+        "berserk"
+      ]
+    },
+    {
+      "nome": "nota 7.25",
+      "entrada": {
+        "fonte": "anilist",
+        "idExterno": "1",
+        "titulo": "Berserk",
+        "titulos": [
+          "Berserk",
+          "ベルセルク"
+        ],
+        "tipo": "manga",
+        "statusExterno": "CURRENT",
+        "progresso": 120,
+        "total": 380,
+        "nota": 7.25,
+        "pub": "pausada",
+        "capa": "https://s4.anilist.co/b.jpg",
+        "notas": "",
+        "generos": [
+          "Action",
+          "Drama",
+          "Fantasy"
+        ]
+      },
+      "obra": {
+        "name": "Berserk",
+        "tipo": "manga",
+        "chapter": 120,
+        "status": "lendo",
+        "last_chapter": 380,
+        "tags": [
+          "Ação",
+          "Drama",
+          "Fantasia"
+        ],
+        "rating": 7.3,
+        "cover_url": "https://s4.anilist.co/b.jpg",
+        "pub_status": "pausada"
+      },
+      "chaves": [
+        "berserk"
+      ]
+    },
+    {
+      "nome": "nota 10.5: o teto vale depois de arredondar",
+      "entrada": {
+        "fonte": "anilist",
+        "idExterno": "1",
+        "titulo": "Berserk",
+        "titulos": [
+          "Berserk",
+          "ベルセルク"
+        ],
+        "tipo": "manga",
+        "statusExterno": "CURRENT",
+        "progresso": 120,
+        "total": 380,
+        "nota": 10.5,
+        "pub": "pausada",
+        "capa": "https://s4.anilist.co/b.jpg",
+        "notas": "",
+        "generos": [
+          "Action",
+          "Drama",
+          "Fantasy"
+        ]
+      },
+      "obra": {
+        "name": "Berserk",
+        "tipo": "manga",
+        "chapter": 120,
+        "status": "lendo",
+        "last_chapter": 380,
+        "tags": [
+          "Ação",
+          "Drama",
+          "Fantasia"
+        ],
+        "rating": 10,
+        "cover_url": "https://s4.anilist.co/b.jpg",
+        "pub_status": "pausada"
+      },
+      "chaves": [
+        "berserk"
+      ]
+    },
+    {
+      "nome": "nota que não é número",
+      "entrada": {
+        "fonte": "anilist",
+        "idExterno": "1",
+        "titulo": "Berserk",
+        "titulos": [
+          "Berserk",
+          "ベルセルク"
+        ],
+        "tipo": "manga",
+        "statusExterno": "CURRENT",
+        "progresso": 120,
+        "total": 380,
+        "nota": "bom",
+        "pub": "pausada",
+        "capa": "https://s4.anilist.co/b.jpg",
+        "notas": "",
+        "generos": [
+          "Action",
+          "Drama",
+          "Fantasy"
+        ]
+      },
+      "obra": {
+        "name": "Berserk",
+        "tipo": "manga",
+        "chapter": 120,
+        "status": "lendo",
+        "last_chapter": 380,
+        "tags": [
+          "Ação",
+          "Drama",
+          "Fantasia"
+        ],
+        "cover_url": "https://s4.anilist.co/b.jpg",
+        "pub_status": "pausada"
+      },
+      "chaves": [
+        "berserk"
+      ]
+    },
+    {
+      "nome": "sem capa nem situação",
+      "entrada": {
+        "fonte": "anilist",
+        "idExterno": "1",
+        "titulo": "Berserk",
+        "titulos": [
+          "Berserk",
+          "ベルセルク"
+        ],
+        "tipo": "manga",
+        "statusExterno": "CURRENT",
+        "progresso": 120,
+        "total": 380,
+        "nota": 9.5,
+        "pub": null,
+        "capa": null,
+        "notas": "",
+        "generos": [
+          "Action",
+          "Drama",
+          "Fantasy"
+        ]
+      },
+      "obra": {
+        "name": "Berserk",
+        "tipo": "manga",
+        "chapter": 120,
+        "status": "lendo",
+        "last_chapter": 380,
+        "tags": [
+          "Ação",
+          "Drama",
+          "Fantasia"
+        ],
+        "rating": 9.5
+      },
+      "chaves": [
+        "berserk"
+      ]
+    },
+    {
+      "nome": "anotação com espaço",
+      "entrada": {
+        "fonte": "anilist",
+        "idExterno": "1",
+        "titulo": "Berserk",
+        "titulos": [
+          "Berserk",
+          "ベルセルク"
+        ],
+        "tipo": "manga",
+        "statusExterno": "CURRENT",
+        "progresso": 120,
+        "total": 380,
+        "nota": 9.5,
+        "pub": "pausada",
+        "capa": "https://s4.anilist.co/b.jpg",
+        "notas": "  li no ônibus  ",
+        "generos": [
+          "Action",
+          "Drama",
+          "Fantasy"
+        ]
+      },
+      "obra": {
+        "name": "Berserk",
+        "tipo": "manga",
+        "chapter": 120,
+        "status": "lendo",
+        "last_chapter": 380,
+        "tags": [
+          "Ação",
+          "Drama",
+          "Fantasia"
+        ],
+        "rating": 9.5,
+        "cover_url": "https://s4.anilist.co/b.jpg",
+        "pub_status": "pausada",
+        "notes": "li no ônibus"
+      },
+      "chaves": [
+        "berserk"
+      ]
+    },
+    {
+      "nome": "anotação só espaço",
+      "entrada": {
+        "fonte": "anilist",
+        "idExterno": "1",
+        "titulo": "Berserk",
+        "titulos": [
+          "Berserk",
+          "ベルセルク"
+        ],
+        "tipo": "manga",
+        "statusExterno": "CURRENT",
+        "progresso": 120,
+        "total": 380,
+        "nota": 9.5,
+        "pub": "pausada",
+        "capa": "https://s4.anilist.co/b.jpg",
+        "notas": "   ",
+        "generos": [
+          "Action",
+          "Drama",
+          "Fantasy"
+        ]
+      },
+      "obra": {
+        "name": "Berserk",
+        "tipo": "manga",
+        "chapter": 120,
+        "status": "lendo",
+        "last_chapter": 380,
+        "tags": [
+          "Ação",
+          "Drama",
+          "Fantasia"
+        ],
+        "rating": 9.5,
+        "cover_url": "https://s4.anilist.co/b.jpg",
+        "pub_status": "pausada"
+      },
+      "chaves": [
+        "berserk"
+      ]
+    },
+    {
+      "nome": "sem tipo",
+      "entrada": {
+        "fonte": "anilist",
+        "idExterno": "1",
+        "titulo": "Berserk",
+        "titulos": [
+          "Berserk",
+          "ベルセルク"
+        ],
+        "statusExterno": "CURRENT",
+        "progresso": 120,
+        "total": 380,
+        "nota": 9.5,
+        "pub": "pausada",
+        "capa": "https://s4.anilist.co/b.jpg",
+        "notas": "",
+        "generos": [
+          "Action",
+          "Drama",
+          "Fantasy"
+        ]
+      },
+      "obra": {
+        "name": "Berserk",
+        "tipo": "manga",
+        "chapter": 120,
+        "status": "lendo",
+        "last_chapter": 380,
+        "tags": [
+          "Ação",
+          "Drama",
+          "Fantasia"
+        ],
+        "rating": 9.5,
+        "cover_url": "https://s4.anilist.co/b.jpg",
+        "pub_status": "pausada"
+      },
+      "chaves": [
+        "berserk"
+      ]
+    },
+    {
+      "nome": "abandonada",
+      "entrada": {
+        "fonte": "anilist",
+        "idExterno": "1",
+        "titulo": "Berserk",
+        "titulos": [
+          "Berserk",
+          "ベルセルク"
+        ],
+        "tipo": "manga",
+        "statusExterno": "DROPPED",
+        "progresso": 0,
+        "total": 380,
+        "nota": 9.5,
+        "pub": "pausada",
+        "capa": "https://s4.anilist.co/b.jpg",
+        "notas": "",
+        "generos": [
+          "Action",
+          "Drama",
+          "Fantasy"
+        ]
+      },
+      "obra": {
+        "name": "Berserk",
+        "tipo": "manga",
+        "chapter": 0,
+        "status": "dropado",
+        "last_chapter": 380,
+        "tags": [
+          "Ação",
+          "Drama",
+          "Fantasia"
+        ],
+        "rating": 9.5,
+        "cover_url": "https://s4.anilist.co/b.jpg",
+        "pub_status": "pausada"
+      },
+      "chaves": [
+        "berserk"
+      ]
+    },
+    {
+      "nome": "gêneros repetidos e desconhecidos",
+      "entrada": {
+        "fonte": "anilist",
+        "idExterno": "1",
+        "titulo": "Berserk",
+        "titulos": [
+          "Berserk",
+          "ベルセルク"
+        ],
+        "tipo": "manga",
+        "statusExterno": "CURRENT",
+        "progresso": 120,
+        "total": 380,
+        "nota": 9.5,
+        "pub": "pausada",
+        "capa": "https://s4.anilist.co/b.jpg",
+        "notas": "",
+        "generos": [
+          "Action",
+          "Ação",
+          "Dark Fantasy",
+          ""
+        ]
+      },
+      "obra": {
+        "name": "Berserk",
+        "tipo": "manga",
+        "chapter": 120,
+        "status": "lendo",
+        "last_chapter": 380,
+        "tags": [
+          "Ação",
+          "Dark Fantasy"
+        ],
+        "rating": 9.5,
+        "cover_url": "https://s4.anilist.co/b.jpg",
+        "pub_status": "pausada"
+      },
+      "chaves": [
+        "berserk"
+      ]
+    },
+    {
+      "nome": "sem gêneros",
+      "entrada": {
+        "fonte": "anilist",
+        "idExterno": "1",
+        "titulo": "Berserk",
+        "titulos": [
+          "Berserk",
+          "ベルセルク"
+        ],
+        "tipo": "manga",
+        "statusExterno": "CURRENT",
+        "progresso": 120,
+        "total": 380,
+        "nota": 9.5,
+        "pub": "pausada",
+        "capa": "https://s4.anilist.co/b.jpg",
+        "notas": ""
+      },
+      "obra": {
+        "name": "Berserk",
+        "tipo": "manga",
+        "chapter": 120,
+        "status": "lendo",
+        "last_chapter": 380,
+        "tags": [],
+        "rating": 9.5,
+        "cover_url": "https://s4.anilist.co/b.jpg",
+        "pub_status": "pausada"
+      },
+      "chaves": [
+        "berserk"
+      ]
+    },
+    {
+      "nome": "título com espaço",
+      "entrada": {
+        "fonte": "anilist",
+        "idExterno": "1",
+        "titulo": "  Berserk  ",
+        "titulos": [
+          "Berserk",
+          "ベルセルク"
+        ],
+        "tipo": "manga",
+        "statusExterno": "CURRENT",
+        "progresso": 120,
+        "total": 380,
+        "nota": 9.5,
+        "pub": "pausada",
+        "capa": "https://s4.anilist.co/b.jpg",
+        "notas": "",
+        "generos": [
+          "Action",
+          "Drama",
+          "Fantasy"
+        ]
+      },
+      "obra": {
+        "name": "Berserk",
+        "tipo": "manga",
+        "chapter": 120,
+        "status": "lendo",
+        "last_chapter": 380,
+        "tags": [
+          "Ação",
+          "Drama",
+          "Fantasia"
+        ],
+        "rating": 9.5,
+        "cover_url": "https://s4.anilist.co/b.jpg",
+        "pub_status": "pausada"
+      },
+      "chaves": [
+        "berserk"
+      ]
+    },
+    {
+      "nome": "sem título",
+      "entrada": {
+        "fonte": "anilist",
+        "idExterno": "1",
+        "titulo": "",
+        "titulos": [
+          "Berserk",
+          "ベルセルク"
+        ],
+        "tipo": "manga",
+        "statusExterno": "CURRENT",
+        "progresso": 120,
+        "total": 380,
+        "nota": 9.5,
+        "pub": "pausada",
+        "capa": "https://s4.anilist.co/b.jpg",
+        "notas": "",
+        "generos": [
+          "Action",
+          "Drama",
+          "Fantasy"
+        ]
+      },
+      "obra": null,
+      "chaves": [
+        "berserk"
+      ]
+    },
+    {
+      "nome": "nada",
+      "entrada": null,
+      "obra": null,
+      "chaves": []
+    }
+  ],
+  "previas": {
+    "lista": [
+      {
+        "fonte": "anilist",
+        "idExterno": "1",
+        "titulo": "Demon Slayer",
+        "titulos": [
+          "Demon Slayer",
+          "Kimetsu no Yaiba",
+          "鬼滅の刃"
+        ],
+        "tipo": "manga",
+        "statusExterno": "CURRENT",
+        "progresso": 120,
+        "total": 380,
+        "nota": 9.5,
+        "pub": "pausada",
+        "capa": "https://s4.anilist.co/b.jpg",
+        "notas": "",
+        "generos": [
+          "Action",
+          "Drama",
+          "Fantasy"
+        ]
+      },
+      {
+        "fonte": "anilist",
+        "idExterno": "1",
+        "titulo": "re zero",
+        "titulos": [
+          "re zero"
+        ],
+        "tipo": "manga",
+        "statusExterno": "CURRENT",
+        "progresso": 120,
+        "total": 380,
+        "nota": 9.5,
+        "pub": "pausada",
+        "capa": "https://s4.anilist.co/b.jpg",
+        "notas": "",
+        "generos": [
+          "Action",
+          "Drama",
+          "Fantasy"
+        ]
+      },
+      {
+        "fonte": "anilist",
+        "idExterno": "1",
+        "titulo": "Frieren",
+        "titulos": [
+          "Frieren",
+          "Sousou no Frieren"
+        ],
+        "tipo": "manga",
+        "statusExterno": "CURRENT",
+        "progresso": 120,
+        "total": 380,
+        "nota": 9.5,
+        "pub": "pausada",
+        "capa": "https://s4.anilist.co/b.jpg",
+        "notas": "",
+        "generos": [
+          "Action",
+          "Drama",
+          "Fantasy"
+        ]
+      },
+      {
+        "fonte": "anilist",
+        "idExterno": "1",
+        "titulo": "Sousou no Frieren",
+        "titulos": [
+          "Sousou no Frieren"
+        ],
+        "tipo": "anime",
+        "statusExterno": "CURRENT",
+        "progresso": 120,
+        "total": 380,
+        "nota": 9.5,
+        "pub": "pausada",
+        "capa": "https://s4.anilist.co/b.jpg",
+        "notas": "",
+        "generos": [
+          "Action",
+          "Drama",
+          "Fantasy"
+        ]
+      },
+      {
+        "fonte": "anilist",
+        "idExterno": "1",
+        "titulo": "",
+        "titulos": [],
+        "tipo": "manga",
+        "statusExterno": "CURRENT",
+        "progresso": 120,
+        "total": 380,
+        "nota": 9.5,
+        "pub": "pausada",
+        "capa": "https://s4.anilist.co/b.jpg",
+        "notas": "",
+        "generos": [
+          "Action",
+          "Drama",
+          "Fantasy"
+        ]
+      },
+      {
+        "fonte": "anilist",
+        "idExterno": "1",
+        "titulo": "Monster",
+        "titulos": [
+          "Monster"
+        ],
+        "tipo": "manga",
+        "statusExterno": "CURRENT",
+        "progresso": 120,
+        "total": 380,
+        "nota": 9.5,
+        "pub": "pausada",
+        "capa": "https://s4.anilist.co/b.jpg",
+        "notas": "",
+        "generos": [
+          "Action",
+          "Drama",
+          "Fantasy"
+        ]
+      },
+      {
+        "fonte": "anilist",
+        "idExterno": "1",
+        "titulo": "MONSTER!",
+        "titulos": [],
+        "tipo": "manga",
+        "statusExterno": "CURRENT",
+        "progresso": 120,
+        "total": 380,
+        "nota": 9.5,
+        "pub": "pausada",
+        "capa": "https://s4.anilist.co/b.jpg",
+        "notas": "",
+        "generos": [
+          "Action",
+          "Drama",
+          "Fantasy"
+        ]
+      },
+      null
+    ],
+    "estante": [
+      {
+        "id": "a",
+        "name": "Kimetsu no Yaiba"
+      },
+      {
+        "id": "b",
+        "name": "Re:Zero"
+      },
+      {
+        "id": "c",
+        "name": ""
+      },
+      {
+        "id": "d",
+        "name": "Vinland Saga"
+      }
+    ],
+    "novas": [
+      {
+        "titulo": "Frieren",
+        "obra": {
+          "name": "Frieren",
+          "tipo": "manga",
+          "chapter": 120,
+          "status": "lendo",
+          "last_chapter": 380,
+          "tags": [
+            "Ação",
+            "Drama",
+            "Fantasia"
+          ],
+          "rating": 9.5,
+          "cover_url": "https://s4.anilist.co/b.jpg",
+          "pub_status": "pausada"
+        }
+      },
+      {
+        "titulo": "Monster",
+        "obra": {
+          "name": "Monster",
+          "tipo": "manga",
+          "chapter": 120,
+          "status": "lendo",
+          "last_chapter": 380,
+          "tags": [
+            "Ação",
+            "Drama",
+            "Fantasia"
+          ],
+          "rating": 9.5,
+          "cover_url": "https://s4.anilist.co/b.jpg",
+          "pub_status": "pausada"
+        }
+      }
+    ],
+    "duplicadas": [
+      {
+        "titulo": "Demon Slayer",
+        "existente": "a"
+      },
+      {
+        "titulo": "re zero",
+        "existente": "b"
+      },
+      {
+        "titulo": "Sousou no Frieren",
+        "existente": null
+      },
+      {
+        "titulo": "MONSTER!",
+        "existente": null
+      }
+    ],
+    "invalidas": 2,
+    "vazia": {
+      "novas": [],
+      "duplicadas": [],
+      "invalidas": []
+    },
+    "repetidaNaEstante": [
+      "x"
+    ],
+    "nula": {
+      "novas": [],
+      "duplicadas": [],
+      "invalidas": []
+    }
+  },
+  "resumos": [
+    {
+      "contas": {
+        "criadas": 0
+      },
+      "frase": "0 obras importadas."
+    },
+    {
+      "contas": {
+        "criadas": 1
+      },
+      "frase": "1 obra importada."
+    },
+    {
+      "contas": {
+        "criadas": 12,
+        "duplicadas": 1
+      },
+      "frase": "12 obras importadas · 1 já estava."
+    },
+    {
+      "contas": {
+        "criadas": 3,
+        "duplicadas": 4,
+        "falhas": 1
+      },
+      "frase": "3 obras importadas · 4 já estavam · 1 falhou."
+    },
+    {
+      "contas": {
+        "criadas": 2,
+        "falhas": 2
+      },
+      "frase": "2 obras importadas · 2 falharam."
+    },
+    {
+      "contas": {},
+      "frase": "0 obras importadas."
+    },
+    {
+      "contas": null,
+      "frase": "0 obras importadas."
+    }
+  ]
+}

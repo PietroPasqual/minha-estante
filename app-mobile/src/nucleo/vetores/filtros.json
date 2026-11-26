@@ -1,0 +1,1007 @@
+{
+  "gerado_de": "app-react/src/lib/{filtros,arquivo,ordem-estavel}.js",
+  "gerado_em": "2026-10-01",
+  "obras": [
+    {
+      "id": "o01",
+      "name": "Berserk",
+      "status": "lendo",
+      "tipo": "manga",
+      "favorite": true,
+      "rating": 10,
+      "tags": [
+        "seinen",
+        "Dark"
+      ],
+      "serie": null,
+      "chapter": 300,
+      "last_chapter": 375,
+      "updated_at": "2026-09-01T12:00:00.000Z"
+    },
+    {
+      "id": "o02",
+      "name": "berserk of gluttony",
+      "status": "comecar",
+      "tipo": "manga",
+      "favorite": false,
+      "rating": null,
+      "tags": [],
+      "serie": "Berserk",
+      "chapter": 0,
+      "last_chapter": null,
+      "updated_at": "2026-09-20T12:00:00.000Z"
+    },
+    {
+      "id": "o03",
+      "name": "Ébano",
+      "status": "finalizado",
+      "tipo": "livro",
+      "favorite": false,
+      "rating": 8,
+      "tags": [
+        "clássico"
+      ],
+      "serie": null,
+      "chapter": 200,
+      "last_chapter": 200,
+      "updated_at": "2026-09-05T12:00:00.000Z"
+    },
+    {
+      "id": "o04",
+      "name": "abc",
+      "status": "em_pausa",
+      "tipo": "anime",
+      "favorite": true,
+      "rating": 6.5,
+      "tags": [
+        "Shonen"
+      ],
+      "serie": "ABC",
+      "chapter": 3,
+      "last_chapter": 12,
+      "updated_at": "2026-09-15T12:00:00.000Z"
+    },
+    {
+      "id": "o05",
+      "name": "Abc",
+      "status": "dropado",
+      "tipo": "anime",
+      "favorite": false,
+      "rating": 5,
+      "tags": [
+        "shonen",
+        "dark"
+      ],
+      "serie": null,
+      "chapter": 1,
+      "last_chapter": 24,
+      "updated_at": "2026-09-15T12:00:00.000Z"
+    },
+    {
+      "id": "o06",
+      "name": "Zebra",
+      "status": "lendo",
+      "tipo": "serie",
+      "favorite": false,
+      "rating": 9,
+      "tags": [
+        "drama"
+      ],
+      "serie": null,
+      "chapter": 5,
+      "last_chapter": 0,
+      "updated_at": "2026-09-25T12:00:00.000Z"
+    },
+    {
+      "id": "o07",
+      "name": "Ação total",
+      "status": "lendo",
+      "tipo": "filme",
+      "favorite": false,
+      "rating": 7,
+      "tags": [
+        "ação"
+      ],
+      "serie": "Ação",
+      "chapter": 1,
+      "last_chapter": 1,
+      "updated_at": "2026-09-10T12:00:00.000Z"
+    },
+    {
+      "id": "o08",
+      "name": "Arquivada lida",
+      "status": "lendo",
+      "tipo": "manga",
+      "favorite": true,
+      "rating": 7,
+      "tags": [
+        "_arquivada",
+        "seinen"
+      ],
+      "serie": null,
+      "chapter": 10,
+      "last_chapter": 50,
+      "updated_at": "2026-09-28T12:00:00.000Z"
+    },
+    {
+      "id": "o09",
+      "name": "Arquivada fim",
+      "status": "finalizado",
+      "tipo": "dorama",
+      "favorite": false,
+      "rating": null,
+      "tags": [
+        "_arquivada"
+      ],
+      "serie": null,
+      "chapter": 16,
+      "last_chapter": 16,
+      "updated_at": "2026-09-02T12:00:00.000Z"
+    },
+    {
+      "id": "o10",
+      "name": "Podcast estranho",
+      "status": "lendo",
+      "tipo": "podcast",
+      "favorite": false,
+      "rating": 3,
+      "tags": [
+        "Dark"
+      ],
+      "serie": null,
+      "chapter": 2,
+      "last_chapter": null,
+      "updated_at": "2026-09-12T12:00:00.000Z"
+    },
+    {
+      "id": "o11",
+      "name": "Vagabond",
+      "status": "em_pausa",
+      "tipo": "manga",
+      "favorite": true,
+      "rating": 10,
+      "tags": [
+        "seinen",
+        "Clássico"
+      ],
+      "serie": "Musashi",
+      "chapter": 327,
+      "last_chapter": 327,
+      "updated_at": "2026-09-25T12:00:00.000Z"
+    },
+    {
+      "id": "o12",
+      "name": "Dorama X",
+      "status": "comecar",
+      "tipo": "dorama",
+      "favorite": false,
+      "rating": 8,
+      "tags": [
+        "drama",
+        "romance"
+      ],
+      "serie": null,
+      "chapter": 0,
+      "last_chapter": 16,
+      "updated_at": "2026-09-08T12:00:00.000Z"
+    },
+    {
+      "id": "o13",
+      "name": "Sem tipo",
+      "status": "lendo",
+      "tipo": null,
+      "favorite": false,
+      "rating": null,
+      "tags": [],
+      "serie": null,
+      "chapter": 4,
+      "last_chapter": null,
+      "updated_at": "2026-09-03T12:00:00.000Z"
+    }
+  ],
+  "filtros": [
+    {
+      "nome": "padrão",
+      "criterios": {},
+      "ids": [
+        "o11",
+        "o04",
+        "o01",
+        "o06",
+        "o02",
+        "o05",
+        "o10",
+        "o07",
+        "o12",
+        "o03",
+        "o13"
+      ]
+    },
+    {
+      "nome": "aba todos",
+      "criterios": {
+        "aba": "todos"
+      },
+      "ids": [
+        "o11",
+        "o04",
+        "o01",
+        "o06",
+        "o02",
+        "o05",
+        "o10",
+        "o07",
+        "o12",
+        "o03",
+        "o13"
+      ]
+    },
+    {
+      "nome": "aba lendo",
+      "criterios": {
+        "aba": "lendo"
+      },
+      "ids": [
+        "o01",
+        "o06",
+        "o10",
+        "o07",
+        "o13"
+      ]
+    },
+    {
+      "nome": "aba comecar",
+      "criterios": {
+        "aba": "comecar"
+      },
+      "ids": [
+        "o02",
+        "o12"
+      ]
+    },
+    {
+      "nome": "aba em_pausa",
+      "criterios": {
+        "aba": "em_pausa"
+      },
+      "ids": [
+        "o11",
+        "o04"
+      ]
+    },
+    {
+      "nome": "aba dropado",
+      "criterios": {
+        "aba": "dropado"
+      },
+      "ids": [
+        "o05"
+      ]
+    },
+    {
+      "nome": "aba finalizado",
+      "criterios": {
+        "aba": "finalizado"
+      },
+      "ids": [
+        "o03"
+      ]
+    },
+    {
+      "nome": "aba favoritos",
+      "criterios": {
+        "aba": "favoritos"
+      },
+      "ids": [
+        "o11",
+        "o04",
+        "o01"
+      ]
+    },
+    {
+      "nome": "tipo manga",
+      "criterios": {
+        "tipo": "manga"
+      },
+      "ids": [
+        "o11",
+        "o01",
+        "o02",
+        "o13"
+      ]
+    },
+    {
+      "nome": "tipo anime",
+      "criterios": {
+        "tipo": "anime"
+      },
+      "ids": [
+        "o04",
+        "o05"
+      ]
+    },
+    {
+      "nome": "tipo livro",
+      "criterios": {
+        "tipo": "livro"
+      },
+      "ids": [
+        "o03"
+      ]
+    },
+    {
+      "nome": "tipo podcast",
+      "criterios": {
+        "tipo": "podcast"
+      },
+      "ids": [
+        "o10"
+      ]
+    },
+    {
+      "nome": "tag dark",
+      "criterios": {
+        "tags": [
+          "dark"
+        ]
+      },
+      "ids": [
+        "o01",
+        "o05",
+        "o10"
+      ]
+    },
+    {
+      "nome": "tags Dark e seinen",
+      "criterios": {
+        "tags": [
+          "Dark",
+          "seinen"
+        ]
+      },
+      "ids": [
+        "o01"
+      ]
+    },
+    {
+      "nome": "tags dark ou drama",
+      "criterios": {
+        "tags": [
+          "dark",
+          "drama"
+        ],
+        "modoTag": "ou"
+      },
+      "ids": [
+        "o01",
+        "o06",
+        "o05",
+        "o10",
+        "o12"
+      ]
+    },
+    {
+      "nome": "tag em caixa alta",
+      "criterios": {
+        "tags": [
+          "SEINEN"
+        ]
+      },
+      "ids": [
+        "o11",
+        "o01"
+      ]
+    },
+    {
+      "nome": "tag inexistente",
+      "criterios": {
+        "tags": [
+          "inexistente"
+        ],
+        "modoTag": "ou"
+      },
+      "ids": []
+    },
+    {
+      "nome": "nota mínima 6",
+      "criterios": {
+        "notaMin": 6
+      },
+      "ids": [
+        "o11",
+        "o04",
+        "o01",
+        "o06",
+        "o07",
+        "o12",
+        "o03"
+      ]
+    },
+    {
+      "nome": "nota mínima 6.5",
+      "criterios": {
+        "notaMin": 6.5
+      },
+      "ids": [
+        "o11",
+        "o04",
+        "o01",
+        "o06",
+        "o07",
+        "o12",
+        "o03"
+      ]
+    },
+    {
+      "nome": "nota mínima 8",
+      "criterios": {
+        "notaMin": 8
+      },
+      "ids": [
+        "o11",
+        "o01",
+        "o06",
+        "o12",
+        "o03"
+      ]
+    },
+    {
+      "nome": "nota mínima 10",
+      "criterios": {
+        "notaMin": 10
+      },
+      "ids": [
+        "o11",
+        "o01"
+      ]
+    },
+    {
+      "nome": "busca \"berserk\"",
+      "criterios": {
+        "busca": "berserk"
+      },
+      "ids": [
+        "o01",
+        "o02"
+      ]
+    },
+    {
+      "nome": "busca \"  BER  \"",
+      "criterios": {
+        "busca": "  BER  "
+      },
+      "ids": [
+        "o01",
+        "o02"
+      ]
+    },
+    {
+      "nome": "busca \"#dark\"",
+      "criterios": {
+        "busca": "#dark"
+      },
+      "ids": [
+        "o01",
+        "o05",
+        "o10"
+      ]
+    },
+    {
+      "nome": "busca \"#Dar\"",
+      "criterios": {
+        "busca": "#Dar"
+      },
+      "ids": []
+    },
+    {
+      "nome": "busca \"#\"",
+      "criterios": {
+        "busca": "#"
+      },
+      "ids": []
+    },
+    {
+      "nome": "busca \"ação\"",
+      "criterios": {
+        "busca": "ação"
+      },
+      "ids": [
+        "o07"
+      ]
+    },
+    {
+      "nome": "busca \"acao\"",
+      "criterios": {
+        "busca": "acao"
+      },
+      "ids": []
+    },
+    {
+      "nome": "busca \"musashi\"",
+      "criterios": {
+        "busca": "musashi"
+      },
+      "ids": [
+        "o11"
+      ]
+    },
+    {
+      "nome": "busca \"abc\"",
+      "criterios": {
+        "busca": "abc"
+      },
+      "ids": [
+        "o04",
+        "o05"
+      ]
+    },
+    {
+      "nome": "busca \"#clássico\"",
+      "criterios": {
+        "busca": "#clássico"
+      },
+      "ids": [
+        "o11",
+        "o03"
+      ]
+    },
+    {
+      "nome": "busca \"seinen\"",
+      "criterios": {
+        "busca": "seinen"
+      },
+      "ids": [
+        "o11",
+        "o01"
+      ]
+    },
+    {
+      "nome": "busca \"zzz\"",
+      "criterios": {
+        "busca": "zzz"
+      },
+      "ids": []
+    },
+    {
+      "nome": "ordem recent",
+      "criterios": {
+        "ordem": "recent"
+      },
+      "ids": [
+        "o11",
+        "o04",
+        "o01",
+        "o06",
+        "o02",
+        "o05",
+        "o10",
+        "o07",
+        "o12",
+        "o03",
+        "o13"
+      ]
+    },
+    {
+      "nome": "ordem az",
+      "criterios": {
+        "ordem": "az"
+      },
+      "ids": [
+        "o04",
+        "o05",
+        "o07",
+        "o01",
+        "o02",
+        "o12",
+        "o03",
+        "o10",
+        "o13",
+        "o11",
+        "o06"
+      ]
+    },
+    {
+      "nome": "ordem nota",
+      "criterios": {
+        "ordem": "nota"
+      },
+      "ids": [
+        "o01",
+        "o11",
+        "o06",
+        "o03",
+        "o12",
+        "o07",
+        "o04",
+        "o05",
+        "o10",
+        "o02",
+        "o13"
+      ]
+    },
+    {
+      "nome": "ordem behind",
+      "criterios": {
+        "ordem": "behind"
+      },
+      "ids": [
+        "o01",
+        "o05",
+        "o12",
+        "o04",
+        "o03",
+        "o07",
+        "o11",
+        "o02",
+        "o06",
+        "o10",
+        "o13"
+      ]
+    },
+    {
+      "nome": "arquivadas",
+      "criterios": {
+        "mostrarArquivadas": true
+      },
+      "ids": [
+        "o08",
+        "o09"
+      ]
+    },
+    {
+      "nome": "arquivadas na aba lendo",
+      "criterios": {
+        "mostrarArquivadas": true,
+        "aba": "lendo"
+      },
+      "ids": [
+        "o08"
+      ]
+    },
+    {
+      "nome": "arquivadas em A–Z",
+      "criterios": {
+        "mostrarArquivadas": true,
+        "ordem": "az"
+      },
+      "ids": [
+        "o09",
+        "o08"
+      ]
+    },
+    {
+      "nome": "lendo por nota",
+      "criterios": {
+        "aba": "lendo",
+        "ordem": "nota"
+      },
+      "ids": [
+        "o01",
+        "o06",
+        "o07",
+        "o10",
+        "o13"
+      ]
+    },
+    {
+      "nome": "mangá seinen nota 8+",
+      "criterios": {
+        "tipo": "manga",
+        "tags": [
+          "seinen"
+        ],
+        "notaMin": 8
+      },
+      "ids": [
+        "o11",
+        "o01"
+      ]
+    },
+    {
+      "nome": "favoritos com busca b",
+      "criterios": {
+        "aba": "favoritos",
+        "busca": "b"
+      },
+      "ids": [
+        "o11",
+        "o04",
+        "o01"
+      ]
+    },
+    {
+      "nome": "busca a por atraso",
+      "criterios": {
+        "busca": "a",
+        "ordem": "behind"
+      },
+      "ids": [
+        "o01",
+        "o05",
+        "o12",
+        "o04",
+        "o03",
+        "o07",
+        "o11",
+        "o06",
+        "o10"
+      ]
+    },
+    {
+      "nome": "favoritos em A–Z (a estrela não sobe)",
+      "criterios": {
+        "aba": "todos",
+        "ordem": "az"
+      },
+      "ids": [
+        "o04",
+        "o05",
+        "o07",
+        "o01",
+        "o02",
+        "o12",
+        "o03",
+        "o10",
+        "o13",
+        "o11",
+        "o06"
+      ]
+    }
+  ],
+  "contagens": [
+    {
+      "criterios": {},
+      "total": 0
+    },
+    {
+      "criterios": {
+        "tipo": "manga"
+      },
+      "total": 1
+    },
+    {
+      "criterios": {
+        "tags": [
+          "a",
+          "b"
+        ]
+      },
+      "total": 2
+    },
+    {
+      "criterios": {
+        "notaMin": 8
+      },
+      "total": 1
+    },
+    {
+      "criterios": {
+        "busca": "   "
+      },
+      "total": 0
+    },
+    {
+      "criterios": {
+        "busca": "x",
+        "tipo": "anime",
+        "tags": [
+          "a"
+        ],
+        "notaMin": 6
+      },
+      "total": 4
+    }
+  ],
+  "arquivo": [
+    {
+      "tags": [],
+      "arquivada": false,
+      "visiveis": [],
+      "alternada": [
+        "_arquivada"
+      ]
+    },
+    {
+      "tags": [
+        "a"
+      ],
+      "arquivada": false,
+      "visiveis": [
+        "a"
+      ],
+      "alternada": [
+        "a",
+        "_arquivada"
+      ]
+    },
+    {
+      "tags": [
+        "_arquivada"
+      ],
+      "arquivada": true,
+      "visiveis": [],
+      "alternada": []
+    },
+    {
+      "tags": [
+        "a",
+        "_arquivada"
+      ],
+      "arquivada": true,
+      "visiveis": [
+        "a"
+      ],
+      "alternada": [
+        "a"
+      ]
+    },
+    {
+      "tags": [
+        "_arquivada",
+        "b",
+        "_arquivada"
+      ],
+      "arquivada": true,
+      "visiveis": [
+        "b"
+      ],
+      "alternada": [
+        "b"
+      ]
+    }
+  ],
+  "ordem_estavel": [
+    {
+      "esquecer": true,
+      "entrada": [
+        "a",
+        "b",
+        "c"
+      ],
+      "chave": "[\"todos\",\"\",\"\",[],\"e\",0,\"recent\",false]",
+      "saida": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "esquecer": false,
+      "entrada": [
+        "c",
+        "a",
+        "b"
+      ],
+      "chave": "[\"todos\",\"\",\"\",[],\"e\",0,\"recent\",false]",
+      "saida": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "esquecer": false,
+      "entrada": [
+        "c",
+        "a",
+        "b",
+        "d"
+      ],
+      "chave": "[\"todos\",\"\",\"\",[],\"e\",0,\"recent\",false]",
+      "saida": [
+        "c",
+        "a",
+        "b",
+        "d"
+      ]
+    },
+    {
+      "esquecer": false,
+      "entrada": [
+        "d",
+        "c",
+        "b",
+        "a"
+      ],
+      "chave": "[\"todos\",\"\",\"\",[],\"e\",0,\"recent\",false]",
+      "saida": [
+        "c",
+        "a",
+        "b",
+        "d"
+      ]
+    },
+    {
+      "esquecer": false,
+      "entrada": [
+        "d",
+        "c",
+        "b",
+        "a"
+      ],
+      "chave": "[\"todos\",\"\",\"\",[],\"e\",0,\"az\",false]",
+      "saida": [
+        "d",
+        "c",
+        "b",
+        "a"
+      ]
+    },
+    {
+      "esquecer": true,
+      "entrada": [
+        "a",
+        "d",
+        "c",
+        "b"
+      ],
+      "chave": "[\"todos\",\"\",\"\",[],\"e\",0,\"az\",false]",
+      "saida": [
+        "a",
+        "d",
+        "c",
+        "b"
+      ]
+    },
+    {
+      "esquecer": false,
+      "entrada": [
+        "b",
+        "a"
+      ],
+      "chave": "[\"todos\",\"\",\"\",[],\"e\",0,\"az\",false]",
+      "saida": [
+        "b",
+        "a"
+      ]
+    },
+    {
+      "esquecer": false,
+      "entrada": [
+        "a",
+        "b"
+      ],
+      "chave": "[\"todos\",\"\",\"\",[],\"e\",0,\"az\",false]",
+      "saida": [
+        "b",
+        "a"
+      ]
+    }
+  ],
+  "chaves": [
+    {
+      "criterios": {},
+      "chave": "[\"todos\",\"\",\"\",[],\"e\",0,\"recent\",false]"
+    },
+    {
+      "criterios": {
+        "tags": [
+          "b",
+          "a"
+        ]
+      },
+      "chave": "[\"todos\",\"\",\"\",[\"a\",\"b\"],\"e\",0,\"recent\",false]"
+    },
+    {
+      "criterios": {
+        "tags": [
+          "a",
+          "b"
+        ]
+      },
+      "chave": "[\"todos\",\"\",\"\",[\"a\",\"b\"],\"e\",0,\"recent\",false]"
+    },
+    {
+      "criterios": {
+        "aba": "lendo",
+        "busca": "x",
+        "tipo": "anime",
+        "modoTag": "ou",
+        "notaMin": 8,
+        "ordem": "nota",
+        "mostrarArquivadas": true
+      },
+      "chave": "[\"lendo\",\"x\",\"anime\",[],\"ou\",8,\"nota\",true]"
+    }
+  ]
+}

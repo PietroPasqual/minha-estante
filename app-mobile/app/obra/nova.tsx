@@ -1,0 +1,524 @@
+import * as Haptics from "expo-haptics";
+import { useRouter } from "expo-router";
+import { useRef, useState } from "react";
+import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
+
+import { Capa } from "@/componentes/Capa";
+import { IconeTipo } from "@/componentes/Icones";
+import { Sombra } from "@/componentes/Sombra";
+import { Tela, TituloDeSecao } from "@/componentes/Tela";
+import { useUserId } from "@/dados/useUserId";
+import { useTema } from "@/design/tema";
+import {
+  borda,
+  espaco,
+  familias,
+  raio,
+  status as tokensDeStatus,
+  tipografia,
+} from "@/design/tokens";
+import { interpretarTotal } from "@/nucleo/historico";
+import { lerTags, type Recusa } from "@/nucleo/limites";
+import {
+  NOMES_DE_TIPO,
+  ORDEM_DOS_STATUS,
+  STATUS,
+  TIPOS,
+  TIPO_PADRAO,
+  type NomeDeStatus,
+  type NomeDeTipo,
+} from "@/nucleo/tipos";
+import type { SugestaoComNota } from "@/nucleo/catalogo/mesclar";
+import { obterRepositorio } from "@/recursos/estante/contexto";
+import { MINIMO_DE_LETRAS, buscarSugestoes } from "@/recursos/catalogo/buscar";
+import { ambienteDoCatalogo } from "@/recursos/catalogo/contexto";
+import { fonteDaDescoberta } from "@/recursos/descobrir/contexto";
+import { vincular } from "@/recursos/descobrir/servico";
+import { criarVinculoDaEscolha } from "@/recursos/descobrir/vinculoDaEscolha";
+import { registrar } from "@/seguranca/logger";
+
+// A web abre o formulário com o capítulo em 1, e não em 0: quem está
+// cadastrando uma obra quase sempre já leu o primeiro. O porte não inventa
+// uma escolha diferente.
+const CAPITULO_INICIAL = "1";
+
+export default function NovaObra() {
+  const { cor } = useTema();
+  const router = useRouter();
+  const userId = useUserId();
+
+  const [tipo, setTipo] = useState<NomeDeTipo>(TIPO_PADRAO);
+  const [nome, setNome] = useState("");
+  const [capitulo, setCapitulo] = useState(CAPITULO_INICIAL);
+  const [total, setTotal] = useState("");
+  const [status, setStatus] = useState<NomeDeStatus>("lendo");
+  const [tags, setTags] = useState("");
+  const [capa, setCapa] = useState<string | null>(null);
+  const [recusa, setRecusa] = useState<Recusa | null>(null);
+  const [salvando, setSalvando] = useState(false);
+  // O vínculo com o catálogo da sugestão escolhida (ADR 0031): sai na
+  // frente e não é esperado.
+  const [vinculo] = useState(() =>
+    criarVinculoDaEscolha((sugestao, t) => vincular(fonteDaDescoberta(), sugestao, t))
+  );
+  const [sugestoes, setSugestoes] = useState<SugestaoComNota[] | null>(null);
+  const [buscando, setBuscando] = useState(false);
+  // Uma busca por vez, com trava por referência (ADR 0041 e 0050).
+  const emBusca = useRef(false);
+
+  const unidade = TIPOS[tipo];
+  const podeBuscar = nome.trim().length >= MINIMO_DE_LETRAS;
+
+  // ---------- a busca é um toque, e não cada tecla ----------
+  // Buscar a cada pausa de digitação gasta cota alheia e bateria por uma
+  // resposta que a pessoa muitas vezes nem queria — ela já sabe o nome. O
+  // botão deixa a escolha com quem digita, e é o mesmo caminho quando a
+  // rede está ruim: quem não quiser esperar, não toca.
+  const buscar = async () => {
+    if (emBusca.current || !podeBuscar) return;
+    emBusca.current = true;
+    setBuscando(true);
+    setSugestoes(null);
+    try {
+      setSugestoes(await buscarSugestoes(nome, tipo, await ambienteDoCatalogo()));
+    } catch (erro) {
+      registrar.aviso("a busca no catálogo não respondeu", erro);
+      setSugestoes([]);
+    } finally {
+      emBusca.current = false;
+      setBuscando(false);
+    }
+  };
+
+  // Escolher preenche o que a fonte sabe e NÃO apaga o que a pessoa já
+  // digitou: um total que ela mesma escreveu vale mais que o do catálogo.
+  const escolher = (s: SugestaoComNota) => {
+    void Haptics.selectionAsync();
+    setNome(s.titulo);
+    setCapa(s.capa);
+    if (s.total > 0 && total.trim() === "") setTotal(String(s.total));
+    setSugestoes(null);
+    setRecusa(null);
+    void vinculo.escolher(s, tipo);
+  };
+
+  // ---------- salvar não espera a rede ----------
+  // A gravação é local e entra na fila; a tela fecha assim que o aparelho
+  // confirmou. Um "salvando…" que dependesse do servidor faria a pessoa
+  // esperar por algo que já aconteceu — e travaria sem rede, que é
+  // justamente quando ela mais precisa anotar o capítulo.
+  const salvar = async () => {
+    if (!userId || salvando) return;
+    setSalvando(true);
+    setRecusa(null);
+    try {
+      const repo = await obterRepositorio();
+      await repo.adicionar(userId, {
+        name: nome,
+        tipo,
+        status,
+        chapter: Number(capitulo.trim().replace(",", ".")) || 0,
+        lastChapter: interpretarTotal(total),
+        tags: lerTags(tags),
+        coverUrl: capa,
+        midiaId: vinculo.midiaId,
+      });
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      router.back();
+    } catch (erro) {
+      const dele = erro as { campo?: Recusa["campo"]; message?: string };
+      if (dele.campo) {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        setRecusa({ campo: dele.campo, motivo: dele.message ?? "Não deu para salvar." });
+      } else {
+        registrar.erro("não foi possível adicionar a obra", erro);
+        setRecusa({ campo: "nome", motivo: "Não deu para salvar. Tente de novo." });
+      }
+      setSalvando(false);
+    }
+  };
+
+  return (
+    <Tela titulo="Nova obra" contentContainerStyle={{ paddingBottom: espaco.bloco }}>
+      <TituloDeSecao>O que é</TituloDeSecao>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.apertado }}>
+        {NOMES_DE_TIPO.map((nomeDoTipo) => (
+          <Chip
+            key={nomeDoTipo}
+            rotulo={TIPOS[nomeDoTipo].label}
+            icone={(tinta) => <IconeTipo tipo={nomeDoTipo} tamanho={16} cor={tinta} />}
+            ativo={tipo === nomeDoTipo}
+            aoTocar={() => {
+              void Haptics.selectionAsync();
+              if (nomeDoTipo !== tipo) vinculo.esquecer();
+              setTipo(nomeDoTipo);
+            }}
+          />
+        ))}
+      </View>
+
+      <TituloDeSecao>Nome</TituloDeSecao>
+      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: espaco.apertado }}>
+        <View style={{ flex: 1 }}>
+          <Campo
+            valor={nome}
+            aoMudar={(t) => {
+              setNome(t);
+              setSugestoes(null);
+              if (recusa?.campo === "nome") setRecusa(null);
+            }}
+            rotulo="Nome da obra"
+            dica="Ex.: Solo Leveling"
+            erro={recusa?.campo === "nome" ? recusa.motivo : null}
+            autoFocus
+          />
+        </View>
+        <Pressable
+          onPress={() => void buscar()}
+          disabled={buscando || !podeBuscar}
+          accessibilityRole="button"
+          accessibilityLabel="Buscar no catálogo"
+          accessibilityState={{ disabled: buscando || !podeBuscar, busy: buscando }}
+          style={{
+            minWidth: 88,
+            minHeight: 48,
+            justifyContent: "center",
+            alignItems: "center",
+            borderWidth: borda.padrao,
+            borderColor: cor.ink,
+            borderRadius: raio.pequeno,
+            backgroundColor: podeBuscar ? cor.surface : cor.disabledBg,
+          }}
+        >
+          {buscando ? (
+            <ActivityIndicator color={cor.ink} />
+          ) : (
+            <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 13, color: cor.ink }}>
+              Buscar
+            </Text>
+          )}
+        </Pressable>
+      </View>
+
+      {capa ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.padrao }}>
+          <Capa url={capa} nome={nome} largura={44} altura={62} />
+          <Text style={{ flex: 1, fontSize: tipografia.meta.tamanho, color: cor.muted }}>
+            Capa do catálogo.
+          </Text>
+          <Pressable
+            onPress={() => setCapa(null)}
+            accessibilityRole="button"
+            accessibilityLabel="Tirar a capa"
+            style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: espaco.apertado }}
+          >
+            <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 13, color: cor.red }}>
+              Tirar
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {sugestoes !== null ? (
+        <Sugestoes lista={sugestoes} tipo={tipo} aoEscolher={escolher} />
+      ) : null}
+
+      <Sombra>
+        <View style={{ padding: espaco.padrao, gap: espaco.padrao }}>
+          <Linha
+            rotulo={`${unidade.unidadeLonga} atual`}
+            valor={capitulo}
+            aoMudar={(t) => {
+              setCapitulo(t);
+              if (recusa?.campo === "capitulo") setRecusa(null);
+            }}
+            erro={recusa?.campo === "capitulo" ? recusa.motivo : null}
+          />
+          <Linha
+            rotulo={unidade.rotuloTotal}
+            valor={total}
+            aoMudar={(t) => {
+              setTotal(t);
+              if (recusa?.campo === "capituloFinal") setRecusa(null);
+            }}
+            dica="—"
+            erro={recusa?.campo === "capituloFinal" ? recusa.motivo : null}
+          />
+        </View>
+      </Sombra>
+
+      <TituloDeSecao>Status</TituloDeSecao>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.apertado }}>
+        {ORDEM_DOS_STATUS.map((nomeDoStatus) => (
+          <Chip
+            key={nomeDoStatus}
+            rotulo={STATUS[nomeDoStatus].label}
+            ativo={status === nomeDoStatus}
+            corAtiva={cor[tokensDeStatus[nomeDoStatus].cor]}
+            aoTocar={() => {
+              void Haptics.selectionAsync();
+              setStatus(nomeDoStatus);
+            }}
+          />
+        ))}
+      </View>
+
+      <TituloDeSecao>Tags</TituloDeSecao>
+      <Campo
+        valor={tags}
+        aoMudar={(t) => {
+          setTags(t);
+          if (recusa?.campo === "tags") setRecusa(null);
+        }}
+        rotulo="Tags, separadas por vírgula"
+        dica="ação, fantasia"
+        erro={recusa?.campo === "tags" ? recusa.motivo : null}
+      />
+
+      <Pressable
+        onPress={() => void salvar()}
+        disabled={salvando}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: salvando }}
+        style={{
+          marginTop: espaco.padrao,
+          minHeight: 52,
+          justifyContent: "center",
+          alignItems: "center",
+          borderWidth: borda.padrao,
+          borderColor: cor.ink,
+          borderRadius: raio.pequeno,
+          backgroundColor: salvando ? cor.disabledBg : cor.red,
+        }}
+      >
+        <Text
+          style={{
+            fontFamily: familias.corpoExtrabold,
+            fontSize: 16,
+            color: salvando ? cor.muted : cor.sobreRed,
+          }}
+        >
+          {salvando ? "Salvando…" : "Adicionar à estante"}
+        </Text>
+      </Pressable>
+
+      <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted, lineHeight: 20 }}>
+        Salva no aparelho na hora. Sobe sozinho quando houver rede.
+      </Text>
+    </Tela>
+  );
+}
+
+function Chip({
+  rotulo,
+  ativo,
+  corAtiva,
+  aoTocar,
+  icone,
+}: {
+  rotulo: string;
+  ativo: boolean;
+  corAtiva?: string;
+  aoTocar: () => void;
+  icone?: (tinta: string) => React.ReactNode;
+}) {
+  const { cor } = useTema();
+  const tinta = ativo ? (corAtiva ? cor.sobreStatus : cor.paper) : cor.ink;
+
+  return (
+    <Pressable
+      onPress={aoTocar}
+      accessibilityRole="button"
+      accessibilityState={{ selected: ativo }}
+      style={{
+        minHeight: 44,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        borderWidth: borda.padrao,
+        borderColor: cor.ink,
+        borderRadius: raio.pilula,
+        paddingHorizontal: espaco.folgado,
+        backgroundColor: ativo ? (corAtiva ?? cor.ink) : cor.surface,
+      }}
+    >
+      {icone ? icone(tinta) : null}
+      <Text
+        style={{
+          fontFamily: familias.corpoExtrabold,
+          fontSize: 13,
+          color: tinta,
+        }}
+      >
+        {rotulo}
+      </Text>
+    </Pressable>
+  );
+}
+
+// ---------- o erro fica colado no campo, e não num alerta ----------
+// Um alerta some ao ser fechado e leva junto a informação de ONDE está o
+// problema. A borda vermelha e a frase embaixo ficam até a pessoa corrigir.
+function Campo({
+  valor,
+  aoMudar,
+  rotulo,
+  dica,
+  erro,
+  autoFocus,
+}: {
+  valor: string;
+  aoMudar: (t: string) => void;
+  rotulo: string;
+  dica?: string;
+  erro: string | null;
+  autoFocus?: boolean;
+}) {
+  const { cor } = useTema();
+
+  return (
+    <View style={{ gap: espaco.respiro }}>
+      <TextInput
+        value={valor}
+        onChangeText={aoMudar}
+        placeholder={dica}
+        placeholderTextColor={cor.muted}
+        accessibilityLabel={rotulo}
+        autoFocus={autoFocus}
+        style={{
+          minHeight: 48,
+          borderWidth: erro ? borda.enfase : borda.padrao,
+          borderColor: erro ? cor.red : cor.ink,
+          borderRadius: raio.pequeno,
+          backgroundColor: cor.surface,
+          paddingHorizontal: espaco.padrao,
+          fontFamily: familias.corpo,
+          fontSize: tipografia.corpo.tamanho,
+          color: cor.ink,
+        }}
+      />
+      {erro ? (
+        <Text
+          accessibilityRole="alert"
+          style={{ fontSize: tipografia.meta.tamanho, color: cor.red }}
+        >
+          {erro}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+function Linha({
+  rotulo,
+  valor,
+  aoMudar,
+  dica,
+  erro,
+}: {
+  rotulo: string;
+  valor: string;
+  aoMudar: (t: string) => void;
+  dica?: string;
+  erro: string | null;
+}) {
+  const { cor } = useTema();
+
+  return (
+    <View style={{ gap: espaco.respiro }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}>
+        <Text style={{ flex: 1, fontSize: tipografia.meta.tamanho, color: cor.muted }}>
+          {rotulo}
+        </Text>
+        <TextInput
+          value={valor}
+          onChangeText={aoMudar}
+          keyboardType="numeric"
+          placeholder={dica}
+          placeholderTextColor={cor.muted}
+          accessibilityLabel={rotulo}
+          style={{
+            minWidth: 80,
+            minHeight: 44,
+            textAlign: "center",
+            borderWidth: erro ? borda.enfase : borda.padrao,
+            borderColor: erro ? cor.red : cor.ink,
+            borderRadius: raio.pequeno,
+            backgroundColor: cor.surface,
+            fontFamily: familias.contador,
+            fontSize: 16,
+            color: cor.ink,
+          }}
+        />
+      </View>
+      {erro ? (
+        <Text
+          accessibilityRole="alert"
+          style={{ fontSize: tipografia.meta.tamanho, color: cor.red }}
+        >
+          {erro}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+// ---------- lista vazia não é falha ----------
+// Uma fonte fora do ar, uma cota estourada e uma busca sem resultado caem
+// todas aqui, e a frase é a mesma: dá para preencher à mão, que é o que a
+// pessoa faria de qualquer jeito. Dizer "erro" convidaria a tentar de novo
+// contra algo que pode não mudar tão cedo.
+function Sugestoes({
+  lista,
+  tipo,
+  aoEscolher,
+}: {
+  lista: SugestaoComNota[];
+  tipo: NomeDeTipo;
+  aoEscolher: (s: SugestaoComNota) => void;
+}) {
+  const { cor } = useTema();
+
+  if (lista.length === 0) {
+    return (
+      <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted, lineHeight: 20 }}>
+        Não achei nada no catálogo. Dá para preencher à mão — funciona igual.
+      </Text>
+    );
+  }
+
+  return (
+    <View style={{ gap: espaco.apertado }}>
+      {lista.map((s) => (
+        <Sombra key={s.id}>
+          <Pressable
+            onPress={() => aoEscolher(s)}
+            accessibilityRole="button"
+            accessibilityLabel={`Usar ${s.titulo}${s.ano ? `, de ${s.ano}` : ""}`}
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: espaco.padrao,
+              padding: espaco.apertado,
+            }}
+          >
+            <Capa url={s.capa} nome={s.titulo} largura={40} altura={56} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text
+                numberOfLines={2}
+                style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}
+              >
+                {s.titulo}
+              </Text>
+              <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
+                {[s.ano, s.total > 0 ? `${s.total} ${TIPOS[tipo].unidade}` : null]
+                  .filter(Boolean)
+                  .join(" · ") || "sem detalhes"}
+              </Text>
+            </View>
+          </Pressable>
+        </Sombra>
+      ))}
+    </View>
+  );
+}

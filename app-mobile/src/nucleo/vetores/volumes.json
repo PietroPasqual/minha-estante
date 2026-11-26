@@ -1,0 +1,3122 @@
+{
+  "gerado_de": "app-react/src/lib/volumes.js",
+  "gerado_em": "2026-10-01",
+  "rotulos_conhecidos": [
+    "temporada",
+    "volume"
+  ],
+  "normalizados": [
+    {
+      "nome": "vazio",
+      "mapa": [],
+      "normalizado": []
+    },
+    {
+      "nome": "nulo",
+      "mapa": null,
+      "normalizado": []
+    },
+    {
+      "nome": "desordenado",
+      "mapa": [
+        {
+          "v": 2,
+          "de": 5,
+          "ate": 10
+        },
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 3,
+          "de": 11,
+          "ate": 18
+        },
+        {
+          "v": 5,
+          "de": 25,
+          "ate": 25
+        }
+      ],
+      "normalizado": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 2,
+          "de": 5,
+          "ate": 10
+        },
+        {
+          "v": 3,
+          "de": 11,
+          "ate": 18
+        },
+        {
+          "v": 5,
+          "de": 25,
+          "ate": 25
+        }
+      ]
+    },
+    {
+      "nome": "comLixo",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 2,
+          "de": 10,
+          "ate": 5
+        },
+        {
+          "v": "x",
+          "de": 5,
+          "ate": 9
+        },
+        null,
+        {
+          "v": 3,
+          "de": 11,
+          "ate": null
+        },
+        {
+          "v": 4,
+          "de": 19,
+          "ate": 24
+        },
+        {
+          "v": 8,
+          "de": "30",
+          "ate": "32"
+        }
+      ],
+      "normalizado": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 4,
+          "de": 19,
+          "ate": 24
+        },
+        {
+          "v": 8,
+          "de": "30",
+          "ate": "32"
+        }
+      ]
+    },
+    {
+      "nome": "empate",
+      "mapa": [
+        {
+          "v": 7,
+          "de": 1,
+          "ate": 3
+        },
+        {
+          "v": 6,
+          "de": 1,
+          "ate": 5
+        }
+      ],
+      "normalizado": [
+        {
+          "v": 6,
+          "de": 1,
+          "ate": 5
+        },
+        {
+          "v": 7,
+          "de": 1,
+          "ate": 3
+        }
+      ]
+    },
+    {
+      "nome": "meioVolume",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4.5
+        },
+        {
+          "v": 1.5,
+          "de": 4.6,
+          "ate": 6
+        }
+      ],
+      "normalizado": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4.5
+        },
+        {
+          "v": 1.5,
+          "de": 4.6,
+          "ate": 6
+        }
+      ]
+    }
+  ],
+  "volumes": [
+    {
+      "nome": "vazio",
+      "mapa": [],
+      "capitulo": 0,
+      "volume": null
+    },
+    {
+      "nome": "vazio",
+      "mapa": [],
+      "capitulo": 1,
+      "volume": null
+    },
+    {
+      "nome": "vazio",
+      "mapa": [],
+      "capitulo": 4,
+      "volume": null
+    },
+    {
+      "nome": "vazio",
+      "mapa": [],
+      "capitulo": 4.5,
+      "volume": null
+    },
+    {
+      "nome": "vazio",
+      "mapa": [],
+      "capitulo": 5,
+      "volume": null
+    },
+    {
+      "nome": "vazio",
+      "mapa": [],
+      "capitulo": 10,
+      "volume": null
+    },
+    {
+      "nome": "vazio",
+      "mapa": [],
+      "capitulo": 11,
+      "volume": null
+    },
+    {
+      "nome": "vazio",
+      "mapa": [],
+      "capitulo": 18,
+      "volume": null
+    },
+    {
+      "nome": "vazio",
+      "mapa": [],
+      "capitulo": 19,
+      "volume": null
+    },
+    {
+      "nome": "vazio",
+      "mapa": [],
+      "capitulo": 22,
+      "volume": null
+    },
+    {
+      "nome": "vazio",
+      "mapa": [],
+      "capitulo": 25,
+      "volume": null
+    },
+    {
+      "nome": "vazio",
+      "mapa": [],
+      "capitulo": 26,
+      "volume": null
+    },
+    {
+      "nome": "vazio",
+      "mapa": [],
+      "capitulo": 31,
+      "volume": null
+    },
+    {
+      "nome": "vazio",
+      "mapa": [],
+      "capitulo": -1,
+      "volume": null
+    },
+    {
+      "nome": "vazio",
+      "mapa": [],
+      "capitulo": "7",
+      "volume": null
+    },
+    {
+      "nome": "vazio",
+      "mapa": [],
+      "capitulo": "",
+      "volume": null
+    },
+    {
+      "nome": "vazio",
+      "mapa": [],
+      "capitulo": null,
+      "volume": null
+    },
+    {
+      "nome": "vazio",
+      "mapa": [],
+      "capitulo": "x",
+      "volume": null
+    },
+    {
+      "nome": "nulo",
+      "mapa": null,
+      "capitulo": 0,
+      "volume": null
+    },
+    {
+      "nome": "nulo",
+      "mapa": null,
+      "capitulo": 1,
+      "volume": null
+    },
+    {
+      "nome": "nulo",
+      "mapa": null,
+      "capitulo": 4,
+      "volume": null
+    },
+    {
+      "nome": "nulo",
+      "mapa": null,
+      "capitulo": 4.5,
+      "volume": null
+    },
+    {
+      "nome": "nulo",
+      "mapa": null,
+      "capitulo": 5,
+      "volume": null
+    },
+    {
+      "nome": "nulo",
+      "mapa": null,
+      "capitulo": 10,
+      "volume": null
+    },
+    {
+      "nome": "nulo",
+      "mapa": null,
+      "capitulo": 11,
+      "volume": null
+    },
+    {
+      "nome": "nulo",
+      "mapa": null,
+      "capitulo": 18,
+      "volume": null
+    },
+    {
+      "nome": "nulo",
+      "mapa": null,
+      "capitulo": 19,
+      "volume": null
+    },
+    {
+      "nome": "nulo",
+      "mapa": null,
+      "capitulo": 22,
+      "volume": null
+    },
+    {
+      "nome": "nulo",
+      "mapa": null,
+      "capitulo": 25,
+      "volume": null
+    },
+    {
+      "nome": "nulo",
+      "mapa": null,
+      "capitulo": 26,
+      "volume": null
+    },
+    {
+      "nome": "nulo",
+      "mapa": null,
+      "capitulo": 31,
+      "volume": null
+    },
+    {
+      "nome": "nulo",
+      "mapa": null,
+      "capitulo": -1,
+      "volume": null
+    },
+    {
+      "nome": "nulo",
+      "mapa": null,
+      "capitulo": "7",
+      "volume": null
+    },
+    {
+      "nome": "nulo",
+      "mapa": null,
+      "capitulo": "",
+      "volume": null
+    },
+    {
+      "nome": "nulo",
+      "mapa": null,
+      "capitulo": null,
+      "volume": null
+    },
+    {
+      "nome": "nulo",
+      "mapa": null,
+      "capitulo": "x",
+      "volume": null
+    },
+    {
+      "nome": "desordenado",
+      "mapa": [
+        {
+          "v": 2,
+          "de": 5,
+          "ate": 10
+        },
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 3,
+          "de": 11,
+          "ate": 18
+        },
+        {
+          "v": 5,
+          "de": 25,
+          "ate": 25
+        }
+      ],
+      "capitulo": 0,
+      "volume": null
+    },
+    {
+      "nome": "desordenado",
+      "mapa": [
+        {
+          "v": 2,
+          "de": 5,
+          "ate": 10
+        },
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 3,
+          "de": 11,
+          "ate": 18
+        },
+        {
+          "v": 5,
+          "de": 25,
+          "ate": 25
+        }
+      ],
+      "capitulo": 1,
+      "volume": 1
+    },
+    {
+      "nome": "desordenado",
+      "mapa": [
+        {
+          "v": 2,
+          "de": 5,
+          "ate": 10
+        },
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 3,
+          "de": 11,
+          "ate": 18
+        },
+        {
+          "v": 5,
+          "de": 25,
+          "ate": 25
+        }
+      ],
+      "capitulo": 4,
+      "volume": 1
+    },
+    {
+      "nome": "desordenado",
+      "mapa": [
+        {
+          "v": 2,
+          "de": 5,
+          "ate": 10
+        },
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 3,
+          "de": 11,
+          "ate": 18
+        },
+        {
+          "v": 5,
+          "de": 25,
+          "ate": 25
+        }
+      ],
+      "capitulo": 4.5,
+      "volume": null
+    },
+    {
+      "nome": "desordenado",
+      "mapa": [
+        {
+          "v": 2,
+          "de": 5,
+          "ate": 10
+        },
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 3,
+          "de": 11,
+          "ate": 18
+        },
+        {
+          "v": 5,
+          "de": 25,
+          "ate": 25
+        }
+      ],
+      "capitulo": 5,
+      "volume": 2
+    },
+    {
+      "nome": "desordenado",
+      "mapa": [
+        {
+          "v": 2,
+          "de": 5,
+          "ate": 10
+        },
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 3,
+          "de": 11,
+          "ate": 18
+        },
+        {
+          "v": 5,
+          "de": 25,
+          "ate": 25
+        }
+      ],
+      "capitulo": 10,
+      "volume": 2
+    },
+    {
+      "nome": "desordenado",
+      "mapa": [
+        {
+          "v": 2,
+          "de": 5,
+          "ate": 10
+        },
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 3,
+          "de": 11,
+          "ate": 18
+        },
+        {
+          "v": 5,
+          "de": 25,
+          "ate": 25
+        }
+      ],
+      "capitulo": 11,
+      "volume": 3
+    },
+    {
+      "nome": "desordenado",
+      "mapa": [
+        {
+          "v": 2,
+          "de": 5,
+          "ate": 10
+        },
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 3,
+          "de": 11,
+          "ate": 18
+        },
+        {
+          "v": 5,
+          "de": 25,
+          "ate": 25
+        }
+      ],
+      "capitulo": 18,
+      "volume": 3
+    },
+    {
+      "nome": "desordenado",
+      "mapa": [
+        {
+          "v": 2,
+          "de": 5,
+          "ate": 10
+        },
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 3,
+          "de": 11,
+          "ate": 18
+        },
+        {
+          "v": 5,
+          "de": 25,
+          "ate": 25
+        }
+      ],
+      "capitulo": 19,
+      "volume": null
+    },
+    {
+      "nome": "desordenado",
+      "mapa": [
+        {
+          "v": 2,
+          "de": 5,
+          "ate": 10
+        },
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 3,
+          "de": 11,
+          "ate": 18
+        },
+        {
+          "v": 5,
+          "de": 25,
+          "ate": 25
+        }
+      ],
+      "capitulo": 22,
+      "volume": null
+    },
+    {
+      "nome": "desordenado",
+      "mapa": [
+        {
+          "v": 2,
+          "de": 5,
+          "ate": 10
+        },
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 3,
+          "de": 11,
+          "ate": 18
+        },
+        {
+          "v": 5,
+          "de": 25,
+          "ate": 25
+        }
+      ],
+      "capitulo": 25,
+      "volume": 5
+    },
+    {
+      "nome": "desordenado",
+      "mapa": [
+        {
+          "v": 2,
+          "de": 5,
+          "ate": 10
+        },
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 3,
+          "de": 11,
+          "ate": 18
+        },
+        {
+          "v": 5,
+          "de": 25,
+          "ate": 25
+        }
+      ],
+      "capitulo": 26,
+      "volume": null
+    },
+    {
+      "nome": "desordenado",
+      "mapa": [
+        {
+          "v": 2,
+          "de": 5,
+          "ate": 10
+        },
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 3,
+          "de": 11,
+          "ate": 18
+        },
+        {
+          "v": 5,
+          "de": 25,
+          "ate": 25
+        }
+      ],
+      "capitulo": 31,
+      "volume": null
+    },
+    {
+      "nome": "desordenado",
+      "mapa": [
+        {
+          "v": 2,
+          "de": 5,
+          "ate": 10
+        },
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 3,
+          "de": 11,
+          "ate": 18
+        },
+        {
+          "v": 5,
+          "de": 25,
+          "ate": 25
+        }
+      ],
+      "capitulo": -1,
+      "volume": null
+    },
+    {
+      "nome": "desordenado",
+      "mapa": [
+        {
+          "v": 2,
+          "de": 5,
+          "ate": 10
+        },
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 3,
+          "de": 11,
+          "ate": 18
+        },
+        {
+          "v": 5,
+          "de": 25,
+          "ate": 25
+        }
+      ],
+      "capitulo": "7",
+      "volume": 2
+    },
+    {
+      "nome": "desordenado",
+      "mapa": [
+        {
+          "v": 2,
+          "de": 5,
+          "ate": 10
+        },
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 3,
+          "de": 11,
+          "ate": 18
+        },
+        {
+          "v": 5,
+          "de": 25,
+          "ate": 25
+        }
+      ],
+      "capitulo": "",
+      "volume": null
+    },
+    {
+      "nome": "desordenado",
+      "mapa": [
+        {
+          "v": 2,
+          "de": 5,
+          "ate": 10
+        },
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 3,
+          "de": 11,
+          "ate": 18
+        },
+        {
+          "v": 5,
+          "de": 25,
+          "ate": 25
+        }
+      ],
+      "capitulo": null,
+      "volume": null
+    },
+    {
+      "nome": "desordenado",
+      "mapa": [
+        {
+          "v": 2,
+          "de": 5,
+          "ate": 10
+        },
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 3,
+          "de": 11,
+          "ate": 18
+        },
+        {
+          "v": 5,
+          "de": 25,
+          "ate": 25
+        }
+      ],
+      "capitulo": "x",
+      "volume": null
+    },
+    {
+      "nome": "comLixo",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 2,
+          "de": 10,
+          "ate": 5
+        },
+        {
+          "v": "x",
+          "de": 5,
+          "ate": 9
+        },
+        null,
+        {
+          "v": 3,
+          "de": 11,
+          "ate": null
+        },
+        {
+          "v": 4,
+          "de": 19,
+          "ate": 24
+        },
+        {
+          "v": 8,
+          "de": "30",
+          "ate": "32"
+        }
+      ],
+      "capitulo": 0,
+      "volume": null
+    },
+    {
+      "nome": "comLixo",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 2,
+          "de": 10,
+          "ate": 5
+        },
+        {
+          "v": "x",
+          "de": 5,
+          "ate": 9
+        },
+        null,
+        {
+          "v": 3,
+          "de": 11,
+          "ate": null
+        },
+        {
+          "v": 4,
+          "de": 19,
+          "ate": 24
+        },
+        {
+          "v": 8,
+          "de": "30",
+          "ate": "32"
+        }
+      ],
+      "capitulo": 1,
+      "volume": 1
+    },
+    {
+      "nome": "comLixo",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 2,
+          "de": 10,
+          "ate": 5
+        },
+        {
+          "v": "x",
+          "de": 5,
+          "ate": 9
+        },
+        null,
+        {
+          "v": 3,
+          "de": 11,
+          "ate": null
+        },
+        {
+          "v": 4,
+          "de": 19,
+          "ate": 24
+        },
+        {
+          "v": 8,
+          "de": "30",
+          "ate": "32"
+        }
+      ],
+      "capitulo": 4,
+      "volume": 1
+    },
+    {
+      "nome": "comLixo",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 2,
+          "de": 10,
+          "ate": 5
+        },
+        {
+          "v": "x",
+          "de": 5,
+          "ate": 9
+        },
+        null,
+        {
+          "v": 3,
+          "de": 11,
+          "ate": null
+        },
+        {
+          "v": 4,
+          "de": 19,
+          "ate": 24
+        },
+        {
+          "v": 8,
+          "de": "30",
+          "ate": "32"
+        }
+      ],
+      "capitulo": 4.5,
+      "volume": null
+    },
+    {
+      "nome": "comLixo",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 2,
+          "de": 10,
+          "ate": 5
+        },
+        {
+          "v": "x",
+          "de": 5,
+          "ate": 9
+        },
+        null,
+        {
+          "v": 3,
+          "de": 11,
+          "ate": null
+        },
+        {
+          "v": 4,
+          "de": 19,
+          "ate": 24
+        },
+        {
+          "v": 8,
+          "de": "30",
+          "ate": "32"
+        }
+      ],
+      "capitulo": 5,
+      "volume": null
+    },
+    {
+      "nome": "comLixo",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 2,
+          "de": 10,
+          "ate": 5
+        },
+        {
+          "v": "x",
+          "de": 5,
+          "ate": 9
+        },
+        null,
+        {
+          "v": 3,
+          "de": 11,
+          "ate": null
+        },
+        {
+          "v": 4,
+          "de": 19,
+          "ate": 24
+        },
+        {
+          "v": 8,
+          "de": "30",
+          "ate": "32"
+        }
+      ],
+      "capitulo": 10,
+      "volume": null
+    },
+    {
+      "nome": "comLixo",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 2,
+          "de": 10,
+          "ate": 5
+        },
+        {
+          "v": "x",
+          "de": 5,
+          "ate": 9
+        },
+        null,
+        {
+          "v": 3,
+          "de": 11,
+          "ate": null
+        },
+        {
+          "v": 4,
+          "de": 19,
+          "ate": 24
+        },
+        {
+          "v": 8,
+          "de": "30",
+          "ate": "32"
+        }
+      ],
+      "capitulo": 11,
+      "volume": null
+    },
+    {
+      "nome": "comLixo",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 2,
+          "de": 10,
+          "ate": 5
+        },
+        {
+          "v": "x",
+          "de": 5,
+          "ate": 9
+        },
+        null,
+        {
+          "v": 3,
+          "de": 11,
+          "ate": null
+        },
+        {
+          "v": 4,
+          "de": 19,
+          "ate": 24
+        },
+        {
+          "v": 8,
+          "de": "30",
+          "ate": "32"
+        }
+      ],
+      "capitulo": 18,
+      "volume": null
+    },
+    {
+      "nome": "comLixo",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 2,
+          "de": 10,
+          "ate": 5
+        },
+        {
+          "v": "x",
+          "de": 5,
+          "ate": 9
+        },
+        null,
+        {
+          "v": 3,
+          "de": 11,
+          "ate": null
+        },
+        {
+          "v": 4,
+          "de": 19,
+          "ate": 24
+        },
+        {
+          "v": 8,
+          "de": "30",
+          "ate": "32"
+        }
+      ],
+      "capitulo": 19,
+      "volume": 4
+    },
+    {
+      "nome": "comLixo",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 2,
+          "de": 10,
+          "ate": 5
+        },
+        {
+          "v": "x",
+          "de": 5,
+          "ate": 9
+        },
+        null,
+        {
+          "v": 3,
+          "de": 11,
+          "ate": null
+        },
+        {
+          "v": 4,
+          "de": 19,
+          "ate": 24
+        },
+        {
+          "v": 8,
+          "de": "30",
+          "ate": "32"
+        }
+      ],
+      "capitulo": 22,
+      "volume": 4
+    },
+    {
+      "nome": "comLixo",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 2,
+          "de": 10,
+          "ate": 5
+        },
+        {
+          "v": "x",
+          "de": 5,
+          "ate": 9
+        },
+        null,
+        {
+          "v": 3,
+          "de": 11,
+          "ate": null
+        },
+        {
+          "v": 4,
+          "de": 19,
+          "ate": 24
+        },
+        {
+          "v": 8,
+          "de": "30",
+          "ate": "32"
+        }
+      ],
+      "capitulo": 25,
+      "volume": null
+    },
+    {
+      "nome": "comLixo",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 2,
+          "de": 10,
+          "ate": 5
+        },
+        {
+          "v": "x",
+          "de": 5,
+          "ate": 9
+        },
+        null,
+        {
+          "v": 3,
+          "de": 11,
+          "ate": null
+        },
+        {
+          "v": 4,
+          "de": 19,
+          "ate": 24
+        },
+        {
+          "v": 8,
+          "de": "30",
+          "ate": "32"
+        }
+      ],
+      "capitulo": 26,
+      "volume": null
+    },
+    {
+      "nome": "comLixo",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 2,
+          "de": 10,
+          "ate": 5
+        },
+        {
+          "v": "x",
+          "de": 5,
+          "ate": 9
+        },
+        null,
+        {
+          "v": 3,
+          "de": 11,
+          "ate": null
+        },
+        {
+          "v": 4,
+          "de": 19,
+          "ate": 24
+        },
+        {
+          "v": 8,
+          "de": "30",
+          "ate": "32"
+        }
+      ],
+      "capitulo": 31,
+      "volume": 8
+    },
+    {
+      "nome": "comLixo",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 2,
+          "de": 10,
+          "ate": 5
+        },
+        {
+          "v": "x",
+          "de": 5,
+          "ate": 9
+        },
+        null,
+        {
+          "v": 3,
+          "de": 11,
+          "ate": null
+        },
+        {
+          "v": 4,
+          "de": 19,
+          "ate": 24
+        },
+        {
+          "v": 8,
+          "de": "30",
+          "ate": "32"
+        }
+      ],
+      "capitulo": -1,
+      "volume": null
+    },
+    {
+      "nome": "comLixo",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 2,
+          "de": 10,
+          "ate": 5
+        },
+        {
+          "v": "x",
+          "de": 5,
+          "ate": 9
+        },
+        null,
+        {
+          "v": 3,
+          "de": 11,
+          "ate": null
+        },
+        {
+          "v": 4,
+          "de": 19,
+          "ate": 24
+        },
+        {
+          "v": 8,
+          "de": "30",
+          "ate": "32"
+        }
+      ],
+      "capitulo": "7",
+      "volume": null
+    },
+    {
+      "nome": "comLixo",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 2,
+          "de": 10,
+          "ate": 5
+        },
+        {
+          "v": "x",
+          "de": 5,
+          "ate": 9
+        },
+        null,
+        {
+          "v": 3,
+          "de": 11,
+          "ate": null
+        },
+        {
+          "v": 4,
+          "de": 19,
+          "ate": 24
+        },
+        {
+          "v": 8,
+          "de": "30",
+          "ate": "32"
+        }
+      ],
+      "capitulo": "",
+      "volume": null
+    },
+    {
+      "nome": "comLixo",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 2,
+          "de": 10,
+          "ate": 5
+        },
+        {
+          "v": "x",
+          "de": 5,
+          "ate": 9
+        },
+        null,
+        {
+          "v": 3,
+          "de": 11,
+          "ate": null
+        },
+        {
+          "v": 4,
+          "de": 19,
+          "ate": 24
+        },
+        {
+          "v": 8,
+          "de": "30",
+          "ate": "32"
+        }
+      ],
+      "capitulo": null,
+      "volume": null
+    },
+    {
+      "nome": "comLixo",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 2,
+          "de": 10,
+          "ate": 5
+        },
+        {
+          "v": "x",
+          "de": 5,
+          "ate": 9
+        },
+        null,
+        {
+          "v": 3,
+          "de": 11,
+          "ate": null
+        },
+        {
+          "v": 4,
+          "de": 19,
+          "ate": 24
+        },
+        {
+          "v": 8,
+          "de": "30",
+          "ate": "32"
+        }
+      ],
+      "capitulo": "x",
+      "volume": null
+    },
+    {
+      "nome": "empate",
+      "mapa": [
+        {
+          "v": 7,
+          "de": 1,
+          "ate": 3
+        },
+        {
+          "v": 6,
+          "de": 1,
+          "ate": 5
+        }
+      ],
+      "capitulo": 0,
+      "volume": null
+    },
+    {
+      "nome": "empate",
+      "mapa": [
+        {
+          "v": 7,
+          "de": 1,
+          "ate": 3
+        },
+        {
+          "v": 6,
+          "de": 1,
+          "ate": 5
+        }
+      ],
+      "capitulo": 1,
+      "volume": 6
+    },
+    {
+      "nome": "empate",
+      "mapa": [
+        {
+          "v": 7,
+          "de": 1,
+          "ate": 3
+        },
+        {
+          "v": 6,
+          "de": 1,
+          "ate": 5
+        }
+      ],
+      "capitulo": 4,
+      "volume": 6
+    },
+    {
+      "nome": "empate",
+      "mapa": [
+        {
+          "v": 7,
+          "de": 1,
+          "ate": 3
+        },
+        {
+          "v": 6,
+          "de": 1,
+          "ate": 5
+        }
+      ],
+      "capitulo": 4.5,
+      "volume": 6
+    },
+    {
+      "nome": "empate",
+      "mapa": [
+        {
+          "v": 7,
+          "de": 1,
+          "ate": 3
+        },
+        {
+          "v": 6,
+          "de": 1,
+          "ate": 5
+        }
+      ],
+      "capitulo": 5,
+      "volume": 6
+    },
+    {
+      "nome": "empate",
+      "mapa": [
+        {
+          "v": 7,
+          "de": 1,
+          "ate": 3
+        },
+        {
+          "v": 6,
+          "de": 1,
+          "ate": 5
+        }
+      ],
+      "capitulo": 10,
+      "volume": null
+    },
+    {
+      "nome": "empate",
+      "mapa": [
+        {
+          "v": 7,
+          "de": 1,
+          "ate": 3
+        },
+        {
+          "v": 6,
+          "de": 1,
+          "ate": 5
+        }
+      ],
+      "capitulo": 11,
+      "volume": null
+    },
+    {
+      "nome": "empate",
+      "mapa": [
+        {
+          "v": 7,
+          "de": 1,
+          "ate": 3
+        },
+        {
+          "v": 6,
+          "de": 1,
+          "ate": 5
+        }
+      ],
+      "capitulo": 18,
+      "volume": null
+    },
+    {
+      "nome": "empate",
+      "mapa": [
+        {
+          "v": 7,
+          "de": 1,
+          "ate": 3
+        },
+        {
+          "v": 6,
+          "de": 1,
+          "ate": 5
+        }
+      ],
+      "capitulo": 19,
+      "volume": null
+    },
+    {
+      "nome": "empate",
+      "mapa": [
+        {
+          "v": 7,
+          "de": 1,
+          "ate": 3
+        },
+        {
+          "v": 6,
+          "de": 1,
+          "ate": 5
+        }
+      ],
+      "capitulo": 22,
+      "volume": null
+    },
+    {
+      "nome": "empate",
+      "mapa": [
+        {
+          "v": 7,
+          "de": 1,
+          "ate": 3
+        },
+        {
+          "v": 6,
+          "de": 1,
+          "ate": 5
+        }
+      ],
+      "capitulo": 25,
+      "volume": null
+    },
+    {
+      "nome": "empate",
+      "mapa": [
+        {
+          "v": 7,
+          "de": 1,
+          "ate": 3
+        },
+        {
+          "v": 6,
+          "de": 1,
+          "ate": 5
+        }
+      ],
+      "capitulo": 26,
+      "volume": null
+    },
+    {
+      "nome": "empate",
+      "mapa": [
+        {
+          "v": 7,
+          "de": 1,
+          "ate": 3
+        },
+        {
+          "v": 6,
+          "de": 1,
+          "ate": 5
+        }
+      ],
+      "capitulo": 31,
+      "volume": null
+    },
+    {
+      "nome": "empate",
+      "mapa": [
+        {
+          "v": 7,
+          "de": 1,
+          "ate": 3
+        },
+        {
+          "v": 6,
+          "de": 1,
+          "ate": 5
+        }
+      ],
+      "capitulo": -1,
+      "volume": null
+    },
+    {
+      "nome": "empate",
+      "mapa": [
+        {
+          "v": 7,
+          "de": 1,
+          "ate": 3
+        },
+        {
+          "v": 6,
+          "de": 1,
+          "ate": 5
+        }
+      ],
+      "capitulo": "7",
+      "volume": null
+    },
+    {
+      "nome": "empate",
+      "mapa": [
+        {
+          "v": 7,
+          "de": 1,
+          "ate": 3
+        },
+        {
+          "v": 6,
+          "de": 1,
+          "ate": 5
+        }
+      ],
+      "capitulo": "",
+      "volume": null
+    },
+    {
+      "nome": "empate",
+      "mapa": [
+        {
+          "v": 7,
+          "de": 1,
+          "ate": 3
+        },
+        {
+          "v": 6,
+          "de": 1,
+          "ate": 5
+        }
+      ],
+      "capitulo": null,
+      "volume": null
+    },
+    {
+      "nome": "empate",
+      "mapa": [
+        {
+          "v": 7,
+          "de": 1,
+          "ate": 3
+        },
+        {
+          "v": 6,
+          "de": 1,
+          "ate": 5
+        }
+      ],
+      "capitulo": "x",
+      "volume": null
+    },
+    {
+      "nome": "meioVolume",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4.5
+        },
+        {
+          "v": 1.5,
+          "de": 4.6,
+          "ate": 6
+        }
+      ],
+      "capitulo": 0,
+      "volume": null
+    },
+    {
+      "nome": "meioVolume",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4.5
+        },
+        {
+          "v": 1.5,
+          "de": 4.6,
+          "ate": 6
+        }
+      ],
+      "capitulo": 1,
+      "volume": 1
+    },
+    {
+      "nome": "meioVolume",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4.5
+        },
+        {
+          "v": 1.5,
+          "de": 4.6,
+          "ate": 6
+        }
+      ],
+      "capitulo": 4,
+      "volume": 1
+    },
+    {
+      "nome": "meioVolume",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4.5
+        },
+        {
+          "v": 1.5,
+          "de": 4.6,
+          "ate": 6
+        }
+      ],
+      "capitulo": 4.5,
+      "volume": 1
+    },
+    {
+      "nome": "meioVolume",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4.5
+        },
+        {
+          "v": 1.5,
+          "de": 4.6,
+          "ate": 6
+        }
+      ],
+      "capitulo": 5,
+      "volume": 1.5
+    },
+    {
+      "nome": "meioVolume",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4.5
+        },
+        {
+          "v": 1.5,
+          "de": 4.6,
+          "ate": 6
+        }
+      ],
+      "capitulo": 10,
+      "volume": null
+    },
+    {
+      "nome": "meioVolume",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4.5
+        },
+        {
+          "v": 1.5,
+          "de": 4.6,
+          "ate": 6
+        }
+      ],
+      "capitulo": 11,
+      "volume": null
+    },
+    {
+      "nome": "meioVolume",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4.5
+        },
+        {
+          "v": 1.5,
+          "de": 4.6,
+          "ate": 6
+        }
+      ],
+      "capitulo": 18,
+      "volume": null
+    },
+    {
+      "nome": "meioVolume",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4.5
+        },
+        {
+          "v": 1.5,
+          "de": 4.6,
+          "ate": 6
+        }
+      ],
+      "capitulo": 19,
+      "volume": null
+    },
+    {
+      "nome": "meioVolume",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4.5
+        },
+        {
+          "v": 1.5,
+          "de": 4.6,
+          "ate": 6
+        }
+      ],
+      "capitulo": 22,
+      "volume": null
+    },
+    {
+      "nome": "meioVolume",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4.5
+        },
+        {
+          "v": 1.5,
+          "de": 4.6,
+          "ate": 6
+        }
+      ],
+      "capitulo": 25,
+      "volume": null
+    },
+    {
+      "nome": "meioVolume",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4.5
+        },
+        {
+          "v": 1.5,
+          "de": 4.6,
+          "ate": 6
+        }
+      ],
+      "capitulo": 26,
+      "volume": null
+    },
+    {
+      "nome": "meioVolume",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4.5
+        },
+        {
+          "v": 1.5,
+          "de": 4.6,
+          "ate": 6
+        }
+      ],
+      "capitulo": 31,
+      "volume": null
+    },
+    {
+      "nome": "meioVolume",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4.5
+        },
+        {
+          "v": 1.5,
+          "de": 4.6,
+          "ate": 6
+        }
+      ],
+      "capitulo": -1,
+      "volume": null
+    },
+    {
+      "nome": "meioVolume",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4.5
+        },
+        {
+          "v": 1.5,
+          "de": 4.6,
+          "ate": 6
+        }
+      ],
+      "capitulo": "7",
+      "volume": null
+    },
+    {
+      "nome": "meioVolume",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4.5
+        },
+        {
+          "v": 1.5,
+          "de": 4.6,
+          "ate": 6
+        }
+      ],
+      "capitulo": "",
+      "volume": null
+    },
+    {
+      "nome": "meioVolume",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4.5
+        },
+        {
+          "v": 1.5,
+          "de": 4.6,
+          "ate": 6
+        }
+      ],
+      "capitulo": null,
+      "volume": null
+    },
+    {
+      "nome": "meioVolume",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4.5
+        },
+        {
+          "v": 1.5,
+          "de": 4.6,
+          "ate": 6
+        }
+      ],
+      "capitulo": "x",
+      "volume": null
+    }
+  ],
+  "rotulos": [
+    {
+      "tipo": "manga",
+      "um": "Volume",
+      "oUm": "o volume",
+      "plural": "Volumes",
+      "formato": "volume:primeiro-último",
+      "exemplo": "1:1-4, 2:5-10, 3:11-18",
+      "selo3": "vol. 3",
+      "selo12": "vol. 12.5",
+      "familia": "volume"
+    },
+    {
+      "tipo": "livro",
+      "um": "Volume",
+      "oUm": "o volume",
+      "plural": "Volumes",
+      "formato": "volume:primeiro-último",
+      "exemplo": "1:1-4, 2:5-10, 3:11-18",
+      "selo3": "vol. 3",
+      "selo12": "vol. 12.5",
+      "familia": "volume"
+    },
+    {
+      "tipo": "serie",
+      "um": "Temporada",
+      "oUm": "a temporada",
+      "plural": "Temporadas",
+      "formato": "temporada:primeiro-último",
+      "exemplo": "1:1-12, 2:13-24",
+      "selo3": "T3",
+      "selo12": "T12.5",
+      "familia": "temporada"
+    },
+    {
+      "tipo": "dorama",
+      "um": "Temporada",
+      "oUm": "a temporada",
+      "plural": "Temporadas",
+      "formato": "temporada:primeiro-último",
+      "exemplo": "1:1-12, 2:13-24",
+      "selo3": "T3",
+      "selo12": "T12.5",
+      "familia": "temporada"
+    },
+    {
+      "tipo": "anime",
+      "um": "Temporada",
+      "oUm": "a temporada",
+      "plural": "Temporadas",
+      "formato": "temporada:primeiro-último",
+      "exemplo": "1:1-12, 2:13-24",
+      "selo3": "T3",
+      "selo12": "T12.5",
+      "familia": "temporada"
+    },
+    {
+      "tipo": "filme",
+      "um": "Volume",
+      "oUm": "o volume",
+      "plural": "Volumes",
+      "formato": "volume:primeiro-último",
+      "exemplo": "1:1-4, 2:5-10, 3:11-18",
+      "selo3": "vol. 3",
+      "selo12": "vol. 12.5",
+      "familia": null
+    },
+    {
+      "tipo": "desconhecido",
+      "um": "Volume",
+      "oUm": "o volume",
+      "plural": "Volumes",
+      "formato": "volume:primeiro-último",
+      "exemplo": "1:1-4, 2:5-10, 3:11-18",
+      "selo3": "vol. 3",
+      "selo12": "vol. 12.5",
+      "familia": "volume"
+    },
+    {
+      "tipo": null,
+      "um": "Volume",
+      "oUm": "o volume",
+      "plural": "Volumes",
+      "formato": "volume:primeiro-último",
+      "exemplo": "1:1-4, 2:5-10, 3:11-18",
+      "selo3": "vol. 3",
+      "selo12": "vol. 12.5",
+      "familia": "volume"
+    }
+  ],
+  "textos": [
+    {
+      "texto": "1:1-4, 2:5-10, 3:11-18",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 2,
+          "de": 5,
+          "ate": 10
+        },
+        {
+          "v": 3,
+          "de": 11,
+          "ate": 18
+        }
+      ]
+    },
+    {
+      "texto": "1:1-4; 2:5-10\n3:11-18",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 2,
+          "de": 5,
+          "ate": 10
+        },
+        {
+          "v": 3,
+          "de": 11,
+          "ate": 18
+        }
+      ]
+    },
+    {
+      "texto": "4:19",
+      "mapa": [
+        {
+          "v": 4,
+          "de": 19,
+          "ate": 19
+        }
+      ]
+    },
+    {
+      "texto": " 1 : 1 - 4 ,, 2:5-10 , ",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 2,
+          "de": 5,
+          "ate": 10
+        }
+      ]
+    },
+    {
+      "texto": "1:1-4.5, 1.5:4.6-6",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4.5
+        },
+        {
+          "v": 1.5,
+          "de": 4.6,
+          "ate": 6
+        }
+      ]
+    },
+    {
+      "texto": "1:4-1",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 4,
+          "ate": 1
+        }
+      ]
+    },
+    {
+      "texto": "x:1-4, 2:5-10",
+      "mapa": [
+        {
+          "v": 2,
+          "de": 5,
+          "ate": 10
+        }
+      ]
+    },
+    {
+      "texto": "1-4",
+      "mapa": []
+    },
+    {
+      "texto": "1:1-4, lixo, 3:11",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 3,
+          "de": 11,
+          "ate": 11
+        }
+      ]
+    },
+    {
+      "texto": "1:a-4",
+      "mapa": []
+    },
+    {
+      "texto": "1:1-",
+      "mapa": []
+    },
+    {
+      "texto": "",
+      "mapa": []
+    },
+    {
+      "texto": null,
+      "mapa": []
+    },
+    {
+      "texto": 42,
+      "mapa": []
+    }
+  ],
+  "escritos": [
+    {
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 2,
+          "de": 5,
+          "ate": 5
+        }
+      ],
+      "texto": "1:1-4, 2:5"
+    },
+    {
+      "mapa": [
+        {
+          "v": 1.5,
+          "de": 4.6,
+          "ate": 6
+        }
+      ],
+      "texto": "1.5:4.6-6"
+    },
+    {
+      "mapa": [],
+      "texto": ""
+    },
+    {
+      "mapa": null,
+      "texto": ""
+    }
+  ],
+  "leituras": [
+    {
+      "nome": "vazio",
+      "mapa": [],
+      "total": 0,
+      "ultimo": null,
+      "problemas": [],
+      "faixas": [
+        {
+          "volume": 1,
+          "faixa": null
+        },
+        {
+          "volume": 2,
+          "faixa": null
+        },
+        {
+          "volume": 3,
+          "faixa": null
+        },
+        {
+          "volume": "2",
+          "faixa": null
+        },
+        {
+          "volume": 99,
+          "faixa": null
+        },
+        {
+          "volume": null,
+          "faixa": null
+        }
+      ]
+    },
+    {
+      "nome": "nulo",
+      "mapa": null,
+      "total": 0,
+      "ultimo": null,
+      "problemas": [],
+      "faixas": [
+        {
+          "volume": 1,
+          "faixa": null
+        },
+        {
+          "volume": 2,
+          "faixa": null
+        },
+        {
+          "volume": 3,
+          "faixa": null
+        },
+        {
+          "volume": "2",
+          "faixa": null
+        },
+        {
+          "volume": 99,
+          "faixa": null
+        },
+        {
+          "volume": null,
+          "faixa": null
+        }
+      ]
+    },
+    {
+      "nome": "desordenado",
+      "mapa": [
+        {
+          "v": 2,
+          "de": 5,
+          "ate": 10
+        },
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 3,
+          "de": 11,
+          "ate": 18
+        },
+        {
+          "v": 5,
+          "de": 25,
+          "ate": 25
+        }
+      ],
+      "total": 4,
+      "ultimo": 25,
+      "problemas": [],
+      "faixas": [
+        {
+          "volume": 1,
+          "faixa": {
+            "v": 1,
+            "de": 1,
+            "ate": 4
+          }
+        },
+        {
+          "volume": 2,
+          "faixa": {
+            "v": 2,
+            "de": 5,
+            "ate": 10
+          }
+        },
+        {
+          "volume": 3,
+          "faixa": {
+            "v": 3,
+            "de": 11,
+            "ate": 18
+          }
+        },
+        {
+          "volume": "2",
+          "faixa": {
+            "v": 2,
+            "de": 5,
+            "ate": 10
+          }
+        },
+        {
+          "volume": 99,
+          "faixa": null
+        },
+        {
+          "volume": null,
+          "faixa": null
+        }
+      ]
+    },
+    {
+      "nome": "comLixo",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 2,
+          "de": 10,
+          "ate": 5
+        },
+        {
+          "v": "x",
+          "de": 5,
+          "ate": 9
+        },
+        null,
+        {
+          "v": 3,
+          "de": 11,
+          "ate": null
+        },
+        {
+          "v": 4,
+          "de": 19,
+          "ate": 24
+        },
+        {
+          "v": 8,
+          "de": "30",
+          "ate": "32"
+        }
+      ],
+      "total": 3,
+      "ultimo": 32,
+      "problemas": [],
+      "faixas": [
+        {
+          "volume": 1,
+          "faixa": {
+            "v": 1,
+            "de": 1,
+            "ate": 4
+          }
+        },
+        {
+          "volume": 2,
+          "faixa": null
+        },
+        {
+          "volume": 3,
+          "faixa": null
+        },
+        {
+          "volume": "2",
+          "faixa": null
+        },
+        {
+          "volume": 99,
+          "faixa": null
+        },
+        {
+          "volume": null,
+          "faixa": null
+        }
+      ]
+    },
+    {
+      "nome": "empate",
+      "mapa": [
+        {
+          "v": 7,
+          "de": 1,
+          "ate": 3
+        },
+        {
+          "v": 6,
+          "de": 1,
+          "ate": 5
+        }
+      ],
+      "total": 2,
+      "ultimo": 5,
+      "problemas": [
+        "Volumes 6 e 7 se sobrepõem no capítulo 1."
+      ],
+      "faixas": [
+        {
+          "volume": 1,
+          "faixa": null
+        },
+        {
+          "volume": 2,
+          "faixa": null
+        },
+        {
+          "volume": 3,
+          "faixa": null
+        },
+        {
+          "volume": "2",
+          "faixa": null
+        },
+        {
+          "volume": 99,
+          "faixa": null
+        },
+        {
+          "volume": null,
+          "faixa": null
+        }
+      ]
+    },
+    {
+      "nome": "meioVolume",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4.5
+        },
+        {
+          "v": 1.5,
+          "de": 4.6,
+          "ate": 6
+        }
+      ],
+      "total": 2,
+      "ultimo": 6,
+      "problemas": [],
+      "faixas": [
+        {
+          "volume": 1,
+          "faixa": {
+            "v": 1,
+            "de": 1,
+            "ate": 4.5
+          }
+        },
+        {
+          "volume": 2,
+          "faixa": null
+        },
+        {
+          "volume": 3,
+          "faixa": null
+        },
+        {
+          "volume": "2",
+          "faixa": null
+        },
+        {
+          "volume": 99,
+          "faixa": null
+        },
+        {
+          "volume": null,
+          "faixa": null
+        }
+      ]
+    },
+    {
+      "nome": "repetido",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 1,
+          "de": 5,
+          "ate": 8
+        },
+        {
+          "v": 3,
+          "de": 9,
+          "ate": 10
+        },
+        {
+          "v": 3,
+          "de": 11,
+          "ate": 12
+        }
+      ],
+      "total": 4,
+      "ultimo": 12,
+      "problemas": [
+        "Volume 1, 3 aparece mais de uma vez."
+      ],
+      "faixas": [
+        {
+          "volume": 1,
+          "faixa": {
+            "v": 1,
+            "de": 1,
+            "ate": 4
+          }
+        },
+        {
+          "volume": 2,
+          "faixa": null
+        },
+        {
+          "volume": 3,
+          "faixa": {
+            "v": 3,
+            "de": 9,
+            "ate": 10
+          }
+        },
+        {
+          "volume": "2",
+          "faixa": null
+        },
+        {
+          "volume": 99,
+          "faixa": null
+        },
+        {
+          "volume": null,
+          "faixa": null
+        }
+      ]
+    },
+    {
+      "nome": "sobreposto",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 5
+        },
+        {
+          "v": 2,
+          "de": 5,
+          "ate": 10
+        },
+        {
+          "v": 3,
+          "de": 9,
+          "ate": 12
+        }
+      ],
+      "total": 3,
+      "ultimo": 12,
+      "problemas": [
+        "Volumes 1 e 2 se sobrepõem no capítulo 5."
+      ],
+      "faixas": [
+        {
+          "volume": 1,
+          "faixa": {
+            "v": 1,
+            "de": 1,
+            "ate": 5
+          }
+        },
+        {
+          "volume": 2,
+          "faixa": {
+            "v": 2,
+            "de": 5,
+            "ate": 10
+          }
+        },
+        {
+          "volume": 3,
+          "faixa": {
+            "v": 3,
+            "de": 9,
+            "ate": 12
+          }
+        },
+        {
+          "volume": "2",
+          "faixa": {
+            "v": 2,
+            "de": 5,
+            "ate": 10
+          }
+        },
+        {
+          "volume": 99,
+          "faixa": null
+        },
+        {
+          "volume": null,
+          "faixa": null
+        }
+      ]
+    },
+    {
+      "nome": "repetido e sobreposto",
+      "mapa": [
+        {
+          "v": 2,
+          "de": 1,
+          "ate": 6
+        },
+        {
+          "v": 2,
+          "de": 3,
+          "ate": 8
+        }
+      ],
+      "total": 2,
+      "ultimo": 8,
+      "problemas": [
+        "Volume 2 aparece mais de uma vez.",
+        "Volumes 2 e 2 se sobrepõem no capítulo 3."
+      ],
+      "faixas": [
+        {
+          "volume": 1,
+          "faixa": null
+        },
+        {
+          "volume": 2,
+          "faixa": {
+            "v": 2,
+            "de": 1,
+            "ate": 6
+          }
+        },
+        {
+          "volume": 3,
+          "faixa": null
+        },
+        {
+          "volume": "2",
+          "faixa": {
+            "v": 2,
+            "de": 1,
+            "ate": 6
+          }
+        },
+        {
+          "volume": 99,
+          "faixa": null
+        },
+        {
+          "volume": null,
+          "faixa": null
+        }
+      ]
+    },
+    {
+      "nome": "buraco não é problema",
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 4
+        },
+        {
+          "v": 3,
+          "de": 11,
+          "ate": 18
+        }
+      ],
+      "total": 2,
+      "ultimo": 18,
+      "problemas": [],
+      "faixas": [
+        {
+          "volume": 1,
+          "faixa": {
+            "v": 1,
+            "de": 1,
+            "ate": 4
+          }
+        },
+        {
+          "volume": 2,
+          "faixa": null
+        },
+        {
+          "volume": 3,
+          "faixa": {
+            "v": 3,
+            "de": 11,
+            "ate": 18
+          }
+        },
+        {
+          "volume": "2",
+          "faixa": null
+        },
+        {
+          "volume": 99,
+          "faixa": null
+        },
+        {
+          "volume": null,
+          "faixa": null
+        }
+      ]
+    }
+  ],
+  "agregados": [
+    {
+      "nome": "o formato real",
+      "agg": {
+        "volumes": {
+          "1": {
+            "volume": "1",
+            "count": 6,
+            "chapters": {
+              "1": {},
+              "2": {},
+              "3": {},
+              "4": {},
+              "5": {},
+              "6": {}
+            }
+          },
+          "2": {
+            "volume": "2",
+            "count": 4,
+            "chapters": {
+              "7": {},
+              "8": {},
+              "10": {},
+              "9.5": {}
+            }
+          },
+          "none": {
+            "volume": "none",
+            "chapters": {
+              "11": {},
+              "12": {}
+            }
+          }
+        }
+      },
+      "mapa": [
+        {
+          "v": 1,
+          "de": 1,
+          "ate": 6
+        },
+        {
+          "v": 2,
+          "de": 7,
+          "ate": 10
+        }
+      ]
+    },
+    {
+      "nome": "capítulo sem número",
+      "agg": {
+        "volumes": {
+          "3": {
+            "chapters": {
+              "18": {},
+              "20": {},
+              "none": {}
+            }
+          }
+        }
+      },
+      "mapa": [
+        {
+          "v": 3,
+          "de": 18,
+          "ate": 20
+        }
+      ]
+    },
+    {
+      "nome": "volume sem capítulo",
+      "agg": {
+        "volumes": {
+          "4": {
+            "chapters": {}
+          },
+          "5": {}
+        }
+      },
+      "mapa": []
+    },
+    {
+      "nome": "a lista vazia do PHP",
+      "agg": {
+        "volumes": []
+      },
+      "mapa": []
+    },
+    {
+      "nome": "uma lista que não está vazia também não é mapa",
+      "agg": {
+        "volumes": [
+          {
+            "chapters": {
+              "1": {}
+            }
+          }
+        ]
+      },
+      "mapa": []
+    },
+    {
+      "nome": "sem volumes",
+      "agg": {},
+      "mapa": []
+    },
+    {
+      "nome": "nada",
+      "agg": null,
+      "mapa": []
+    },
+    {
+      "nome": "fora de ordem",
+      "agg": {
+        "volumes": {
+          "2": {
+            "chapters": {
+              "9": {},
+              "12": {}
+            }
+          },
+          "10": {
+            "chapters": {
+              "90": {}
+            }
+          }
+        }
+      },
+      "mapa": [
+        {
+          "v": 2,
+          "de": 9,
+          "ate": 12
+        },
+        {
+          "v": 10,
+          "de": 90,
+          "ate": 90
+        }
+      ]
+    }
+  ]
+}

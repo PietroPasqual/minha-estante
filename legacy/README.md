@@ -24,9 +24,16 @@ Abra o `index.html` no navegador, ou sirva a pasta:
 cd legacy/app-atual && python3 -m http.server 8000
 ```
 
-As credenciais do Supabase estão no topo do `app.js` — o mesmo projeto
-que o app novo usa. Cuidado: **este código escreve no banco de
-produção**. Não é um ambiente de testes.
+O topo do `app.js` tem `SUPABASE_URL` e `SUPABASE_ANON_KEY` **em branco**
+(`COLE_AQUI_…`) — sem eles a página para na tela de configuração. Cole a
+"Project URL" e a chave anon/public de um projeto Supabase **de teste**,
+e não faça commit do arquivo preenchido.
+
+Até 26/11/2026 as duas linhas apontavam para o projeto de produção, e
+este código escrevia nele. A chave anon/publishable é pública por
+desenho (vai em todo bundle do site e quem protege o dado é a RLS), mas
+um código congelado não tinha por que carregar o endereço de produção.
+O histórico do git ainda guarda os valores antigos.
 
 ### Se um dia quiser apagar de vez
 

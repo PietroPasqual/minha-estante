@@ -1,0 +1,263 @@
+{
+  "gerado_de": "app-react/src/lib/buscaCache.js",
+  "gerado_em": "2026-09-15",
+  "constantes": {
+    "VALIDADE": 86400000,
+    "MINIMO": 3,
+    "MAXIMO": 60
+  },
+  "chaveDeBusca": [
+    {
+      "nome": "Solo Leveling",
+      "tipo": "manga",
+      "limite": 5,
+      "saida": "solo leveling|manga|5"
+    },
+    {
+      "nome": "solo leveling",
+      "tipo": "manga",
+      "limite": 5,
+      "saida": "solo leveling|manga|5"
+    },
+    {
+      "nome": "Solo  Leveling!",
+      "tipo": "manga",
+      "limite": 5,
+      "saida": "solo leveling|manga|5"
+    },
+    {
+      "nome": "Solo Leveling",
+      "tipo": "anime",
+      "limite": 5,
+      "saida": "solo leveling|anime|5"
+    },
+    {
+      "nome": "Solo Leveling",
+      "tipo": "manga",
+      "limite": 20,
+      "saida": "solo leveling|manga|20"
+    },
+    {
+      "nome": "Solo Leveling",
+      "tipo": null,
+      "limite": null,
+      "saida": "solo leveling|manga|5"
+    },
+    {
+      "nome": "Solo Leveling",
+      "tipo": "manga",
+      "limite": "capa",
+      "saida": "solo leveling|manga|capa"
+    },
+    {
+      "nome": "",
+      "tipo": "manga",
+      "limite": 5,
+      "saida": null
+    },
+    {
+      "nome": "   ",
+      "tipo": "manga",
+      "limite": 5,
+      "saida": null
+    },
+    {
+      "nome": "외모지상주의",
+      "tipo": "manga",
+      "limite": 5,
+      "saida": null
+    },
+    {
+      "nome": "Solo Leveling",
+      "tipo": "",
+      "limite": 5,
+      "saida": "solo leveling|manga|5"
+    }
+  ],
+  "valeCachear": [
+    {
+      "entrada": "",
+      "saida": false
+    },
+    {
+      "entrada": "  ",
+      "saida": false
+    },
+    {
+      "entrada": "so",
+      "saida": false
+    },
+    {
+      "entrada": "sol",
+      "saida": true
+    },
+    {
+      "entrada": " sol ",
+      "saida": true
+    },
+    {
+      "entrada": "solo leveling",
+      "saida": true
+    },
+    {
+      "entrada": null,
+      "saida": false
+    }
+  ],
+  "termoDeBusca": [
+    {
+      "entrada": "Solo Leveling",
+      "saida": "solo leveling"
+    },
+    {
+      "entrada": "  SOLO  leveling!  ",
+      "saida": "solo leveling"
+    },
+    {
+      "entrada": "",
+      "saida": null
+    },
+    {
+      "entrada": "외모지상주의",
+      "saida": null
+    },
+    {
+      "entrada": null,
+      "saida": null
+    }
+  ],
+  "venceu": [
+    {
+      "nome": "agora mesmo",
+      "entrada": {
+        "em": 1789473600000
+      },
+      "saida": false
+    },
+    {
+      "nome": "23h atrás",
+      "entrada": {
+        "em": 1789390800000
+      },
+      "saida": false
+    },
+    {
+      "nome": "25h atrás",
+      "entrada": {
+        "em": 1789383600000
+      },
+      "saida": true
+    },
+    {
+      "nome": "no futuro",
+      "entrada": {
+        "em": 1789477200000
+      },
+      "saida": true
+    },
+    {
+      "nome": "sem carimbo",
+      "entrada": {},
+      "saida": true
+    },
+    {
+      "nome": "carimbo zero",
+      "entrada": {
+        "em": 0
+      },
+      "saida": true
+    },
+    {
+      "nome": "carimbo ilegível",
+      "entrada": {
+        "em": "ontem"
+      },
+      "saida": true
+    },
+    {
+      "nome": "nulo",
+      "entrada": null,
+      "saida": true
+    }
+  ],
+  "podar": [
+    {
+      "nome": "abaixo do teto",
+      "maximo": 3,
+      "entradas": {
+        "k0": {
+          "em": 1789473600000,
+          "lista": []
+        },
+        "k1": {
+          "em": 1789473601000,
+          "lista": []
+        },
+        "k2": {
+          "em": 1789473602000,
+          "lista": []
+        }
+      },
+      "saida": []
+    },
+    {
+      "nome": "acima do teto, os mais velhos saem",
+      "maximo": 3,
+      "entradas": {
+        "k0": {
+          "em": 1789473600000,
+          "lista": []
+        },
+        "k1": {
+          "em": 1789473601000,
+          "lista": []
+        },
+        "k2": {
+          "em": 1789473602000,
+          "lista": []
+        },
+        "k3": {
+          "em": 1789473603000,
+          "lista": []
+        },
+        "k4": {
+          "em": 1789473604000,
+          "lista": []
+        },
+        "k5": {
+          "em": 1789473605000,
+          "lista": []
+        }
+      },
+      "saida": [
+        "k0",
+        "k1",
+        "k2"
+      ]
+    },
+    {
+      "nome": "vazio",
+      "maximo": 3,
+      "entradas": {},
+      "saida": []
+    },
+    {
+      "nome": "nulo",
+      "maximo": 3,
+      "entradas": null,
+      "saida": []
+    },
+    {
+      "nome": "entrada que não é objeto é ignorada",
+      "maximo": 1,
+      "entradas": {
+        "a": {
+          "em": 1789473600000
+        },
+        "b": "lixo",
+        "c": null
+      },
+      "saida": []
+    }
+  ]
+}

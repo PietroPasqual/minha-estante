@@ -1,0 +1,324 @@
+{
+  "gerado_de": "app-react/src/lib/pastas.js + totalLido de app-react/src/lib/helpers.js",
+  "gerado_em": "2026-10-01",
+  "agrupamentos": [
+    {
+      "nome": "vazia",
+      "lista": [],
+      "entradas": []
+    },
+    {
+      "nome": "semPasta",
+      "lista": [
+        {
+          "id": "a",
+          "serie": null,
+          "tipo": "manga",
+          "chapter": 1
+        },
+        {
+          "id": "b",
+          "serie": "",
+          "tipo": "manga",
+          "chapter": 1
+        }
+      ],
+      "entradas": [
+        {
+          "tipo": "obra",
+          "id": "a"
+        },
+        {
+          "tipo": "obra",
+          "id": "b"
+        }
+      ]
+    },
+    {
+      "nome": "sozinhaNaPasta",
+      "lista": [
+        {
+          "id": "a",
+          "serie": "Berserk",
+          "tipo": "manga",
+          "chapter": 1
+        },
+        {
+          "id": "b",
+          "serie": null,
+          "tipo": "manga",
+          "chapter": 1
+        }
+      ],
+      "entradas": [
+        {
+          "tipo": "obra",
+          "id": "a"
+        },
+        {
+          "tipo": "obra",
+          "id": "b"
+        }
+      ]
+    },
+    {
+      "nome": "duasJuntas",
+      "lista": [
+        {
+          "id": "a",
+          "serie": "Berserk",
+          "tipo": "manga",
+          "chapter": 1
+        },
+        {
+          "id": "b",
+          "serie": "Berserk",
+          "tipo": "manga",
+          "chapter": 1
+        }
+      ],
+      "entradas": [
+        {
+          "tipo": "pasta",
+          "serie": "Berserk",
+          "membros": [
+            "a",
+            "b"
+          ]
+        }
+      ]
+    },
+    {
+      "nome": "aPilhaEntraNaPrimeira",
+      "lista": [
+        {
+          "id": "a",
+          "serie": null,
+          "tipo": "manga",
+          "chapter": 1
+        },
+        {
+          "id": "b",
+          "serie": "Monster",
+          "tipo": "manga",
+          "chapter": 1
+        },
+        {
+          "id": "c",
+          "serie": null,
+          "tipo": "manga",
+          "chapter": 1
+        },
+        {
+          "id": "d",
+          "serie": "Monster",
+          "tipo": "manga",
+          "chapter": 1
+        }
+      ],
+      "entradas": [
+        {
+          "tipo": "obra",
+          "id": "a"
+        },
+        {
+          "tipo": "pasta",
+          "serie": "Monster",
+          "membros": [
+            "b",
+            "d"
+          ]
+        },
+        {
+          "tipo": "obra",
+          "id": "c"
+        }
+      ]
+    },
+    {
+      "nome": "duasPastas",
+      "lista": [
+        {
+          "id": "a",
+          "serie": "Fate",
+          "tipo": "manga",
+          "chapter": 1
+        },
+        {
+          "id": "b",
+          "serie": "Monster",
+          "tipo": "manga",
+          "chapter": 1
+        },
+        {
+          "id": "c",
+          "serie": "Fate",
+          "tipo": "manga",
+          "chapter": 1
+        },
+        {
+          "id": "d",
+          "serie": "Monster",
+          "tipo": "manga",
+          "chapter": 1
+        },
+        {
+          "id": "e",
+          "serie": "Fate",
+          "tipo": "manga",
+          "chapter": 1
+        }
+      ],
+      "entradas": [
+        {
+          "tipo": "pasta",
+          "serie": "Fate",
+          "membros": [
+            "a",
+            "c",
+            "e"
+          ]
+        },
+        {
+          "tipo": "pasta",
+          "serie": "Monster",
+          "membros": [
+            "b",
+            "d"
+          ]
+        }
+      ]
+    },
+    {
+      "nome": "igualdadeExata",
+      "lista": [
+        {
+          "id": "a",
+          "serie": "Fate",
+          "tipo": "manga",
+          "chapter": 1
+        },
+        {
+          "id": "b",
+          "serie": "fate",
+          "tipo": "manga",
+          "chapter": 1
+        },
+        {
+          "id": "c",
+          "serie": "Fate ",
+          "tipo": "manga",
+          "chapter": 1
+        },
+        {
+          "id": "d",
+          "serie": "Fate",
+          "tipo": "manga",
+          "chapter": 1
+        }
+      ],
+      "entradas": [
+        {
+          "tipo": "pasta",
+          "serie": "Fate",
+          "membros": [
+            "a",
+            "d"
+          ]
+        },
+        {
+          "tipo": "obra",
+          "id": "b"
+        },
+        {
+          "tipo": "obra",
+          "id": "c"
+        }
+      ]
+    }
+  ],
+  "totais": [
+    {
+      "obras": [],
+      "texto": ""
+    },
+    {
+      "obras": [
+        {
+          "tipo": "manga",
+          "chapter": 0
+        }
+      ],
+      "texto": ""
+    },
+    {
+      "obras": [
+        {
+          "tipo": "manga",
+          "chapter": 10
+        }
+      ],
+      "texto": "10 cap."
+    },
+    {
+      "obras": [
+        {
+          "tipo": "manga",
+          "chapter": 10.5
+        }
+      ],
+      "texto": "10.5 cap."
+    },
+    {
+      "obras": [
+        {
+          "tipo": "manga",
+          "chapter": 200
+        },
+        {
+          "tipo": "anime",
+          "chapter": 24
+        },
+        {
+          "tipo": "livro",
+          "chapter": 130
+        },
+        {
+          "tipo": "manga",
+          "chapter": 10
+        }
+      ],
+      "texto": "210 cap. · 24 ep. · 130 pág."
+    },
+    {
+      "obras": [
+        {
+          "tipo": "anime",
+          "chapter": 12
+        },
+        {
+          "tipo": "serie",
+          "chapter": 8
+        },
+        {
+          "tipo": "filme",
+          "chapter": 120
+        }
+      ],
+      "texto": "20 ep. · 120 min"
+    },
+    {
+      "obras": [
+        {
+          "tipo": "desconhecido",
+          "chapter": 3
+        },
+        {
+          "tipo": null,
+          "chapter": "4"
+        }
+      ],
+      "texto": "7 cap."
+    }
+  ]
+}

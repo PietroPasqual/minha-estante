@@ -1,0 +1,93 @@
+# O APK de teste do app nativo (app-mobile/), para o dono instalar no
+# Android e validar no aparelho (regra 11). Detalhe no
+# app-mobile/docs/decisoes/0055-o-perfil-de-teste.md.
+#
+# Por que aqui, e não no EAS: o projeto ainda não está ligado a uma conta
+# da Expo, e a máquina do GitHub já traz o Android SDK. O APK sai do
+# `expo prebuild` e do `gradlew assembleRelease`, assinado com a chave de
+# depuração — instala direto, sem loja, e não serve para a loja.
+#
+# O build fala com o Supabase de PRODUÇÃO, o único que existe. A URL e a
+# chave `publishable` NÃO são segredo: são feitas para ir ao cliente, já
+# viajam no bundle que o site publica e já estão no repositório
+# (legacy/app-atual/app.js). Por isso o build cai nelas quando os
+# segredos do ci.yml (VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY) não
+# estão cadastrados. A `service_role` nunca passa por aqui (regra 1).
+
+name: APK de teste
+
+# ---------- quando ----------
+# Só sob pedido: Actions → este fluxo → Run workflow. Um build Android
+# leva uns 20 minutos de runner num repositório privado, e rodar a cada
+# commit gastaria a cota por nada. (Até 26/11/2026 ele também disparava
+# por push numa branch de trabalho do app, que foi arquivada.)
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-de-teste-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EXPO_NO_TELEMETRY: "1"
+
+jobs:
+  apk:
+    name: APK Android (perfil teste)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    defaults:
+      run:
+        working-directory: app-mobile
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: app-mobile/.nvmrc
+          cache: npm
+          cache-dependency-path: app-mobile/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Gerar o projeto Android
+        run: npx expo prebuild --platform android --no-install
+
+      # Só as duas arquiteturas de celular de verdade (64 e 32 bits — o
+      # Android fraco costuma ser 32): x86 é de emulador, e dobraria o
+      # tempo de compilação. O Java 17 é o que o Gradle do React Native
+      # pede; o runner traz vários.
+      - name: Compilar o APK
+        working-directory: app-mobile/android
+        env:
+          # Os dois vêm dos segredos do repositório (Settings → Secrets and
+          # variables → Actions), nunca escritos aqui: este arquivo é
+          # versionado. Faltando qualquer um, o passo para antes do Gradle.
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          NODE_ENV: production
+        run: |
+          if [ -z "$EXPO_PUBLIC_SUPABASE_URL" ] || [ -z "$EXPO_PUBLIC_SUPABASE_ANON_KEY" ]; then
+            echo "Faltam os segredos VITE_SUPABASE_URL e/ou VITE_SUPABASE_ANON_KEY no repositório." >&2
+            exit 1
+          fi
+          export JAVA_HOME="${JAVA_HOME_17_X64:-$JAVA_HOME}"
+          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=armeabi-v7a,arm64-v8a
+
+      - name: Dar nome ao APK
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk "estanty-teste-${GITHUB_SHA::7}.apk"
+          ls -l estanty-teste-*.apk
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: estanty-teste
+          path: app-mobile/estanty-teste-*.apk
+          if-no-files-found: error
+          retention-days: 14

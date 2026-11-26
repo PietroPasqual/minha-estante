@@ -1,0 +1,524 @@
+{
+  "gerado_de": "app-react/src/lib/vinculoCatalogo.js + paraMidia (catalogo.js) + comunidade.js + publicacao.js + resumo/cortar (sinopse.js) + emPortugues (generos.js)",
+  "gerado_em": "2026-10-01",
+  "estante": [
+    {
+      "id": "a",
+      "name": "Vinland Saga",
+      "tipo": "manga",
+      "midia_id": null
+    },
+    {
+      "id": "b",
+      "name": "Vinland Saga",
+      "tipo": "anime",
+      "midia_id": "m-anime"
+    },
+    {
+      "id": "c",
+      "name": "Berserk",
+      "tipo": "manga",
+      "midia_id": "m-berserk"
+    },
+    {
+      "id": "d",
+      "name": "Berserk",
+      "tipo": "manga",
+      "midia_id": "m-berserk"
+    },
+    {
+      "id": "e",
+      "name": "Solo Leveling!",
+      "tipo": null,
+      "midia_id": null
+    },
+    {
+      "id": "f",
+      "name": "",
+      "tipo": "manga",
+      "midia_id": null
+    },
+    {
+      "id": "g",
+      "name": "Kingdom",
+      "tipo": "desconhecido",
+      "midia_id": null
+    },
+    {
+      "id": "h",
+      "name": "Outro Título",
+      "tipo": "serie",
+      "midia_id": "m-dark"
+    }
+  ],
+  "vinculos": [
+    {
+      "midia": {
+        "titulo": "Berserk",
+        "tipo": "manga",
+        "midia_id": "m-berserk"
+      },
+      "obra": "c",
+      "chave": "m-berserk"
+    },
+    {
+      "midia": {
+        "titulo": "Nome diferente",
+        "tipo": "manga",
+        "midia_id": "m-berserk"
+      },
+      "obra": "c",
+      "chave": "m-berserk"
+    },
+    {
+      "midia": {
+        "titulo": "Vinland Saga",
+        "tipo": "manga",
+        "midia_id": "m-x"
+      },
+      "obra": "a",
+      "chave": "m-x"
+    },
+    {
+      "midia": {
+        "titulo": "Vinland Saga",
+        "tipo": "anime",
+        "midia_id": null
+      },
+      "obra": "b",
+      "chave": "anime:vinland saga"
+    },
+    {
+      "midia": {
+        "titulo": "VINLAND saga",
+        "tipo": "anime"
+      },
+      "obra": "b",
+      "chave": "anime:vinland saga"
+    },
+    {
+      "midia": {
+        "titulo": "Vinland Saga",
+        "tipo": "serie"
+      },
+      "obra": null,
+      "chave": "serie:vinland saga"
+    },
+    {
+      "midia": {
+        "titulo": "solo leveling",
+        "tipo": "manga"
+      },
+      "obra": "e",
+      "chave": "manga:solo leveling"
+    },
+    {
+      "midia": {
+        "titulo": "Solo Leveling",
+        "tipo": null
+      },
+      "obra": "e",
+      "chave": "manga:solo leveling"
+    },
+    {
+      "midia": {
+        "titulo": "Kingdom",
+        "tipo": "manga"
+      },
+      "obra": "g",
+      "chave": "manga:kingdom"
+    },
+    {
+      "midia": {
+        "titulo": "Dark",
+        "tipo": "serie",
+        "midia_id": "m-dark"
+      },
+      "obra": "h",
+      "chave": "m-dark"
+    },
+    {
+      "midia": {
+        "titulo": "",
+        "tipo": "manga"
+      },
+      "obra": null,
+      "chave": null
+    },
+    {
+      "midia": {
+        "name": "Berserk",
+        "tipo": "manga"
+      },
+      "obra": "c",
+      "chave": "manga:berserk"
+    },
+    {
+      "midia": {
+        "titulo": "Inexistente",
+        "tipo": "manga",
+        "midia_id": "m-nada"
+      },
+      "obra": null,
+      "chave": "m-nada"
+    },
+    {
+      "midia": null,
+      "obra": null,
+      "chave": null
+    }
+  ],
+  "vincular": [
+    {
+      "sugestao": {
+        "titulo": "Berserk",
+        "ids": {
+          "anilist": 30002,
+          "mangadex": "801513ba",
+          "mal": "2"
+        }
+      },
+      "ids": {
+        "anilist": "30002",
+        "mangadex": "801513ba",
+        "mal": "2"
+      }
+    },
+    {
+      "sugestao": {
+        "titulo": "  Dark  ",
+        "ids": {
+          "tmdb": 70523,
+          "imdb": "tt5753856"
+        }
+      },
+      "ids": {
+        "tmdb": "70523",
+        "imdb": "tt5753856"
+      }
+    },
+    {
+      "sugestao": {
+        "titulo": "Sem ids",
+        "ids": {}
+      },
+      "ids": null
+    },
+    {
+      "sugestao": {
+        "titulo": "",
+        "ids": {
+          "anilist": 1
+        }
+      },
+      "ids": null
+    },
+    {
+      "sugestao": {
+        "titulo": "Lixo",
+        "ids": {
+          "anilist": 0,
+          "mangadex": "  ",
+          "mal": {},
+          "tmdb": " 0 ",
+          "outro": "9"
+        }
+      },
+      "ids": null
+    },
+    {
+      "sugestao": {
+        "titulo": "Só MU",
+        "ids": {
+          "mangaupdates": " abc "
+        }
+      },
+      "ids": {
+        "mangaupdates": "abc"
+      }
+    },
+    {
+      "sugestao": {
+        "titulo": "Sem campo de ids"
+      },
+      "ids": null
+    },
+    {
+      "sugestao": null,
+      "ids": null
+    }
+  ],
+  "notas": [
+    {
+      "nota": {
+        "media": 7.4,
+        "n": 12
+      },
+      "selo": {
+        "texto": "★ 7.4 · 12",
+        "descricao": "Nota 7.4 de 10 entre 12 usuários do Estanty"
+      }
+    },
+    {
+      "nota": {
+        "media": "8.0",
+        "n": "3"
+      },
+      "selo": {
+        "texto": "★ 8 · 3",
+        "descricao": "Nota 8 de 10 entre 3 usuários do Estanty"
+      }
+    },
+    {
+      "nota": {
+        "media": 10,
+        "n": 1
+      },
+      "selo": {
+        "texto": "★ 10 · 1",
+        "descricao": "Nota 10 de 10 entre 1 usuário do Estanty"
+      }
+    },
+    {
+      "nota": {
+        "media": 0,
+        "n": 5
+      },
+      "selo": null
+    },
+    {
+      "nota": {
+        "media": "x",
+        "n": 5
+      },
+      "selo": null
+    },
+    {
+      "nota": {
+        "media": 7,
+        "n": 0
+      },
+      "selo": null
+    },
+    {
+      "nota": null,
+      "selo": null
+    }
+  ],
+  "pub": {
+    "lancamento": {
+      "label": "Em lançamento",
+      "curto": "no ar"
+    },
+    "finalizada": {
+      "label": "Finalizada",
+      "curto": "finalizada"
+    },
+    "pausada": {
+      "label": "Em hiato",
+      "curto": "em hiato"
+    }
+  },
+  "sinopses": [
+    {
+      "texto": "Guts, um mercenário solitário, carrega uma espada enorme. <br>Ele foi marcado por um sacrifício e caça demônios desde então.",
+      "max": 60,
+      "resumo": "Guts, um mercenário solitário, carrega uma espada enorme…",
+      "cortar": "Guts, um mercenário solitário, carrega uma espada enorme…"
+    },
+    {
+      "texto": "Guts, um mercenário solitário, carrega uma espada enorme. <br>Ele foi marcado por um sacrifício e caça demônios desde então.",
+      "max": 6,
+      "resumo": "Guts…",
+      "cortar": "Guts…"
+    },
+    {
+      "texto": "Curta.",
+      "max": 160,
+      "resumo": "Curta.",
+      "cortar": "Curta."
+    },
+    {
+      "texto": "",
+      "max": 160,
+      "resumo": "",
+      "cortar": ""
+    },
+    {
+      "texto": null,
+      "max": 160,
+      "resumo": "",
+      "cortar": ""
+    },
+    {
+      "texto": "Palavraenormesemespaconenhumquepassadolimite",
+      "max": 10,
+      "resumo": "Palavraeno…",
+      "cortar": "Palavraeno…"
+    },
+    {
+      "texto": "Termina exatamente aqui",
+      "max": 23,
+      "resumo": "Termina exatamente aqui",
+      "cortar": "Termina exatamente aqui"
+    },
+    {
+      "texto": "Corta, logo depois da vírgula, e mais",
+      "max": 6,
+      "resumo": "Corta…",
+      "cortar": "Corta…"
+    },
+    {
+      "texto": "Um dois tres quatro",
+      "max": 12,
+      "resumo": "Um dois tres…",
+      "cortar": "Um dois tres…"
+    }
+  ],
+  "generos": [
+    {
+      "g": "Action",
+      "pt": "Ação"
+    },
+    {
+      "g": "Drama",
+      "pt": "Drama"
+    },
+    {
+      "g": "Fantasy",
+      "pt": "Fantasia"
+    },
+    {
+      "g": "Adventure",
+      "pt": "Aventura"
+    },
+    {
+      "g": "Comedy",
+      "pt": "Comédia"
+    },
+    {
+      "g": "Supernatural",
+      "pt": "Sobrenatural"
+    },
+    {
+      "g": "Romance",
+      "pt": "Romance"
+    },
+    {
+      "g": "Slice of Life",
+      "pt": "Cotidiano"
+    },
+    {
+      "g": "Psychological",
+      "pt": "Psicológico"
+    },
+    {
+      "g": "Sci-Fi",
+      "pt": "Ficção científica"
+    },
+    {
+      "g": "Mystery",
+      "pt": "Mistério"
+    },
+    {
+      "g": "Thriller",
+      "pt": "Suspense"
+    },
+    {
+      "g": "Horror",
+      "pt": "Terror"
+    },
+    {
+      "g": "Tragedy",
+      "pt": "Tragédia"
+    },
+    {
+      "g": "Philosophical",
+      "pt": "Filosófico"
+    },
+    {
+      "g": "Sports",
+      "pt": "Esportes"
+    },
+    {
+      "g": "Isekai",
+      "pt": "Isekai"
+    },
+    {
+      "g": "Music",
+      "pt": "Música"
+    },
+    {
+      "g": "Action & Adventure",
+      "pt": "Action & Adventure"
+    },
+    {
+      "g": "Sci-Fi & Fantasy",
+      "pt": "Sci-Fi & Fantasy"
+    },
+    {
+      "g": "Crime",
+      "pt": "Crime"
+    },
+    {
+      "g": "Historical",
+      "pt": "Histórico"
+    },
+    {
+      "g": "Ecchi",
+      "pt": "Ecchi"
+    },
+    {
+      "g": "Superhero",
+      "pt": "Super-herói"
+    },
+    {
+      "g": "Animação",
+      "pt": "Animação"
+    },
+    {
+      "g": "Comédia",
+      "pt": "Comédia"
+    },
+    {
+      "g": "Boys' Love",
+      "pt": "Boys' love"
+    },
+    {
+      "g": "Mecha",
+      "pt": "Mecha"
+    },
+    {
+      "g": "Ficção científica",
+      "pt": "Ficção científica"
+    },
+    {
+      "g": "Girls' Love",
+      "pt": "Girls' love"
+    },
+    {
+      "g": "Ação",
+      "pt": "Ação"
+    },
+    {
+      "g": "  action  ",
+      "pt": "Ação"
+    },
+    {
+      "g": "SCI-FI",
+      "pt": "Ficção científica"
+    },
+    {
+      "g": "Desconhecido",
+      "pt": "Desconhecido"
+    },
+    {
+      "g": "",
+      "pt": ""
+    },
+    {
+      "g": null,
+      "pt": null
+    }
+  ]
+}

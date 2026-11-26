@@ -1,0 +1,9 @@
+appId: br.com.estanty.app
+---
+- launchApp
+- assertVisible: "Estanty"
+- assertVisible: "Em cima da mesa"
+- tapOn: "Estante"
+- assertVisible: "Estante"
+- tapOn: "Ler"
+- assertVisible: "Ler"

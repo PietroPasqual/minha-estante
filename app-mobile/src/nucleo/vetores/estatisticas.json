@@ -1,0 +1,4100 @@
+{
+  "gerado_de": [
+    "app-react/src/lib/estatisticas.js",
+    "app-react/src/lib/tempo.js",
+    "app-react/src/lib/anos.js",
+    "app-react/src/lib/streak.js",
+    "app-react/src/services/statsService.js"
+  ],
+  "fuso": "America/Sao_Paulo",
+  "minimos": {
+    "notas": 5,
+    "duracoes": 3,
+    "anos": 2
+  },
+  "notas": {
+    "conjuntos": [
+      {
+        "nome": "nenhuma",
+        "obras": [],
+        "notas": [],
+        "histograma": {
+          "barras": [
+            {
+              "nota": 1,
+              "n": 0
+            },
+            {
+              "nota": 2,
+              "n": 0
+            },
+            {
+              "nota": 3,
+              "n": 0
+            },
+            {
+              "nota": 4,
+              "n": 0
+            },
+            {
+              "nota": 5,
+              "n": 0
+            },
+            {
+              "nota": 6,
+              "n": 0
+            },
+            {
+              "nota": 7,
+              "n": 0
+            },
+            {
+              "nota": 8,
+              "n": 0
+            },
+            {
+              "nota": 9,
+              "n": 0
+            },
+            {
+              "nota": 10,
+              "n": 0
+            }
+          ],
+          "total": 0,
+          "maximo": 0
+        },
+        "resumo": {
+          "n": 0,
+          "media": null,
+          "desvio": null,
+          "suficiente": false
+        },
+        "frase": null,
+        "faltam": 5
+      },
+      {
+        "nome": "só não avaliadas e lixo",
+        "obras": [
+          {
+            "id": "n0",
+            "name": "Obra 0",
+            "rating": 0,
+            "tags": []
+          },
+          {
+            "id": "n1",
+            "name": "Obra 1",
+            "rating": null,
+            "tags": []
+          },
+          {
+            "id": "n2",
+            "name": "Obra 2",
+            "tags": []
+          },
+          {
+            "id": "n3",
+            "name": "Obra 3",
+            "rating": "abc",
+            "tags": []
+          },
+          {
+            "id": "n4",
+            "name": "Obra 4",
+            "rating": -2,
+            "tags": []
+          }
+        ],
+        "notas": [],
+        "histograma": {
+          "barras": [
+            {
+              "nota": 1,
+              "n": 0
+            },
+            {
+              "nota": 2,
+              "n": 0
+            },
+            {
+              "nota": 3,
+              "n": 0
+            },
+            {
+              "nota": 4,
+              "n": 0
+            },
+            {
+              "nota": 5,
+              "n": 0
+            },
+            {
+              "nota": 6,
+              "n": 0
+            },
+            {
+              "nota": 7,
+              "n": 0
+            },
+            {
+              "nota": 8,
+              "n": 0
+            },
+            {
+              "nota": 9,
+              "n": 0
+            },
+            {
+              "nota": 10,
+              "n": 0
+            }
+          ],
+          "total": 0,
+          "maximo": 0
+        },
+        "resumo": {
+          "n": 0,
+          "media": null,
+          "desvio": null,
+          "suficiente": false
+        },
+        "frase": null,
+        "faltam": 5
+      },
+      {
+        "nome": "uma nota",
+        "obras": [
+          {
+            "id": "n0",
+            "name": "Obra 0",
+            "rating": 8,
+            "tags": []
+          }
+        ],
+        "notas": [
+          8
+        ],
+        "histograma": {
+          "barras": [
+            {
+              "nota": 1,
+              "n": 0
+            },
+            {
+              "nota": 2,
+              "n": 0
+            },
+            {
+              "nota": 3,
+              "n": 0
+            },
+            {
+              "nota": 4,
+              "n": 0
+            },
+            {
+              "nota": 5,
+              "n": 0
+            },
+            {
+              "nota": 6,
+              "n": 0
+            },
+            {
+              "nota": 7,
+              "n": 0
+            },
+            {
+              "nota": 8,
+              "n": 1
+            },
+            {
+              "nota": 9,
+              "n": 0
+            },
+            {
+              "nota": 10,
+              "n": 0
+            }
+          ],
+          "total": 1,
+          "maximo": 1
+        },
+        "resumo": {
+          "n": 1,
+          "media": 8,
+          "desvio": 0,
+          "suficiente": false
+        },
+        "frase": null,
+        "faltam": 4
+      },
+      {
+        "nome": "quatro notas: falta uma",
+        "obras": [
+          {
+            "id": "n0",
+            "name": "Obra 0",
+            "rating": 7,
+            "tags": []
+          },
+          {
+            "id": "n1",
+            "name": "Obra 1",
+            "rating": 8,
+            "tags": []
+          },
+          {
+            "id": "n2",
+            "name": "Obra 2",
+            "rating": 9,
+            "tags": []
+          },
+          {
+            "id": "n3",
+            "name": "Obra 3",
+            "rating": 6,
+            "tags": []
+          }
+        ],
+        "notas": [
+          7,
+          8,
+          9,
+          6
+        ],
+        "histograma": {
+          "barras": [
+            {
+              "nota": 1,
+              "n": 0
+            },
+            {
+              "nota": 2,
+              "n": 0
+            },
+            {
+              "nota": 3,
+              "n": 0
+            },
+            {
+              "nota": 4,
+              "n": 0
+            },
+            {
+              "nota": 5,
+              "n": 0
+            },
+            {
+              "nota": 6,
+              "n": 1
+            },
+            {
+              "nota": 7,
+              "n": 1
+            },
+            {
+              "nota": 8,
+              "n": 1
+            },
+            {
+              "nota": 9,
+              "n": 1
+            },
+            {
+              "nota": 10,
+              "n": 0
+            }
+          ],
+          "total": 4,
+          "maximo": 1
+        },
+        "resumo": {
+          "n": 4,
+          "media": 7.5,
+          "desvio": 1.1,
+          "suficiente": false
+        },
+        "frase": null,
+        "faltam": 1
+      },
+      {
+        "nome": "decimal do AniList, acima de 10 e quase zero",
+        "obras": [
+          {
+            "id": "n0",
+            "name": "Obra 0",
+            "rating": 9.5,
+            "tags": []
+          },
+          {
+            "id": "n1",
+            "name": "Obra 1",
+            "rating": 12,
+            "tags": []
+          },
+          {
+            "id": "n2",
+            "name": "Obra 2",
+            "rating": 0.4,
+            "tags": []
+          },
+          {
+            "id": "n3",
+            "name": "Obra 3",
+            "rating": 7.5,
+            "tags": []
+          },
+          {
+            "id": "n4",
+            "name": "Obra 4",
+            "rating": 3,
+            "tags": []
+          }
+        ],
+        "notas": [
+          9.5,
+          10,
+          0.4,
+          7.5,
+          3
+        ],
+        "histograma": {
+          "barras": [
+            {
+              "nota": 1,
+              "n": 1
+            },
+            {
+              "nota": 2,
+              "n": 0
+            },
+            {
+              "nota": 3,
+              "n": 1
+            },
+            {
+              "nota": 4,
+              "n": 0
+            },
+            {
+              "nota": 5,
+              "n": 0
+            },
+            {
+              "nota": 6,
+              "n": 0
+            },
+            {
+              "nota": 7,
+              "n": 0
+            },
+            {
+              "nota": 8,
+              "n": 1
+            },
+            {
+              "nota": 9,
+              "n": 0
+            },
+            {
+              "nota": 10,
+              "n": 2
+            }
+          ],
+          "total": 5,
+          "maximo": 2
+        },
+        "resumo": {
+          "n": 5,
+          "media": 6.1,
+          "desvio": 3.8,
+          "suficiente": true
+        },
+        "frase": "Média 6.1, mas suas notas vão de um extremo ao outro — você separa bem o que ama do que só terminou.",
+        "faltam": 0
+      },
+      {
+        "nome": "concentradas e altas",
+        "obras": [
+          {
+            "id": "n0",
+            "name": "Obra 0",
+            "rating": 9,
+            "tags": []
+          },
+          {
+            "id": "n1",
+            "name": "Obra 1",
+            "rating": 9,
+            "tags": []
+          },
+          {
+            "id": "n2",
+            "name": "Obra 2",
+            "rating": 9,
+            "tags": []
+          },
+          {
+            "id": "n3",
+            "name": "Obra 3",
+            "rating": 10,
+            "tags": []
+          },
+          {
+            "id": "n4",
+            "name": "Obra 4",
+            "rating": 9,
+            "tags": []
+          }
+        ],
+        "notas": [
+          9,
+          9,
+          9,
+          10,
+          9
+        ],
+        "histograma": {
+          "barras": [
+            {
+              "nota": 1,
+              "n": 0
+            },
+            {
+              "nota": 2,
+              "n": 0
+            },
+            {
+              "nota": 3,
+              "n": 0
+            },
+            {
+              "nota": 4,
+              "n": 0
+            },
+            {
+              "nota": 5,
+              "n": 0
+            },
+            {
+              "nota": 6,
+              "n": 0
+            },
+            {
+              "nota": 7,
+              "n": 0
+            },
+            {
+              "nota": 8,
+              "n": 0
+            },
+            {
+              "nota": 9,
+              "n": 4
+            },
+            {
+              "nota": 10,
+              "n": 1
+            }
+          ],
+          "total": 5,
+          "maximo": 4
+        },
+        "resumo": {
+          "n": 5,
+          "media": 9.2,
+          "desvio": 0.4,
+          "suficiente": true
+        },
+        "frase": "Você dá nota alta para quase tudo — média 9.2, e quase todas as 5 notas perto dela.",
+        "faltam": 0
+      },
+      {
+        "nome": "concentradas e medianas",
+        "obras": [
+          {
+            "id": "n0",
+            "name": "Obra 0",
+            "rating": 6,
+            "tags": []
+          },
+          {
+            "id": "n1",
+            "name": "Obra 1",
+            "rating": 6,
+            "tags": []
+          },
+          {
+            "id": "n2",
+            "name": "Obra 2",
+            "rating": 7,
+            "tags": []
+          },
+          {
+            "id": "n3",
+            "name": "Obra 3",
+            "rating": 6,
+            "tags": []
+          },
+          {
+            "id": "n4",
+            "name": "Obra 4",
+            "rating": 6,
+            "tags": []
+          }
+        ],
+        "notas": [
+          6,
+          6,
+          7,
+          6,
+          6
+        ],
+        "histograma": {
+          "barras": [
+            {
+              "nota": 1,
+              "n": 0
+            },
+            {
+              "nota": 2,
+              "n": 0
+            },
+            {
+              "nota": 3,
+              "n": 0
+            },
+            {
+              "nota": 4,
+              "n": 0
+            },
+            {
+              "nota": 5,
+              "n": 0
+            },
+            {
+              "nota": 6,
+              "n": 4
+            },
+            {
+              "nota": 7,
+              "n": 1
+            },
+            {
+              "nota": 8,
+              "n": 0
+            },
+            {
+              "nota": 9,
+              "n": 0
+            },
+            {
+              "nota": 10,
+              "n": 0
+            }
+          ],
+          "total": 5,
+          "maximo": 4
+        },
+        "resumo": {
+          "n": 5,
+          "media": 6.2,
+          "desvio": 0.4,
+          "suficiente": true
+        },
+        "frase": "Suas 5 notas ficam quase todas perto de 6.2: você pontua com régua estável.",
+        "faltam": 0
+      },
+      {
+        "nome": "espalhadas",
+        "obras": [
+          {
+            "id": "n0",
+            "name": "Obra 0",
+            "rating": 1,
+            "tags": []
+          },
+          {
+            "id": "n1",
+            "name": "Obra 1",
+            "rating": 10,
+            "tags": []
+          },
+          {
+            "id": "n2",
+            "name": "Obra 2",
+            "rating": 2,
+            "tags": []
+          },
+          {
+            "id": "n3",
+            "name": "Obra 3",
+            "rating": 10,
+            "tags": []
+          },
+          {
+            "id": "n4",
+            "name": "Obra 4",
+            "rating": 1,
+            "tags": []
+          },
+          {
+            "id": "n5",
+            "name": "Obra 5",
+            "rating": 9,
+            "tags": []
+          }
+        ],
+        "notas": [
+          1,
+          10,
+          2,
+          10,
+          1,
+          9
+        ],
+        "histograma": {
+          "barras": [
+            {
+              "nota": 1,
+              "n": 2
+            },
+            {
+              "nota": 2,
+              "n": 1
+            },
+            {
+              "nota": 3,
+              "n": 0
+            },
+            {
+              "nota": 4,
+              "n": 0
+            },
+            {
+              "nota": 5,
+              "n": 0
+            },
+            {
+              "nota": 6,
+              "n": 0
+            },
+            {
+              "nota": 7,
+              "n": 0
+            },
+            {
+              "nota": 8,
+              "n": 0
+            },
+            {
+              "nota": 9,
+              "n": 1
+            },
+            {
+              "nota": 10,
+              "n": 2
+            }
+          ],
+          "total": 6,
+          "maximo": 2
+        },
+        "resumo": {
+          "n": 6,
+          "media": 5.5,
+          "desvio": 4.2,
+          "suficiente": true
+        },
+        "frase": "Média 5.5, mas suas notas vão de um extremo ao outro — você separa bem o que ama do que só terminou.",
+        "faltam": 0
+      },
+      {
+        "nome": "variadas e generosas",
+        "obras": [
+          {
+            "id": "n0",
+            "name": "Obra 0",
+            "rating": 10,
+            "tags": []
+          },
+          {
+            "id": "n1",
+            "name": "Obra 1",
+            "rating": 10,
+            "tags": []
+          },
+          {
+            "id": "n2",
+            "name": "Obra 2",
+            "rating": 7,
+            "tags": []
+          },
+          {
+            "id": "n3",
+            "name": "Obra 3",
+            "rating": 6,
+            "tags": []
+          },
+          {
+            "id": "n4",
+            "name": "Obra 4",
+            "rating": 10,
+            "tags": []
+          },
+          {
+            "id": "n5",
+            "name": "Obra 5",
+            "rating": 10,
+            "tags": []
+          },
+          {
+            "id": "n6",
+            "name": "Obra 6",
+            "rating": 9,
+            "tags": []
+          }
+        ],
+        "notas": [
+          10,
+          10,
+          7,
+          6,
+          10,
+          10,
+          9
+        ],
+        "histograma": {
+          "barras": [
+            {
+              "nota": 1,
+              "n": 0
+            },
+            {
+              "nota": 2,
+              "n": 0
+            },
+            {
+              "nota": 3,
+              "n": 0
+            },
+            {
+              "nota": 4,
+              "n": 0
+            },
+            {
+              "nota": 5,
+              "n": 0
+            },
+            {
+              "nota": 6,
+              "n": 1
+            },
+            {
+              "nota": 7,
+              "n": 1
+            },
+            {
+              "nota": 8,
+              "n": 0
+            },
+            {
+              "nota": 9,
+              "n": 1
+            },
+            {
+              "nota": 10,
+              "n": 4
+            }
+          ],
+          "total": 7,
+          "maximo": 4
+        },
+        "resumo": {
+          "n": 7,
+          "media": 8.9,
+          "desvio": 1.6,
+          "suficiente": true
+        },
+        "frase": "Média 8.9: você é generoso, com algumas exceções.",
+        "faltam": 0
+      },
+      {
+        "nome": "variadas e exigentes",
+        "obras": [
+          {
+            "id": "n0",
+            "name": "Obra 0",
+            "rating": 4,
+            "tags": []
+          },
+          {
+            "id": "n1",
+            "name": "Obra 1",
+            "rating": 6,
+            "tags": []
+          },
+          {
+            "id": "n2",
+            "name": "Obra 2",
+            "rating": 8,
+            "tags": []
+          },
+          {
+            "id": "n3",
+            "name": "Obra 3",
+            "rating": 3,
+            "tags": []
+          },
+          {
+            "id": "n4",
+            "name": "Obra 4",
+            "rating": 5,
+            "tags": []
+          }
+        ],
+        "notas": [
+          4,
+          6,
+          8,
+          3,
+          5
+        ],
+        "histograma": {
+          "barras": [
+            {
+              "nota": 1,
+              "n": 0
+            },
+            {
+              "nota": 2,
+              "n": 0
+            },
+            {
+              "nota": 3,
+              "n": 1
+            },
+            {
+              "nota": 4,
+              "n": 1
+            },
+            {
+              "nota": 5,
+              "n": 1
+            },
+            {
+              "nota": 6,
+              "n": 1
+            },
+            {
+              "nota": 7,
+              "n": 0
+            },
+            {
+              "nota": 8,
+              "n": 1
+            },
+            {
+              "nota": 9,
+              "n": 0
+            },
+            {
+              "nota": 10,
+              "n": 0
+            }
+          ],
+          "total": 5,
+          "maximo": 1
+        },
+        "resumo": {
+          "n": 5,
+          "media": 5.2,
+          "desvio": 1.7,
+          "suficiente": true
+        },
+        "frase": "Média 5.2: você é exigente com nota.",
+        "faltam": 0
+      },
+      {
+        "nome": "variadas e saudáveis",
+        "obras": [
+          {
+            "id": "n0",
+            "name": "Obra 0",
+            "rating": 7,
+            "tags": []
+          },
+          {
+            "id": "n1",
+            "name": "Obra 1",
+            "rating": 5,
+            "tags": []
+          },
+          {
+            "id": "n2",
+            "name": "Obra 2",
+            "rating": 8,
+            "tags": []
+          },
+          {
+            "id": "n3",
+            "name": "Obra 3",
+            "rating": 9,
+            "tags": []
+          },
+          {
+            "id": "n4",
+            "name": "Obra 4",
+            "rating": 6,
+            "tags": []
+          }
+        ],
+        "notas": [
+          7,
+          5,
+          8,
+          9,
+          6
+        ],
+        "histograma": {
+          "barras": [
+            {
+              "nota": 1,
+              "n": 0
+            },
+            {
+              "nota": 2,
+              "n": 0
+            },
+            {
+              "nota": 3,
+              "n": 0
+            },
+            {
+              "nota": 4,
+              "n": 0
+            },
+            {
+              "nota": 5,
+              "n": 1
+            },
+            {
+              "nota": 6,
+              "n": 1
+            },
+            {
+              "nota": 7,
+              "n": 1
+            },
+            {
+              "nota": 8,
+              "n": 1
+            },
+            {
+              "nota": 9,
+              "n": 1
+            },
+            {
+              "nota": 10,
+              "n": 0
+            }
+          ],
+          "total": 5,
+          "maximo": 1
+        },
+        "resumo": {
+          "n": 5,
+          "media": 7,
+          "desvio": 1.4,
+          "suficiente": true
+        },
+        "frase": "Média 7, com variação saudável entre as 5 notas.",
+        "faltam": 0
+      },
+      {
+        "nome": "desvio exatamente 1",
+        "obras": [
+          {
+            "id": "n0",
+            "name": "Obra 0",
+            "rating": 6,
+            "tags": []
+          },
+          {
+            "id": "n1",
+            "name": "Obra 1",
+            "rating": 8,
+            "tags": []
+          },
+          {
+            "id": "n2",
+            "name": "Obra 2",
+            "rating": 6,
+            "tags": []
+          },
+          {
+            "id": "n3",
+            "name": "Obra 3",
+            "rating": 8,
+            "tags": []
+          },
+          {
+            "id": "n4",
+            "name": "Obra 4",
+            "rating": 6,
+            "tags": []
+          },
+          {
+            "id": "n5",
+            "name": "Obra 5",
+            "rating": 8,
+            "tags": []
+          }
+        ],
+        "notas": [
+          6,
+          8,
+          6,
+          8,
+          6,
+          8
+        ],
+        "histograma": {
+          "barras": [
+            {
+              "nota": 1,
+              "n": 0
+            },
+            {
+              "nota": 2,
+              "n": 0
+            },
+            {
+              "nota": 3,
+              "n": 0
+            },
+            {
+              "nota": 4,
+              "n": 0
+            },
+            {
+              "nota": 5,
+              "n": 0
+            },
+            {
+              "nota": 6,
+              "n": 3
+            },
+            {
+              "nota": 7,
+              "n": 0
+            },
+            {
+              "nota": 8,
+              "n": 3
+            },
+            {
+              "nota": 9,
+              "n": 0
+            },
+            {
+              "nota": 10,
+              "n": 0
+            }
+          ],
+          "total": 6,
+          "maximo": 3
+        },
+        "resumo": {
+          "n": 6,
+          "media": 7,
+          "desvio": 1,
+          "suficiente": true
+        },
+        "frase": "Média 7, com variação saudável entre as 6 notas.",
+        "faltam": 0
+      },
+      {
+        "nome": "desvio exatamente 2: ainda variadas",
+        "obras": [
+          {
+            "id": "n0",
+            "name": "Obra 0",
+            "rating": 5,
+            "tags": []
+          },
+          {
+            "id": "n1",
+            "name": "Obra 1",
+            "rating": 9,
+            "tags": []
+          },
+          {
+            "id": "n2",
+            "name": "Obra 2",
+            "rating": 5,
+            "tags": []
+          },
+          {
+            "id": "n3",
+            "name": "Obra 3",
+            "rating": 9,
+            "tags": []
+          },
+          {
+            "id": "n4",
+            "name": "Obra 4",
+            "rating": 5,
+            "tags": []
+          },
+          {
+            "id": "n5",
+            "name": "Obra 5",
+            "rating": 9,
+            "tags": []
+          }
+        ],
+        "notas": [
+          5,
+          9,
+          5,
+          9,
+          5,
+          9
+        ],
+        "histograma": {
+          "barras": [
+            {
+              "nota": 1,
+              "n": 0
+            },
+            {
+              "nota": 2,
+              "n": 0
+            },
+            {
+              "nota": 3,
+              "n": 0
+            },
+            {
+              "nota": 4,
+              "n": 0
+            },
+            {
+              "nota": 5,
+              "n": 3
+            },
+            {
+              "nota": 6,
+              "n": 0
+            },
+            {
+              "nota": 7,
+              "n": 0
+            },
+            {
+              "nota": 8,
+              "n": 0
+            },
+            {
+              "nota": 9,
+              "n": 3
+            },
+            {
+              "nota": 10,
+              "n": 0
+            }
+          ],
+          "total": 6,
+          "maximo": 3
+        },
+        "resumo": {
+          "n": 6,
+          "media": 7,
+          "desvio": 2,
+          "suficiente": true
+        },
+        "frase": "Média 7, com variação saudável entre as 6 notas.",
+        "faltam": 0
+      },
+      {
+        "nome": "média exatamente 8.5, variadas",
+        "obras": [
+          {
+            "id": "n0",
+            "name": "Obra 0",
+            "rating": 10,
+            "tags": []
+          },
+          {
+            "id": "n1",
+            "name": "Obra 1",
+            "rating": 7,
+            "tags": []
+          },
+          {
+            "id": "n2",
+            "name": "Obra 2",
+            "rating": 10,
+            "tags": []
+          },
+          {
+            "id": "n3",
+            "name": "Obra 3",
+            "rating": 7,
+            "tags": []
+          },
+          {
+            "id": "n4",
+            "name": "Obra 4",
+            "rating": 10,
+            "tags": []
+          },
+          {
+            "id": "n5",
+            "name": "Obra 5",
+            "rating": 7,
+            "tags": []
+          }
+        ],
+        "notas": [
+          10,
+          7,
+          10,
+          7,
+          10,
+          7
+        ],
+        "histograma": {
+          "barras": [
+            {
+              "nota": 1,
+              "n": 0
+            },
+            {
+              "nota": 2,
+              "n": 0
+            },
+            {
+              "nota": 3,
+              "n": 0
+            },
+            {
+              "nota": 4,
+              "n": 0
+            },
+            {
+              "nota": 5,
+              "n": 0
+            },
+            {
+              "nota": 6,
+              "n": 0
+            },
+            {
+              "nota": 7,
+              "n": 3
+            },
+            {
+              "nota": 8,
+              "n": 0
+            },
+            {
+              "nota": 9,
+              "n": 0
+            },
+            {
+              "nota": 10,
+              "n": 3
+            }
+          ],
+          "total": 6,
+          "maximo": 3
+        },
+        "resumo": {
+          "n": 6,
+          "media": 8.5,
+          "desvio": 1.5,
+          "suficiente": true
+        },
+        "frase": "Média 8.5: você é generoso, com algumas exceções.",
+        "faltam": 0
+      },
+      {
+        "nome": "média exatamente 6, variadas",
+        "obras": [
+          {
+            "id": "n0",
+            "name": "Obra 0",
+            "rating": 4,
+            "tags": []
+          },
+          {
+            "id": "n1",
+            "name": "Obra 1",
+            "rating": 8,
+            "tags": []
+          },
+          {
+            "id": "n2",
+            "name": "Obra 2",
+            "rating": 4,
+            "tags": []
+          },
+          {
+            "id": "n3",
+            "name": "Obra 3",
+            "rating": 8,
+            "tags": []
+          },
+          {
+            "id": "n4",
+            "name": "Obra 4",
+            "rating": 6,
+            "tags": []
+          }
+        ],
+        "notas": [
+          4,
+          8,
+          4,
+          8,
+          6
+        ],
+        "histograma": {
+          "barras": [
+            {
+              "nota": 1,
+              "n": 0
+            },
+            {
+              "nota": 2,
+              "n": 0
+            },
+            {
+              "nota": 3,
+              "n": 0
+            },
+            {
+              "nota": 4,
+              "n": 2
+            },
+            {
+              "nota": 5,
+              "n": 0
+            },
+            {
+              "nota": 6,
+              "n": 1
+            },
+            {
+              "nota": 7,
+              "n": 0
+            },
+            {
+              "nota": 8,
+              "n": 2
+            },
+            {
+              "nota": 9,
+              "n": 0
+            },
+            {
+              "nota": 10,
+              "n": 0
+            }
+          ],
+          "total": 5,
+          "maximo": 2
+        },
+        "resumo": {
+          "n": 5,
+          "media": 6,
+          "desvio": 1.8,
+          "suficiente": true
+        },
+        "frase": "Média 6: você é exigente com nota.",
+        "faltam": 0
+      },
+      {
+        "nome": "uma obra nula no meio",
+        "obras": [
+          {
+            "id": "n0",
+            "name": "Obra 0",
+            "rating": 8,
+            "tags": []
+          },
+          {
+            "id": "n1",
+            "name": "Obra 1",
+            "rating": 9,
+            "tags": []
+          },
+          null
+        ],
+        "notas": [
+          8,
+          9
+        ],
+        "histograma": {
+          "barras": [
+            {
+              "nota": 1,
+              "n": 0
+            },
+            {
+              "nota": 2,
+              "n": 0
+            },
+            {
+              "nota": 3,
+              "n": 0
+            },
+            {
+              "nota": 4,
+              "n": 0
+            },
+            {
+              "nota": 5,
+              "n": 0
+            },
+            {
+              "nota": 6,
+              "n": 0
+            },
+            {
+              "nota": 7,
+              "n": 0
+            },
+            {
+              "nota": 8,
+              "n": 1
+            },
+            {
+              "nota": 9,
+              "n": 1
+            },
+            {
+              "nota": 10,
+              "n": 0
+            }
+          ],
+          "total": 2,
+          "maximo": 1
+        },
+        "resumo": {
+          "n": 2,
+          "media": 8.5,
+          "desvio": 0.5,
+          "suficiente": false
+        },
+        "frase": null,
+        "faltam": 3
+      }
+    ],
+    "faltas": [
+      {
+        "n": 0,
+        "faltam": 5
+      },
+      {
+        "n": 1,
+        "faltam": 4
+      },
+      {
+        "n": 4,
+        "faltam": 1
+      },
+      {
+        "n": 5,
+        "faltam": 0
+      },
+      {
+        "n": 9,
+        "faltam": 0
+      },
+      {
+        "n": null,
+        "faltam": 5
+      },
+      {
+        "n": "3",
+        "faltam": 2
+      },
+      {
+        "n": "x",
+        "faltam": 5
+      }
+    ],
+    "semGeneros": [
+      {
+        "obras": [],
+        "n": 0
+      },
+      {
+        "obras": [
+          {
+            "tags": [
+              "Ação",
+              "reler depois"
+            ]
+          },
+          {
+            "tags": [
+              "reler depois"
+            ]
+          },
+          {
+            "tags": []
+          },
+          {
+            "tags": null
+          },
+          {
+            "tags": [
+              "romance"
+            ]
+          }
+        ],
+        "n": 3
+      }
+    ]
+  },
+  "tempo": {
+    "obras": [
+      {
+        "id": "a",
+        "name": "Berserk",
+        "tipo": "manga",
+        "status": "finalizado",
+        "chapter": 100,
+        "last_chapter": 100,
+        "created_at": "2026-01-01T12:00:00Z",
+        "finalizacoes": [
+          "2026-01-08T12:00:00Z"
+        ],
+        "releituras": []
+      },
+      {
+        "id": "b",
+        "name": "Frieren",
+        "tipo": "anime",
+        "status": "finalizado",
+        "chapter": 28,
+        "last_chapter": 28,
+        "created_at": "2026-02-01T10:00:00Z",
+        "finalizacoes": [
+          "2026-02-01T20:00:00Z"
+        ],
+        "releituras": []
+      },
+      {
+        "id": "c",
+        "name": "Monster",
+        "tipo": "manga",
+        "status": "finalizado",
+        "chapter": 162,
+        "last_chapter": 162,
+        "created_at": "2025-01-01T12:00:00Z",
+        "finalizacoes": [
+          "2025-03-01T12:00:00Z",
+          "2025-06-10T12:00:00Z"
+        ],
+        "releituras": [
+          "2025-06-01T12:00:00Z"
+        ]
+      },
+      {
+        "id": "d",
+        "name": "Restaurada",
+        "tipo": "manga",
+        "status": "finalizado",
+        "chapter": 40,
+        "last_chapter": 40,
+        "created_at": "2026-05-01T12:00:00Z",
+        "finalizacoes": [
+          "2026-04-01T12:00:00Z"
+        ],
+        "releituras": []
+      },
+      {
+        "id": "e",
+        "name": "Lendo ainda",
+        "tipo": "manga",
+        "status": "lendo",
+        "chapter": 10,
+        "last_chapter": 200,
+        "created_at": "2026-03-01T12:00:00Z",
+        "finalizacoes": [],
+        "releituras": []
+      },
+      {
+        "id": "f",
+        "name": "Só o total",
+        "tipo": "livro",
+        "status": "finalizado",
+        "chapter": 0,
+        "last_chapter": 320,
+        "created_at": "2026-06-01T12:00:00Z",
+        "finalizacoes": [
+          "2026-06-11T12:00:00Z"
+        ],
+        "releituras": []
+      },
+      {
+        "id": "g",
+        "name": "Sem registro",
+        "tipo": "filme",
+        "status": "finalizado",
+        "chapter": 120,
+        "last_chapter": 120,
+        "finalizacoes": [
+          "2026-07-01T12:00:00Z"
+        ],
+        "releituras": []
+      },
+      {
+        "id": "h",
+        "name": "Akira",
+        "tipo": "manga",
+        "status": "finalizado",
+        "chapter": 120,
+        "last_chapter": 120,
+        "created_at": "2026-08-01T12:00:00Z",
+        "finalizacoes": [
+          "2026-08-08T12:00:00Z"
+        ],
+        "releituras": []
+      },
+      {
+        "id": "i",
+        "name": "Sem capítulo",
+        "tipo": "manga",
+        "status": "finalizado",
+        "chapter": 0,
+        "last_chapter": null,
+        "created_at": "2026-08-01T12:00:00Z",
+        "finalizacoes": [
+          "2026-08-03T12:00:00Z"
+        ],
+        "releituras": []
+      },
+      {
+        "id": "k",
+        "name": "Fim antes do começo",
+        "tipo": "manga",
+        "status": "finalizado",
+        "chapter": 30,
+        "last_chapter": 30,
+        "created_at": "2025-01-01T12:00:00Z",
+        "finalizacoes": [
+          "2025-03-01T12:00:00Z",
+          "2025-05-01T12:00:00Z"
+        ],
+        "releituras": [
+          "2025-06-01T12:00:00Z"
+        ]
+      },
+      {
+        "id": "l",
+        "name": "Quase três dias",
+        "tipo": "manga",
+        "status": "finalizado",
+        "chapter": 60,
+        "last_chapter": 60,
+        "created_at": "2026-01-01T00:00:00Z",
+        "finalizacoes": [
+          "2026-01-03T20:00:00Z"
+        ],
+        "releituras": []
+      },
+      {
+        "id": "j",
+        "name": "Lixo nas datas",
+        "tipo": "manga",
+        "status": "finalizado",
+        "chapter": 5,
+        "last_chapter": 5,
+        "created_at": "não é data",
+        "finalizacoes": [
+          "também não",
+          42,
+          null
+        ],
+        "releituras": "nem lista"
+      }
+    ],
+    "porObra": [
+      {
+        "id": "a",
+        "duracoes": [
+          {
+            "n": 1,
+            "rotulo": "1ª leitura",
+            "dias": 7,
+            "peloMenos": false
+          }
+        ]
+      },
+      {
+        "id": "b",
+        "duracoes": [
+          {
+            "n": 1,
+            "rotulo": "1ª vez",
+            "dias": 0,
+            "peloMenos": false
+          }
+        ]
+      },
+      {
+        "id": "c",
+        "duracoes": [
+          {
+            "n": 1,
+            "rotulo": "1ª leitura",
+            "dias": 59,
+            "peloMenos": false
+          },
+          {
+            "n": 2,
+            "rotulo": "2ª leitura",
+            "dias": 9,
+            "peloMenos": false
+          }
+        ]
+      },
+      {
+        "id": "d",
+        "duracoes": [
+          {
+            "n": 1,
+            "rotulo": "1ª leitura",
+            "dias": 0,
+            "peloMenos": true
+          }
+        ]
+      },
+      {
+        "id": "e",
+        "duracoes": []
+      },
+      {
+        "id": "f",
+        "duracoes": [
+          {
+            "n": 1,
+            "rotulo": "1ª leitura",
+            "dias": 10,
+            "peloMenos": false
+          }
+        ]
+      },
+      {
+        "id": "g",
+        "duracoes": [
+          {
+            "n": 1,
+            "rotulo": "1ª vez",
+            "dias": 0,
+            "peloMenos": true
+          }
+        ]
+      },
+      {
+        "id": "h",
+        "duracoes": [
+          {
+            "n": 1,
+            "rotulo": "1ª leitura",
+            "dias": 7,
+            "peloMenos": false
+          }
+        ]
+      },
+      {
+        "id": "i",
+        "duracoes": [
+          {
+            "n": 1,
+            "rotulo": "1ª leitura",
+            "dias": 2,
+            "peloMenos": false
+          }
+        ]
+      },
+      {
+        "id": "k",
+        "duracoes": [
+          {
+            "n": 1,
+            "rotulo": "1ª leitura",
+            "dias": 59,
+            "peloMenos": false
+          }
+        ]
+      },
+      {
+        "id": "l",
+        "duracoes": [
+          {
+            "n": 1,
+            "rotulo": "1ª leitura",
+            "dias": 2,
+            "peloMenos": false
+          }
+        ]
+      },
+      {
+        "id": "j",
+        "duracoes": []
+      }
+    ],
+    "estantes": [
+      {
+        "nome": "toda",
+        "ids": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e",
+          "f",
+          "g",
+          "h",
+          "i",
+          "k",
+          "l",
+          "j"
+        ],
+        "resumo": {
+          "n": 11,
+          "mediana": 7,
+          "maisRapida": {
+            "id": "b",
+            "n": 1,
+            "dias": 0
+          },
+          "maisLenta": {
+            "id": "c",
+            "n": 1,
+            "dias": 59
+          },
+          "pelaMetade": 2,
+          "suficiente": true
+        },
+        "frase": "Você termina o que começa em 7 dias, na mediana.",
+        "maratonas": [
+          {
+            "obra": "b",
+            "n": 1,
+            "dias": 0,
+            "porDia": null,
+            "mesmoDia": true,
+            "capitulos": 28
+          },
+          {
+            "obra": "f",
+            "n": 1,
+            "dias": 10,
+            "porDia": 32,
+            "mesmoDia": false,
+            "capitulos": 320
+          },
+          {
+            "obra": "l",
+            "n": 1,
+            "dias": 2,
+            "porDia": 30,
+            "mesmoDia": false,
+            "capitulos": 60
+          },
+          {
+            "obra": "c",
+            "n": 2,
+            "dias": 9,
+            "porDia": 18,
+            "mesmoDia": false,
+            "capitulos": 162
+          },
+          {
+            "obra": "h",
+            "n": 1,
+            "dias": 7,
+            "porDia": 17.1,
+            "mesmoDia": false,
+            "capitulos": 120
+          },
+          {
+            "obra": "a",
+            "n": 1,
+            "dias": 7,
+            "porDia": 14.3,
+            "mesmoDia": false,
+            "capitulos": 100
+          },
+          {
+            "obra": "c",
+            "n": 1,
+            "dias": 59,
+            "porDia": 2.7,
+            "mesmoDia": false,
+            "capitulos": 162
+          },
+          {
+            "obra": "k",
+            "n": 1,
+            "dias": 59,
+            "porDia": 0.5,
+            "mesmoDia": false,
+            "capitulos": 30
+          }
+        ],
+        "tres": [
+          "b",
+          "f",
+          "l"
+        ]
+      },
+      {
+        "nome": "vazia",
+        "ids": [],
+        "resumo": {
+          "n": 0,
+          "mediana": null,
+          "maisRapida": null,
+          "maisLenta": null,
+          "pelaMetade": 0,
+          "suficiente": false
+        },
+        "frase": null,
+        "maratonas": [],
+        "tres": []
+      },
+      {
+        "nome": "duas leituras: insuficiente",
+        "ids": [
+          "a",
+          "b"
+        ],
+        "resumo": {
+          "n": 2,
+          "mediana": 4,
+          "maisRapida": {
+            "id": "b",
+            "n": 1,
+            "dias": 0
+          },
+          "maisLenta": {
+            "id": "a",
+            "n": 1,
+            "dias": 7
+          },
+          "pelaMetade": 0,
+          "suficiente": false
+        },
+        "frase": null,
+        "maratonas": [
+          {
+            "obra": "b",
+            "n": 1,
+            "dias": 0,
+            "porDia": null,
+            "mesmoDia": true,
+            "capitulos": 28
+          },
+          {
+            "obra": "a",
+            "n": 1,
+            "dias": 7,
+            "porDia": 14.3,
+            "mesmoDia": false,
+            "capitulos": 100
+          }
+        ],
+        "tres": [
+          "b",
+          "a"
+        ]
+      },
+      {
+        "nome": "três leituras: o mínimo",
+        "ids": [
+          "a",
+          "b",
+          "h"
+        ],
+        "resumo": {
+          "n": 3,
+          "mediana": 7,
+          "maisRapida": {
+            "id": "b",
+            "n": 1,
+            "dias": 0
+          },
+          "maisLenta": {
+            "id": "a",
+            "n": 1,
+            "dias": 7
+          },
+          "pelaMetade": 0,
+          "suficiente": true
+        },
+        "frase": "Você termina o que começa em 7 dias, na mediana.",
+        "maratonas": [
+          {
+            "obra": "b",
+            "n": 1,
+            "dias": 0,
+            "porDia": null,
+            "mesmoDia": true,
+            "capitulos": 28
+          },
+          {
+            "obra": "h",
+            "n": 1,
+            "dias": 7,
+            "porDia": 17.1,
+            "mesmoDia": false,
+            "capitulos": 120
+          },
+          {
+            "obra": "a",
+            "n": 1,
+            "dias": 7,
+            "porDia": 14.3,
+            "mesmoDia": false,
+            "capitulos": 100
+          }
+        ],
+        "tres": [
+          "b",
+          "h",
+          "a"
+        ]
+      },
+      {
+        "nome": "só pisos",
+        "ids": [
+          "d",
+          "g"
+        ],
+        "resumo": {
+          "n": 2,
+          "mediana": 0,
+          "maisRapida": null,
+          "maisLenta": null,
+          "pelaMetade": 2,
+          "suficiente": false
+        },
+        "frase": null,
+        "maratonas": [],
+        "tres": []
+      },
+      {
+        "nome": "nula",
+        "ids": [],
+        "resumo": {
+          "n": 0,
+          "mediana": null,
+          "maisRapida": null,
+          "maisLenta": null,
+          "pelaMetade": 0,
+          "suficiente": false
+        },
+        "frase": null,
+        "maratonas": [],
+        "tres": []
+      }
+    ],
+    "medianas": [
+      {
+        "valores": [],
+        "mediana": null
+      },
+      {
+        "valores": [
+          3
+        ],
+        "mediana": 3
+      },
+      {
+        "valores": [
+          1,
+          9
+        ],
+        "mediana": 5
+      },
+      {
+        "valores": [
+          5,
+          1,
+          3
+        ],
+        "mediana": 3
+      },
+      {
+        "valores": [
+          0,
+          0,
+          7,
+          8
+        ],
+        "mediana": 4
+      },
+      {
+        "valores": [
+          2,
+          "NaN",
+          4
+        ],
+        "mediana": 3
+      },
+      {
+        "valores": [
+          10,
+          1,
+          2,
+          3
+        ],
+        "mediana": 3
+      }
+    ],
+    "ritmos": [
+      {
+        "dias": 7,
+        "capitulos": 100,
+        "ritmo": {
+          "porDia": 14.3,
+          "mesmoDia": false,
+          "capitulos": 100
+        }
+      },
+      {
+        "dias": 0,
+        "capitulos": 50,
+        "ritmo": {
+          "porDia": null,
+          "mesmoDia": true,
+          "capitulos": 50
+        }
+      },
+      {
+        "dias": 3,
+        "capitulos": 10,
+        "ritmo": {
+          "porDia": 3.3,
+          "mesmoDia": false,
+          "capitulos": 10
+        }
+      },
+      {
+        "dias": -1,
+        "capitulos": 10,
+        "ritmo": null
+      },
+      {
+        "dias": 5,
+        "capitulos": 0,
+        "ritmo": null
+      },
+      {
+        "dias": 5,
+        "capitulos": "abc",
+        "ritmo": null
+      },
+      {
+        "dias": "NaN",
+        "capitulos": 10,
+        "ritmo": null
+      },
+      {
+        "dias": 4,
+        "capitulos": "21",
+        "ritmo": {
+          "porDia": 5.3,
+          "mesmoDia": false,
+          "capitulos": 21
+        }
+      }
+    ],
+    "frases": [
+      {
+        "resumo": {
+          "n": 5,
+          "mediana": 0,
+          "suficiente": true,
+          "pelaMetade": 0
+        },
+        "frase": "Você costuma terminar no mesmo dia em que começa."
+      },
+      {
+        "resumo": {
+          "n": 5,
+          "mediana": 1,
+          "suficiente": true,
+          "pelaMetade": 0
+        },
+        "frase": "Suas 5 leituras terminadas levaram, na mediana, um dia."
+      },
+      {
+        "resumo": {
+          "n": 5,
+          "mediana": 5,
+          "suficiente": true,
+          "pelaMetade": 3
+        },
+        "frase": "Você termina o que começa em 5 dias, na mediana (boa parte é piso: várias começaram antes do registro)."
+      },
+      {
+        "resumo": {
+          "n": 6,
+          "mediana": 7,
+          "suficiente": true,
+          "pelaMetade": 3
+        },
+        "frase": "Você termina o que começa em 7 dias, na mediana (boa parte é piso: várias começaram antes do registro)."
+      },
+      {
+        "resumo": {
+          "n": 6,
+          "mediana": 8,
+          "suficiente": true,
+          "pelaMetade": 2
+        },
+        "frase": "Na mediana, você leva 1 semana para terminar uma obra."
+      },
+      {
+        "resumo": {
+          "n": 4,
+          "mediana": 14,
+          "suficiente": true,
+          "pelaMetade": 0
+        },
+        "frase": "Na mediana, você leva 2 semanas para terminar uma obra."
+      },
+      {
+        "resumo": {
+          "n": 4,
+          "mediana": 31,
+          "suficiente": true,
+          "pelaMetade": 0
+        },
+        "frase": "Na mediana, você leva 4 semanas para terminar uma obra."
+      },
+      {
+        "resumo": {
+          "n": 4,
+          "mediana": 32,
+          "suficiente": true,
+          "pelaMetade": 0
+        },
+        "frase": "Na mediana, uma obra sua leva 1 mês até o fim."
+      },
+      {
+        "resumo": {
+          "n": 4,
+          "mediana": 45,
+          "suficiente": true,
+          "pelaMetade": 0
+        },
+        "frase": "Na mediana, uma obra sua leva 2 meses até o fim."
+      },
+      {
+        "resumo": {
+          "n": 4,
+          "mediana": 75,
+          "suficiente": true,
+          "pelaMetade": 0
+        },
+        "frase": "Na mediana, uma obra sua leva 3 meses até o fim."
+      },
+      {
+        "resumo": {
+          "n": 4,
+          "mediana": 400,
+          "suficiente": true,
+          "pelaMetade": 1
+        },
+        "frase": "Na mediana, uma obra sua leva 13 meses até o fim."
+      },
+      {
+        "resumo": {
+          "n": 2,
+          "mediana": 4,
+          "suficiente": false,
+          "pelaMetade": 0
+        },
+        "frase": null
+      },
+      {
+        "resumo": {
+          "n": 3,
+          "mediana": null,
+          "suficiente": true,
+          "pelaMetade": 0
+        },
+        "frase": null
+      }
+    ],
+    "faltas": [
+      {
+        "n": 0,
+        "faltam": 3
+      },
+      {
+        "n": 2,
+        "faltam": 1
+      },
+      {
+        "n": 3,
+        "faltam": 0
+      },
+      {
+        "n": 7,
+        "faltam": 0
+      },
+      {
+        "n": null,
+        "faltam": 3
+      },
+      {
+        "n": "1",
+        "faltam": 2
+      }
+    ]
+  },
+  "anos": {
+    "obras": [
+      {
+        "id": "a",
+        "status": "finalizado",
+        "finalizacoes": [
+          "2022-05-01T12:00:00Z"
+        ],
+        "releituras": []
+      },
+      {
+        "id": "b",
+        "status": "finalizado",
+        "finalizacoes": [
+          "2025-01-01T02:00:00Z",
+          "2025-06-01T12:00:00Z"
+        ],
+        "releituras": [
+          "2025-03-01T12:00:00Z"
+        ]
+      },
+      {
+        "id": "c",
+        "status": "finalizado",
+        "finalizacoes": [],
+        "releituras": []
+      },
+      {
+        "id": "d",
+        "status": "finalizado",
+        "finalizacoes": [
+          "2025-02-01T12:00:00Z"
+        ],
+        "releituras": [
+          "x",
+          "y"
+        ]
+      },
+      {
+        "id": "e",
+        "status": "lendo",
+        "finalizacoes": [
+          "2024-07-01T12:00:00Z"
+        ],
+        "releituras": []
+      },
+      {
+        "id": "f",
+        "status": "finalizado",
+        "finalizacoes": [
+          "data ruim"
+        ],
+        "releituras": []
+      },
+      {
+        "id": "g",
+        "status": "lendo",
+        "finalizacoes": [],
+        "releituras": [
+          "2025-08-01T12:00:00Z"
+        ]
+      },
+      null
+    ],
+    "terminadas": [
+      {
+        "obra": "a",
+        "n": 1,
+        "ano": 2022,
+        "quando": "2022-05-01T12:00:00Z",
+        "releitura": false
+      },
+      {
+        "obra": "b",
+        "n": 1,
+        "ano": 2024,
+        "quando": "2025-01-01T02:00:00Z",
+        "releitura": false
+      },
+      {
+        "obra": "b",
+        "n": 2,
+        "ano": 2025,
+        "quando": "2025-06-01T12:00:00Z",
+        "releitura": true
+      },
+      {
+        "obra": "d",
+        "n": 1,
+        "ano": 2025,
+        "quando": "2025-02-01T12:00:00Z",
+        "releitura": false
+      },
+      {
+        "obra": "e",
+        "n": 1,
+        "ano": 2024,
+        "quando": "2024-07-01T12:00:00Z",
+        "releitura": false
+      }
+    ],
+    "tabelas": [
+      {
+        "nome": "a estante",
+        "ids": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e",
+          "f",
+          "g",
+          null
+        ],
+        "linhas": [
+          {
+            "ano": 2022,
+            "terminadas": 1,
+            "releituras": 0
+          },
+          {
+            "ano": 2023,
+            "terminadas": 0,
+            "releituras": 0
+          },
+          {
+            "ano": 2024,
+            "terminadas": 2,
+            "releituras": 0
+          },
+          {
+            "ano": 2025,
+            "terminadas": 2,
+            "releituras": 1
+          }
+        ],
+        "melhor": {
+          "ano": 2025,
+          "terminadas": 2,
+          "releituras": 1
+        },
+        "sem": 3,
+        "frase": "2025 é o seu melhor ano até agora: 2 leituras terminadas (3 sem data de término ficaram de fora).",
+        "fraseSemRessalva": "2025 é o seu melhor ano até agora: 2 leituras terminadas."
+      },
+      {
+        "nome": "vazia",
+        "ids": [],
+        "linhas": [],
+        "melhor": null,
+        "sem": 0,
+        "frase": null,
+        "fraseSemRessalva": null
+      },
+      {
+        "nome": "um ano só",
+        "ids": [
+          "d"
+        ],
+        "linhas": [
+          {
+            "ano": 2025,
+            "terminadas": 1,
+            "releituras": 0
+          }
+        ],
+        "melhor": {
+          "ano": 2025,
+          "terminadas": 1,
+          "releituras": 0
+        },
+        "sem": 2,
+        "frase": null,
+        "fraseSemRessalva": null
+      },
+      {
+        "nome": "empate fica com o mais recente",
+        "ids": [
+          "a",
+          "e"
+        ],
+        "linhas": [
+          {
+            "ano": 2022,
+            "terminadas": 1,
+            "releituras": 0
+          },
+          {
+            "ano": 2023,
+            "terminadas": 0,
+            "releituras": 0
+          },
+          {
+            "ano": 2024,
+            "terminadas": 1,
+            "releituras": 0
+          }
+        ],
+        "melhor": {
+          "ano": 2024,
+          "terminadas": 1,
+          "releituras": 0
+        },
+        "sem": 0,
+        "frase": "2024 é o seu melhor ano até agora: 1 leituras terminadas.",
+        "fraseSemRessalva": "2024 é o seu melhor ano até agora: 1 leituras terminadas."
+      },
+      {
+        "nome": "nula",
+        "ids": [],
+        "linhas": [],
+        "melhor": null,
+        "sem": 0,
+        "frase": null,
+        "fraseSemRessalva": null
+      }
+    ],
+    "frases": [
+      {
+        "linhas": [
+          {
+            "ano": 2023,
+            "terminadas": 3,
+            "releituras": 0
+          },
+          {
+            "ano": 2024,
+            "terminadas": 0,
+            "releituras": 0
+          },
+          {
+            "ano": 2025,
+            "terminadas": 3,
+            "releituras": 1
+          }
+        ],
+        "sem": 0,
+        "frase": "2025 é o seu melhor ano até agora: 3 leituras terminadas.",
+        "melhor": {
+          "ano": 2025,
+          "terminadas": 3,
+          "releituras": 1
+        }
+      },
+      {
+        "linhas": [
+          {
+            "ano": 2022,
+            "terminadas": 9,
+            "releituras": 0
+          },
+          {
+            "ano": 2023,
+            "terminadas": 0,
+            "releituras": 0
+          },
+          {
+            "ano": 2024,
+            "terminadas": 0,
+            "releituras": 0
+          },
+          {
+            "ano": 2025,
+            "terminadas": 2,
+            "releituras": 0
+          }
+        ],
+        "sem": 4,
+        "frase": "Seu melhor ano foi 2022, com 9 — e houve 2 anos sem terminar nada (4 sem data de término ficaram de fora).",
+        "melhor": {
+          "ano": 2022,
+          "terminadas": 9,
+          "releituras": 0
+        }
+      },
+      {
+        "linhas": [
+          {
+            "ano": 2024,
+            "terminadas": 9,
+            "releituras": 0
+          },
+          {
+            "ano": 2025,
+            "terminadas": 2,
+            "releituras": 0
+          }
+        ],
+        "sem": 1,
+        "frase": "Seu melhor ano foi 2024, com 9 leituras terminadas (1 sem data de término ficaram de fora).",
+        "melhor": {
+          "ano": 2024,
+          "terminadas": 9,
+          "releituras": 0
+        }
+      },
+      {
+        "linhas": [
+          {
+            "ano": 2022,
+            "terminadas": 5,
+            "releituras": 0
+          },
+          {
+            "ano": 2023,
+            "terminadas": 0,
+            "releituras": 0
+          },
+          {
+            "ano": 2024,
+            "terminadas": 2,
+            "releituras": 0
+          }
+        ],
+        "sem": 0,
+        "frase": "Seu melhor ano foi 2022, com 5 — e houve um ano sem terminar nada.",
+        "melhor": {
+          "ano": 2022,
+          "terminadas": 5,
+          "releituras": 0
+        }
+      },
+      {
+        "linhas": [
+          {
+            "ano": 2025,
+            "terminadas": 2,
+            "releituras": 0
+          }
+        ],
+        "sem": 0,
+        "frase": null,
+        "melhor": {
+          "ano": 2025,
+          "terminadas": 2,
+          "releituras": 0
+        }
+      },
+      {
+        "linhas": [],
+        "sem": 0,
+        "frase": null,
+        "melhor": null
+      }
+    ]
+  },
+  "mapas": [
+    {
+      "leituras": [
+        {
+          "delta": 3,
+          "created_at": "2026-10-01T12:00:00Z"
+        },
+        {
+          "delta": 2,
+          "created_at": "2026-10-01T02:30:00Z"
+        },
+        {
+          "delta": -1,
+          "created_at": "2026-09-29T12:00:00Z"
+        },
+        {
+          "delta": 0,
+          "created_at": "2026-09-28T12:00:00Z"
+        },
+        {
+          "delta": 10,
+          "created_at": "2026-09-20T12:00:00Z"
+        },
+        {
+          "delta": 1,
+          "created_at": "2026-09-19T12:00:00Z"
+        },
+        {
+          "delta": 5,
+          "created_at": "2026-09-18T12:00:00Z"
+        },
+        {
+          "delta": 7,
+          "created_at": "2026-09-17T12:00:00Z"
+        },
+        {
+          "delta": 4,
+          "created_at": "2026-06-01T12:00:00Z"
+        },
+        {
+          "delta": 50,
+          "created_at": "2025-01-01T12:00:00Z"
+        }
+      ],
+      "dias": 182,
+      "hoje": "2026-10-01",
+      "mapa": [
+        {
+          "dia": "2026-04-03",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-04-04",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-04-05",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-04-06",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-04-07",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-04-08",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-04-09",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-04-10",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-04-11",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-04-12",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-04-13",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-04-14",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-04-15",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-04-16",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-04-17",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-04-18",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-04-19",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-04-20",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-04-21",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-04-22",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-04-23",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-04-24",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-04-25",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-04-26",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-04-27",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-04-28",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-04-29",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-04-30",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-05-01",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-05-02",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-05-03",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-05-04",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-05-05",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-05-06",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-05-07",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-05-08",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-05-09",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-05-10",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-05-11",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-05-12",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-05-13",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-05-14",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-05-15",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-05-16",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-05-17",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-05-18",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-05-19",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-05-20",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-05-21",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-05-22",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-05-23",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-05-24",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-05-25",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-05-26",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-05-27",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-05-28",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-05-29",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-05-30",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-05-31",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-06-01",
+          "total": 4,
+          "nivel": 2
+        },
+        {
+          "dia": "2026-06-02",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-06-03",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-06-04",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-06-05",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-06-06",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-06-07",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-06-08",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-06-09",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-06-10",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-06-11",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-06-12",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-06-13",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-06-14",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-06-15",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-06-16",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-06-17",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-06-18",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-06-19",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-06-20",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-06-21",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-06-22",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-06-23",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-06-24",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-06-25",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-06-26",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-06-27",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-06-28",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-06-29",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-06-30",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-07-01",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-07-02",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-07-03",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-07-04",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-07-05",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-07-06",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-07-07",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-07-08",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-07-09",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-07-10",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-07-11",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-07-12",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-07-13",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-07-14",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-07-15",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-07-16",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-07-17",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-07-18",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-07-19",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-07-20",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-07-21",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-07-22",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-07-23",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-07-24",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-07-25",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-07-26",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-07-27",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-07-28",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-07-29",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-07-30",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-07-31",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-08-01",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-08-02",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-08-03",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-08-04",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-08-05",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-08-06",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-08-07",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-08-08",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-08-09",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-08-10",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-08-11",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-08-12",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-08-13",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-08-14",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-08-15",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-08-16",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-08-17",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-08-18",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-08-19",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-08-20",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-08-21",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-08-22",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-08-23",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-08-24",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-08-25",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-08-26",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-08-27",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-08-28",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-08-29",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-08-30",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-08-31",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-01",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-02",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-03",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-04",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-05",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-06",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-07",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-08",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-09",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-10",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-11",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-12",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-13",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-14",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-15",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-16",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-17",
+          "total": 7,
+          "nivel": 3
+        },
+        {
+          "dia": "2026-09-18",
+          "total": 5,
+          "nivel": 3
+        },
+        {
+          "dia": "2026-09-19",
+          "total": 1,
+          "nivel": 1
+        },
+        {
+          "dia": "2026-09-20",
+          "total": 10,
+          "nivel": 4
+        },
+        {
+          "dia": "2026-09-21",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-22",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-23",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-24",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-25",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-26",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-27",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-28",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-29",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-30",
+          "total": 2,
+          "nivel": 1
+        },
+        {
+          "dia": "2026-10-01",
+          "total": 3,
+          "nivel": 2
+        }
+      ]
+    },
+    {
+      "leituras": [
+        {
+          "delta": 3,
+          "created_at": "2026-10-01T12:00:00Z"
+        },
+        {
+          "delta": 2,
+          "created_at": "2026-10-01T02:30:00Z"
+        },
+        {
+          "delta": -1,
+          "created_at": "2026-09-29T12:00:00Z"
+        },
+        {
+          "delta": 0,
+          "created_at": "2026-09-28T12:00:00Z"
+        },
+        {
+          "delta": 10,
+          "created_at": "2026-09-20T12:00:00Z"
+        },
+        {
+          "delta": 1,
+          "created_at": "2026-09-19T12:00:00Z"
+        },
+        {
+          "delta": 5,
+          "created_at": "2026-09-18T12:00:00Z"
+        },
+        {
+          "delta": 7,
+          "created_at": "2026-09-17T12:00:00Z"
+        },
+        {
+          "delta": 4,
+          "created_at": "2026-06-01T12:00:00Z"
+        },
+        {
+          "delta": 50,
+          "created_at": "2025-01-01T12:00:00Z"
+        }
+      ],
+      "dias": 14,
+      "hoje": "2026-10-01",
+      "mapa": [
+        {
+          "dia": "2026-09-18",
+          "total": 5,
+          "nivel": 3
+        },
+        {
+          "dia": "2026-09-19",
+          "total": 1,
+          "nivel": 1
+        },
+        {
+          "dia": "2026-09-20",
+          "total": 10,
+          "nivel": 4
+        },
+        {
+          "dia": "2026-09-21",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-22",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-23",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-24",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-25",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-26",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-27",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-28",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-29",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-09-30",
+          "total": 2,
+          "nivel": 1
+        },
+        {
+          "dia": "2026-10-01",
+          "total": 3,
+          "nivel": 2
+        }
+      ]
+    },
+    {
+      "leituras": [],
+      "dias": 7,
+      "hoje": "2026-03-01",
+      "mapa": [
+        {
+          "dia": "2026-02-23",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-02-24",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-02-25",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-02-26",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-02-27",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-02-28",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-03-01",
+          "total": 0,
+          "nivel": 0
+        }
+      ]
+    },
+    {
+      "leituras": [
+        {
+          "delta": 2,
+          "created_at": "2026-03-01T12:00:00Z"
+        }
+      ],
+      "dias": 3,
+      "hoje": "2026-03-01",
+      "mapa": [
+        {
+          "dia": "2026-02-27",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-02-28",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-03-01",
+          "total": 2,
+          "nivel": 1
+        }
+      ]
+    },
+    {
+      "leituras": null,
+      "dias": 2,
+      "hoje": "2026-03-01",
+      "mapa": [
+        {
+          "dia": "2026-02-28",
+          "total": 0,
+          "nivel": 0
+        },
+        {
+          "dia": "2026-03-01",
+          "total": 0,
+          "nivel": 0
+        }
+      ]
+    }
+  ],
+  "semanas": {
+    "porAgora": [
+      {
+        "agora": "2026-10-01T15:00:00-03:00",
+        "leituras": [
+          {
+            "delta": 3,
+            "created_at": "2026-09-30T12:00:00Z"
+          },
+          {
+            "delta": -1,
+            "created_at": "2026-09-29T02:30:00Z"
+          },
+          {
+            "delta": 2.25,
+            "created_at": "2026-09-28T03:30:00Z"
+          },
+          {
+            "delta": 4,
+            "created_at": "2026-09-28T02:30:00Z"
+          },
+          {
+            "delta": 6,
+            "created_at": "2026-08-10T12:00:00Z"
+          },
+          {
+            "delta": 9,
+            "created_at": "2026-08-09T12:00:00Z"
+          },
+          {
+            "delta": -5,
+            "created_at": "2026-09-15T12:00:00Z"
+          },
+          {
+            "delta": 1,
+            "created_at": "2026-09-16T12:00:00Z"
+          }
+        ],
+        "inicios": [
+          "2026-08-10T03:00:00.000Z",
+          "2026-08-17T03:00:00.000Z",
+          "2026-08-24T03:00:00.000Z",
+          "2026-08-31T03:00:00.000Z",
+          "2026-09-07T03:00:00.000Z",
+          "2026-09-14T03:00:00.000Z",
+          "2026-09-21T03:00:00.000Z",
+          "2026-09-28T03:00:00.000Z"
+        ],
+        "valores": [
+          6,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4,
+          4.3
+        ]
+      },
+      {
+        "agora": "2026-09-28T00:10:00-03:00",
+        "leituras": [
+          {
+            "delta": 3,
+            "created_at": "2026-09-30T12:00:00Z"
+          },
+          {
+            "delta": -1,
+            "created_at": "2026-09-29T02:30:00Z"
+          },
+          {
+            "delta": 2.25,
+            "created_at": "2026-09-28T03:30:00Z"
+          },
+          {
+            "delta": 4,
+            "created_at": "2026-09-28T02:30:00Z"
+          },
+          {
+            "delta": 6,
+            "created_at": "2026-08-10T12:00:00Z"
+          },
+          {
+            "delta": 9,
+            "created_at": "2026-08-09T12:00:00Z"
+          },
+          {
+            "delta": -5,
+            "created_at": "2026-09-15T12:00:00Z"
+          },
+          {
+            "delta": 1,
+            "created_at": "2026-09-16T12:00:00Z"
+          }
+        ],
+        "inicios": [
+          "2026-08-10T03:00:00.000Z",
+          "2026-08-17T03:00:00.000Z",
+          "2026-08-24T03:00:00.000Z",
+          "2026-08-31T03:00:00.000Z",
+          "2026-09-07T03:00:00.000Z",
+          "2026-09-14T03:00:00.000Z",
+          "2026-09-21T03:00:00.000Z",
+          "2026-09-28T03:00:00.000Z"
+        ],
+        "valores": [
+          6,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4,
+          4.3
+        ]
+      },
+      {
+        "agora": "2026-10-04T23:59:00-03:00",
+        "leituras": [
+          {
+            "delta": 3,
+            "created_at": "2026-09-30T12:00:00Z"
+          },
+          {
+            "delta": -1,
+            "created_at": "2026-09-29T02:30:00Z"
+          },
+          {
+            "delta": 2.25,
+            "created_at": "2026-09-28T03:30:00Z"
+          },
+          {
+            "delta": 4,
+            "created_at": "2026-09-28T02:30:00Z"
+          },
+          {
+            "delta": 6,
+            "created_at": "2026-08-10T12:00:00Z"
+          },
+          {
+            "delta": 9,
+            "created_at": "2026-08-09T12:00:00Z"
+          },
+          {
+            "delta": -5,
+            "created_at": "2026-09-15T12:00:00Z"
+          },
+          {
+            "delta": 1,
+            "created_at": "2026-09-16T12:00:00Z"
+          }
+        ],
+        "inicios": [
+          "2026-08-10T03:00:00.000Z",
+          "2026-08-17T03:00:00.000Z",
+          "2026-08-24T03:00:00.000Z",
+          "2026-08-31T03:00:00.000Z",
+          "2026-09-07T03:00:00.000Z",
+          "2026-09-14T03:00:00.000Z",
+          "2026-09-21T03:00:00.000Z",
+          "2026-09-28T03:00:00.000Z"
+        ],
+        "valores": [
+          6,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4,
+          4.3
+        ]
+      },
+      {
+        "agora": "2026-03-02T09:00:00-03:00",
+        "leituras": [],
+        "inicios": [
+          "2026-01-12T03:00:00.000Z",
+          "2026-01-19T03:00:00.000Z",
+          "2026-01-26T03:00:00.000Z",
+          "2026-02-02T03:00:00.000Z",
+          "2026-02-09T03:00:00.000Z",
+          "2026-02-16T03:00:00.000Z",
+          "2026-02-23T03:00:00.000Z",
+          "2026-03-02T03:00:00.000Z"
+        ],
+        "valores": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "inicios": [
+      {
+        "quando": "2026-09-28T02:00:00Z",
+        "inicio": "2026-09-21T03:00:00.000Z"
+      },
+      {
+        "quando": "2026-09-28T03:00:00Z",
+        "inicio": "2026-09-28T03:00:00.000Z"
+      },
+      {
+        "quando": "2026-10-01T15:00:00Z",
+        "inicio": "2026-09-28T03:00:00.000Z"
+      },
+      {
+        "quando": "2026-10-04T23:00:00-03:00",
+        "inicio": "2026-09-28T03:00:00.000Z"
+      },
+      {
+        "quando": "2026-01-01T12:00:00Z",
+        "inicio": "2025-12-29T03:00:00.000Z"
+      }
+    ]
+  }
+}

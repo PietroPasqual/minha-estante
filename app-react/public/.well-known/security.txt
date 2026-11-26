@@ -17,8 +17,12 @@
 # Para não depender de memória, há um teste que começa a falhar 30 dias
 # ANTES do vencimento: src/lib/security-txt.test.js. Quando ele reclamar,
 # confirme que o e-mail abaixo ainda é lido e empurre a data.
+#
+# O contato é o mesmo e-mail público de suporte do Estanty
+# (src/lib/informacoesPublicas.js), e não um endereço pessoal: este
+# arquivo é servido para qualquer pessoa na internet.
 
-Contact: mailto:osunoob12356@gmail.com
+Contact: mailto:estantycontato@gmail.com
 Expires: 2027-08-01T00:00:00.000Z
 Preferred-Languages: pt-BR, en
 Canonical: https://estanty.com.br/.well-known/security.txt
