@@ -37,9 +37,12 @@ on:
 permissions:
   contents: read
 
+# Mesma regra do `ci.yml`: em PR o push novo cancela o anterior; na
+# `main` cada commit tem grupo próprio, para nenhum merge ficar sem o
+# teste da fila por ter chegado logo depois de outro.
 concurrency:
-  group: e2e-fila-${{ github.ref }}
-  cancel-in-progress: true
+  group: e2e-fila-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   fila:

@@ -47,6 +47,21 @@ fi
 # de produção do Stripe.
 padrao_segredo='-----BEGIN ([A-Z]+ )?PRIVATE KEY-----|sb_secret_[A-Za-z0-9_-]{10,}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|sk_live_[0-9a-zA-Z]{20,}'
 segredos=$(git grep -nIE -e "$padrao_segredo" -- . ':!.github/scripts/higiene-do-repositorio.sh' || true)
+
+# A `service_role` ANTIGA do Supabase não tem prefixo: é um JWT, igual
+# na forma à chave `anon`, que é pública. O que separa as duas é a
+# reivindicação `role` dentro do JWT — então cada JWT versionado é
+# decodificado e só o que diz `"role":"service_role"` acusa. É ela que
+# passa por cima da RLS; a `anon` pode continuar aparecendo à vontade.
+while IFS=: read -r arquivo linha token; do
+  [ -n "$token" ] || continue
+  carga=$(printf %s "$token" | cut -d. -f2 | tr '_-' '/+')
+  while [ $((${#carga} % 4)) -ne 0 ]; do carga="$carga="; done
+  if printf %s "$carga" | base64 -d 2>/dev/null | grep -qE '"role"[[:space:]]*:[[:space:]]*"service_role"'; then
+    segredos+=$'\n'"$arquivo:$linha (JWT com role service_role)"
+  fi
+done < <(git grep -noIE 'eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*' -- . || true)
+segredos=$(printf '%s\n' "$segredos" | sed '/^$/d')
 if [ -n "$segredos" ]; then
   # Só o arquivo e a linha: imprimir o valor no log do CI seria vazar
   # de novo, agora num lugar que fica guardado.

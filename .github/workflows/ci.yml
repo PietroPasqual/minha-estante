@@ -40,8 +40,15 @@ permissions:
 # o ar, e cancelar a verificação dele porque outro merge chegou logo
 # depois deixa um commit publicado que NINGUÉM verificou — se o
 # seguinte quebrar, não há como saber qual dos dois trouxe o defeito.
+#
+# Por isso, fora de PR, o grupo é o próprio commit, e não a branch. Só
+# `cancel-in-progress: false` não bastava: o GitHub guarda UMA execução
+# pendente por grupo, e com três merges seguidos o do meio era trocado
+# pelo último sem rodar. Com um grupo por commit, nenhum espera nem
+# substitui o outro. (O `queue: max` resolveria do mesmo jeito, mas é
+# proibido junto de `cancel-in-progress: true`, que o PR precisa.)
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
