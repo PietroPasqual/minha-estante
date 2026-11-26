@@ -34,18 +34,21 @@ export const GUIA = [
     emo: "✅",
     nome: "Selecionar várias",
     parte: "estante",
+    dica: "Segure um card pra entrar no modo de seleção e mexer em várias obras de uma vez.",
     desc: "Segure um card (ou ⋯ Mais › Selecionar) e mude status, favorito ou arquivo de uma vez",
   },
   {
     emo: "🔎",
     nome: "Buscar capítulos",
     parte: "progresso",
+    dica: "No formulário, o 🔎 busca quantos capítulos a obra já lançou.",
     desc: "No formulário, acha quantos capítulos a obra já tem (MangaDex)",
   },
   {
     emo: "🔗",
     nome: "Compartilhadas",
     parte: "social",
+    dica: "Na estante de um amigo, toque em ➕ pra importar a obra como compartilhada.",
     desc: "Na estante do amigo, ➕ adiciona a obra à sua com a marca dele",
   },
   {
@@ -64,12 +67,14 @@ export const GUIA = [
     emo: "🛤",
     nome: "Trilha",
     parte: "social",
+    dica: "Na aba Trilha você vê em que capítulo cada amigo está nas obras em comum.",
     desc: "Aba que mostra em que capítulo cada amigo está na mesma obra",
   },
   {
     emo: "📁",
     nome: "Pastas",
     parte: "estante",
+    dica: "Crie uma pasta no botão 📁 Pastas da barra da estante, ou em Nova pasta ao adicionar uma obra.",
     desc: "Crie no botão Pastas da barra da estante ou em Nova pasta, no próprio formulário da obra",
     mais: "Pastas antigas e vazias continuam disponíveis",
   },
@@ -77,12 +82,14 @@ export const GUIA = [
     emo: "🔢",
     nome: "Capítulo rápido",
     parte: "progresso",
+    dica: "Toque no número do capítulo pra digitá-lo direto — sem apertar + várias vezes.",
     desc: "Toque no número e digite direto; −/+ ajusta de 1 em 1",
   },
   {
     emo: "📉",
     nome: "Faltam X",
     parte: "progresso",
+    dica: "Preencha o Cap. final e ganhe barra de progresso + aviso de quantos faltam.",
     desc: "Preencha o Cap. final: barra de progresso + atraso no card",
     seNao: "A barra não apareceu? Ela só nasce com o Cap. final preenchido no formulário da obra",
   },
@@ -90,6 +97,7 @@ export const GUIA = [
     emo: "🎲",
     nome: "Sortear",
     parte: "estante",
+    dica: "Indeciso? Em ⋯ Mais › Sortear o app escolhe sua próxima leitura da fila.",
     desc: "Escolhe sua próxima leitura da Fila",
   },
   {
@@ -102,12 +110,14 @@ export const GUIA = [
     emo: "📊",
     nome: "Estatísticas",
     parte: "progresso",
+    dica: "Em ⋯ Mais › Estatísticas ficam o gráfico semanal e suas conquistas.",
     desc: "Totais + gráfico de capítulos lidos por semana",
   },
   {
     emo: "🏷️",
     nome: "Tags",
     parte: "estante",
+    dica: "Toque numa tag pra filtrar a estante por ela.",
     desc: "Viram filtros clicáveis na barra e nos cards",
   },
   {
@@ -120,6 +130,7 @@ export const GUIA = [
     emo: "🔗",
     nome: "Estante pública",
     parte: "conta",
+    dica: "Em Perfil › Configurações você gera um link público da estante.",
     desc: "No Perfil: link somente-leitura pra compartilhar",
     seNao:
       "O link parou de abrir? Ele pode ter sido desativado ou renovado em Perfil › Configurações › Privacidade — aí é mandar o novo",
@@ -163,18 +174,21 @@ export const GUIA = [
     // prometer um modo que não existe mais é pior que não falar dele.
     nome: "3 visualizações",
     parte: "estante",
+    dica: "Prefere ver capas? O botão de visualização vira sua estante numa prateleira.",
     desc: "Lista, grade (a prateleira de capas) ou compacta — escolha no seletor da barra",
   },
   {
     emo: "👥",
     nome: "Amigos",
     parte: "social",
+    dica: "Na aba Amigos você convida pelo @nick, vê a estante de cada um e conversa.",
     desc: "Adicione pelo @nick, mais fácil que email: veja estantes, curta ❤ e converse na mesma aba",
   },
   {
     emo: "↕️",
     nome: "Ordenações",
     parte: "estante",
+    dica: 'Ordene por "Atrasados" pra ver o que mais acumulou capítulo.',
     desc: "Recentes, Atrasados ou A–Z, no seletor da barra",
   },
   // ---------- os controles novos de privacidade ----------
@@ -187,6 +201,7 @@ export const GUIA = [
     emo: "👁",
     nome: "Quem vê sua estante",
     parte: "conta",
+    dica: 'Em Perfil › Configurações você escolhe quem vê sua estante — e "Só eu" fecha até para os amigos.',
     desc: "Em Perfil › Configurações. Em Amigos (o padrão), só quem você aceitou vê suas obras, suas notas e seus favoritos",
     mais: "Em Qualquer pessoa, qualquer um logado vê. Em Só eu, ninguém vê — nem os amigos",
   },
@@ -194,6 +209,7 @@ export const GUIA = [
     emo: "📋",
     nome: "Listas no perfil",
     parte: "conta",
+    dica: 'Numa pasta, "No meu perfil" mostra a lista para quem já vê sua estante, sem precisar mandar link.',
     desc: 'Na pasta aberta, escolha "No meu perfil" e ela passa a aparecer para quem já pode ver sua estante',
     mais: '"Só quem tem o link" é a outra opção: um endereço para mandar, que funciona sem conta. Uma de cada vez',
   },
@@ -208,6 +224,7 @@ export const GUIA = [
     emo: "✨",
     nome: "Aparecer nas sugestões",
     parte: "conta",
+    dica: 'Perfil e estante os dois em "Qualquer pessoa" é o que faz você aparecer nas sugestões de quem lê o mesmo.',
     desc: "Não há botão para isto: você é sugerido a estranhos quando SEU PERFIL e SUA ESTANTE estão os dois em Qualquer pessoa",
     mais: "Fechar qualquer um dos dois tira você da lista na hora",
   },
@@ -219,6 +236,7 @@ export const GUIA = [
     // manda procurar um nome que não está em lugar nenhum da tela.
     nome: "For you",
     parte: "social",
+    dica: "Em For you você vê o que mais gente mexeu na semana — no app inteiro, não só entre seus amigos.",
     desc: "Seção própria: busca no catálogo, recomendações a partir do que você avaliou bem, e as obras que mais gente distinta mexeu na última semana no app inteiro",
     mais: "Só aparece obra com três pessoas ou mais, e a lista nunca diz quem são",
   },
@@ -255,25 +273,23 @@ export const GUIA = [
   },
 ];
 
-export const DICAS = [
-  "Toque no número do capítulo pra digitá-lo direto — sem apertar + várias vezes.",
-  "Segure um card pra entrar no modo de seleção e mexer em várias obras de uma vez.",
-  "Preencha o Cap. final e ganhe barra de progresso + aviso de quantos faltam.",
-  "Crie uma pasta no botão 📁 Pastas da barra da estante, ou em Nova pasta ao adicionar uma obra.",
-  "No formulário, o 🔎 busca quantos capítulos a obra já lançou.",
-  "Na aba Trilha você vê em que capítulo cada amigo está nas obras em comum.",
-  "Na estante de um amigo, toque em ➕ pra importar a obra como compartilhada.",
-  "Prefere ver capas? O botão de visualização vira sua estante numa prateleira.",
-  "Indeciso? Em ⋯ Mais › Sortear o app escolhe sua próxima leitura da fila.",
-  "Toque numa tag pra filtrar a estante por ela.",
+// ---------- as dicas da faixa saem do Guia ----------
+// Eram uma lista à parte, de vinte frases, que repetia o Guia com outras
+// palavras: quando um recurso mudava de nome (o "Em alta" que virou
+// "For you"), o verbete era corrigido e a dica ficava dizendo o nome
+// velho. Agora a dica é um campo do verbete (`dica`), e corrigir um é
+// corrigir os dois — estão um embaixo do outro no mesmo objeto.
+//
+// As avulsas são os gestos miúdos que não merecem verbete no Guia (ele é
+// consulta; ninguém vai procurar "Enter salva" lá), mas que valem como
+// dica de passagem.
+export const DICAS_AVULSAS = [
   "Anotações ficam recolhidas no card — toque nelas pra expandir.",
-  "Em Perfil › Configurações você gera um link público da estante.",
-  "Em ⋯ Mais › Estatísticas ficam o gráfico semanal e suas conquistas.",
-  'Ordene por "Atrasados" pra ver o que mais acumulou capítulo.',
   "Enter em qualquer campo do formulário já salva a obra.",
-  "Na aba Amigos você convida pelo @nick, vê a estante de cada um e conversa.",
-  'Em Perfil › Configurações você escolhe quem vê sua estante — e "Só eu" fecha até para os amigos.',
-  'Numa pasta, "No meu perfil" mostra a lista para quem já vê sua estante, sem precisar mandar link.',
-  'Perfil e estante os dois em "Qualquer pessoa" é o que faz você aparecer nas sugestões de quem lê o mesmo.',
-  "Em For you você vê o que mais gente mexeu na semana — no app inteiro, não só entre seus amigos.",
 ];
+
+export const DICAS = [...GUIA.filter((g) => g.dica).map((g) => g.dica), ...DICAS_AVULSAS];
+
+// O verbete de onde a dica saiu — é por ele que a faixa acha a ação
+// (ver dicasNoContexto.js). As avulsas não têm.
+export const verbeteDaDica = (dica) => GUIA.find((g) => g.dica === dica) || null;
