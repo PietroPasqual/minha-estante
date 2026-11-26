@@ -279,7 +279,7 @@ sobrescrito por ela.
 
 ## Testes
 
-7.726 testes passando e 3 pulados, em 561 arquivos (contagem de
+7.727 testes passando e 3 pulados, em 561 arquivos (contagem de
 26/11/2026, Node 22; eram 3320 quando esta seção foi escrita), cobrindo
 lógica pura (filtros, fila offline, conquistas, meta,
 agrupamento de gravações) **e renderização de componentes** — os de render

@@ -13,6 +13,7 @@ está parado; o [CONTRIBUTING](../CONTRIBUTING.md) e o
 | arquivo | o que é |
 |---|---|
 | [`SECURITY-PRODUCTION-CHECKLIST.md`](SECURITY-PRODUCTION-CHECKLIST.md) | checklist de produção e o registro datado de cada revisão (o que foi conferido, e onde) |
+| [`AUDITORIA-2026-10-22-REVALIDADA.md`](AUDITORIA-2026-10-22-REVALIDADA.md) | a auditoria de produção de outubro, conferida de novo em 26/11/2026: o que foi corrigido e o que ainda depende de você |
 | [`revisao-codigo-2026-09-13.md`](revisao-codigo-2026-09-13.md) | revisão técnica de 13/09/2026 |
 | [`VALIDACAO-DA-PREVIA.md`](VALIDACAO-DA-PREVIA.md) | roteiro de QA da sincronização e das gravações (PRs #336 e #337) |
 
