@@ -1,1 +1,16 @@
-[]
+[
+  {
+    "aviso": "GHSA-mrhx-c7xc-m3w5",
+    "pacote": "zod",
+    "por_que": "A correção está no zod 4.6.6+, e quem o traz (@expo/cli e eslint-plugin-react-hooks, via eslint-config-expo) exige o zod 3. Fica só nas ferramentas de build e de lint: não vai para o bundle do app. Decisão do dono em 26/11/2026 (ADR 0037).",
+    "decidido_em": "2026-11-26",
+    "rever_em": "2027-01-01"
+  },
+  {
+    "aviso": "GHSA-qr28-fpjm-wq7f",
+    "pacote": "decode-uri-component",
+    "por_que": "Vai no app, pelo expo-router (query-string 7). A única correção é a 0.5.1, que é só ESM e não carrega pelo require do query-string 7. O risco é lentidão ao decodificar um link com muitos %-codificados; o app só decodifica os próprios links. Decisão do dono em 26/11/2026 (ADR 0037): rever quando o expo-router atualizar o query-string.",
+    "decidido_em": "2026-11-26",
+    "rever_em": "2027-01-01"
+  }
+]
