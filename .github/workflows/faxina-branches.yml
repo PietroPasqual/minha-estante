@@ -1,0 +1,66 @@
+# Faxina de branches — roda só quando alguém aperta o botão.
+#
+# GitHub → Actions → "Faxina de branches" → Run workflow.
+#
+# Rode primeiro em `simular` (o padrão): a aba "Summary" da execução
+# mostra a tabela com cada branch, a decisão e o motivo, sem mexer em
+# nada. Conferiu? Rode de novo em `apagar`.
+#
+# As regras estão escritas no próprio script,
+# .github/scripts/faxina-branches.sh. O resumo delas:
+#   - main, branch com PR aberto e branch mexida há menos de 7 dias ficam;
+#   - branch já integrada na main (merge, squash ou conteúdo igual) sai;
+#   - branch com trabalho FORA da main vira a tag `arquivo/<nome>` antes
+#     de sair — nada se perde, e o CONTRIBUTING.md explica como recriar.
+
+name: Faxina de branches
+
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "simular só lista; apagar executa"
+        type: choice
+        options: [simular, apagar]
+        default: simular
+      arquivar:
+        description: "branch com trabalho fora da main: sim = vira tag e sai; nao = fica"
+        type: choice
+        options: [sim, nao]
+        default: sim
+      dias:
+        description: "não toca em branch mexida há menos destes dias"
+        type: number
+        default: 7
+
+# Escrever em `contents` é o que deixa apagar branch e criar tag; ler
+# `pull-requests` é o que deixa saber quais têm PR aberto ou mergeado.
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: faxina-branches
+  cancel-in-progress: false
+
+jobs:
+  faxina:
+    name: Faxina (${{ inputs.modo }})
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # O histórico inteiro: sem ele, "já está na main" não tem como
+          # ser respondido.
+          fetch-depth: 0
+
+      - name: Decidir e (se pedido) executar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODO: ${{ inputs.modo }}
+          ARQUIVAR: ${{ inputs.arquivar }}
+          DIAS: ${{ inputs.dias }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          bash .github/scripts/faxina-branches.sh
