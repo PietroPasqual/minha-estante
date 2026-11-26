@@ -3252,6 +3252,67 @@
      quebra linha. `align-self: center` porque os verbetes de privacidade
      têm quatro linhas e o botão colado no topo parecia de outro bloco. */
   .guia-grid .guia-ir { flex: 0 0 auto; align-self: center; font-weight: 800; }
+  /* O nome e a linha de texto um embaixo do outro (era um <br>, que não
+     deixava o "Mais" entrar como terceira linha). */
+  .guia-texto .nm, .guia-texto .ds { display: block; }
+  .guia-texto .ds + .ds, .guia-mais .ds { margin-top: 4px; }
+  /* ---------- o "Mais" ----------
+     Pequeno e na cor do texto de apoio: é para quem já decidiu ler, e não
+     pode competir com o nome do verbete. */
+  .guia-mais { margin-top: 4px; }
+  .guia-mais summary {
+    cursor: pointer;
+    width: max-content;
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .guia-mais[open] summary { margin-bottom: 2px; }
+  /* O tropeço comum, separado do detalhe por um fio à esquerda: é outra
+     espécie de texto (o que fazer quando dá errado), e não a continuação
+     da frase de cima. */
+  .guia-senao {
+    display: block;
+    margin-top: 6px;
+    padding-left: 8px;
+    border-left: 2px solid var(--ink);
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--ink);
+  }
+  /* ---------- Comece por aqui ----------
+     Uma caixa só, sem sombra: fica acima das abas e não pode parecer mais
+     um verbete. Some de vez quando os três passos estão feitos. */
+  .guia-comece {
+    border: 2px dashed var(--ink);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin: 4px 0 14px;
+  }
+  .guia-comece h3 {
+    margin: 0 0 8px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+  .guia-comece ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .guia-comece li { display: flex; align-items: center; gap: 10px; }
+  .guia-comece .nm { font-size: 12px; font-weight: 800; text-transform: uppercase; }
+  .guia-comece .ds { font-size: 10.5px; color: var(--muted); font-weight: 600; }
+  .guia-passo-num {
+    flex: 0 0 26px;
+    font-size: 12px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .guia-comece li.feito { color: var(--muted); }
+  .guia-comece li.feito .nm { text-decoration: line-through; }
   .field-row .field { flex: 1; }
   .chips { display: flex; gap: 8px; flex-wrap: wrap; }
   .chip {

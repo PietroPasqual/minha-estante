@@ -11,6 +11,17 @@
 // Todo verbete PRECISA ter `parte` com um destes ids — o teste em
 // guia.test.js confere, porque um verbete sem parte não aparece em aba
 // nenhuma e some do Guia sem erro.
+// ---------- uma linha à vista, o resto a um toque ----------
+// `desc` é o que o Guia mostra sempre: UMA frase, que basta para saber
+// se o verbete é o que se procura. `mais` (opcional) é o detalhe que só
+// interessa a quem já decidiu ler — fica num "Mais" fechado. `seNao`
+// (opcional) responde o tropeço mais comum daquele recurso, e só existe
+// onde a resposta é um fato do app, não um palpite.
+//
+// Quem usa o texto FORA do Guia (a ajuda pública, a apresentação) e
+// precisa dele inteiro pede `textoCompleto`, e não junta à mão.
+export const textoCompleto = (v) => (v.mais ? `${v.desc}. ${v.mais}` : v.desc);
+
 export const PARTES_DO_GUIA = [
   { id: "estante", rotulo: "Estante" },
   { id: "progresso", rotulo: "Progresso" },
@@ -59,7 +70,8 @@ export const GUIA = [
     emo: "📁",
     nome: "Pastas",
     parte: "estante",
-    desc: "Crie no botão Pastas da barra da estante ou em Nova pasta, no próprio formulário da obra. Pastas antigas e vazias continuam disponíveis",
+    desc: "Crie no botão Pastas da barra da estante ou em Nova pasta, no próprio formulário da obra",
+    mais: "Pastas antigas e vazias continuam disponíveis",
   },
   {
     emo: "🔢",
@@ -72,6 +84,7 @@ export const GUIA = [
     nome: "Faltam X",
     parte: "progresso",
     desc: "Preencha o Cap. final: barra de progresso + atraso no card",
+    seNao: "A barra não apareceu? Ela só nasce com o Cap. final preenchido no formulário da obra",
   },
   {
     emo: "🎲",
@@ -108,6 +121,8 @@ export const GUIA = [
     nome: "Estante pública",
     parte: "conta",
     desc: "No Perfil: link somente-leitura pra compartilhar",
+    seNao:
+      "O link parou de abrir? Ele pode ter sido desativado ou renovado em Perfil › Configurações › Privacidade — aí é mandar o novo",
   },
   {
     emo: "🧩",
@@ -138,6 +153,8 @@ export const GUIA = [
     nome: "Funciona offline",
     parte: "progresso",
     desc: "Atualize seu progresso sem internet; sincronizamos quando você voltar",
+    seNao:
+      "A estante não abriu sem internet? Ela precisa ter sido aberta com internet neste aparelho antes. Criar conta, entrar e importar listas sempre pedem conexão",
   },
   {
     emo: "☰",
@@ -170,13 +187,15 @@ export const GUIA = [
     emo: "👁",
     nome: "Quem vê sua estante",
     parte: "conta",
-    desc: "Em Perfil › Configurações. Em Amigos (o padrão), só quem você aceitou vê suas obras, suas notas e seus favoritos. Em Qualquer pessoa, qualquer um logado vê. Em Só eu, ninguém vê — nem os amigos",
+    desc: "Em Perfil › Configurações. Em Amigos (o padrão), só quem você aceitou vê suas obras, suas notas e seus favoritos",
+    mais: "Em Qualquer pessoa, qualquer um logado vê. Em Só eu, ninguém vê — nem os amigos",
   },
   {
     emo: "📋",
     nome: "Listas no perfil",
     parte: "conta",
-    desc: 'Na pasta aberta, escolha "No meu perfil" e ela passa a aparecer para quem já pode ver sua estante. "Só quem tem o link" é a outra opção: um endereço para mandar, que funciona sem conta. Uma de cada vez',
+    desc: 'Na pasta aberta, escolha "No meu perfil" e ela passa a aparecer para quem já pode ver sua estante',
+    mais: '"Só quem tem o link" é a outra opção: um endereço para mandar, que funciona sem conta. Uma de cada vez',
   },
   // ---------- este NÃO é um interruptor, e é o ponto ----------
   // Não existe "aparecer nas sugestões" para ligar: aparecer é
@@ -189,7 +208,8 @@ export const GUIA = [
     emo: "✨",
     nome: "Aparecer nas sugestões",
     parte: "conta",
-    desc: "Não há botão para isto: você é sugerido a estranhos quando SEU PERFIL e SUA ESTANTE estão os dois em Qualquer pessoa. Fechar qualquer um dos dois tira você da lista na hora",
+    desc: "Não há botão para isto: você é sugerido a estranhos quando SEU PERFIL e SUA ESTANTE estão os dois em Qualquer pessoa",
+    mais: "Fechar qualquer um dos dois tira você da lista na hora",
   },
   {
     emo: "🌐",
@@ -199,13 +219,15 @@ export const GUIA = [
     // manda procurar um nome que não está em lugar nenhum da tela.
     nome: "For you",
     parte: "social",
-    desc: "Seção própria: busca no catálogo, recomendações a partir do que você avaliou bem, e as obras que mais gente distinta mexeu na última semana no app inteiro. Só aparece obra com três pessoas ou mais, e a lista nunca diz quem são",
+    desc: "Seção própria: busca no catálogo, recomendações a partir do que você avaliou bem, e as obras que mais gente distinta mexeu na última semana no app inteiro",
+    mais: "Só aparece obra com três pessoas ou mais, e a lista nunca diz quem são",
   },
   {
     emo: "📰",
     nome: "Feed",
     parte: "social",
-    desc: "A linha do tempo dos seus amigos e de quem você segue: só o que cada um começou, recomeçou ou terminou. Não há post de texto livre — o feed é sobre o que se leu e se assistiu, e nada além disso. O que VOCÊ publica ali você escolhe em Configurações",
+    desc: "A linha do tempo dos seus amigos e de quem você segue: só o que cada um começou, recomeçou ou terminou",
+    mais: "Não há post de texto livre — o feed é sobre o que se leu e se assistiu, e nada além disso. O que VOCÊ publica ali você escolhe em Configurações",
   },
 
   // ---------- isto aqui é declaração, não recurso ----------
@@ -226,7 +248,10 @@ export const GUIA = [
     // claramente no site, nesse formato. Reescrevê-la com outras
     // palavras — como estava — diz a mesma coisa e não cumpre a
     // exigência.
-    desc: "Como associado da Amazon, eu ganho com compras qualificadas. Em mangás e livros, o botão Comprar leva à loja no volume em que você parou (se o mapa de volumes estiver preenchido), e o preço é o mesmo pra você. No Perfil há também um caminho para o departamento de Livros e Mangás",
+    // A frase fica em `desc`, que é a parte SEMPRE visível: em `mais`
+    // ela estaria atrás de um toque, e isso não é "claramente no site".
+    desc: "Como associado da Amazon, eu ganho com compras qualificadas",
+    mais: "Em mangás e livros, o botão Comprar leva à loja no volume em que você parou (se o mapa de volumes estiver preenchido), e o preço é o mesmo pra você. No Perfil há também um caminho para o departamento de Livros e Mangás",
   },
 ];
 
