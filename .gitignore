@@ -27,3 +27,21 @@ Thumbs.db
 
 # backups do banco (nunca versionar: contém dado de usuário)
 backups/
+
+# segredos e credenciais — nunca versionar
+# (o .env.example é o modelo SEM valor, e ele sim é versionado)
+.env.*
+!.env.example
+**/.env.*
+!**/.env.example
+*.pem
+*.key
+*.p12
+*.keystore
+*.jks
+service-account*.json
+
+# estado local de ferramentas
+supabase/.temp/
+supabase/.branches/
+.claude/settings.local.json
