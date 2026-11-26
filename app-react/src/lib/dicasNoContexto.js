@@ -32,7 +32,7 @@ export const CONTEXTO_DAS_DICAS = [
     acao: { rotulo: "Abrir a Trilha", fazer: (s) => s.irParaSocial("trilha") },
   },
   {
-    trecho: "Na seção For you",
+    trecho: "Na aba Em alta",
     acao: { rotulo: "Abrir", fazer: (s) => s.setSecao("alta") },
   },
   {
