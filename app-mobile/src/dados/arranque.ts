@@ -25,6 +25,17 @@ export async function arrancar(): Promise<Arranque> {
     return { instalacaoId, limpouHeranca: limpou };
   } catch (erro) {
     registrar.erro("o arranque falhou", erro);
-    return { instalacaoId: null, limpouHeranca: false };
+    // ---------- na dúvida, fecha ----------
+    // Sem a conferência não dá para saber se isto é uma reinstalação com a
+    // sessão de outra pessoa no Keychain. Apagar a sessão custa, no pior
+    // caso, entrar de novo; mantê-la pode abrir a conta de outra pessoa.
+    let limpou = false;
+    try {
+      await cofre.apagar(CHAVE_DA_SESSAO);
+      limpou = true;
+    } catch (erroAoApagar) {
+      registrar.erro("não deu para apagar a sessão depois do arranque falhar", erroAoApagar);
+    }
+    return { instalacaoId: null, limpouHeranca: limpou };
   }
 }

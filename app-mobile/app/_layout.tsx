@@ -144,7 +144,15 @@ export default function Layout() {
     void lerEscolha().then(setEscolhaDoTema);
   }, []);
 
-  const pronto = (fontesProntas || Boolean(erroDeFonte)) && escolhaDoTema !== null;
+  // ---------- a Raiz também espera o `arrancar` ----------
+  // A `Raiz` monta o `useSessao` e o `useSincronizacao`, e os dois leem a
+  // sessão do cofre. Numa reinstalação do iOS o Keychain sobrevive: se a
+  // Raiz montasse antes do `arrancar` terminar, ela leria a sessão herdada
+  // antes de o `conferirInstalacao` apagá-la — e a pessoa veria a conta de
+  // antes. Sem configuração o `arrancar` não roda, e a Raiz só mostra o
+  // aviso, que não lê cofre nenhum.
+  const pronto =
+    (fontesProntas || Boolean(erroDeFonte)) && escolhaDoTema !== null && (arrancou || !config.ok);
 
   useEffect(() => {
     if (pronto) void SplashScreen.hideAsync();

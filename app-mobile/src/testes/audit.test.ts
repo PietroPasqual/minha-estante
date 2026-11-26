@@ -142,14 +142,17 @@ describe("o script", () => {
     expect(r.stderr).toContain("Não foi possível ler o relatório");
   });
 
-  it("a exceção do repositório é a do dono, com data para rever", () => {
+  // A do node-forge (02/10) saiu em 26/11/2026: o 1.4.4 corrigiu. Entraram
+  // as duas que não têm correção compatível, por decisão do dono.
+  it("as exceções do repositório são as do dono, com data para rever", () => {
     const excecoes = JSON.parse(readFileSync(join(RAIZ, "audit-excecoes.json"), "utf8")) as {
       aviso: string;
       rever_em: string;
       decidido_em: string;
     }[];
     expect(excecoes.map((e) => [e.aviso, e.decidido_em, e.rever_em])).toEqual([
-      ["GHSA-86w9-cpqp-85rv", "2026-10-02", "2026-11-01"],
+      ["GHSA-mrhx-c7xc-m3w5", "2026-11-26", "2027-01-01"],
+      ["GHSA-qr28-fpjm-wq7f", "2026-11-26", "2027-01-01"],
     ]);
   });
 });
