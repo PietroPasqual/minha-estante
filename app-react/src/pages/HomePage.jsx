@@ -15,6 +15,7 @@ import Tagbar from "../components/Tagbar";
 import Tipbar from "../components/Tipbar";
 import FiltroMidia from "../components/FiltroMidia";
 import { adiar } from "../lib/adiado";
+import { useAvisoDeCapas } from "../hooks/useAvisoDeCapas";
 import { classeDeAcento, estiloDeAcento } from "../lib/paletaPerfil";
 import { useCorDaTela } from "../hooks/useCorDaTela";
 
@@ -90,6 +91,7 @@ export default function HomePage() {
   // tudo abaixo dela) redesenhar a cada capítulo marcado; o número só
   // muda quando uma obra entra ou sai.
   const temObras = useStore((s) => s.obras.length > 0);
+  const avisoDeCapas = useAvisoDeCapas();
   // Alteração offline recusada pelo servidor: o aviso só baixa quando há.
   const presasNaFila = useStore((s) => s.presasNaFila);
 
@@ -307,7 +309,16 @@ export default function HomePage() {
                   <AvisoCapas />
                 </Suspense>
               )}
-              {temObras && <Tipbar />}
+              {/* ---------- uma faixa de cada vez ----------
+                  O aviso de capas e a dica usam o mesmo desenho
+                  tracejado, e juntos abriam a estante com duas faixas
+                  empilhadas antes da primeira obra. O aviso AGE (busca as
+                  capas); a dica só ensina — então a dica espera. Calado o
+                  aviso, ou resolvidas as capas, ela volta sozinha.
+                  O `AvisoPresas` (alterações que não foram enviadas) não
+                  entra nesta fila: é alerta de dado em risco, e some só
+                  quando resolvido. */}
+              {temObras && !avisoDeCapas.estado && <Tipbar />}
               {temObras && <MetaBar />}
               {temObras && <FiltroMidia />}
               <Tagbar />

@@ -69,4 +69,20 @@ describe("o convite das sugestões", () => {
     await waitFor(() => expect(useStore.getState().mostrarToast).toHaveBeenCalled());
     expect(useStore.getState().perfil).toEqual(antes);
   });
+
+  // ---------- o que se decide fica à vista; o que só acalma, atrás do "Mais" ----------
+  // O consentimento depende de saber QUEM passa a ver O QUÊ. Encurtar o
+  // parágrafo não pode esconder isso atrás de um toque.
+  it("a frase de quem passa a ver o quê está à vista, e o resto fica recolhido", async () => {
+    montar({ user_id: "eu", visibilidade: "amigos", estante_visivel: "amigos" });
+    const { container } = render(<SugestoesCard />);
+    await screen.findByRole("button", { name: "Aparecer nas sugestões" });
+    const dicaVisivel = container.querySelector(".sugestao-convite > .label-hint");
+    expect(dicaVisivel.textContent).toMatch(/qualquer pessoa\s+logada passa a ver os dois/);
+    expect(dicaVisivel.textContent).toMatch(/perfil e sua estante/);
+    const mais = container.querySelector("details.detalhe");
+    expect(mais.open).toBe(false);
+    expect(mais.textContent).toMatch(/só as que você marcou como públicas/);
+    expect(mais.textContent).toMatch(/voltar atrás em Perfil/);
+  });
 });

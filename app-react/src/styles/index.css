@@ -3255,12 +3255,12 @@
   /* O nome e a linha de texto um embaixo do outro (era um <br>, que não
      deixava o "Mais" entrar como terceira linha). */
   .guia-texto .nm, .guia-texto .ds { display: block; }
-  .guia-texto .ds + .ds, .guia-mais .ds { margin-top: 4px; }
+  .guia-texto .ds + .ds, .detalhe .ds { margin-top: 4px; }
   /* ---------- o "Mais" ----------
      Pequeno e na cor do texto de apoio: é para quem já decidiu ler, e não
      pode competir com o nome do verbete. */
-  .guia-mais { margin-top: 4px; }
-  .guia-mais summary {
+  .detalhe { margin-top: 4px; }
+  .detalhe summary {
     cursor: pointer;
     width: max-content;
     font-size: 10.5px;
@@ -3271,7 +3271,7 @@
     text-decoration: underline;
     text-underline-offset: 2px;
   }
-  .guia-mais[open] summary { margin-bottom: 2px; }
+  .detalhe[open] summary { margin-bottom: 2px; }
   /* O tropeço comum, separado do detalhe por um fio à esquerda: é outra
      espécie de texto (o que fazer quando dá errado), e não a continuação
      da frase de cima. */

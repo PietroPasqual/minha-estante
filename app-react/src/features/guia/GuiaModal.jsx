@@ -77,7 +77,7 @@ export default function GuiaModal() {
                     "achar na página" do navegador encontra o texto
                     mesmo fechado. */}
                 {(g.mais || g.seNao) && (
-                  <details className="guia-mais">
+                  <details className="detalhe">
                     <summary>{g.seNao && !g.mais ? "Se não funcionar" : "Mais"}</summary>
                     {g.mais && <span className="ds">{g.mais}</span>}
                     {g.seNao && <span className="guia-senao">{g.seNao}</span>}

@@ -62,11 +62,24 @@ export default function SugestoesCard() {
   };
   const convite = fechado && (
     <div className="sugestao-convite">
+      {/* ---------- uma frase à vista, o resto a um toque ----------
+          Eram quatro linhas de texto cinza ANTES de qualquer ação, e a
+          pessoa que abria Amigos sem nenhum amigo chegava ao campo do
+          @nick depois de ler um parágrafo. A frase que fica à vista é a
+          que a pessoa PRECISA para decidir o toque: o que passa a ser
+          visto, e por quem. O que só acalma (as anotações continuam
+          privadas, dá para desfazer) vai atrás do "Mais". */}
       <p className="label-hint">
-        Você não aparece para quem lê o mesmo que você: perfil e estante precisam estar em “Qualquer
-        pessoa”. Isso deixa qualquer pessoa logada ver seu perfil e sua estante (das anotações, só
-        as que você marcou como públicas).
+        Para aparecer aqui, seu perfil e sua estante ficam em “Qualquer pessoa”: qualquer pessoa
+        logada passa a ver os dois.
       </p>
+      <details className="detalhe">
+        <summary>Mais</summary>
+        <p className="label-hint">
+          Das anotações, só as que você marcou como públicas. Dá para voltar atrás em Perfil ›
+          Configurações › Privacidade, e você sai da lista na hora.
+        </p>
+      </details>
       <button type="button" className="con-btn" onClick={abrir} disabled={abrindo}>
         Aparecer nas sugestões
       </button>
