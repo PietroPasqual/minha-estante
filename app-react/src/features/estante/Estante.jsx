@@ -4,7 +4,7 @@ import { useStore } from "../../store/useStore";
 import Card from "../../components/Card";
 import Capa from "../../components/Capa";
 import { IconPasta, IconEstrela } from "../../components/Icons";
-import { fmtChap, tipoDe, progressoDe, totalLido } from "../../lib/helpers";
+import { fmtChap, tipoDe, progressoDe, totalLido, lombadaDe } from "../../lib/helpers";
 import { useObrasFiltradas } from "../../hooks/useObrasFiltradas";
 import { agruparEmPastas, obrasDaPasta, nomesDasPastas } from "../../lib/pastas";
 import { contarFiltros } from "../../lib/filtros";
@@ -34,19 +34,6 @@ const Compacto = lazy(() => adiar(() => import("./Compacto")));
 // (o orçamento estourou por 0,0 kB com ele dentro).
 const ExcluirPasta = lazy(() => adiar(() => import("./ExcluirPasta")));
 
-// ---------- a cor da lombada é a da MÍDIA ----------
-// Cada tipo recebe um dos oito marcos da sequência, sempre o mesmo. Assim
-// a cor diz o que é a obra antes de o nome ser lido, e a nota não entra.
-// Os marcos já são escolhidos para ler sobre a superfície (ver index.css).
-const LOMBADA = {
-  manga: "var(--marco-1)",
-  serie: "var(--marco-5)",
-  dorama: "var(--marco-8)",
-  anime: "var(--marco-7)",
-  filme: "var(--marco-3)",
-  livro: "var(--marco-4)",
-};
-
 // Um tile do modo grade.
 function Tile({ obra, indice = 0 }) {
   // seletores separados: as ações são referências fixas, então o tile
@@ -74,7 +61,7 @@ function Tile({ obra, indice = 0 }) {
       className={`tile st-${obra.status} ${selecionada ? "selecionada" : ""}`}
       // a cor da lombada é a da MÍDIA (ver LOMBADA), não a da nota
       style={{
-        "--lombada": LOMBADA[obra.tipo] || LOMBADA.manga,
+        "--lombada": lombadaDe(obra),
         // a entrada escalonada: as primeiras doze capas sobem em sequência
         "--i": Math.min(indice, 12),
       }}

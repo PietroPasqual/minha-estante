@@ -117,6 +117,21 @@ export const TIPOS = {
             reVerbo: "Reler", reTitulo: "Quantas vezes você já leu", reNome: "leitura", rePassado: "Releu" },
 };
 
+// ---------- a cor da lombada é a da MÍDIA ----------
+// Cada tipo recebe um dos oito marcos da sequência, sempre o mesmo, em
+// todos os modos da estante (grade, lista e compacto). A cor diz o que é a
+// obra antes de o nome ser lido, e a nota não entra. Os marcos já são
+// escolhidos para ler sobre a superfície (ver index.css).
+export const LOMBADA = {
+  manga: "var(--marco-1)",
+  serie: "var(--marco-5)",
+  dorama: "var(--marco-8)",
+  anime: "var(--marco-7)",
+  filme: "var(--marco-3)",
+  livro: "var(--marco-4)",
+};
+export const lombadaDe = (it) => LOMBADA[it && it.tipo] || LOMBADA.manga;
+
 export const ABAS = [
   { id: "todos", label: "Todos" },
   { id: "lendo", label: "Lendo" },

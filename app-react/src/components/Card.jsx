@@ -8,6 +8,7 @@ import {
   tempoRel,
   hostOf,
   progressoDe,
+  lombadaDe,
 } from "../lib/helpers";
 import {
   IconLapis,
@@ -478,6 +479,7 @@ export function CardConteudo({
     <article
       aria-labelledby={`card-titulo-${obra.id}`}
       className={`card ${className} st-${obra.status} ${modoSelecao ? "modo-selecao" : ""} ${selecionada ? "selecionada" : ""} ${estaArquivada(obra) ? "arquivada" : ""}`}
+      style={{ "--lombada": lombadaDe(obra) }}
       data-id={obra.id}
       onClick={aoClicar}
       onPointerDown={iniciarSegurar}

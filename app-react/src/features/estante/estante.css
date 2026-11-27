@@ -246,7 +246,7 @@
   .stats-btn:active { transform: translate(1px,1px); }
   .stats-btn svg { width: 17px; height: 17px; vertical-align: -3px; }
   .chip-tipo svg { width: 15px; height: 15px; vertical-align: -2px; margin-right: 2px; }
-  .lc-tipo svg { width: 16px; height: 16px; display: block; color: var(--muted); }
+  .lc-tipo svg { width: 16px; height: 16px; display: block; color: var(--lombada, var(--muted)); }
   .meta-titulo svg { width: 15px; height: 15px; vertical-align: -2px; color: var(--acento); }
   .meta-editar svg { width: 14px; height: 14px; vertical-align: middle; }
   @media (hover: hover) {

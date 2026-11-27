@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useStore } from "../../store/useStore";
 import { IconeTipo, IconEstrela } from "../../components/Icons";
-import { fmtChap, tipoDe, tempoRel } from "../../lib/helpers";
+import { fmtChap, tipoDe, tempoRel, lombadaDe } from "../../lib/helpers";
 import { capTravado } from "../../lib/releitura";
 import { focarAbaAposMudanca } from "../../lib/foco-estante";
 import "./estante.css";
@@ -26,6 +26,7 @@ function LinhaCompacta({ obra }) {
   return (
     <div
       className={`lc-row ${selecionada ? "selecionada" : ""}`}
+      style={{ "--lombada": lombadaDe(obra) }}
       data-id={obra.id}
       aria-selected={modoSelecao ? selecionada : undefined}
       onClickCapture={(e) => {
