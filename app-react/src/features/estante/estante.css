@@ -245,6 +245,9 @@
   .stats-btn { gap: 6px; }
   .stats-btn:active { transform: translate(1px,1px); }
   .stats-btn svg { width: 17px; height: 17px; vertical-align: -3px; }
+  /* a lombada no seletor: a cor da mídia aparece já na hora de escolher
+     o tipo, e é a mesma que a obra terá na estante */
+  .chip-tipo { border-left: 6px solid var(--lombada, var(--ink)); }
   .chip-tipo svg { width: 15px; height: 15px; vertical-align: -2px; margin-right: 2px; }
   .lc-tipo svg { width: 16px; height: 16px; display: block; color: var(--lombada, var(--muted)); }
   .meta-titulo svg { width: 15px; height: 15px; vertical-align: -2px; color: var(--acento); }
@@ -874,6 +877,9 @@
     left: 0; right: 0; bottom: 0;
     height: var(--tabua-h, 10px);
     background-color: var(--ink);
+    /* tinta mais funda que o texto: no escuro a tinta inverte para creme, e
+       uma tábua clara ofuscava a fileira de capas */
+    background-color: color-mix(in srgb, var(--ink) 40%, #000);
     background-image: repeating-linear-gradient(90deg, rgba(128, 110, 90, 0.16) 0 1px, transparent 1px 13px);
     pointer-events: none;
   }
