@@ -128,6 +128,14 @@ O skill `frontend-design` pede que o plano seja comparado com o que um prompt ge
 
 ---
 
+## 6.1 Revisão após validação: a faixa de lombada foi removida
+
+A faixa colorida à esquerda da capa (grade, lista e seletor de tipo) foi
+considerada estranha e feia na validação, e saiu. A tábua e a entrada das
+capas ficaram. Hoje a cor da mídia só aparece no ícone do tipo no modo
+compacto. Falta decidir como a mídia se identifica nos outros modos (ver
+a pergunta em aberto no fim deste documento).
+
 ## 7. Próximos passos (parada para aprovação)
 
 Antes de codificar, é preciso aprovação desta direção. Se aprovada:
@@ -140,3 +148,5 @@ Perguntas em aberto:
 
 - A cor de lombada por mídia é aceita, ou prefere-se a cor só pela nota?
 - A tábua deve ser tinta sólida (como aqui) ou pode ter uma textura discreta?
+
+- Como identificar a mídia sem a faixa: só o ícone do tipo, um selo pequeno no canto da capa, ou nada além do rótulo?

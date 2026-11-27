@@ -3,7 +3,7 @@ import { useCampos } from "../../store/useCampos";
 import { useStore } from "../../store/useStore";
 import { nomesDasPastas } from "../../lib/pastas";
 import { guardaDeConta } from "../../lib/conta";
-import { TIPOS, STATUS, LOMBADA, statusLabel, tipoDe } from "../../lib/helpers";
+import { TIPOS, STATUS, statusLabel, tipoDe } from "../../lib/helpers";
 import { PUB, pubDe } from "../../lib/publicacao";
 import {
   deTexto,
@@ -921,7 +921,6 @@ export default function ObraForm() {
               key={k}
               className={`chip chip-tipo ${tipo === k ? "on" : ""}`}
               data-tipo={k}
-              style={{ "--lombada": LOMBADA[k] }}
               onClick={() => escolherTipo(k)}
             >
               <IconeTipo tipo={k} /> {v.label}

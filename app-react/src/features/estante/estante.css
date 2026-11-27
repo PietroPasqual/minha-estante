@@ -245,9 +245,6 @@
   .stats-btn { gap: 6px; }
   .stats-btn:active { transform: translate(1px,1px); }
   .stats-btn svg { width: 17px; height: 17px; vertical-align: -3px; }
-  /* a lombada no seletor: a cor da mídia aparece já na hora de escolher
-     o tipo, e é a mesma que a obra terá na estante */
-  .chip-tipo { border-left: 6px solid var(--lombada, var(--ink)); }
   .chip-tipo svg { width: 15px; height: 15px; vertical-align: -2px; margin-right: 2px; }
   .lc-tipo svg { width: 16px; height: 16px; display: block; color: var(--lombada, var(--muted)); }
   .meta-titulo svg { width: 15px; height: 15px; vertical-align: -2px; color: var(--acento); }
@@ -881,16 +878,6 @@
        uma tábua clara ofuscava a fileira de capas */
     background-color: color-mix(in srgb, var(--ink) 40%, #000);
     background-image: repeating-linear-gradient(90deg, rgba(128, 110, 90, 0.16) 0 1px, transparent 1px 13px);
-    pointer-events: none;
-  }
-  /* a lombada: faixa da cor da mídia, do lado esquerdo da capa */
-  .tile-capa-wrap::after {
-    content: "";
-    position: absolute;
-    left: 0; top: 0; bottom: 0;
-    width: 5px;
-    background: var(--lombada, var(--ink));
-    border-radius: 7px 0 0 7px;
     pointer-events: none;
   }
   .tile::before {
