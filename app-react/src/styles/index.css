@@ -5179,6 +5179,12 @@
      Medido a 360, 390 e 430px: quatro caixas de mesma largura, sem
      órfã. */
   .chips.status-obra { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  /* ---------- e com cinco status, a linha única cabe no modal largo ----------
+     O 2x2 acima foi medido com QUATRO status. Hoje são cinco, e em duas
+     colunas o "Finalizado" fica sozinho numa linha. Do modal largo para
+     cima (a partir de 640px de janela, ~150px por caixa) as cinco cabem
+     lado a lado; abaixo disso continua 2 colunas, como foi medido. */
+  @media (min-width: 640px) { .chips.status-obra { grid-template-columns: repeat(5, 1fr); } }
   /* ---------- e os das Configurações, pelo mesmo motivo ---------- */
   /* Medido a 390px, antes: os oito interruptores do feed quebravam
      2 + 3 + 2 + 1, com larguras de 88 a 177px — cada um do tamanho do
