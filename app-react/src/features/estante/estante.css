@@ -786,14 +786,21 @@
      `minmax(0, 1fr)` devolve o piso explicito que o `minmax(100px, 1fr)`
      de antes do D6 dava de graca. O modo Lista nunca estourou: la a capa
      tem largura fixa, entao o min-content dela e conhecido. */
+  /* ---------- a tábua ----------
+     A grade é uma prateleira: as obras se apoiam numa tábua contínua, e
+     por isso NÃO há espaço entre colunas. O respiro entre uma capa e a
+     vizinha é o padding de cada tile, e a tábua (o `::after`) se estende
+     de ponta a ponta sem vão. Entre as linhas há só o `row-gap`, que é o
+     espaço vertical entre uma tábua e a próxima prateleira de capas. */
   .grade {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    row-gap: 12px;
+    column-gap: 0;
     margin-top: 16px;
   }
   @media (min-width: 560px) {
-    .grade { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+    .grade { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); row-gap: 14px; }
   }
   .tile {
     /* ---------- a altura estimada subiu junto com a capa ----------
@@ -839,21 +846,46 @@
        medida real substitui a estimativa. */
     content-visibility: auto;
     contain-intrinsic-size: auto 319px;
-    background: var(--surface);
-    border: 2.5px solid var(--ink);
-    border-radius: 10px;
-    box-shadow: 4px 4px 0 var(--ink);
-    padding: 7px 7px 9px;
+    /* sem caixa: a obra é a capa sobre a tábua, não um cartão */
+    padding: 7px 7px 22px;
     cursor: pointer;
     position: relative;
-    transition: transform var(--dur-media) var(--ease), box-shadow var(--dur-media) var(--ease);
   }
-  @media (hover: hover) {
-    .tile:hover {
-      transform: translateY(-4px) scale(1.02);
-      box-shadow: 6px 10px 0 var(--ink), 0 12px 24px rgba(var(--ink-rgb), 0.18);
-      z-index: 2;
-    }
+  /* a entrada: as capas sobem para a tábua, em sequência, uma vez por
+     sessão (a classe `entrando` é posta só na primeira montagem da grade) */
+  .grade.entrando .tile {
+    animation: capa-sobe var(--dur-media) var(--ease) both;
+    animation-delay: calc(var(--i, 0) * 45ms);
+  }
+  @keyframes capa-sobe {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .grade.entrando .tile { animation: none; }
+  }
+  /* a tábua: uma faixa de tinta na base do tile, com uma textura leve de
+     veio. Como cada tile a desenha, e os tiles encostam uns nos outros
+     (sem coluna de vão), a faixa forma uma prateleira contínua. */
+  .grade .tile::after,
+  .grade .pasta::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: var(--tabua-h, 10px);
+    background-color: var(--ink);
+    background-image: repeating-linear-gradient(90deg, rgba(128, 110, 90, 0.16) 0 1px, transparent 1px 13px);
+    pointer-events: none;
+  }
+  /* a lombada: faixa da cor da mídia, do lado esquerdo da capa */
+  .tile-capa-wrap::after {
+    content: "";
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 5px;
+    background: var(--lombada, var(--ink));
+    border-radius: 7px 0 0 7px;
+    pointer-events: none;
   }
   .tile::before {
     content: "";
@@ -1056,8 +1088,8 @@
     align-items: stretch;
     gap: 0;
     /* o mesmo respiro do tile, para as duas colunas alinharem a capa na
-       mesma altura: 7px em volta, 9px embaixo */
-    padding: 7px 7px 9px;
+       mesma altura: 7px em volta, e embaixo o espaço da tábua */
+    padding: 7px 7px 22px;
     margin-bottom: 0;
     position: relative;
   }
@@ -1283,8 +1315,8 @@
     .subbar .stats-btn .btn-txt { display: inline; }
     .subbar .menu-wrap .btn-txt { display: none; }
     .sort-select { flex: 1.5; padding: 9px 6px; font-size: 12px; }
-    .grade { gap: 10px; }
-    .tile { padding: 6px 6px 8px; }
+    .grade { row-gap: 10px; }
+    .tile { padding: 6px 6px 20px; }
     .tile-nome { font-size: 0.85rem; }
     .pasta { padding: 12px; gap: 11px; }
   }
@@ -1475,7 +1507,7 @@
        cima), então repeti-las aqui seria declaração morta com cara de
        regra viva. Sobra o que ainda é próprio do telefone pequeno: o
        vão. */
-    .grade { gap: 9px; }
+    .grade { row-gap: 9px; }
     .stats-btn { font-size: 14px; padding: 8px 3px; }
     .sort-select { font-size: 11px; padding: 8px 4px; }
   }

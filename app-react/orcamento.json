@@ -1,8 +1,8 @@
 {
-  "teto_entrada_gzip_bytes": 264000,
+  "teto_entrada_gzip_bytes": 266000,
   "regua": "os /assets/*.js e *.css que o index.html referencia, gzip nível 9 — ver scripts/orcamento.js",
   "medido_em": "2026-10-29",
-  "medido_entrada_gzip_bytes": 258654,
+  "medido_entrada_gzip_bytes": 264704,
   "medido_pasta_gzip_bytes": 394355,
   "por_que_subir_aparece_aqui": "o teto é uma linha visível no diff, e o motivo vai no commit que a sobe",
   "por_que_subiu_para_264000": [
@@ -11,6 +11,11 @@
     "O que foi adiado para caber o máximo possível: o formulário de organizar em lote (LoteOrganizar, carregado só no toque), o aviso de capas faltando (AvisoCapas), as ações da paleta, a renomeação de pastas, o clube, o ranking semanal e por mídia, a afinidade, as estatísticas clicáveis — todos em pedaço adiado, que o teto não cobra.",
     "O teto de 264.000 deixa 5.346 de folga, na ordem das subidas anteriores e pelo mesmo motivo: teto colado no valor de hoje quebra na primeira correção de bug.",
     "O que NÃO foi feito para caber: nada de code splitting foi desligado, nenhuma folha de feature migrou para o global e nenhuma dependência entrou."
+  ],
+  "por_que_subiu_para_266000": [
+    "A reforma da estante: a lombada por mídia (o mapa LOMBADA e uma regra de CSS), a tábua contínua no fundo da grade e a entrada escalonada das capas, com a classe `entrando` posta só na primeira montagem. Medido com a régua deste arquivo: 264.704 bytes com a reforma, contra 264.000 de teto.",
+    "O que NÃO foi feito para caber: nenhuma dependência entrou. A textura da tábua é um gradiente de CSS, sem imagem nem SVG embutido, e a entrada usa `@keyframes` puro, sem a biblioteca de animação.",
+    "Folga de 1.296 bytes sobre a medição. As outras trilhas da reforma vão ser medidas de novo antes de subir o teto outra vez."
   ],
   "por_que_subiu_para_258000": [
     "A folga de 7.203 que a subida de 16/09 deixou para a Fase 2 da personalização foi gasta como previsto. Com as molduras vivas, o preto e branco e os depoimentos (PR #312), o main chegou a 251.984, 16 bytes abaixo do teto — e a arte das molduras já tinha descido para pedaço adiado ali mesmo, para caber.",

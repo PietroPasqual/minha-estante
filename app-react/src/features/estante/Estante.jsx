@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { adiar } from "../../lib/adiado";
 import { useStore } from "../../store/useStore";
 import Card from "../../components/Card";
@@ -34,8 +34,21 @@ const Compacto = lazy(() => adiar(() => import("./Compacto")));
 // (o orçamento estourou por 0,0 kB com ele dentro).
 const ExcluirPasta = lazy(() => adiar(() => import("./ExcluirPasta")));
 
+// ---------- a cor da lombada é a da MÍDIA ----------
+// Cada tipo recebe um dos oito marcos da sequência, sempre o mesmo. Assim
+// a cor diz o que é a obra antes de o nome ser lido, e a nota não entra.
+// Os marcos já são escolhidos para ler sobre a superfície (ver index.css).
+const LOMBADA = {
+  manga: "var(--marco-1)",
+  serie: "var(--marco-5)",
+  dorama: "var(--marco-8)",
+  anime: "var(--marco-7)",
+  filme: "var(--marco-3)",
+  livro: "var(--marco-4)",
+};
+
 // Um tile do modo grade.
-function Tile({ obra }) {
+function Tile({ obra, indice = 0 }) {
   // seletores separados: as ações são referências fixas, então o tile
   // não é redesenhado por mudanças de estado que não são dele
   const abrirForm = useStore((s) => s.abrirForm);
@@ -59,6 +72,12 @@ function Tile({ obra }) {
   return (
     <div
       className={`tile st-${obra.status} ${selecionada ? "selecionada" : ""}`}
+      // a cor da lombada é a da MÍDIA (ver LOMBADA), não a da nota
+      style={{
+        "--lombada": LOMBADA[obra.tipo] || LOMBADA.manga,
+        // a entrada escalonada: as primeiras doze capas sobem em sequência
+        "--i": Math.min(indice, 12),
+      }}
       aria-pressed={modoSelecao ? selecionada : undefined}
       data-id={obra.id}
       role="button"
@@ -136,6 +155,36 @@ function Tile({ obra }) {
         {tipoDe(obra).unidade} {fmtChap(obra.chapter)}
         {obra.last_chapter ? ` / ${fmtChap(obra.last_chapter)}` : ""}
       </div>
+    </div>
+  );
+}
+
+// ---------- a entrada das capas acontece UMA vez por sessão ----------
+// As capas deslizam para a tábua ao abrir a estante. Filtrar, trocar de
+// aba ou voltar do formulário remonta a grade, e aí não há mais entrada:
+// a animação é da abertura, não de cada mudança de tela.
+let entradaFeita = false;
+
+function Grade({ entradas, aba }) {
+  const [entrando] = useState(() => {
+    const animar = !entradaFeita;
+    entradaFeita = true;
+    return animar;
+  });
+  return (
+    <div
+      className={`grade${entrando ? " entrando" : ""}`}
+      id="lista-obras"
+      role="tabpanel"
+      aria-labelledby={`aba-${aba}`}
+    >
+      {entradas.map((e, i) =>
+        e.tipo === "pasta" ? (
+          <Pasta serie={e.serie} membros={e.membros} key={"p" + e.serie} />
+        ) : (
+          <Tile obra={e.it} indice={i} key={e.it.id} />
+        )
+      )}
     </div>
   );
 }
@@ -412,17 +461,7 @@ export default function Estante() {
   }
 
   if (viewMode === "grade") {
-    return (
-      <div className="grade" id="lista-obras" role="tabpanel" aria-labelledby={`aba-${aba}`}>
-        {entradas.map((e) =>
-          e.tipo === "pasta" ? (
-            <Pasta serie={e.serie} membros={e.membros} key={"p" + e.serie} />
-          ) : (
-            <Tile obra={e.it} key={e.it.id} />
-          )
-        )}
-      </div>
-    );
+    return <Grade entradas={entradas} aba={aba} />;
   }
   if (viewMode === "compacto") {
     const pastasVazias = entradas.filter((e) => e.tipo === "pasta" && !e.membros.length);
