@@ -49,6 +49,7 @@
 /* Esta tela não tem a navegação inferior que reserva espaço na estante. */
 .demo-cards { margin-top: 12px; padding-bottom: 0; }
 .demo-card { min-width: 0; content-visibility: visible; contain-intrinsic-size: none; }
+.demo-ver-todas { display: none; }
 .demo-convite { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 24px; margin-top: 32px; padding: 22px; background: var(--surface); border: 2.5px solid var(--ink); border-radius: 8px; box-shadow: 4px 4px 0 var(--ink); }
 .demo-convite h3 { font-size: 28px; line-height: 1.2; margin: 0; grid-column: 1; }
 .demo-convite > p { line-height: 1.6; font-size: 14px; margin: 0; grid-column: 1; }
@@ -190,7 +191,8 @@
   .dados-publicos-suporte > svg { width: 22px; height: 22px; flex-basis: 22px; }
 }
 @media (max-width: 600px) {
-  .demo-cards > .demo-card:nth-child(n + 3) { display: none; }
+  .demo-cards:not(.todas) > .demo-card:nth-child(n + 3) { display: none; }
+  .demo-ver-todas { display: block; width: 100%; min-height: 48px; margin-top: 12px; }
   .demo-contagem-desktop { display: none; }
   .demo-contagem-celular { display: inline; }
   .demo-intro { margin: 16px 0; }

@@ -4,12 +4,14 @@ import {
   LEGENDA_EXEMPLO,
   TITULO_DESTAQUES,
   EXEMPLOS,
+  IMPORTACAO,
   destaquesDaApresentacao,
 } from "../../lib/apresentacao";
 import Card from "../../components/Card";
 import { ICONE_GUIA } from "../../components/IconesGuia";
 import Marca from "../../components/Marca";
 import RodapePublico from "./RodapePublico";
+import { comCapaDeExemplo } from "./capasExemplo";
 
 // ---------- Página de apresentação ----------
 // A tela que quem NUNCA usou o app vê primeiro. Existe porque a única
@@ -54,6 +56,13 @@ export default function Apresentacao({
       <header className="masthead">
         <div className="masthead-inner">
           <Marca />
+          <button
+            type="button"
+            className="logout-btn apresenta-entrar"
+            onClick={() => aoEntrar("login")}
+          >
+            Entrar
+          </button>
         </div>
       </header>
 
@@ -107,6 +116,9 @@ export default function Apresentacao({
               Já tenho conta
             </button>
           </div>
+          <p className="apresenta-importa">
+            <strong>{IMPORTACAO.titulo}</strong> {IMPORTACAO.desc}
+          </p>
         </section>
 
         {/* ---------- o produto, e não um desenho dele ----------
@@ -134,7 +146,13 @@ export default function Apresentacao({
           <p className="apresenta-legenda">{LEGENDA_EXEMPLO}</p>
           <div className="apresenta-cards" aria-hidden="true" inert="">
             {EXEMPLOS.map((obra) => (
-              <Card key={obra.id} obra={obra} confirmando={false} novos={0} selecionada={false} />
+              <Card
+                key={obra.id}
+                obra={comCapaDeExemplo(obra)}
+                confirmando={false}
+                novos={0}
+                selecionada={false}
+              />
             ))}
           </div>
         </div>
