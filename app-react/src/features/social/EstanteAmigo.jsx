@@ -9,7 +9,7 @@ import MenuAcoes from "../../components/MenuAcoes";
 import NomeComSelo from "../../components/NomeComSelo";
 import { relacaoCom, podeVerEstante } from "../../lib/relacao";
 import { indiceDaEstante } from "../../lib/vinculoCatalogo";
-import { combinaComBusca } from "../../lib/filtros";
+import { filtrarPorBusca } from "../../lib/filtros";
 import { tagsVisiveis } from "../../lib/arquivo";
 import Segmentado from "../../components/Segmentado";
 import { classeDeAcento, estiloDeAcento } from "../../lib/paletaPerfil";
@@ -69,7 +69,7 @@ export default function EstanteAmigo() {
         : recorte === "dele"
           ? obras.filter((o) => !indice.obraDe(o))
           : obras;
-    return busca.trim() ? base.filter((o) => combinaComBusca(o, busca, tagsVisiveis)) : base;
+    return filtrarPorBusca(base, busca, tagsVisiveis);
   }, [obras, emComum, indice, recorte, busca]);
   const [carregando, setCarregando] = useState(true);
   const [curtidas, setCurtidas] = useState({});

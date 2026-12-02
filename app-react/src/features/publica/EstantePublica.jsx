@@ -10,7 +10,7 @@ import {
   totalLido,
   progressoDe,
 } from "../../lib/helpers";
-import { combinaComBusca } from "../../lib/filtros";
+import { filtrarPorBusca } from "../../lib/filtros";
 import { tagsVisiveis } from "../../lib/arquivo";
 import { IconeTipo, IconEstrela } from "../../components/Icons";
 import Capa from "../../components/Capa";
@@ -73,8 +73,10 @@ export default function EstantePublica({ shareId }) {
 
   const mostradas = useMemo(
     () =>
-      obras.filter(
-        (o) => passaNaAba(o, aba) && (!busca.trim() || combinaComBusca(o, busca, tagsVisiveis))
+      filtrarPorBusca(
+        obras.filter((o) => passaNaAba(o, aba)),
+        busca,
+        tagsVisiveis
       ),
     [obras, busca, aba]
   );

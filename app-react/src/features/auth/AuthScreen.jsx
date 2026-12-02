@@ -445,7 +445,7 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar, aoAjuda })
               ))}
             </div>
           </div>
-          <div className="auth-card">
+          <main className="auth-card">
             <div id="auth-painel" role="tabpanel" aria-labelledby={`auth-aba-${modo}`}>
               {/* Fora da tela, e não apagado: a aba escolhida já é o título
                 para quem vê, e um segundo "ENTRAR" em letras de impacto
@@ -674,7 +674,7 @@ export default function AuthScreen({ modoInicial = "login", aoVoltar, aoAjuda })
                 )}
               </form>
             </div>
-          </div>
+          </main>
           <RodapePublico aoAjuda={aoAjuda} />
         </div>
         {largo && <VitrineEntrada />}

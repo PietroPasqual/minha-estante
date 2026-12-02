@@ -47,7 +47,8 @@ export const BORDAO = "Você esquece, Estanty não.";
 // mostra uma (recepção, faixa do meio, vitrine, `<noscript>`), nessa
 // ordem. O `<meta name="description">` e as tags `og:` do index.html
 // continuam descritivos e não passam por aqui.
-export const TAGLINE = "Acompanhe mangás, animes, livros, séries e filmes em uma única estante.";
+export const TAGLINE =
+  "Acompanhe mangás, animes, doramas, livros, séries e filmes em uma única estante.";
 
 // A mesma frase que já existia na tela de login — mantida por trazer uma
 // promessa concreta (multi-dispositivo) que a TAGLINE não cobre.

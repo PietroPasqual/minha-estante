@@ -1,6 +1,6 @@
 {
   "gerado_de": "app-react/src/lib/{filtros,arquivo,ordem-estavel}.js",
-  "gerado_em": "2026-10-01",
+  "gerado_em": "2026-12-02",
   "obras": [
     {
       "id": "o01",
@@ -514,7 +514,28 @@
       "criterios": {
         "busca": "acao"
       },
-      "ids": []
+      "ids": [
+        "o07"
+      ]
+    },
+    {
+      "nome": "busca \"berzerk\"",
+      "criterios": {
+        "busca": "berzerk"
+      },
+      "ids": [
+        "o01",
+        "o02"
+      ]
+    },
+    {
+      "nome": "busca \"acao totl\"",
+      "criterios": {
+        "busca": "acao totl"
+      },
+      "ids": [
+        "o07"
+      ]
     },
     {
       "nome": "busca \"musashi\"",

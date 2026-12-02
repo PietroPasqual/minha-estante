@@ -1,12 +1,20 @@
 {
+  "id": "/",
   "name": "Estanty",
   "short_name": "Estanty",
   "description": "Sua estante de mangás, manhwas, séries, animes, doramas, filmes e livros.",
+  "lang": "pt-BR",
+  "dir": "ltr",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#181410",
   "theme_color": "#181410",
+  "categories": [
+    "books",
+    "entertainment",
+    "lifestyle"
+  ],
   "icons": [
     {
       "src": "/icone.svg",
@@ -30,6 +38,22 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshots/estante-celular.webp",
+      "sizes": "500x992",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Estante no celular com Berserk e Arcane"
+    },
+    {
+      "src": "/screenshots/estante-pc.webp",
+      "sizes": "1389x868",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "Estante no computador com busca, abas e cards"
     }
   ]
 }

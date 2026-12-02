@@ -66,7 +66,7 @@ export default function Apresentacao({
         </div>
       </header>
 
-      <div className="apresenta-wrap">
+      <main className="apresenta-wrap">
         <section className="apresenta-hero">
           {/* ---------- e a apresentação pulava de H1 para H3 ----------
               Medido no navegador, em todas as sete larguras: `H1:
@@ -206,7 +206,7 @@ export default function Apresentacao({
           </button>
         </section>
         <RodapePublico aoAjuda={aoAjuda} />
-      </div>
+      </main>
     </div>
   );
 }

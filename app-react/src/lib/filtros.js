@@ -54,16 +54,66 @@ export const GRUPOS_DE_MIDIA = {
   video: ["anime", "serie", "dorama", "filme"],
 };
 
+const semAcento = (s) =>
+  texto(s)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
 export function combinaComBusca(obra, busca, tagsDa = (o) => o.tags || []) {
   const q = texto(busca).trim();
   if (!q) return true;
   const soTag = q.startsWith("#") ? q.slice(1) : null;
   const tags = tagsDa(obra) || [];
-  return soTag
-    ? tags.some((t) => texto(t) === soTag)
-    : texto(obra.name).includes(q) ||
-        tags.some((t) => texto(t).includes(q)) ||
-        texto(obra.serie).includes(q);
+  if (soTag) return tags.some((t) => texto(t) === soTag);
+  const termo = semAcento(q);
+  return (
+    semAcento(obra.name).includes(termo) ||
+    tags.some((t) => semAcento(t).includes(termo)) ||
+    semAcento(obra.serie).includes(termo)
+  );
+}
+
+export function toleranciaDaBusca(busca) {
+  const q = texto(busca).trim();
+  if (q.startsWith("#") || q.length < 5) return 0;
+  return q.length < 9 ? 1 : 2;
+}
+
+export function distanciaNoTrecho(termo, alvo) {
+  const n = termo.length;
+  let antes = null;
+  let ant = Array.from({ length: n + 1 }, (_, i) => i);
+  let melhor = ant[n];
+  for (let j = 1; j <= alvo.length; j++) {
+    const atual = [0];
+    for (let i = 1; i <= n; i++) {
+      const igual = termo[i - 1] === alvo[j - 1];
+      let custo = Math.min(ant[i] + 1, atual[i - 1] + 1, ant[i - 1] + (igual ? 0 : 1));
+      if (antes && i > 1 && j > 1 && termo[i - 1] === alvo[j - 2] && termo[i - 2] === alvo[j - 1])
+        custo = Math.min(custo, antes[i - 2] + 1);
+      atual[i] = custo;
+    }
+    melhor = Math.min(melhor, atual[n]);
+    antes = ant;
+    ant = atual;
+  }
+  return melhor;
+}
+
+export function quaseCombina(obra, busca) {
+  const limite = toleranciaDaBusca(busca);
+  if (!limite) return false;
+  const termo = semAcento(busca).trim();
+  return [obra.name, obra.serie].some(
+    (campo) => campo && distanciaNoTrecho(termo, semAcento(campo)) <= limite
+  );
+}
+
+export function filtrarPorBusca(obras, busca, tagsDa) {
+  if (!texto(busca).trim()) return obras;
+  const exatas = obras.filter((o) => combinaComBusca(o, busca, tagsDa));
+  if (exatas.length || !toleranciaDaBusca(busca)) return exatas;
+  return obras.filter((o) => quaseCombina(o, busca));
 }
 
 export function filtrarObras(obras, criterios = {}) {
@@ -107,7 +157,7 @@ export function filtrarObras(obras, criterios = {}) {
   if (notaMin > 0) r = r.filter((o) => Number(o.rating) >= notaMin);
 
   // busca por nome, #tag ou pasta
-  if (texto(busca).trim()) r = r.filter((o) => combinaComBusca(o, busca));
+  r = filtrarPorBusca(r, busca);
 
   // ordenação
   if (ordem === "az") r.sort((a, b) => a.name.localeCompare(b.name));
