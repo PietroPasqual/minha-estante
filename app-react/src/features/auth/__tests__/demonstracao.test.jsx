@@ -496,3 +496,15 @@ describe("faixa de convite da demonstração", () => {
     expect(aoCriarConta).toHaveBeenCalled();
   });
 });
+
+describe("a demo no celular", () => {
+  it("mostra 2 de 6 e oferece ver o resto", () => {
+    montar();
+    const contagem = screen.getByRole("status", { name: "Resultados da demonstração" });
+    expect(contagem.querySelector(".demo-contagem-celular").textContent).toBe("2 de 6 obras");
+    fireEvent.click(screen.getByRole("button", { name: "Ver as 6 obras" }));
+    expect(contagem.querySelector(".demo-contagem-celular").textContent).toBe("6 obras");
+    expect(document.getElementById("demo-lista").classList.contains("todas")).toBe(true);
+    expect(screen.queryByRole("button", { name: "Ver as 6 obras" })).toBeNull();
+  });
+});

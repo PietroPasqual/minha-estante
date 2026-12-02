@@ -67,6 +67,7 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
   const [mostrarArquivadas, setMostrarArquivadas] = useState(false);
   const [confirmandoId, setConfirmandoId] = useState(null);
   const [dialogo, setDialogo] = useState(null);
+  const [todasNoCelular, setTodasNoCelular] = useState(false);
   useEffect(() => {
     document.documentElement.scrollTop = 0;
     titulo.current?.focus({ preventScroll: true });
@@ -169,6 +170,15 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
     mostrarArquivadas,
   });
   const temFiltros = Boolean(busca.trim() || tipo || tagsAtivas.length || notaMin > 0);
+  const noCelular = todasNoCelular ? visiveis.length : Math.min(2, visiveis.length);
+  const verTodasNoCelular = () => {
+    setTodasNoCelular(true);
+    requestAnimationFrame(() =>
+      document
+        .querySelector("#demo-lista > .demo-card:nth-child(3) :is(select:not(:disabled), button)")
+        ?.focus()
+    );
+  };
   const limparFiltros = () => {
     limparSelecao();
     document.getElementById(`demo-aba-${aba}`)?.focus();
@@ -317,8 +327,8 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
                 {visiveis.length} {visiveis.length === 1 ? "obra" : "obras"}
               </span>
               <span className="demo-contagem-celular">
-                {Math.min(2, visiveis.length)}
-                {visiveis.length > 2 ? ` de ${visiveis.length}` : ""}{" "}
+                {noCelular}
+                {visiveis.length > noCelular ? ` de ${visiveis.length}` : ""}{" "}
                 {visiveis.length === 1 ? "obra" : "obras"}
               </span>
             </span>
@@ -428,7 +438,7 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
         </p>
         <FiltrosAtivos modelo={modeloFiltros} id="demo-tagbar" idBotaoFiltros="demo-filtros" />
         <div
-          className="cards demo-cards"
+          className={`cards demo-cards${todasNoCelular ? " todas" : ""}`}
           id="demo-lista"
           role="tabpanel"
           aria-labelledby={`demo-aba-${aba}`}
@@ -456,6 +466,11 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
             />
           )}
         </div>
+        {visiveis.length > noCelular && (
+          <button type="button" className="btn-ghost demo-ver-todas" onClick={verTodasNoCelular}>
+            Ver as {visiveis.length} obras
+          </button>
+        )}
         <section className="demo-convite">
           <h3 className="display">Agora, a sua estante.</h3>
           <p>Crie sua conta para guardar suas obras e continuar em outros aparelhos.</p>

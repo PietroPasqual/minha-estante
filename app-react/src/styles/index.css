@@ -7375,6 +7375,17 @@
     margin: 0 auto;
   }
   .apresenta-demo .btn-ghost { width: 100%; min-height: 48px; }
+  .apresenta-entrar { display: none; }
+  .apresenta-importa {
+    max-width: 360px;
+    margin: 18px auto 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--muted);
+    animation: apres-entra var(--dur-media) var(--ease) both;
+    animation-delay: calc(var(--apres-passo) * 2);
+  }
+  .apresenta-importa strong { display: block; color: var(--ink); font-size: 14px; }
   /* ---------- o produto, mostrado e não descrito ----------
      São os componentes `Card` de verdade (ver VitrineEntrada.jsx). Aqui
      eles são amostra, não estante — e quem os torna inertes é o atributo
@@ -7624,6 +7635,14 @@
     .apresenta-bordao { font-size: 3.2rem; margin-bottom: 14px; }
     .apresenta-tagline { font-size: 1.25rem; margin-bottom: 26px; }
     .apresenta-portas { margin-left: 0; }
+    .apresenta-importa { margin-left: 0; }
+    #apresentacao-view .masthead-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .apresenta-entrar { display: inline-block; }
     /* Empilhados, e não lado a lado: numa coluna de meia tela dois cards
        na mesma linha dariam ~230px cada, e o card foi desenhado para bem
        mais que isso. Empilhar é o que a vitrine do PC já faz, e pelo

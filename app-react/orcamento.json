@@ -1,10 +1,16 @@
 {
-  "teto_entrada_gzip_bytes": 264000,
+  "teto_entrada_gzip_bytes": 270000,
   "regua": "os /assets/*.js e *.css que o index.html referencia, gzip nível 9 — ver scripts/orcamento.js",
   "medido_em": "2026-10-29",
   "medido_entrada_gzip_bytes": 258654,
   "medido_pasta_gzip_bytes": 394355,
   "por_que_subir_aparece_aqui": "o teto é uma linha visível no diff, e o motivo vai no commit que a sobe",
+  "por_que_subiu_para_270000": [
+    "O PR #365 (5 ajustes rápidos na recepção, pedidos pelo dono) passou o teto em 0,1 kB. Pelo relatório do npm run orcamento no CI: 257,6 kB na main (729755b) e 257,9 kB com o PR, em kB de 1024 e uma casa, cerca de 264.100 bytes. O teto anterior era 264.000.",
+    "O que entrou na entrada: o botão Entrar no cabeçalho do PC, o aviso de importação do AniList e do MyAnimeList logo abaixo dos botões da recepção, e o CSS dos dois. As duas capas dos cartões de exemplo entram por ?no-inline: embutidas em base64, elas punham mais 0,9 kB na entrada.",
+    "O teto de 270.000 deixa uns 5,9 kB de folga, na ordem das subidas anteriores e pelo mesmo motivo: a main tinha só 0,2 kB de folga, e teto colado no valor de hoje quebra na primeira correção de bug.",
+    "O que NÃO foi feito para caber: nada de code splitting foi desligado, nenhuma folha de feature migrou para o global e nenhuma dependência entrou."
+  ],
   "por_que_subiu_para_264000": [
     "O lote de 29/10/2026 (13 ajustes de fluxo pedidos pelo dono) pôs 828 bytes na entrada: 257.826 antes, 258.654 depois, medidos com a régua deste arquivo (medirEntrada, gzip nível 9) no mesmo commit com e sem o lote. O teto anterior era 258.000.",
     "O que entrou na entrada, e por que não dá para adiar: o +1 na capa e a seleção na Grade (o Tile e a estante.css são do primeiro desenho da estante), o selo de resenha no card (o Card é a peça mais desenhada do app), os botões Pasta… e #Tag… da barra de seleção e o 'Próxima dica' da faixa de dicas.",

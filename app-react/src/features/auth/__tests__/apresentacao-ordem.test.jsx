@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { render, cleanup, screen } from "@testing-library/react";
+import { render, cleanup, screen, fireEvent } from "@testing-library/react";
 
 vi.mock("../../../services/authService", () => ({
   login: vi.fn(async () => ({})),
@@ -11,7 +11,13 @@ vi.mock("../../../services/authService", () => ({
 vi.mock("../../../lib/supabase", () => ({ sb: { auth: {} } }));
 
 import Apresentacao from "../Apresentacao";
-import { BORDAO, TAGLINE, LEGENDA_EXEMPLO, TITULO_DESTAQUES } from "../../../lib/apresentacao";
+import {
+  BORDAO,
+  TAGLINE,
+  LEGENDA_EXEMPLO,
+  TITULO_DESTAQUES,
+  IMPORTACAO,
+} from "../../../lib/apresentacao";
 
 afterEach(cleanup);
 
@@ -81,6 +87,7 @@ describe("a ordem da recepção", () => {
       .filter((e) => !e.closest("[inert]"))
       .map((e) => e.textContent.trim());
     expect(paradas).toEqual([
+      "Entrar",
       "Criar conta",
       "Experimentar uma estante",
       "Já tenho conta",
@@ -89,5 +96,30 @@ describe("a ordem da recepção", () => {
       "Contato",
       "Sobre seus dados",
     ]);
+  });
+});
+
+describe("os ajustes rápidos da recepção", () => {
+  it("o cabeçalho tem Entrar e ele abre o login", () => {
+    const aoEntrar = vi.fn();
+    const { container } = render(<Apresentacao aoEntrar={aoEntrar} aoExperimentar={() => {}} />);
+    const entrar = container.querySelector(".masthead .apresenta-entrar");
+    expect(entrar.textContent).toBe("Entrar");
+    fireEvent.click(entrar);
+    expect(aoEntrar).toHaveBeenCalledWith("login");
+  });
+
+  it("a importação do AniList e do MyAnimeList aparece no topo, junto das portas", () => {
+    const { container } = montar();
+    const importa = container.querySelector(".apresenta-hero .apresenta-importa");
+    expect(importa.textContent).toContain(IMPORTACAO.titulo);
+    expect(importa.textContent).toContain(IMPORTACAO.desc);
+  });
+
+  it("os cards de exemplo têm capa ilustrada, e não o quadrinho vazio", () => {
+    const { container } = montar();
+    const capas = container.querySelectorAll(".apresenta-cards img");
+    expect(capas).toHaveLength(2);
+    for (const capa of capas) expect(capa.getAttribute("src")).toBeTruthy();
   });
 });
