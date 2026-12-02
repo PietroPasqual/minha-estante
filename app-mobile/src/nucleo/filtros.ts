@@ -65,16 +65,66 @@ export function alternarArquivo(obra: { tags: readonly string[] }): string[] {
 const texto = (s: unknown) => String(s ?? "").toLowerCase();
 
 // `#alguma` procura a tag EXATA; sem `#`, procura pedaço do nome, de uma
-// tag ou da pasta (`serie`).
+// tag ou da pasta (`serie`), sem ligar para acento.
+const semAcento = (s: unknown) =>
+  texto(s)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
 export function combinaComBusca(obra: ObraFiltravel, busca: string): boolean {
   const q = texto(busca).trim();
   if (!q) return true;
   const soTag = q.startsWith("#") ? q.slice(1) : null;
-  return soTag !== null
-    ? obra.tags.some((t) => texto(t) === soTag)
-    : texto(obra.name).includes(q) ||
-        obra.tags.some((t) => texto(t).includes(q)) ||
-        texto(obra.serie).includes(q);
+  if (soTag !== null) return obra.tags.some((t) => texto(t) === soTag);
+  const termo = semAcento(q);
+  return (
+    semAcento(obra.name).includes(termo) ||
+    obra.tags.some((t) => semAcento(t).includes(termo)) ||
+    semAcento(obra.serie).includes(termo)
+  );
+}
+
+export function toleranciaDaBusca(busca: string): number {
+  const q = texto(busca).trim();
+  if (q.startsWith("#") || q.length < 5) return 0;
+  return q.length < 9 ? 1 : 2;
+}
+
+export function distanciaNoTrecho(termo: string, alvo: string): number {
+  const n = termo.length;
+  let antes: number[] | null = null;
+  let ant = Array.from({ length: n + 1 }, (_, i) => i);
+  let melhor = ant[n]!;
+  for (let j = 1; j <= alvo.length; j++) {
+    const atual = [0];
+    for (let i = 1; i <= n; i++) {
+      const igual = termo[i - 1] === alvo[j - 1];
+      let custo = Math.min(ant[i]! + 1, atual[i - 1]! + 1, ant[i - 1]! + (igual ? 0 : 1));
+      if (antes && i > 1 && j > 1 && termo[i - 1] === alvo[j - 2] && termo[i - 2] === alvo[j - 1])
+        custo = Math.min(custo, antes[i - 2]! + 1);
+      atual[i] = custo;
+    }
+    melhor = Math.min(melhor, atual[n]!);
+    antes = ant;
+    ant = atual;
+  }
+  return melhor;
+}
+
+export function quaseCombina(obra: ObraFiltravel, busca: string): boolean {
+  const limite = toleranciaDaBusca(busca);
+  if (!limite) return false;
+  const termo = semAcento(busca).trim();
+  return [obra.name, obra.serie].some(
+    (campo) => !!campo && distanciaNoTrecho(termo, semAcento(campo)) <= limite
+  );
+}
+
+export function filtrarPorBusca<T extends ObraFiltravel>(obras: readonly T[], busca: string): T[] {
+  if (!texto(busca).trim()) return [...obras];
+  const exatas = obras.filter((o) => combinaComBusca(o, busca));
+  if (exatas.length || !toleranciaDaBusca(busca)) return exatas;
+  return obras.filter((o) => quaseCombina(o, busca));
 }
 
 // ---------- empate decide pela ordem de entrada ----------
@@ -126,7 +176,7 @@ export function filtrarObras<T extends ObraFiltravel>(
 
   if (notaMin > 0) r = r.filter((o) => Number(o.rating) >= notaMin);
 
-  if (texto(busca).trim()) r = r.filter((o) => combinaComBusca(o, busca));
+  r = filtrarPorBusca(r, busca);
 
   if (ordem === "az") return ordenarEstavel(r, (a, b) => a.name.localeCompare(b.name, "pt-BR"));
   if (ordem === "nota")

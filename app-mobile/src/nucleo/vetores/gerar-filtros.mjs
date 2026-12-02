@@ -66,7 +66,7 @@ const CRITERIOS = [
   ["tag em caixa alta", { tags: ["SEINEN"] }],
   ["tag inexistente", { tags: ["inexistente"], modoTag: "ou" }],
   ...[6, 6.5, 8, 10].map((notaMin) => [`nota mínima ${notaMin}`, { notaMin }]),
-  ...["berserk", "  BER  ", "#dark", "#Dar", "#", "ação", "acao", "musashi", "abc", "#clássico", "seinen", "zzz"].map(
+  ...["berserk", "  BER  ", "#dark", "#Dar", "#", "ação", "acao", "berzerk", "acao totl", "musashi", "abc", "#clássico", "seinen", "zzz"].map(
     (busca) => [`busca ${JSON.stringify(busca)}`, { busca }]
   ),
   ...["recent", "az", "nota", "behind"].map((ordem) => [`ordem ${ordem}`, { ordem }]),
