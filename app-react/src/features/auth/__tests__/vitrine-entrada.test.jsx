@@ -47,6 +47,14 @@ describe("a vitrine da entrada só existe no PC", () => {
     expect(container.querySelectorAll(".auth-vitrine .card")).toHaveLength(2);
   });
 
+  it("os dois exemplos têm capa", () => {
+    comLargura(true);
+    const { container } = render(<AuthScreen />);
+    const capas = container.querySelectorAll(".auth-vitrine .card img");
+    expect(capas).toHaveLength(2);
+    capas.forEach((img) => expect(img.getAttribute("src")).toBeTruthy());
+  });
+
   // Sem matchMedia nenhum (navegador antigo, ambiente de teste), cai no
   // estreito — o layout que sempre funciona. O contrário seria um enfeite
   // derrubando a tela de entrada.

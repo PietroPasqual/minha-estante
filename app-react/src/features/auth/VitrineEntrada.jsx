@@ -1,5 +1,6 @@
 import Card from "../../components/Card";
 import { BORDAO, TAGLINE, EXEMPLOS } from "../../lib/apresentacao";
+import { comCapaDeExemplo } from "./capasExemplo";
 
 // ---------- O lado direito da entrada, no PC ----------
 // A tela de entrada era um cartão de 420px no meio de um monitor: 90% de
@@ -64,7 +65,13 @@ export default function VitrineEntrada() {
       <p className="auth-vitrine-tagline">{TAGLINE}</p>
       <div className="auth-vitrine-cards">
         {EXEMPLOS.map((obra) => (
-          <Card key={obra.id} obra={obra} confirmando={false} novos={0} selecionada={false} />
+          <Card
+            key={obra.id}
+            obra={comCapaDeExemplo(obra)}
+            confirmando={false}
+            novos={0}
+            selecionada={false}
+          />
         ))}
       </div>
     </aside>
