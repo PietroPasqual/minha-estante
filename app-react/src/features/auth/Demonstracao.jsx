@@ -352,9 +352,14 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
           />
         </BarraEstante>
         <AbasDemonstracao
-          obras={obras.filter((obra) =>
-            mostrarArquivadas ? estaArquivada(obra) : !estaArquivada(obra)
-          )}
+          obras={filtrarObras(obras, {
+            tipo,
+            busca,
+            tags: tagsAtivas,
+            modoTag,
+            notaMin,
+            mostrarArquivadas,
+          })}
           valor={aba}
           aoMudar={setAba}
         />

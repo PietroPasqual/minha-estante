@@ -3,7 +3,7 @@ import Camada from "./Camada";
 import Vazio from "./Vazio";
 import { useCampos } from "../store/useCampos";
 import { estaArquivada, tagsVisiveis } from "../lib/arquivo";
-import { combinaComBusca } from "../lib/filtros";
+import { filtrarPorBusca } from "../lib/filtros";
 import { IconBusca, IconEtiqueta } from "./Icons";
 import { fmtChap, tipoDe } from "../lib/helpers";
 import { capTravado } from "../lib/releitura";
@@ -76,7 +76,7 @@ export default function BuscaCamada({ onFechar }) {
   // zero para uma obra que existe e está numa aba fechada.
   const encontradas = useMemo(() => {
     if (!busca.trim()) return null;
-    return obras.filter((obra) => combinaComBusca(obra, busca));
+    return filtrarPorBusca(obras, busca);
   }, [obras, busca]);
   const achadas = encontradas && encontradas.length;
 

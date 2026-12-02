@@ -4,7 +4,7 @@ import { fmtChap, tipoDe, statusLabel, tempoRel, totalLido } from "../../lib/hel
 import { IconeTipo, IconEstrela } from "../../components/Icons";
 import Capa from "../../components/Capa";
 import Marca from "../../components/Marca";
-import { combinaComBusca } from "../../lib/filtros";
+import { filtrarPorBusca } from "../../lib/filtros";
 import { indiceDaEstante } from "../../lib/vinculoCatalogo";
 import { useCampos } from "../../store/useCampos";
 import { AcaoDoVisitante } from "./EstantePublica";
@@ -53,10 +53,7 @@ export default function ListaPublica({ shareId }) {
     () => (visitante ? obras.filter((o) => !indice.obraDe(o)) : []),
     [visitante, obras, indice]
   );
-  const mostradas = useMemo(
-    () => (busca.trim() ? obras.filter((o) => combinaComBusca(o, busca)) : obras),
-    [obras, busca]
-  );
+  const mostradas = useMemo(() => filtrarPorBusca(obras, busca), [obras, busca]);
 
   const salvarTodas = async () => {
     setSalvando(true);

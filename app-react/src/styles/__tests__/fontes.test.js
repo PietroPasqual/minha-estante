@@ -1,90 +1,76 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 
-const css = readFileSync(resolve(process.cwd(), "src/styles/index.css"), "utf8");
-const html = readFileSync(resolve(process.cwd(), "index.html"), "utf8");
+const raiz = process.cwd();
+const css = readFileSync(resolve(raiz, "src/styles/index.css"), "utf8");
+const html = readFileSync(resolve(raiz, "index.html"), "utf8");
+const headers = readFileSync(resolve(raiz, "public/_headers"), "utf8");
+const pagina404 = readFileSync(resolve(raiz, "public/404.html"), "utf8");
+const semComentarios = (texto) => texto.replace(/\/\*[\s\S]*?\*\//g, " ");
 
-// ---------- a fonte não pode voltar para o @import ----------
-// Com `@import url(fonts.googleapis...)` na primeira linha do CSS, o
-// navegador só DESCOBRE esse pedido depois de baixar e parsear os 82 kB
-// da folha — e a folha do Google ainda aponta para um terceiro host com
-// os arquivos. São três idas em série no caminho crítico do texto.
-//
-// Medido no Chromium, com o CSS principal demorando 60ms:
-//
-//   @import no CSS   folha da fonte aos 102ms, arquivo aos 245ms
-//   <link> no head   folha da fonte aos  36ms, arquivo aos 162ms
-//
-// No celular, onde os 82 kB demoram bem mais que 60ms, a distância
-// cresce junto: o `@import` não pode começar antes do fim do download.
+const faces = [...html.matchAll(/@font-face\s*{([^}]*)}/g)].map(([, corpo]) => ({
+  familia: corpo.match(/font-family:\s*"([^"]+)"/)?.[1],
+  pesos: (corpo.match(/font-weight:\s*([\d ]+);/)?.[1] || "").trim().split(/\s+/).map(Number),
+  arquivo: corpo.match(/url\(([^)]+)\)/)?.[1],
+  troca: /font-display:\s*swap/.test(corpo),
+}));
 
-const linkDaFonte = html.match(
-  /<link[^>]*rel="stylesheet"[^>]*href="(https:\/\/fonts\.googleapis\.com\/css2[^"]*)"/
-);
-
-describe("as fontes são pedidas no <head>, não pelo CSS", () => {
-  it("o CSS não tem @import de fonte externa", () => {
-    const semComentarios = css.replace(/\/\*[\s\S]*?\*\//g, " ");
-    expect(semComentarios, "o @import voltou — refaça a medição antes").not.toMatch(
-      /@import[^;]*fonts\.googleapis/
-    );
+describe("as fontes saem do próprio site", () => {
+  it("nada aponta mais para o Google Fonts", () => {
+    expect(html).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
+    expect(semComentarios(css)).not.toMatch(/@import[^;]*fonts\.googleapis/);
+    expect(headers).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
   });
 
-  it("e o index.html pede a folha", () => {
-    expect(linkDaFonte, "o <link> das fontes sumiu do index.html").toBeTruthy();
+  it("Anton e Archivo têm @font-face no index.html", () => {
+    const familias = new Set(faces.map((f) => f.familia));
+    expect(familias).toEqual(new Set(["Anton", "Archivo"]));
   });
 
-  // São DOIS hosts: o `googleapis` devolve o CSS, o `gstatic` guarda os
-  // .woff2. Sem os dois `preconnect`, quem chega pela primeira vez paga
-  // DNS e TLS no meio do caminho crítico.
-  it("os dois hosts têm preconnect", () => {
-    expect(html).toMatch(/<link[^>]*rel="preconnect"[^>]*href="https:\/\/fonts\.googleapis\.com"/);
-    expect(html).toMatch(/<link[^>]*rel="preconnect"[^>]*href="https:\/\/fonts\.gstatic\.com"/);
+  it("todo arquivo declarado existe em public/ e é woff2", () => {
+    expect(faces.length).toBeGreaterThanOrEqual(2);
+    for (const { arquivo } of faces) {
+      expect(arquivo).toMatch(/^\/fonts\/[a-z0-9-]+\.woff2$/);
+      expect(existsSync(resolve(raiz, `public${arquivo}`)), `${arquivo} não está em public/`).toBe(
+        true
+      );
+    }
   });
 
-  // Fonte é buscada em modo CORS. Sem o `crossorigin`, o navegador abre
-  // uma conexão no preconnect e OUTRA para baixar o arquivo — o preconnect
-  // vira desperdício em vez de economia.
-  it("o preconnect do gstatic é crossorigin", () => {
-    const linha = html.match(/<link[^>]*href="https:\/\/fonts\.gstatic\.com"[^>]*>/);
-    expect(linha, "o preconnect do gstatic sumiu").toBeTruthy();
-    expect(linha[0], "sem crossorigin o preconnect do gstatic não serve").toContain("crossorigin");
-  });
-
-  // Sem `display=swap` o texto fica invisível esperando a fonte chegar.
   it("o texto não espera a fonte para aparecer", () => {
-    expect(linkDaFonte[1]).toContain("display=swap");
+    for (const face of faces)
+      expect(face.troca, `${face.arquivo} sem font-display: swap`).toBe(true);
+  });
+
+  it("o subconjunto latino das duas é pré-carregado", () => {
+    const preloads = [...html.matchAll(/<link[^>]*rel="preload"[^>]*>/g)].map(([l]) => l);
+    for (const nome of ["anton-latin-", "archivo-latin-"]) {
+      const linha = preloads.find((l) => l.includes(`/fonts/${nome}v`));
+      expect(linha, `sem preload de ${nome}`).toBeTruthy();
+      expect(linha).toContain('as="font"');
+      expect(linha).toContain('type="font/woff2"');
+      expect(linha).toContain("crossorigin");
+    }
+  });
+
+  it("a página 404 usa os mesmos arquivos", () => {
+    for (const [, arquivo] of pagina404.matchAll(/url\((\/fonts\/[^)]+)\)/g))
+      expect(faces.map((f) => f.arquivo)).toContain(arquivo);
+    expect(pagina404).toMatch(/url\(\/fonts\/anton-latin-v\d+\.woff2\)/);
   });
 });
 
-// ---------- pedir um peso que não é baixado ----------
-// A URL lista os pesos que serão buscados. Um `font-weight` numérico que
-// não esteja lá não deixa de existir: o navegador desenha o mais próximo
-// que tem, ou sintetiza. O CSS passa a dizer uma coisa e a tela mostra
-// outra, sem erro em lugar nenhum.
-//
-// Foi o que este teste achou quando nasceu: duas regras pediam 900, e a
-// Archivo é buscada só até 800.
 describe("todo peso usado no CSS é um peso baixado", () => {
   it("nenhum font-weight fica sem fonte correspondente", () => {
-    const pedidos = new Set(
-      [...linkDaFonte[1].matchAll(/wght@([\d;]+)/g)].flatMap((m) => m[1].split(";"))
-    );
-    pedidos.add("400"); // a Anton só tem um peso, e ele não aparece na URL
-
+    const faixas = faces.map(({ pesos: [de, ate = de] }) => [de, ate]);
     const usados = new Set(
-      [...css.replace(/\/\*[\s\S]*?\*\//g, " ").matchAll(/font-weight:\s*(\d+)/g)].map((m) => m[1])
+      [...semComentarios(css).matchAll(/font-weight:\s*(\d+)/g)].map((m) => Number(m[1]))
     );
-    // se a varredura não achar peso nenhum, ela quebrou — e o teste
-    // passaria vazio dizendo que está tudo certo
     expect(usados.size, "nenhum font-weight encontrado: a varredura quebrou").toBeGreaterThan(2);
-
-    const semFonte = [...usados].filter((p) => !pedidos.has(p)).sort();
-    expect(
-      semFonte,
-      `pesos usados no CSS que ninguém baixa: ${semFonte.join(", ")} — ` +
-        `ou some da URL das fontes, ou troca pelo peso mais próximo que existe`
-    ).toEqual([]);
+    const semFonte = [...usados]
+      .filter((p) => !faixas.some(([de, ate]) => p >= de && p <= ate))
+      .sort();
+    expect(semFonte, `pesos usados no CSS que ninguém baixa: ${semFonte.join(", ")}`).toEqual([]);
   });
 });
