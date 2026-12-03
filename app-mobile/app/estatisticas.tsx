@@ -5,7 +5,7 @@ import { ActivityIndicator, Text, View } from "react-native";
 import { Conquistas } from "@/componentes/Conquistas";
 import { Chip } from "@/componentes/FiltrosDaEstante";
 import { GraficoDeBarras, MapaDeCalor } from "@/componentes/Graficos";
-import { Sombra } from "@/componentes/Sombra";
+import { Cartao } from "@/componentes/Cartao";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { local } from "@/dados/local";
 import { useUserId } from "@/dados/useUserId";
@@ -191,7 +191,7 @@ function Quadro({ numero, rotulo }: { numero: string; rotulo: string }) {
   const varias = partes.length > 1;
   return (
     <View style={{ flexBasis: "47%", flexGrow: 1 }}>
-      <Sombra style={{ flexGrow: 1 }}>
+      <Cartao style={{ flexGrow: 1 }}>
         <View
           accessible
           accessibilityLabel={`${rotulo}: ${numero}`}
@@ -214,7 +214,7 @@ function Quadro({ numero, rotulo }: { numero: string; rotulo: string }) {
           ))}
           <Text
             style={{
-              fontFamily: familias.corpoExtrabold,
+              fontFamily: familias.corpoBold,
               fontSize: tipografia.rotulo.tamanho,
               letterSpacing: 1.1,
               textTransform: "uppercase",
@@ -224,7 +224,7 @@ function Quadro({ numero, rotulo }: { numero: string; rotulo: string }) {
             {rotulo}
           </Text>
         </View>
-      </Sombra>
+      </Cartao>
     </View>
   );
 }
@@ -322,18 +322,18 @@ function Generos({ obras, fraco }: { obras: Obra[]; fraco: Estilo }) {
         <Text style={{ flex: 1, fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}>
           {i + 1}. {g.genero}
         </Text>
-        <Text style={{ fontFamily: familias.contador, fontSize: 14, color: cor.muted }}>
+        <Text style={{ fontFamily: familias.corpo, fontSize: 14, color: cor.muted }}>
           {g.valor}
         </Text>
       </View>
     ));
   return (
     <Bloco titulo="Seus gêneros">
-      <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 14, color: cor.ink }}>
+      <Text style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}>
         Mais lidos
       </Text>
       {lista(maisLidos.map((g) => ({ genero: g.genero, valor: String(g.n) })))}
-      <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 14, color: cor.ink }}>
+      <Text style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}>
         Melhor avaliados
       </Text>
       {melhores.length ? (
@@ -397,7 +397,7 @@ function Ritmo({ obras, fraco, forte }: { obras: Obra[]; fraco: Estilo; forte: E
       ) : null}
       {intensas.length > 0 ? (
         <>
-          <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 14, color: cor.ink }}>
+          <Text style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}>
             Suas maratonas
           </Text>
           {intensas.map((m, i) => {
@@ -417,7 +417,7 @@ function Ritmo({ obras, fraco, forte }: { obras: Obra[]; fraco: Estilo; forte: E
                 >
                   {i + 1}. {m.obra.name}
                 </Text>
-                <Text style={{ fontFamily: familias.contador, fontSize: 14, color: cor.muted }}>
+                <Text style={{ fontFamily: familias.corpo, fontSize: 14, color: cor.muted }}>
                   {quanto}
                 </Text>
               </View>

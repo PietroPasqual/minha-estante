@@ -5,7 +5,7 @@ import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-nativ
 
 import { Capa } from "@/componentes/Capa";
 import { IconeTipo } from "@/componentes/Icones";
-import { Sombra } from "@/componentes/Sombra";
+import { Cartao } from "@/componentes/Cartao";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
 import { useTema } from "@/design/tema";
@@ -139,7 +139,48 @@ export default function NovaObra() {
   };
 
   return (
-    <Tela titulo="Nova obra" contentContainerStyle={{ paddingBottom: espaco.bloco }}>
+    <Tela
+      titulo="Nova obra"
+      contentContainerStyle={{ paddingBottom: espaco.bloco }}
+      rodape={
+        <>
+          <Pressable
+            onPress={() => void salvar()}
+            disabled={salvando}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: salvando }}
+            style={{
+              minHeight: 48,
+              justifyContent: "center",
+              alignItems: "center",
+              borderRadius: raio.medio,
+              backgroundColor: salvando ? cor.disabledBg : cor.red,
+            }}
+          >
+            <Text
+              style={{
+                fontFamily: familias.corpoBold,
+                fontSize: 16,
+                color: salvando ? cor.muted : cor.sobreRed,
+              }}
+            >
+              {salvando ? "Salvando…" : "Adicionar à estante"}
+            </Text>
+          </Pressable>
+
+          <Text
+            style={{
+              fontSize: tipografia.meta.tamanho,
+              color: cor.muted,
+              lineHeight: 18,
+              textAlign: "center",
+            }}
+          >
+            Salva no aparelho na hora. Sobe sozinho quando houver rede.
+          </Text>
+        </>
+      }
+    >
       <TituloDeSecao>O que é</TituloDeSecao>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.apertado }}>
         {NOMES_DE_TIPO.map((nomeDoTipo) => (
@@ -185,7 +226,7 @@ export default function NovaObra() {
             justifyContent: "center",
             alignItems: "center",
             borderWidth: borda.padrao,
-            borderColor: cor.ink,
+            borderColor: cor.linha,
             borderRadius: raio.pequeno,
             backgroundColor: podeBuscar ? cor.surface : cor.disabledBg,
           }}
@@ -193,7 +234,7 @@ export default function NovaObra() {
           {buscando ? (
             <ActivityIndicator color={cor.ink} />
           ) : (
-            <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 13, color: cor.ink }}>
+            <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.ink }}>
               Buscar
             </Text>
           )}
@@ -212,7 +253,7 @@ export default function NovaObra() {
             accessibilityLabel="Tirar a capa"
             style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: espaco.apertado }}
           >
-            <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 13, color: cor.red }}>
+            <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.red }}>
               Tirar
             </Text>
           </Pressable>
@@ -223,7 +264,7 @@ export default function NovaObra() {
         <Sugestoes lista={sugestoes} tipo={tipo} aoEscolher={escolher} />
       ) : null}
 
-      <Sombra>
+      <Cartao>
         <View style={{ padding: espaco.padrao, gap: espaco.padrao }}>
           <Linha
             rotulo={`${unidade.unidadeLonga} atual`}
@@ -245,7 +286,7 @@ export default function NovaObra() {
             erro={recusa?.campo === "capituloFinal" ? recusa.motivo : null}
           />
         </View>
-      </Sombra>
+      </Cartao>
 
       <TituloDeSecao>Status</TituloDeSecao>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.apertado }}>
@@ -274,37 +315,6 @@ export default function NovaObra() {
         dica="ação, fantasia"
         erro={recusa?.campo === "tags" ? recusa.motivo : null}
       />
-
-      <Pressable
-        onPress={() => void salvar()}
-        disabled={salvando}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: salvando }}
-        style={{
-          marginTop: espaco.padrao,
-          minHeight: 52,
-          justifyContent: "center",
-          alignItems: "center",
-          borderWidth: borda.padrao,
-          borderColor: cor.ink,
-          borderRadius: raio.pequeno,
-          backgroundColor: salvando ? cor.disabledBg : cor.red,
-        }}
-      >
-        <Text
-          style={{
-            fontFamily: familias.corpoExtrabold,
-            fontSize: 16,
-            color: salvando ? cor.muted : cor.sobreRed,
-          }}
-        >
-          {salvando ? "Salvando…" : "Adicionar à estante"}
-        </Text>
-      </Pressable>
-
-      <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted, lineHeight: 20 }}>
-        Salva no aparelho na hora. Sobe sozinho quando houver rede.
-      </Text>
     </Tela>
   );
 }
@@ -323,7 +333,10 @@ function Chip({
   icone?: (tinta: string) => React.ReactNode;
 }) {
   const { cor } = useTema();
-  const tinta = ativo ? (corAtiva ? cor.sobreStatus : cor.paper) : cor.ink;
+  // O `.chip.on` do Steely: aceso, ele se enche da cor do status (ou do
+  // vermelho, no tipo de mídia); apagado, é a superfície com a linha fina.
+  const fundo = ativo ? (corAtiva ?? cor.red) : cor.surface;
+  const tinta = ativo ? (corAtiva ? cor.sobreStatus : cor.sobreRed) : cor.muted;
 
   return (
     <Pressable
@@ -336,16 +349,16 @@ function Chip({
         alignItems: "center",
         gap: 6,
         borderWidth: borda.padrao,
-        borderColor: cor.ink,
+        borderColor: ativo ? fundo : cor.linha,
         borderRadius: raio.pilula,
         paddingHorizontal: espaco.folgado,
-        backgroundColor: ativo ? (corAtiva ?? cor.ink) : cor.surface,
+        backgroundColor: fundo,
       }}
     >
       {icone ? icone(tinta) : null}
       <Text
         style={{
-          fontFamily: familias.corpoExtrabold,
+          fontFamily: familias.corpoBold,
           fontSize: 13,
           color: tinta,
         }}
@@ -388,7 +401,7 @@ function Campo({
         style={{
           minHeight: 48,
           borderWidth: erro ? borda.enfase : borda.padrao,
-          borderColor: erro ? cor.red : cor.ink,
+          borderColor: erro ? cor.red : cor.contorno,
           borderRadius: raio.pequeno,
           backgroundColor: cor.surface,
           paddingHorizontal: espaco.padrao,
@@ -442,7 +455,7 @@ function Linha({
             minHeight: 44,
             textAlign: "center",
             borderWidth: erro ? borda.enfase : borda.padrao,
-            borderColor: erro ? cor.red : cor.ink,
+            borderColor: erro ? cor.red : cor.contorno,
             borderRadius: raio.pequeno,
             backgroundColor: cor.surface,
             fontFamily: familias.contador,
@@ -490,7 +503,7 @@ function Sugestoes({
   return (
     <View style={{ gap: espaco.apertado }}>
       {lista.map((s) => (
-        <Sombra key={s.id}>
+        <Cartao key={s.id}>
           <Pressable
             onPress={() => aoEscolher(s)}
             accessibilityRole="button"
@@ -517,7 +530,7 @@ function Sugestoes({
               </Text>
             </View>
           </Pressable>
-        </Sombra>
+        </Cartao>
       ))}
     </View>
   );

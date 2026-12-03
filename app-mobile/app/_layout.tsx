@@ -7,6 +7,7 @@ import { Archivo_400Regular } from "@expo-google-fonts/archivo/400Regular";
 import { Archivo_600SemiBold } from "@expo-google-fonts/archivo/600SemiBold";
 import { Archivo_700Bold } from "@expo-google-fonts/archivo/700Bold";
 import { Archivo_800ExtraBold } from "@expo-google-fonts/archivo/800ExtraBold";
+import { SpaceGrotesk_700Bold } from "@expo-google-fonts/space-grotesk/700Bold";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -57,7 +58,9 @@ function Raiz() {
 
   return (
     <View style={{ flex: 1, backgroundColor: cor.paper }}>
-      <StatusBar style={userId || nome === "escuro" ? "light" : "dark"} />
+      {/* O topo agora é o próprio papel (ADR 0062), e não mais a faixa escura
+          de antes: a barra do sistema acompanha só o tema. */}
+      <StatusBar style={nome === "escuro" ? "light" : "dark"} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: cor.paper } }}>
         <Stack.Protected guard={Boolean(userId)}>
           <Stack.Screen name="(abas)" />
@@ -97,6 +100,7 @@ export default function Layout() {
     Archivo_600SemiBold,
     Archivo_700Bold,
     Archivo_800ExtraBold,
+    SpaceGrotesk_700Bold,
   });
 
   useEffect(() => {

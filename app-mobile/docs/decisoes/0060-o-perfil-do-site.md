@@ -6,6 +6,8 @@ Contexto do passo: Passo 16e, o que o dono pediu depois de ver o Perfil
 do app ao lado do Perfil do site
 Muda: ADR 0039 (o Perfil deixa de ser só "nível, título e insígnias") e
 ADR 0056 (a pessoa do topo abre o Perfil, e não a Conta)
+Alterada por: ADR 0062 (03/12) — o cartão perde a alça torta e a régua; o
+nome do bloco vira o rótulo miúdo, e a identidade, a borda no tom do vermelho
 
 ## O que o dono pediu
 

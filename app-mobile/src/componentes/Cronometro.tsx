@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Pressable, Switch, Text, TextInput, View } from "react-native";
 
-import { Sombra } from "@/componentes/Sombra";
+import { Cartao } from "@/componentes/Cartao";
 import { useTema } from "@/design/tema";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import { formatarDuracao, restanteDoTimer, type Timer } from "@/nucleo/sessaoLeitura";
@@ -26,9 +26,10 @@ export function Botao({
   dica?: string;
 }) {
   const { cor } = useTema();
-  // O botão principal é o `.add-btn` do site: vermelho cheio, em caixa
-  // alta. O de perigo fica no contorno vermelho, para não se confundir com
-  // ele (Passo 16b, ADR 0057).
+  // O botão principal é o `.btn.primary` do Steely: vermelho cheio, canto
+  // de 12, sem contorno. O secundário é a superfície com a linha fina, e o
+  // de perigo fica no contorno vermelho, para não se confundir com o
+  // principal (Passo 16b, ADR 0057; ADR 0062).
   const fundo = principal && !perigo ? cor.red : cor.surface;
   const tinta = principal && !perigo ? cor.sobreRed : perigo ? cor.red : cor.ink;
   return (
@@ -38,11 +39,11 @@ export function Botao({
       accessibilityLabel={rotulo}
       accessibilityHint={dica}
       style={{
-        minHeight: 44,
+        minHeight: 48,
         justifyContent: "center",
         alignItems: "center",
         borderWidth: borda.padrao,
-        borderColor: perigo ? cor.red : cor.ink,
+        borderColor: perigo || principal ? cor.red : cor.linha,
         borderRadius: raio.medio,
         paddingHorizontal: espaco.folgado,
         backgroundColor: fundo,
@@ -50,10 +51,8 @@ export function Botao({
     >
       <Text
         style={{
-          fontFamily: familias.corpoExtrabold,
-          fontSize: 14,
-          letterSpacing: 0.5,
-          textTransform: "uppercase",
+          fontFamily: familias.corpoBold,
+          fontSize: 15,
           color: tinta,
         }}
       >
@@ -93,23 +92,15 @@ export function PainelDoCronometro({
   const rapidos = RAPIDOS[tipo];
 
   return (
-    <Sombra>
-      <View
-        style={{
-          borderWidth: borda.padrao,
-          borderColor: cor.ink,
-          borderTopWidth: 6,
-          borderTopColor: faixa,
-          borderRadius: raio.medio,
-          backgroundColor: cor.surface,
-          padding: espaco.padrao,
-          gap: espaco.padrao,
-        }}
-      >
+    <Cartao>
+      {/* A cor do tipo no alto do cartão, agora um filete que o canto
+          redondo corta. */}
+      <View style={{ height: 4, backgroundColor: faixa }} />
+      <View style={{ padding: espaco.folgado, gap: espaco.padrao }}>
         <View
           style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}
         >
-          <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 16, color: cor.ink }}>
+          <Text style={{ fontFamily: familias.display, fontSize: 16, color: cor.ink }}>
             {titulo}
           </Text>
           {ativo ? (
@@ -150,7 +141,7 @@ export function PainelDoCronometro({
                   minHeight: 44,
                   minWidth: 64,
                   borderWidth: borda.padrao,
-                  borderColor: cor.ink,
+                  borderColor: cor.contorno,
                   borderRadius: raio.pequeno,
                   paddingHorizontal: espaco.apertado,
                   fontFamily: familias.corpo,
@@ -194,7 +185,7 @@ export function PainelDoCronometro({
           </View>
         ) : null}
       </View>
-    </Sombra>
+    </Cartao>
   );
 }
 

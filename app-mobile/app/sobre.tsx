@@ -56,12 +56,12 @@ export default function Sobre() {
               justifyContent: "center",
               paddingHorizontal: espaco.padrao,
               borderWidth: borda.padrao,
-              borderColor: cor.ink,
+              borderColor: cor.linha,
               borderRadius: raio.pilula,
               backgroundColor: cor.surface,
             }}
           >
-            <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
+            <Text style={{ fontFamily: familias.corpoBold, fontSize: 15, color: cor.ink }}>
               {d.titulo}
             </Text>
           </Pressable>

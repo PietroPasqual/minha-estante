@@ -43,8 +43,8 @@ export function GraficoDeBarras({
                     numberOfLines={1}
                     style={{
                       textAlign: "center",
-                      fontFamily: familias.contador,
-                      fontSize: 10,
+                      fontFamily: familias.corpo,
+                      fontSize: 11,
                       color: cor.muted,
                     }}
                   >
@@ -55,7 +55,7 @@ export function GraficoDeBarras({
                     style={{
                       height: `${Math.max(piso, (v / maximo) * 85)}%`,
                       borderWidth: borda.padrao,
-                      borderColor: cor.ink,
+                      borderColor: cor.linha,
                       borderRadius: 3,
                       backgroundColor: b.destaque ? cor.red : cor.surface2,
                     }}
@@ -74,8 +74,8 @@ export function GraficoDeBarras({
             style={{
               flex: 1,
               textAlign: "center",
-              fontFamily: familias.contador,
-              fontSize: 10,
+              fontFamily: familias.corpo,
+              fontSize: 11,
               color: cor.muted,
             }}
           >
@@ -121,7 +121,7 @@ export function MapaDeCalor({ dias }: { dias: readonly DiaDoMapa[] }) {
                   aspectRatio: 1,
                   borderRadius: 2,
                   borderWidth: d.nivel === 4 ? 1 : 0,
-                  borderColor: cor.ink,
+                  borderColor: cor.linha,
                   ...fundo(d.nivel),
                 }}
               />
@@ -130,7 +130,7 @@ export function MapaDeCalor({ dias }: { dias: readonly DiaDoMapa[] }) {
         ))}
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-        <Text style={{ fontFamily: familias.contador, fontSize: 10, color: cor.muted }}>menos</Text>
+        <Text style={{ fontFamily: familias.corpo, fontSize: 11, color: cor.muted }}>menos</Text>
         {[0, 1, 2, 3, 4].map((n) => (
           <View
             key={n}
@@ -142,7 +142,7 @@ export function MapaDeCalor({ dias }: { dias: readonly DiaDoMapa[] }) {
             }}
           />
         ))}
-        <Text style={{ fontFamily: familias.contador, fontSize: 10, color: cor.muted }}>mais</Text>
+        <Text style={{ fontFamily: familias.corpo, fontSize: 11, color: cor.muted }}>mais</Text>
       </View>
     </View>
   );

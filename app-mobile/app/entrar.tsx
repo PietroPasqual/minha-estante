@@ -12,7 +12,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Marca } from "@/componentes/Marca";
-import { Sombra } from "@/componentes/Sombra";
+import { Cartao } from "@/componentes/Cartao";
 import { useTema } from "@/design/tema";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import { DICA_SENHA } from "@/nucleo/auth/senha";
@@ -129,14 +129,12 @@ export default function Entrar() {
           </Text>
         </View>
 
-        <Sombra>
+        <Cartao>
           <View style={{ padding: espaco.folgado, gap: espaco.padrao }}>
             <Text
               style={{
                 fontFamily: familias.display,
                 fontSize: tipografia.secao.tamanho,
-                textTransform: "uppercase",
-                letterSpacing: 0.4,
                 color: cor.ink,
               }}
             >
@@ -193,14 +191,14 @@ export default function Entrar() {
                       justifyContent: "center",
                       alignItems: "center",
                       borderWidth: borda.padrao,
-                      borderColor: cor.ink,
+                      borderColor: cor.linha,
                       borderRadius: raio.pequeno,
                       backgroundColor: cor.surface,
                     }}
                   >
                     <Text
                       style={{
-                        fontFamily: familias.corpoExtrabold,
+                        fontFamily: familias.corpoBold,
                         fontSize: 12,
                         color: cor.ink,
                       }}
@@ -258,7 +256,7 @@ export default function Entrar() {
                 justifyContent: "center",
                 alignItems: "center",
                 borderWidth: borda.padrao,
-                borderColor: cor.ink,
+                borderColor: cor.linha,
                 borderRadius: raio.pequeno,
                 backgroundColor: ocupado ? cor.disabledBg : cor.red,
               }}
@@ -268,7 +266,7 @@ export default function Entrar() {
               ) : (
                 <Text
                   style={{
-                    fontFamily: familias.corpoExtrabold,
+                    fontFamily: familias.display,
                     fontSize: 16,
                     color: cor.sobreRed,
                   }}
@@ -278,7 +276,7 @@ export default function Entrar() {
               )}
             </Pressable>
           </View>
-        </Sombra>
+        </Cartao>
 
         <View style={{ gap: espaco.apertado, alignItems: "center" }}>
           {modo === "entrar" ? (
@@ -341,9 +339,7 @@ function Link({ texto, aoTocar }: { texto: string; aoTocar: () => void }) {
       accessibilityRole="button"
       style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: espaco.padrao }}
     >
-      <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 13, color: cor.red }}>
-        {texto}
-      </Text>
+      <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.red }}>{texto}</Text>
     </Pressable>
   );
 }
@@ -373,7 +369,7 @@ function Campo({
     <View style={{ gap: espaco.respiro }}>
       <Text
         style={{
-          fontFamily: familias.corpoExtrabold,
+          fontFamily: familias.corpoBold,
           fontSize: tipografia.rotulo.tamanho,
           letterSpacing: 1.1,
           textTransform: "uppercase",
@@ -396,7 +392,7 @@ function Campo({
         style={{
           minHeight: 48,
           borderWidth: borda.padrao,
-          borderColor: cor.ink,
+          borderColor: cor.contorno,
           borderRadius: raio.pequeno,
           backgroundColor: cor.surface,
           paddingHorizontal: espaco.padrao,

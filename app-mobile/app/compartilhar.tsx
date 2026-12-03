@@ -4,7 +4,7 @@ import { Stack } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, Switch, Text, View } from "react-native";
 
-import { Sombra } from "@/componentes/Sombra";
+import { Cartao } from "@/componentes/Cartao";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { local } from "@/dados/local";
 import { useUserId } from "@/dados/useUserId";
@@ -185,14 +185,14 @@ export default function Compartilhar() {
         alignItems: "center",
         paddingHorizontal: espaco.folgado,
         borderWidth: borda.padrao,
-        borderColor: principal ? cor.ink : cor.linha,
-        borderRadius: raio.pilula,
+        borderColor: principal ? (desligado ? cor.disabledBg : cor.red) : cor.linha,
+        borderRadius: raio.medio,
         backgroundColor: principal ? (desligado ? cor.disabledBg : cor.red) : cor.surface,
       }}
     >
       <Text
         style={{
-          fontFamily: familias.corpoExtrabold,
+          fontFamily: familias.corpoBold,
           fontSize: 15,
           color: principal ? (desligado ? cor.muted : cor.sobreRed) : cor.ink,
         }}
@@ -230,7 +230,7 @@ export default function Compartilhar() {
 
         {!carregando && estado ? (
           <>
-            <Sombra>
+            <Cartao>
               <View
                 style={{
                   flexDirection: "row",
@@ -254,13 +254,13 @@ export default function Compartilhar() {
                   thumbColor={cor.paper}
                 />
               </View>
-            </Sombra>
+            </Cartao>
 
             {!avisoVisto && link ? (
               <View
                 style={{
                   borderWidth: borda.padrao,
-                  borderColor: cor.ink,
+                  borderColor: cor.linha,
                   borderLeftWidth: 8,
                   borderLeftColor: cor.red,
                   borderRadius: raio.pequeno,

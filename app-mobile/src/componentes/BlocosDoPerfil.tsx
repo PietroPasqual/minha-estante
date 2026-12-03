@@ -39,7 +39,7 @@ export function CartaoDaSequencia({ leituras }: { leituras: readonly Leitura[] }
   const dias = streak.atual === 1 ? "dia seguido" : "dias seguidos";
 
   return (
-    <CartaoDoPerfil alca="Sequência de leitura" alcaAlt identidade recolhivel={false}>
+    <CartaoDoPerfil alca="Sequência de leitura" identidade recolhivel={false}>
       <View
         accessible
         accessibilityLabel={`${streak.atual} ${dias}${streak.hojeLido ? ", hoje já conta" : ""}${melhor > streak.atual ? `. Recorde: ${melhor}` : ""}`}
@@ -52,11 +52,11 @@ export function CartaoDaSequencia({ leituras }: { leituras: readonly Leitura[] }
           {streak.atual}
         </Text>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 14, color: cor.ink }}>
+          <Text style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}>
             {dias}
           </Text>
           {melhor > streak.atual ? (
-            <Text style={{ fontFamily: familias.mono, fontSize: 12, color: cor.muted }}>
+            <Text style={{ fontFamily: familias.corpo, fontSize: 12, color: cor.muted }}>
               recorde: {melhor}
             </Text>
           ) : null}
@@ -66,7 +66,7 @@ export function CartaoDaSequencia({ leituras }: { leituras: readonly Leitura[] }
         <View style={{ gap: espaco.respiro }}>
           <Text
             style={{
-              fontFamily: familias.corpoExtrabold,
+              fontFamily: familias.corpoBold,
               fontSize: 11,
               letterSpacing: 0.6,
               textTransform: "uppercase",
@@ -103,11 +103,11 @@ export function CartaoLendoAgora({ obra }: { obra: Obra | null }) {
         accessibilityLabel={`Abrir ${obra.name}, ${t.label}, ${posicao}`}
         style={{ flexDirection: "row", alignItems: "center", gap: espaco.padrao }}
       >
-        <Capa url={obra.coverUrl} nome={obra.name} largura={60} altura={88} comSombra />
+        <Capa url={obra.coverUrl} nome={obra.name} largura={60} altura={88} />
         <View style={{ flex: 1, gap: 5 }}>
           <Text
             numberOfLines={2}
-            style={{ fontFamily: familias.corpoExtrabold, fontSize: 16, color: cor.ink }}
+            style={{ fontFamily: familias.display, fontSize: 16, color: cor.ink }}
           >
             {obra.name}
           </Text>
@@ -117,7 +117,7 @@ export function CartaoLendoAgora({ obra }: { obra: Obra | null }) {
               {t.label}
             </Text>
           </View>
-          <Text style={{ fontFamily: familias.mono, fontSize: 12.5, color: cor.ink }}>
+          <Text style={{ fontFamily: familias.corpo, fontSize: 12.5, color: cor.ink }}>
             {posicao}
           </Text>
         </View>
@@ -131,7 +131,7 @@ export function CartaoLendoAgora({ obra }: { obra: Obra | null }) {
           style={{
             height: 11,
             borderWidth: borda.padrao,
-            borderColor: cor.ink,
+            borderColor: cor.linha,
             borderRadius: raio.medio,
             backgroundColor: cor.surface,
             overflow: "hidden",
@@ -165,13 +165,12 @@ export function CabecalhoDoAcervo({ total }: { total: number }) {
             fontFamily: familias.display,
             fontSize: 30,
             lineHeight: 36,
-            textTransform: "uppercase",
             color: cor.ink,
           }}
         >
           Acervo
         </Text>
-        <Text style={{ fontFamily: familias.mono, fontSize: 13, color: cor.muted }}>
+        <Text style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.muted }}>
           {total === 1 ? "1 obra" : `${total} obras`}
         </Text>
       </View>
@@ -188,12 +187,10 @@ export function CabecalhoDoAcervo({ total }: { total: number }) {
 // aconteceu.
 export function CartaoDeNumeros({
   titulo,
-  alt = false,
   tipoRef,
   dados,
 }: {
   titulo: string;
-  alt?: boolean;
   tipoRef: string;
   dados: NumerosDoGrupo<Obra>;
 }) {
@@ -229,7 +226,7 @@ export function CartaoDeNumeros({
   const relidas = releituras.vezes > 0 ? releituras : null;
 
   return (
-    <CartaoDoPerfil alca="Estatísticas" alcaAlt={alt} titulo={titulo}>
+    <CartaoDoPerfil alca="Estatísticas" titulo={titulo}>
       {total === 0 ? (
         <VazioDoPerfil>Nada por aqui ainda.</VazioDoPerfil>
       ) : (
@@ -278,13 +275,13 @@ export function CartaoDeNumeros({
               >
                 <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: s.cor }} />
                 <Text
-                  style={{ flex: 1, fontFamily: familias.mono, fontSize: 12.5, color: cor.ink }}
+                  style={{ flex: 1, fontFamily: familias.corpo, fontSize: 12.5, color: cor.ink }}
                 >
                   {s.rotulo}
                 </Text>
                 <Text
                   style={{
-                    fontFamily: familias.mono,
+                    fontFamily: familias.corpo,
                     fontSize: 12.5,
                     fontWeight: "700",
                     color: cor.ink,
@@ -308,7 +305,7 @@ export function CartaoDeNumeros({
             >
               <Text
                 style={{
-                  fontFamily: familias.mono,
+                  fontFamily: familias.corpo,
                   fontSize: 12.5,
                   fontWeight: "800",
                   color: cor.social,
@@ -323,13 +320,13 @@ export function CartaoDeNumeros({
                 >
                   <Text
                     numberOfLines={1}
-                    style={{ flex: 1, fontFamily: familias.mono, fontSize: 12.5, color: cor.ink }}
+                    style={{ flex: 1, fontFamily: familias.corpo, fontSize: 12.5, color: cor.ink }}
                   >
                     {obra.name}
                   </Text>
                   <Text
                     style={{
-                      fontFamily: familias.mono,
+                      fontFamily: familias.corpo,
                       fontSize: 12.5,
                       fontWeight: "700",
                       color: cor.ink,
@@ -397,16 +394,15 @@ export function CartaoDoDiario({ obras }: { obras: readonly Obra[] }) {
                 <Text
                   accessibilityRole="header"
                   style={{
-                    fontFamily: familias.corpoExtrabold,
+                    fontFamily: familias.corpoBold,
                     fontSize: 12,
                     letterSpacing: 0.8,
-                    textTransform: "uppercase",
                     color: cor.ink,
                   }}
                 >
                   {m.label}
                 </Text>
-                <Text style={{ fontFamily: familias.mono, fontSize: 10.5, color: cor.muted }}>
+                <Text style={{ fontFamily: familias.corpo, fontSize: 11, color: cor.muted }}>
                   {resumoDoMes(m.eventos)}
                 </Text>
               </View>
@@ -428,7 +424,7 @@ export function CartaoDoDiario({ obras }: { obras: readonly Obra[] }) {
                         style={{
                           width: 44,
                           textAlign: "right",
-                          fontFamily: familias.mono,
+                          fontFamily: familias.corpo,
                           fontSize: 11,
                           color: cor.muted,
                         }}
@@ -471,11 +467,11 @@ export function CartaoDoDiario({ obras }: { obras: readonly Obra[] }) {
                 alignItems: "center",
                 borderWidth: borda.padrao,
                 borderStyle: "dashed",
-                borderColor: cor.ink,
+                borderColor: cor.linha,
                 borderRadius: raio.medio,
               }}
             >
-              <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 13, color: cor.ink }}>
+              <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.ink }}>
                 {`Ver os outros ${escondidos} ${escondidos === 1 ? "mês" : "meses"}`}
               </Text>
             </Pressable>
@@ -495,7 +491,7 @@ export function CartaoDasFavoritas({ obras }: { obras: readonly Obra[] }) {
   const favoritas = obras.filter((o) => o.favorite);
 
   return (
-    <CartaoDoPerfil alca="Favoritos" alcaAlt titulo="Obras favoritas">
+    <CartaoDoPerfil alca="Favoritos" titulo="Obras favoritas">
       {favoritas.length === 0 ? (
         <VazioDoPerfil>
           Toque na ★ de qualquer obra da sua estante para ela aparecer aqui.

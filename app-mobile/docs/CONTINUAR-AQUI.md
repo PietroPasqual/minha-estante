@@ -45,7 +45,8 @@ que o primeiro APK mostrou** (seção 0.34, ADR 0056) e, em 07/10, o
 o vermelho com sentido** (seção 0.36, ADR 0058), o **Passo 16d, os
 ícones do site** (seção 0.37, ADR 0059), o **Passo 16e, o Perfil do
 site** (seção 0.38, ADR 0060) e, em 08/10, o **Passo 16f, o banco depois
-da queda de rede** (seção 0.39, ADR 0061).
+da queda de rede** (seção 0.39, ADR 0061) e, em 03/12, o **Passo 16g, o
+desenho do Steely** (seção 0.40, ADR 0062).
 Projeto Supabase de produção: `minhaEstante` (o ref fica no painel do Supabase e nos segredos do GitHub, não aqui)
 
 ---
@@ -849,6 +850,38 @@ minutos.
 
 Mutações: 14 de 14. Testes: 3.588. Custou **+4,8 KiB**; a folga é de
 **205 KiB**. **O quarto APK espera o "pode gerar" do dono.**
+
+## 0.40 O Passo 16g (03/12): o desenho do Steely
+
+Detalhe no ADR 0062. O dono pediu o design e o uso do app "baseado nos
+protótipos do nosso aplicativo Steely" (o app da escola dele; os
+protótipos e os tokens foram só lidos).
+
+- **As cores são as do site; do Steely vem o estilo.** A primeira versão
+  trouxe a paleta marinho do Steely; o dono pediu "manter as cores do
+  site padrão, só deixar no mesmo estilo", e a paleta voltou, valor por
+  valor. Tokens novos, tirados dela: `contorno` (a borda do campo) e
+  `veu` (o fundo atrás das folhas); os tons ralos saem de `tom()`
+  (`src/design/tom.ts`).
+- **O cartão é chapado** (`Cartao`, no lugar da `Sombra`): borda de 1,
+  canto de 12 ou 18. Saíram a sombra deslocada, a faixa do status, a
+  caixa alta, o pontilhado, a alça do Perfil e a letra de máquina.
+- **A barra de baixo tem o "+" no meio** (abre a Nova obra de qualquer
+  aba); o "+" flutuante da Estante saiu. A aba aberta tem a pílula no tom
+  do vermelho. **Risco:** o dono já leu um vermelho fixo no meio como
+  seleção (ADR 0058) — perguntar.
+- **O contraste mandou no desenho:** o status como texto sobre o próprio
+  tom reprova no claro (3,69), então os selos são a tinta com um ponto
+  da cor; o dourado como ícone também (1,86), e a Aparência usa a
+  `badgeRatingInk`. Tudo no `contraste.test`.
+- **Configurações em listas agrupadas**; **Nova obra e Editar com o
+  botão preso embaixo**; a Pilha com a sessão aberta em aviso.
+- **Fonte nova:** Space Grotesk 700 (regra 10 no ADR).
+
+Mutações: 25 de 25. Testes: 3.604. Custou **+83,9 KiB** nas duas
+plataformas (a fonte; o bundle diminuiu); a folga é de **121 KiB**.
+**Prévias de antes e depois mandadas ao dono; o APK espera o "pode
+gerar" dele.**
 
 ## 1. O modo de trabalho (não é opcional)
 

@@ -20,10 +20,10 @@ function useEstilos() {
     cor,
     campo: {
       borderWidth: borda.padrao,
-      borderColor: cor.ink,
-      borderRadius: raio.pequeno,
+      borderColor: cor.contorno,
+      borderRadius: raio.medio,
       backgroundColor: cor.surface,
-      paddingHorizontal: espaco.padrao,
+      paddingHorizontal: espaco.folgado,
       paddingVertical: espaco.apertado,
       minHeight: 88,
       textAlignVertical: "top" as const,
@@ -62,9 +62,9 @@ function Marca({
           width: 22,
           height: 22,
           borderWidth: borda.padrao,
-          borderColor: cor.ink,
-          borderRadius: 4,
-          backgroundColor: marcada ? cor.ink : cor.surface,
+          borderColor: marcada ? cor.red : cor.contorno,
+          borderRadius: 6,
+          backgroundColor: marcada ? cor.red : cor.surface,
           alignItems: "center",
           justifyContent: "center",
         }}
@@ -72,7 +72,7 @@ function Marca({
         {marcada ? (
           <Text
             maxFontSizeMultiplier={ESCALA_MAXIMA_DO_SIMBOLO}
-            style={{ color: cor.paper, fontSize: 14 }}
+            style={{ color: cor.sobreRed, fontSize: 14 }}
           >
             ✓
           </Text>
@@ -108,14 +108,14 @@ function BotaoSalvar({
         justifyContent: "center",
         alignItems: "center",
         borderWidth: borda.padrao,
-        borderColor: ligado ? cor.ink : cor.linha,
-        borderRadius: raio.pilula,
+        borderColor: ligado ? cor.red : cor.linha,
+        borderRadius: raio.medio,
         backgroundColor: ligado ? cor.red : cor.disabledBg,
       }}
     >
       <Text
         style={{
-          fontFamily: familias.corpoExtrabold,
+          fontFamily: familias.corpoBold,
           fontSize: 14,
           color: ligado ? cor.sobreRed : cor.muted,
         }}
@@ -213,7 +213,7 @@ export function EditarResenha({
         <Text
           accessibilityLabel={`${tamanho} de ${LIMITE_RESENHA} caracteres`}
           style={{
-            fontFamily: familias.contador,
+            fontFamily: familias.corpo,
             fontSize: tipografia.meta.tamanho,
             color: passou ? cor.red : cor.muted,
           }}

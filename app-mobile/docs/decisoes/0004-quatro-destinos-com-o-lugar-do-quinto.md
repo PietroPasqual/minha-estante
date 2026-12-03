@@ -5,7 +5,9 @@ Estado: aceita
 Contexto do passo: Passo 2 — navegação
 Depende de: decisão 4 do Passo 1 (Social fica fora da Fase 1)
 Alterada por: ADR 0058 (07/10) — o Ler fica no meio, mas sem o vermelho fixo
-e sem o degrau: o dono o lia como a aba marcada.
+e sem o degrau: o dono o lia como a aba marcada. E pelo ADR 0062 (03/12) — o
+meio da barra passa a ser o "+" de adicionar obra, e o Ler fica logo à direita
+dele; continuam quatro destinos.
 
 ## O contexto
 

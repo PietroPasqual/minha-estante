@@ -5,6 +5,9 @@ Situação: aceita
 Contexto do passo: Passo 16c, o que o dono disse das prévias do Passo 16b
 (ADR 0057), com um print da Descobrir no segundo APK
 Muda: ADR 0004 (o Ler deixa de ser "a barra vermelha do meio")
+Alterada por: ADR 0062 (03/12) — a regra do vermelho continua; a aba aberta
+ganha a pílula no tom do vermelho, e o meio da barra volta a ter um vermelho
+fixo: o "+" de adicionar, do Steely (o risco está anotado lá)
 
 ## O que o dono pediu
 

@@ -4,6 +4,7 @@ import { Pressable, Text, View } from "react-native";
 
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useTema } from "@/design/tema";
+import { tom } from "@/design/tom";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import { ESCOLHAS_DE_TEMA, ROTULOS_DE_TEMA, type EscolhaDeTema } from "@/nucleo/aparencia";
 import { registrar } from "@/seguranca/logger";
@@ -57,21 +58,21 @@ export default function Aparencia() {
                 paddingHorizontal: espaco.padrao,
                 paddingVertical: espaco.apertado,
                 borderWidth: borda.padrao,
-                borderColor: cor.ink,
-                borderRadius: raio.pequeno,
-                backgroundColor: marcada ? cor.ink : cor.surface,
+                borderColor: marcada ? cor.red : cor.linha,
+                borderRadius: raio.medio,
+                backgroundColor: marcada ? tom(cor.red, 0.1) : cor.surface,
               }}
             >
               <Text
                 style={{
-                  fontFamily: familias.corpoExtrabold,
+                  fontFamily: familias.corpoBold,
                   fontSize: 15,
-                  color: marcada ? cor.paper : cor.ink,
+                  color: cor.ink,
                 }}
               >
                 {titulo}
               </Text>
-              <Text style={{ ...fraco, color: marcada ? cor.paper : cor.muted }}>{dica}</Text>
+              <Text style={fraco}>{dica}</Text>
             </Pressable>
           );
         })}

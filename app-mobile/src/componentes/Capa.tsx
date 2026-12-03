@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 
-import { Pontilhado } from "@/componentes/Pontilhado";
 import { useTema } from "@/design/tema";
-import { borda, deslocamentoDaSombra, familias, raio } from "@/design/tokens";
+import { borda, familias, raio } from "@/design/tokens";
 
 // ---------- a capa que não carrega não pode virar um buraco ----------
 // Numa lista de sugestões, metade das obras não tem capa e outra parte tem
@@ -18,76 +17,56 @@ import { borda, deslocamentoDaSombra, familias, raio } from "@/design/tokens";
 // nunca chegar, a capa tem cara de capa. Para o leitor de tela, a letra
 // não existe: quem lê o cartão já ouve o nome da obra.
 //
-// O desenho é o `.cover-ph` do site: o fundo da capa com pontos e a
-// inicial na letra de cartaz.
+// O desenho é o da mídia do Steely (ADR 0062): o fundo um tom acima da
+// superfície, a borda fina e a inicial em Space Grotesk, apagada.
 export function Capa({
   url,
   nome,
   largura,
   altura,
-  comSombra = false,
 }: {
   url: string | null;
   nome: string;
   largura: number;
   altura: number;
-  comSombra?: boolean;
 }) {
   const { cor } = useTema();
   const [falhou, setFalhou] = useState(false);
-  const deslocamento = comSombra ? deslocamentoDaSombra.padrao : 0;
 
   return (
-    <View style={{ width: largura + deslocamento, height: altura + deslocamento }}>
-      {comSombra ? (
-        <View
-          pointerEvents="none"
-          style={{
-            position: "absolute",
-            left: deslocamento,
-            top: deslocamento,
-            width: largura,
-            height: altura,
-            borderRadius: raio.medio,
-            backgroundColor: cor.ink,
-          }}
-        />
-      ) : null}
-      <View
+    <View
+      style={{
+        width: largura,
+        height: altura,
+        borderWidth: borda.padrao,
+        borderColor: cor.linha,
+        borderRadius: raio.pequeno,
+        backgroundColor: cor.coverBg,
+        overflow: "hidden",
+        justifyContent: "center",
+        alignItems: "center",
+      }}
+    >
+      <Text
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
         style={{
-          width: largura,
-          height: altura,
-          borderWidth: borda.padrao,
-          borderColor: cor.ink,
-          borderRadius: raio.medio,
-          backgroundColor: cor.coverBg,
-          overflow: "hidden",
-          justifyContent: "center",
-          alignItems: "center",
+          fontFamily: familias.display,
+          fontSize: Math.min(largura, altura) * 0.42,
+          color: cor.muted,
         }}
       >
-        <Pontilhado cor={cor.ink} opacidade={0.2} passo={9} raio={1.2} />
-        <Text
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={{
-            fontFamily: familias.display,
-            fontSize: Math.min(largura, altura) * 0.5,
-            color: cor.ink,
-          }}
-        >
-          {nome.trim().slice(0, 1).toUpperCase() || "?"}
-        </Text>
-        {url && !falhou ? (
-          <Image
-            source={{ uri: url }}
-            onError={() => setFalhou(true)}
-            accessibilityIgnoresInvertColors
-            style={StyleSheet.absoluteFill}
-            resizeMode="cover"
-          />
-        ) : null}
-      </View>
+        {nome.trim().slice(0, 1).toUpperCase() || "?"}
+      </Text>
+      {url && !falhou ? (
+        <Image
+          source={{ uri: url }}
+          onError={() => setFalhou(true)}
+          accessibilityIgnoresInvertColors
+          style={StyleSheet.absoluteFill}
+          resizeMode="cover"
+        />
+      ) : null}
     </View>
   );
 }

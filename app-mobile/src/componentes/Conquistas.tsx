@@ -1,7 +1,7 @@
 import { Text, View } from "react-native";
 
 import { IconeDaConquista } from "@/componentes/IconesConquista";
-import { Sombra } from "@/componentes/Sombra";
+import { Cartao } from "@/componentes/Cartao";
 import { TituloDeSecao } from "@/componentes/Tela";
 import { useTema } from "@/design/tema";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
@@ -57,7 +57,7 @@ export function Conquistas({
             .filter(Boolean)
             .join(". ");
           return (
-            <Sombra key={conquista.id}>
+            <Cartao key={conquista.id}>
               <View
                 accessible
                 accessibilityLabel={falado}
@@ -103,9 +103,7 @@ export function Conquistas({
                           }}
                         />
                       </View>
-                      <Text
-                        style={{ fontFamily: familias.contador, fontSize: 11, color: cor.muted }}
-                      >
+                      <Text style={{ fontFamily: familias.corpo, fontSize: 11, color: cor.muted }}>
                         {progresso.atual}/{progresso.alvo}
                       </Text>
                     </View>
@@ -117,7 +115,7 @@ export function Conquistas({
                   ) : null}
                 </View>
               </View>
-            </Sombra>
+            </Cartao>
           );
         })}
       </View>

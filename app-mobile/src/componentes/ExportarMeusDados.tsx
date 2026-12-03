@@ -94,15 +94,15 @@ export function ExportarMeusDados({ userId, aoSalvar }: { userId: string; aoSalv
           justifyContent: "center",
           alignItems: "center",
           borderWidth: borda.padrao,
-          borderColor: cor.ink,
-          borderRadius: raio.pilula,
+          borderColor: cor.linha,
+          borderRadius: raio.medio,
           backgroundColor: ocupado ? cor.disabledBg : cor.surface,
         }}
       >
         {ocupado ? (
           <ActivityIndicator color={cor.ink} accessibilityLabel="Reunindo os dados" />
         ) : (
-          <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
+          <Text style={{ fontFamily: familias.corpoBold, fontSize: 15, color: cor.ink }}>
             Exportar todos os meus dados
           </Text>
         )}

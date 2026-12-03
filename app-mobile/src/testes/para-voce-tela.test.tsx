@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { StyleSheet, type ViewStyle } from "react-native";
 
 import { ProvedorDeTema } from "@/design/tema";
+import { cores } from "@/design/tokens";
 import type { SugestaoComNota } from "@/nucleo/catalogo/mesclar";
 import type { FontesDoParaVoce } from "@/recursos/descobrir/paraVoce";
 import type { FonteDaDescoberta } from "@/recursos/descobrir/servico";
@@ -382,16 +383,23 @@ describe("sem base: o convite", () => {
     expect(screen.getByLabelText("Terror")).toBeTruthy();
   });
 
-  // Passo 16c, ADR 0058: o `.pv-genero` do site — tracejado até ser
-  // escolhido, e o toque com os 44 de altura, mesmo com o desenho menor.
-  it("o chip do gênero é tracejado até ser escolhido, e o toque continua com 44", async () => {
+  // Passo 16c, ADR 0058: o chip leve, com o toque de 44 de altura mesmo
+  // com o desenho menor. Desde a ADR 0062 é o `.chip` do Steely: a
+  // superfície com a linha fina, e cheio de vermelho quando escolhido.
+  it("o chip do gênero acende quando é escolhido, e o toque continua com 44", async () => {
     mockRepo.todas.mockResolvedValue([]);
     mockFontes = fontes({ "manga:Horror": [sug("h1", "Uzumaki")] }).f;
     montar();
     await screen.findByLabelText("Terror");
     const estilo = () =>
       StyleSheet.flatten(screen.getByLabelText("Terror").props.style as ViewStyle);
-    expect(estilo().borderStyle).toBe("dashed");
+    expect(estilo()).toMatchObject({
+      backgroundColor: cores.claro.surface,
+      borderColor: cores.claro.linha,
+    });
+    expect(screen.getByLabelText("Terror").props.accessibilityState).toMatchObject({
+      selected: false,
+    });
     const { hitSlop } = screen.getByLabelText("Terror").props as {
       hitSlop: { top: number; bottom: number };
     };
@@ -400,10 +408,13 @@ describe("sem base: o convite", () => {
     );
     fireEvent.press(screen.getByLabelText("Terror"));
     await screen.findByText("Uzumaki");
-    expect(estilo().borderStyle).toBe("solid");
-    expect(estilo().borderStyle).not.toBe(
-      StyleSheet.flatten(screen.getByLabelText("Ação").props.style as ViewStyle).borderStyle
-    );
+    expect(estilo().backgroundColor).toBe(cores.claro.red);
+    expect(screen.getByLabelText("Terror").props.accessibilityState).toMatchObject({
+      selected: true,
+    });
+    expect(
+      StyleSheet.flatten(screen.getByLabelText("Ação").props.style as ViewStyle).backgroundColor
+    ).toBe(cores.claro.surface);
   });
 
   it("o terceiro gênero troca o mais antigo", async () => {

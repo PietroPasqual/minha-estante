@@ -3,7 +3,7 @@ import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, Switch, Text, View } from "react-native";
 
 import { Chip } from "@/componentes/FiltrosDaEstante";
-import { Sombra } from "@/componentes/Sombra";
+import { Cartao } from "@/componentes/Cartao";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
 import { useTema } from "@/design/tema";
@@ -101,12 +101,12 @@ export default function Privacidade() {
             justifyContent: "center",
             alignItems: "center",
             borderWidth: borda.padrao,
-            borderColor: cor.ink,
-            borderRadius: raio.pilula,
+            borderColor: cor.linha,
+            borderRadius: raio.medio,
             backgroundColor: cor.surface,
           }}
         >
-          <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
+          <Text style={{ fontFamily: familias.corpoBold, fontSize: 15, color: cor.ink }}>
             Tentar de novo
           </Text>
         </Pressable>
@@ -204,7 +204,7 @@ export default function Privacidade() {
             accessibilityRole="button"
             style={{ minHeight: 44, justifyContent: "center" }}
           >
-            <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 14, color: cor.ink }}>
+            <Text style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}>
               Ver o link público →
             </Text>
           </Pressable>
@@ -218,7 +218,7 @@ export default function Privacidade() {
       ) : null}
 
       <TituloDeSecao>Quem vê o quê</TituloDeSecao>
-      <Sombra>
+      <Cartao>
         <View style={{ padding: espaco.padrao, gap: espaco.apertado }}>
           {quemVe(atual.visibilidade, atual.estante).map((p) => (
             <Text key={p.quem} style={forte}>
@@ -227,7 +227,7 @@ export default function Privacidade() {
             </Text>
           ))}
         </View>
-      </Sombra>
+      </Cartao>
 
       <TituloDeSecao>Nível</TituloDeSecao>
       <View
@@ -417,14 +417,12 @@ function BotaoDoLote({
         alignItems: "center",
         paddingHorizontal: espaco.padrao,
         borderWidth: borda.padrao,
-        borderColor: cor.ink,
-        borderRadius: raio.pilula,
+        borderColor: cor.linha,
+        borderRadius: raio.medio,
         backgroundColor: desligado ? cor.disabledBg : cor.surface,
       }}
     >
-      <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 14, color: cor.ink }}>
-        {rotulo}
-      </Text>
+      <Text style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}>{rotulo}</Text>
     </Pressable>
   );
 }

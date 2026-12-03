@@ -5,9 +5,9 @@ import { BotaoMaisUm } from "@/componentes/BotaoMaisUm";
 import { BotaoReler } from "@/componentes/FimDaLeitura";
 import { Capa } from "@/componentes/Capa";
 import { IconeTipo } from "@/componentes/Icones";
-import { Tracejado } from "@/componentes/Pontilhado";
-import { Sombra } from "@/componentes/Sombra";
+import { Cartao } from "@/componentes/Cartao";
 import { useTema } from "@/design/tema";
+import { tom } from "@/design/tom";
 import { borda, espaco, familias, raio, status as tokensDeStatus } from "@/design/tokens";
 import { capTravado, seloDeReleitura } from "@/nucleo/releitura";
 import { fmtChap, tipoDe } from "@/nucleo/tipos";
@@ -23,46 +23,34 @@ const progresso = (obra: Obra) => {
     : `${parte}${fmtChap(obra.chapter)} ${tipo.unidade}`;
 };
 
-// ---------- os selos (Passo 16b, ADR 0057) ----------
-// Os `.badge` do card da web: pílulas de 22 de altura, em caixa alta. A
-// cor diz a família: o tipo em tinta cheia, o que falta em vermelho, o em
-// dia em verde, e o resto (releitura, volume) no fundo neutro.
-function Selo({
-  texto,
-  fundo,
-  tinta,
-  tipo,
-}: {
-  texto: string;
-  fundo?: string;
-  tinta?: string;
-  tipo?: string;
-}) {
+// ---------- os selos (Passo 16b, ADR 0057; ADR 0062) ----------
+// As pílulas do Steely, sem caixa alta. O tipo e o resto (releitura,
+// volume) vão no fundo neutro; o que falta e o em dia levam o ponto na cor
+// da família — o vermelho e o verde como TEXTO sobre o próprio tom
+// reprovariam no claro (3,9:1), e o ponto é desenho, que pede só 3:1.
+function Selo({ texto, ponto, tipo }: { texto: string; ponto?: string; tipo?: string }) {
   const { cor } = useTema();
   return (
     <View
       style={{
-        height: 22,
+        height: 24,
         flexDirection: "row",
         alignItems: "center",
-        gap: 4,
-        paddingHorizontal: 8,
+        gap: 5,
+        paddingHorizontal: 9,
         borderRadius: raio.pilula,
-        backgroundColor: fundo ?? cor.surface2,
+        backgroundColor: ponto ? tom(ponto, 0.14) : cor.surface2,
       }}
     >
       {/* O selo do tipo leva o ícone dele, como o `.badge` do cartão do
           site (Passo 16d, ADR 0059). */}
-      {tipo ? <IconeTipo tipo={tipo} tamanho={13} cor={tinta ?? cor.ink} /> : null}
+      {tipo ? <IconeTipo tipo={tipo} tamanho={13} cor={cor.ink} /> : null}
+      {ponto ? (
+        <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: ponto }} />
+      ) : null}
       <Text
         numberOfLines={1}
-        style={{
-          fontFamily: familias.corpoExtrabold,
-          fontSize: 10.5,
-          letterSpacing: 0.3,
-          textTransform: "uppercase",
-          color: tinta ?? cor.ink,
-        }}
+        style={{ fontFamily: familias.corpoSemibold, fontSize: 12, color: cor.ink }}
       >
         {texto}
       </Text>
@@ -70,37 +58,29 @@ function Selo({
   );
 }
 
+// O status é o `.chip.on` do Steely: a pílula cheia na cor dele.
 function SeloDeStatus({ obra }: { obra: Obra }) {
   const { cor } = useTema();
   return (
     <View
       style={{
         alignSelf: "flex-start",
+        height: 24,
+        justifyContent: "center",
         backgroundColor: cor[tokensDeStatus[obra.status].cor],
-        borderWidth: borda.padrao,
-        borderColor: cor.ink,
-        borderRadius: raio.medio,
-        paddingHorizontal: 9,
-        paddingVertical: 4,
+        borderRadius: raio.pilula,
+        paddingHorizontal: 10,
       }}
     >
-      <Text
-        style={{
-          fontFamily: familias.corpoExtrabold,
-          fontSize: 11,
-          letterSpacing: 0.6,
-          textTransform: "uppercase",
-          color: cor.sobreStatus,
-        }}
-      >
+      <Text style={{ fontFamily: familias.corpoBold, fontSize: 12, color: cor.sobreStatus }}>
         {tokensDeStatus[obra.status].rotulo}
       </Text>
     </View>
   );
 }
 
-// A barra do `.progress` da web: a parte lida na cor de destaque, e verde
-// quando acaba.
+// A barra do Steely: o trilho um tom acima, a parte lida na cor de
+// destaque, e verde quando acaba. Sem borda: o trilho já desenha o limite.
 function BarraDeProgresso({ obra }: { obra: Obra }) {
   const { cor } = useTema();
   if (!obra.lastChapter) return null;
@@ -111,11 +91,9 @@ function BarraDeProgresso({ obra }: { obra: Obra }) {
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={{
-        height: 11,
-        borderWidth: borda.padrao,
-        borderColor: cor.ink,
-        borderRadius: raio.medio,
-        backgroundColor: cor.surface,
+        height: 8,
+        borderRadius: raio.pilula,
+        backgroundColor: cor.surface2,
         overflow: "hidden",
       }}
     >
@@ -124,9 +102,8 @@ function BarraDeProgresso({ obra }: { obra: Obra }) {
         style={{
           width: `${Math.round(parte * 100)}%`,
           height: "100%",
+          borderRadius: raio.pilula,
           backgroundColor: acabou ? cor.green : cor.red,
-          borderRightWidth: acabou || parte === 0 ? 0 : borda.padrao,
-          borderRightColor: cor.ink,
         }}
       />
     </View>
@@ -143,10 +120,12 @@ function BarraDeProgresso({ obra }: { obra: Obra }) {
 // web no celular. Segurar a estrela ou o +1 não seleciona: são outros
 // alvos, como lá.
 //
-// O desenho é o `.card` da web (Passo 16b, ADR 0057): a faixa do status na
-// borda esquerda, o selo do status e a estrela no alto, a capa com sombra,
-// o nome na letra de cartaz, os selos, e no rodapé tracejado o capítulo em
-// número grande, com a barra do quanto falta.
+// O desenho veio do `.card` da web (Passo 16b, ADR 0057) e foi para o
+// cartão do Steely (ADR 0062): o selo do status e a estrela no alto, a
+// capa, o nome em Space Grotesk, os selos, e depois da linha fina o
+// capítulo em número grande, com a barra do quanto falta. A faixa colorida
+// da borda esquerda saiu: o selo cheio já diz o status, e a faixa brigava
+// com o canto redondo.
 export function CartaoDaObra({
   obra,
   aoAbrir,
@@ -180,20 +159,9 @@ export function CartaoDaObra({
   const daTemporada = obra.tipo && obra.tipo !== "manga" ? prefixoDaTemporada(obra) : "";
 
   return (
-    <Sombra>
-      <View style={{ flexDirection: "row" }}>
-        <View
-          testID="faixa-do-status"
-          style={{
-            width: 9,
-            backgroundColor: cor[tokensDeStatus[obra.status].cor],
-            borderRightWidth: borda.padrao,
-            borderRightColor: cor.ink,
-            borderTopLeftRadius: raio.medio - borda.padrao,
-            borderBottomLeftRadius: raio.medio - borda.padrao,
-          }}
-        />
-        <View style={{ flex: 1, padding: espaco.padrao, gap: espaco.apertado }}>
+    <Cartao arredondamento={raio.grande}>
+      <View>
+        <View style={{ padding: espaco.folgado, gap: espaco.padrao }}>
           <View
             style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
           >
@@ -209,15 +177,14 @@ export function CartaoDaObra({
             accessibilityLabel={`Abrir ${obra.name}, ${tokensDeStatus[obra.status].rotulo}, ${progresso(obra)}${novosPorExtenso}`}
             style={{ flexDirection: "row", gap: espaco.padrao }}
           >
-            <Capa url={obra.coverUrl} nome={obra.name} largura={58} altura={84} comSombra />
+            <Capa url={obra.coverUrl} nome={obra.name} largura={58} altura={84} />
             <View style={{ flex: 1, gap: espaco.apertado }}>
               <Text
                 numberOfLines={3}
                 style={{
                   fontFamily: familias.display,
-                  fontSize: 21,
+                  fontSize: 19,
                   lineHeight: 24,
-                  textTransform: "uppercase",
                   color: cor.ink,
                 }}
               >
@@ -227,30 +194,26 @@ export function CartaoDaObra({
                 {obra.tipo && obra.tipo !== "manga" ? (
                   <Selo
                     texto={`${tipo.label}${obra.temporada && tipo.temporadas ? ` · T${obra.temporada}` : ""}`}
-                    fundo={cor.ink}
-                    tinta={cor.paper}
                     tipo={obra.tipo}
                   />
                 ) : null}
                 {faltam !== null && faltam > 0 ? (
-                  <Selo texto={`Faltam ${fmtChap(faltam)}`} fundo={cor.red} tinta={cor.sobreRed} />
+                  <Selo texto={`Faltam ${fmtChap(faltam)}`} ponto={cor.red} />
                 ) : null}
                 {faltam !== null && faltam <= 0 ? (
-                  <Selo texto="Em dia ✓" fundo={cor.green} tinta={cor.sobreStatus} />
+                  <Selo texto="Em dia ✓" ponto={cor.green} />
                 ) : null}
                 {releitura ? <Selo texto={`↺ ${releitura}`} /> : null}
                 {volume ? <Selo texto={volume} /> : null}
-                {seloDeNovos ? (
-                  <Selo texto={seloDeNovos} fundo={cor.green} tinta={cor.sobreStatus} />
-                ) : null}
+                {seloDeNovos ? <Selo texto={seloDeNovos} ponto={cor.green} /> : null}
               </View>
             </View>
           </Pressable>
-          <Tracejado cor={cor.ink} />
+          <View style={{ height: borda.padrao, backgroundColor: cor.linha }} />
           <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}>
             <Text
               style={{
-                fontFamily: familias.corpoExtrabold,
+                fontFamily: familias.corpoBold,
                 fontSize: 11,
                 letterSpacing: 1,
                 color: cor.muted,
@@ -264,7 +227,7 @@ export function CartaoDaObra({
                 fontSize: 27,
                 lineHeight: 32,
                 color: cor.ink,
-                borderBottomWidth: capTravado(obra) ? 0 : 3,
+                borderBottomWidth: capTravado(obra) ? 0 : 2,
                 borderBottomColor: cor.red,
                 minWidth: 30,
                 textAlign: "center",
@@ -291,7 +254,7 @@ export function CartaoDaObra({
           <BarraDeProgresso obra={obra} />
         </View>
       </View>
-    </Sombra>
+    </Cartao>
   );
 }
 
@@ -343,17 +306,18 @@ export function CartaoDeGrade({
         </Text>
         <Text
           numberOfLines={1}
-          style={{ fontFamily: familias.contador, fontSize: 12, color: cor.muted }}
+          style={{ fontFamily: familias.corpo, fontSize: 12, color: cor.muted }}
         >
           {progresso(obra)}
         </Text>
       </Pressable>
       <View style={{ position: "absolute", top: 0, right: 0 }}>
+        {/* O `.fav` do Steely: o círculo escuro translúcido no canto da capa. */}
         <View
           style={{
-            backgroundColor: cor.paper,
-            borderBottomLeftRadius: raio.medio,
-            borderTopRightRadius: 4,
+            margin: 2,
+            borderRadius: raio.pilula,
+            backgroundColor: cor.veu,
           }}
         >
           <BotaoFavorito

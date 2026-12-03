@@ -34,18 +34,17 @@ export function BotaoQueroComecar({
     alignItems: "center" as const,
     paddingHorizontal: espaco.apertado,
     borderWidth: borda.padrao,
-    borderColor: cor.ink,
+    borderColor: cor.linha,
     borderRadius: raio.medio,
     backgroundColor: naEstante ? cor.green : cor.surface,
   });
-  // O texto do botão: caixa alta e numa linha só, como o `.add-btn` do
-  // site. "Ver na estante" quebrava em duas no cartão estreito das
-  // Populares (Passo 16b, ADR 0057).
+  // O texto do botão numa linha só: "Ver na estante" quebrava em duas no
+  // cartão estreito das Populares (Passo 16b, ADR 0057). A caixa alta do
+  // `.add-btn` do site saiu com o desenho do Steely (ADR 0062).
   const texto = (tinta: string) => ({
-    fontFamily: familias.corpoExtrabold,
+    fontFamily: familias.corpoBold,
     fontSize: 12,
     letterSpacing: 0.3,
-    textTransform: "uppercase" as const,
     color: tinta,
   });
 

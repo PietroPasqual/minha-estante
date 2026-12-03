@@ -1,5 +1,3 @@
-import { Platform } from "react-native";
-
 export const NOMES_DE_TEMA = ["claro", "escuro"] as const;
 
 export type NomeDeTema = (typeof NOMES_DE_TEMA)[number];
@@ -11,9 +9,8 @@ export const cores = {
     surface: "#FFFFFF",
     surface2: "#F4EFE4",
     linha: "rgba(24, 20, 16, 0.16)",
+    contorno: "#8A8378",
     muted: "rgba(24, 20, 16, 0.74)",
-    mastBg: "#181410",
-    mastInk: "#FBF7EF",
     red: "#D3372B",
     blue: "#2B59C3",
     green: "#268151",
@@ -40,6 +37,7 @@ export const cores = {
     medalha1: "#F0A521",
     medalha2: "#6E7480",
     medalha3: "#9C5B2E",
+    veu: "rgba(24, 20, 16, 0.45)",
   },
   escuro: {
     paper: "#16130F",
@@ -47,9 +45,8 @@ export const cores = {
     surface: "#241F19",
     surface2: "#302A22",
     linha: "rgba(241, 234, 220, 0.18)",
+    contorno: "#81796D",
     muted: "rgba(241, 234, 220, 0.68)",
-    mastBg: "#0D0B08",
-    mastInk: "#F1EADC",
     red: "#FF5A47",
     blue: "#6C93E8",
     green: "#47C381",
@@ -76,6 +73,7 @@ export const cores = {
     medalha1: "#F5B94A",
     medalha2: "#B9C0CC",
     medalha3: "#E0995F",
+    veu: "rgba(13, 11, 8, 0.7)",
   },
 } as const;
 
@@ -103,23 +101,24 @@ export type NomeDeStatus = keyof typeof status;
 export const ORDEM_DOS_STATUS = ["lendo", "comecar", "em_pausa", "dropado", "finalizado"] as const;
 
 export const familias = {
-  display: "Anton_400Regular",
+  marca: "Anton_400Regular",
+  display: "SpaceGrotesk_700Bold",
   corpo: "Archivo_400Regular",
   corpoSemibold: "Archivo_600SemiBold",
   corpoBold: "Archivo_700Bold",
   corpoExtrabold: "Archivo_800ExtraBold",
-  contador: "Archivo_400Regular",
-  mono: Platform.select({ ios: "Menlo", default: "monospace" }),
+  contador: "SpaceGrotesk_700Bold",
 } as const;
 
 export const tipografia = {
-  marca: { familia: familias.display, tamanho: 26, entrelinha: 30, espacamento: 1 },
-  display: { familia: familias.display, tamanho: 30, entrelinha: 34, espacamento: 0.5 },
-  secao: { familia: familias.corpoExtrabold, tamanho: 20, entrelinha: 26, espacamento: 0 },
+  marca: { familia: familias.marca, tamanho: 24, entrelinha: 30, espacamento: 0.5 },
+  display: { familia: familias.display, tamanho: 28, entrelinha: 34, espacamento: 0 },
+  secao: { familia: familias.display, tamanho: 20, entrelinha: 26, espacamento: 0 },
+  titulo: { familia: familias.display, tamanho: 17, entrelinha: 22, espacamento: 0 },
   corpo: { familia: familias.corpo, tamanho: 16, entrelinha: 24, espacamento: 0 },
   corpoForte: { familia: familias.corpoBold, tamanho: 16, entrelinha: 24, espacamento: 0 },
   meta: { familia: familias.corpo, tamanho: 13, entrelinha: 18, espacamento: 0 },
-  rotulo: { familia: familias.corpoExtrabold, tamanho: 11, entrelinha: 14, espacamento: 1.1 },
+  rotulo: { familia: familias.corpoBold, tamanho: 11, entrelinha: 14, espacamento: 0.6 },
   contador: { familia: familias.contador, tamanho: 15, entrelinha: 20, espacamento: 0 },
 } as const;
 
@@ -133,31 +132,23 @@ export const espaco = {
   padrao: 12,
   folgado: 16,
   secao: 24,
+  margem: 24,
   bloco: 32,
 } as const;
 
 export const borda = {
-  padrao: 2,
-  enfase: 3,
+  padrao: 1,
+  enfase: 2,
 } as const;
 
 export const raio = {
-  pequeno: 6,
-  medio: 8,
-  grande: 10,
+  pequeno: 8,
+  medio: 12,
+  grande: 18,
   pilula: 999,
 } as const;
 
-export const deslocamentoDaSombra = {
-  leve: 2,
-  padrao: 3,
-  alta: 4,
-  maxima: 5,
-} as const;
-
-export type AlturaDeSombra = keyof typeof deslocamentoDaSombra;
-
-export const AFUNDAMENTO_AO_TOQUE = 2;
+export const ALTURA_DO_CONTROLE = 48;
 
 export const ALVO_MINIMO = { ios: 44, android: 48 } as const;
 

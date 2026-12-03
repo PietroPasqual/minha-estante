@@ -31,7 +31,8 @@ NODE_PATH=$(npm root -g) node fotos.cjs http://localhost:8091 ./fotos app / /est
 `fotos.cjs` aceita `rota:rolagem` (por exemplo, `/estante:1400`) e
 `rota@Rótulo` (toca no elemento com esse nome acessível antes do print).
 Os prints saem em 412 pontos de largura, a do celular do dono, no tema
-escuro.
+escuro. Para o claro, ponha `?tema=claro` na rota (`/estante?tema=claro`,
+ADR 0062).
 
 `comp.cjs` junta dois prints lado a lado ("antes" e "depois"), para mandar
 ao dono.
@@ -54,8 +55,8 @@ O `montar.sh` escreve estes arquivos na cópia:
 
 ## Limites
 
-- **É o navegador, e não o Android:** a sombra, a fonte e o texto girado
-  podem sair diferentes no aparelho.
+- **É o navegador, e não o Android:** a borda fina, a fonte e o texto
+  girado podem sair diferentes no aparelho.
 - **O `adjustsFontSizeToFit` não existe na web.**
 - **As capas reais não carregam aqui** (a rede do ambiente bloqueia o
   AniList e o TMDB). As de exemplo vêm de `gerar-capas.mjs`.
