@@ -1440,7 +1440,12 @@
      sobem e empilham do lado dele. Três, e não duas: a grade reparte a
      altura de quem atravessa fileiras entre elas, e com duas cada uma
      ainda ganhava ~300px de sobra. Vale em qualquer ordem de
-     `ordem_modulos`: o posicionamento automático acha a vaga sozinho. */
+     `ordem_modulos`: o posicionamento automático acha a vaga sozinho.
+
+     Hoje isto é a rede de baixo: com a alvenaria ligada (ver
+     `alvenaria.js` e o `[data-alvenaria]` mais abaixo), cada cartão
+     ganha as fileiras da altura dele, e a sobra que as três dividiam
+     deixa de existir. Fica para o navegador sem `ResizeObserver`. */
   .perfil-noar {
     grid-row: span 3;
   }
@@ -1567,19 +1572,26 @@
      conteúdo, é a divisa entre dois. Ficasse numa coluna só, a fileira
      ao lado dele começaria a segunda família sem aviso — que é
      exatamente o que ele existe para impedir. */
-  .perfil-zona {
+  .perfil-zona .cab-secao {
     grid-column: 1 / -1;
-    margin-top: 0;
   }
-  /* E o corpo da zona vira a grade de duas colunas que o `.perfil-page`
-     já era: sem isto os módulos de acervo virariam uma coluna só dentro
-     de um item de grade. */
+  /* ---------- a zona se desfaz na grade da página ----------
+     O corpo da zona era uma SEGUNDA grade de duas colunas, dentro de um
+     item da primeira. Com `contents`, a zona e o corpo não desenham
+     caixa: o cabeçalho e os módulos de acervo viram itens da própria
+     `.perfil-page`, e a página inteira é uma grade só.
+
+     Uma só porque a alvenaria (`alvenaria.js`) mede item por item: com
+     duas grades aninhadas, cada ajuste lá dentro mudaria a altura de um
+     item aqui fora no meio da medição. A fronteira entre as famílias
+     continua de pé — o cabeçalho atravessa as duas colunas, e nenhum
+     módulo de acervo sobe para o lado da identidade.
+
+     O `[hidden]` lá de cima vence este `contents` pela especificidade:
+     recolhido, o corpo continua fora do fluxo. */
+  .perfil-zona,
   .perfil-zona-corpo {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 26px;
-    align-items: start;
-    margin-top: 18px;
+    display: contents;
   }
   .perfil-zona-corpo > .perfil-card {
     margin-top: 0;
@@ -2597,7 +2609,8 @@
      pende 15px dentro dele, então a fileira ganha 10px a mais que a
      coluna. */
   .perfil-page {
-    row-gap: 36px;
+    --vao-alvenaria: 36px;
+    row-gap: var(--vao-alvenaria);
   }
   /* o vão da grade já separa a barra de cima do primeiro cartão */
   .perfil-topbar-row {
@@ -2606,9 +2619,29 @@
   .perfil-page > .perfil-card {
     margin-top: 0;
   }
-  .perfil-zona-corpo {
-    row-gap: 36px;
-    margin-top: 30px;
+  /* Do cabeçalho "Acervo" aos primeiros módulos eram 30px (a margem do
+     corpo, quando ele era uma grade à parte). Agora o corpo se desfaz
+     na grade da página (ver `.perfil-zona-corpo` acima) e o espaço é o
+     vão de 36px; os 6px de margem negativa devolvem os 30. */
+  .perfil-zona .cab-secao {
+    margin-bottom: -6px;
+  }
+
+  /* ---------- alvenaria: fileiras miúdas, vão por conta do item ----------
+     Ligada por `alvenaria.js` só quando ele mede os cartões: cada item
+     ganha `grid-row: span N` com a altura dele mais o vão, e a grade
+     deixa de ter fileiras compartilhadas — que eram a origem dos buracos
+     (o comentário de lá tem as medidas).
+
+     O passo vem do script (2px, ou mais numa página gigante) e o vão sai
+     do `--vao-alvenaria` acima: um número só, lido pelos dois.
+
+     O último cartão também carrega o vão embaixo dele, e a margem
+     negativa devolve esse tanto: a página termina onde terminava. */
+  .perfil-page[data-alvenaria] {
+    grid-auto-rows: var(--passo-alvenaria, 2px);
+    row-gap: 0;
+    margin-bottom: calc(-1 * var(--vao-alvenaria));
   }
 }
 

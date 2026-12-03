@@ -253,28 +253,33 @@ export default function ParaVoce() {
 
   return (
     <section className="pv">
-      <div className="pv-cabecalho">
-        {/* ---------- o título era "Para você", e o app ficou com dois ----------
-            A seção inteira passou a se chamar "For you" (era "Em alta").
-            Um bloco "Para você" dentro de uma seção "For you" é o mesmo
-            nome escrito em duas línguas, uma dentro da outra — e a
-            pessoa não teria como saber se são a mesma coisa.
+      {/* ---------- o título era "Para você", e o app ficou com dois ----------
+          A seção inteira passou a se chamar "For you" (era "Em alta").
+          Um bloco "Para você" dentro de uma seção "For you" é o mesmo
+          nome escrito em duas línguas, uma dentro da outra — e a
+          pessoa não teria como saber se são a mesma coisa.
 
-            "Recomendadas" é o que este bloco É, e o subtítulo logo
-            abaixo já diz para quem: "a partir do que você já tem e
-            avaliou bem". O arquivo continua `ParaVoce.jsx`; nome de
-            arquivo é endereço interno, e trocá-lo não diria nada a
-            ninguém de fora. */}
-        <CabecalhoSecao
-          titulo="Recomendadas"
-          nivel={3}
-          subtitulo={`De ${rotuloTipos}, a partir do que você já tem e avaliou bem.`}
-        />
+          "Recomendadas" é o que este bloco É, e o subtítulo logo
+          abaixo já diz para quem: "a partir do que você já tem e
+          avaliou bem". O arquivo continua `ParaVoce.jsx`; nome de
+          arquivo é endereço interno, e trocá-lo não diria nada a
+          ninguém de fora. */}
+      <CabecalhoSecao
+        titulo="Recomendadas"
+        nivel={3}
+        subtitulo={`De ${rotuloTipos}, a partir do que você já tem e avaliou bem.`}
+      >
         {/* ---------- trocar não é "tentar de novo" ----------
             Ele gira as SEMENTES (outras obras suas viram a pergunta) e
             avança a página do catálogo — ou seja, faz uma pergunta
             diferente, e não a mesma esperando outra resposta. É o que
-            faltava para quem já viu (ou dispensou) o que estava aqui. */}
+            faltava para quem já viu (ou dispensou) o que estava aqui.
+
+            Mora no encaixe do próprio cabeçalho, como as setas das
+            Populares. Ele ficava num flex ao lado, alinhado ao topo de
+            um bloco que começa com 22px de margem: o botão flutuava
+            acima do título, e o traço de baixo do cabeçalho parava
+            antes dele. */}
         {/* Some quando não há pergunta nenhuma a fazer: girar a rodada
             sobre zero combinações devolve o mesmo vazio, e um controle
             que não pode mudar o resultado é pior que controle nenhum.
@@ -285,7 +290,7 @@ export default function ParaVoce() {
             ↻ Trocar
           </button>
         )}
-      </div>
+      </CabecalhoSecao>
 
       {tipos.length > 1 && (
         // ---------- todos os tipos chegam juntos; filtrar é só escolher o que MOSTRAR ----------

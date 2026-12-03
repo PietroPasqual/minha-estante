@@ -167,7 +167,7 @@
    painel), e grande o bastante para ser lido de longe — era 17px ao
    lado do título, do tamanho de um rótulo. */
 .sessao-relogio {
-  font-family: ui-monospace, SFMono-Regular, Menlo, "Courier New", monospace;
+  font-family: var(--mono);
   color: var(--ink);
   font-size: 26px;
   font-weight: 800;

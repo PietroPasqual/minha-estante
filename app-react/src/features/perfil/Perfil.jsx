@@ -21,6 +21,7 @@ import ConfiguracoesTab from "./ConfiguracoesTab";
 import { agruparStats } from "./statsPerfil";
 import { classeDeAcento, estiloDeAcento } from "../../lib/paletaPerfil";
 import { modulosVisiveis } from "./modulos";
+import { useAlvenaria } from "./alvenaria";
 import "./perfil.css";
 
 const TIPOS_ANIME = ["anime", "serie", "dorama", "filme"];
@@ -60,6 +61,9 @@ export default function Perfil() {
   // cartão de post redefinir o acento dentro de si sem alcançar a tela
   // em volta.
   const destaque = estiloDeAcento(perfil && perfil.cor_destaque);
+  // No PC, cada cartão ocupa só a altura que tem: sem isto, o vizinho
+  // baixo de um cartão alto fica com o resto da fileira em branco.
+  const alvenaria = useAlvenaria();
 
   const amigosCount = amizades.filter((a) => a.status === "aceita").length;
   const animeStats = agruparStats(obras, TIPOS_ANIME);
@@ -152,6 +156,7 @@ export default function Perfil() {
 
   return (
     <div
+      ref={alvenaria}
       className={`perfil-page ${classeDeAcento(perfil && perfil.cor_destaque)}`}
       style={destaque}
     >

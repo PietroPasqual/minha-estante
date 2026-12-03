@@ -1075,7 +1075,26 @@
     padding-bottom: 80px;
   }
   .display { font-family: 'Anton', 'Arial Narrow', Impact, sans-serif; letter-spacing: 0.5px; }
-  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, 'Courier New', monospace; }
+  /* ---------- a fonte dos números ----------
+     Era `ui-monospace, SFMono-Regular, Menlo, 'Courier New', monospace`,
+     escrita à mão em três lugares — e um quarto (`.moldura-progresso`)
+     pedia `var(--mono)`, que não existia: caía na fonte do texto sem
+     ninguém notar.
+
+     No Windows nenhuma das três primeiras existe (`ui-monospace` é só
+     do Safari; SF Mono e Menlo são do Mac), e todo número do app — o
+     "cap. 374 / 700" do card, a contagem das estatísticas, as datas do
+     diário — caía na Courier New: traço fino de máquina de escrever,
+     com serifa, ao lado da Archivo. Lia como defeito, não como estilo.
+
+     Consolas vem em todo Windows desde o Vista. Liberation Mono é a do
+     Linux, e já era nela que a Courier New caía lá (o fontconfig troca
+     uma pela outra): as fotos do `docs/telas` não mudam. Mac e iPhone
+     continuam na SF Mono, pela primeira da lista. */
+  :root {
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  .mono { font-family: var(--mono); }
   .hidden { display: none !important; }
   body.readonly .owner-only { display: none !important; }
 
@@ -1840,7 +1859,14 @@
     text-transform: uppercase;
     letter-spacing: 0.6px;
     padding: 6px 24px 6px 10px;
-    color: #fff;
+    /* O token, e não `#fff`: é o mesmo branco no tema claro, e no escuro
+       vira a tinta escura que os chips de status (`.chip.on.c-*`) já
+       usavam. Com o branco fixo, a pílula do card era a única peça de
+       status que ficava de fora da troca do `--sobre-acento` — o fundo
+       mora noutra regra, e a varredura do `contraste-acento.test.js` só
+       acha os pares escritos juntos. Medido no escuro: 3.09 no Lendo,
+       3.01 na Fila, 2.24 no Finalizado, 2.36 no Dropado. */
+    color: var(--sobre-acento);
     cursor: pointer;
     max-width: 160px;
   }
@@ -1852,19 +1878,27 @@
   .status-select option { color: var(--ink); background: var(--surface); font-weight: 600; }
   /* ---------- status travado: a obra chegou ao fim ----------
      O `disabled` do navegador não muda NADA aqui — a regra acima pinta
-     `background` e `color: #fff` por classe, e o estilo padrão de campo
+     `background` e a cor do texto por classe, e o estilo padrão de campo
      desabilitado perde para ela. Medido: o card travado e o livre saíam
      pixel a pixel iguais, e no celular não há `title` para consultar.
      Então a pista tem de ser desenhada à mão. Cor não basta sozinha
      (daltonismo, e o verde do "finalizado" já é uma cor): o cadeado
-     abaixo é o sinal que não depende de enxergar matiz. */
-  .status-select:disabled { opacity: 0.62; cursor: not-allowed; }
+     abaixo é o sinal que não depende de enxergar matiz.
+
+     ---------- e a pista NÃO é apagar a pílula ----------
+     Havia um `opacity: 0.62` aqui, de antes do cadeado. Ele apagava o
+     rótulo junto com o fundo: "FINALIZADO" saía com 2.39 de contraste no
+     tema claro e 1.93 no escuro, contra os 4.5 que todo selo deste
+     tamanho cumpre — e lia como defeito, não como trava. A pílula
+     travada já difere da livre em duas coisas que não dependem de cor:
+     a seta some e o cadeado entra no lugar dela. */
+  .status-select:disabled { cursor: not-allowed; }
   .status-wrap::after {
     content: "▾";
     position: absolute;
     right: 7px; top: 50%;
     transform: translateY(-52%);
-    color: #fff;
+    color: var(--sobre-acento);
     font-size: 10px;
     pointer-events: none;
   }
@@ -1879,7 +1913,7 @@
     right: 6px; top: 50%;
     transform: translateY(-50%);
     width: 11px; height: 11px;
-    color: #fff;
+    color: var(--sobre-acento);
     pointer-events: none;
   }
   .status-static {
@@ -1891,7 +1925,7 @@
     text-transform: uppercase;
     letter-spacing: 0.6px;
     padding: 4px 8px;
-    color: #fff;
+    color: var(--sobre-acento);
   }
   /* ---------- o favorito é um ÍCONE, e não um caractere ----------
      Duas rodadas de reclamação do dono na mesma estrela. A primeira era
@@ -2116,7 +2150,12 @@
   }
   .badge.uptodate { background: var(--green); color: var(--sobre-acento); }
   .badge.shared { background: var(--badge-shared-bg); color: var(--social); }
-  .badge.tipo { background: var(--ink); color: var(--paper); }
+  /* `gap`, e não o espaço que o JSX já escreve entre o ícone e o rótulo:
+     o `.badge` é `inline-flex`, o texto vira item anônimo do flex e o
+     espaço do começo dele é engolido. O ícone saía grudado na palavra
+     ("🎬FILME") no card, na estante do amigo, na pública e na
+     demonstração da entrada. */
+  .badge.tipo { background: var(--ink); color: var(--paper); gap: 4px; }
   .badge.pausada { background: var(--badge-paused-bg); color: var(--badge-paused-ink); }
   /* Releitura usa a cor do social, e não uma nova: a fileira de selos já
      tem seis famílias, e uma sétima cor faria o card virar arco-íris.
@@ -3179,9 +3218,14 @@
      bloco inteiro), e o botão que vem logo abaixo — "Vincular ao
      catálogo" na edição, "Buscar … e capa" na criação — nascia colado
      nele, a 2px. Só o vizinho IMEDIATO: quando há erro ou lista de
-     sugestões no meio, eles já trazem o próprio respiro. */
-  .form-obra .campo-largo > input + .btn-more,
-  .form-obra .campo-largo > input + .capa-controles { margin-top: 10px; }
+     sugestões no meio, eles já trazem o próprio respiro.
+
+     O seletor diz `.obra-topo-nome`, e não mais `.campo-largo`: quando a
+     capa foi morar ao lado do nome (0b8d3a1), o campo saiu de dentro da
+     `.campo-largo` e a regra antiga parou de casar sem ninguém notar — o
+     botão voltou a nascer colado, a 2px, nas duas larguras. */
+  .form-obra .obra-topo-nome > input + .btn-more,
+  .form-obra .obra-topo-nome > input + .capa-controles { margin-top: 10px; }
 
   /* ---------- no PC não há gaveta ----------
      Acima de 900px o modal do formulário vai a 720px e os campos vão a
@@ -3924,8 +3968,11 @@
     box-shadow: inset 0 0 0 1.5px var(--ink);
   }
   /* a seta do seletor de status era branca fixa: no tema escuro, sobre
-     a tinta clara, ela sumiria */
-  .acento-neutro .status-wrap::after { color: var(--paper); }
+     a tinta clara, ela sumiria. O cadeado da pílula travada mora no
+     mesmo lugar e tinha o mesmo defeito — ficou de fora desta regra e
+     sumia no Finalizado do tema escuro sem cor. */
+  .acento-neutro .status-wrap::after,
+  .acento-neutro .status-cadeado { color: var(--paper); }
   .acento-neutro .badge.rating {
     background: rgba(var(--ink-rgb), 0.12);
     color: var(--ink);
@@ -8240,7 +8287,7 @@
        para isso, e é o que faz o leitor de tela anunciar "tecla comando
        K" em vez de soletrar dois caracteres soltos. */
     .mast-tecla {
-      font-family: ui-monospace, SFMono-Regular, Menlo, "Courier New", monospace;
+      font-family: var(--mono);
       font-size: 10px;
       font-weight: 800;
       border: 1.5px solid var(--linha);

@@ -347,7 +347,10 @@
     cursor: pointer;
   }
   .feed-post-autor:hover .feed-post-nome { text-decoration: underline; }
-  .feed-post-autor:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+  /* `--acento`, e não `--accent`: este não existe, e um `var()` sem
+     definição anula a declaração inteira — o contorno virava `none` e
+     quem anda de Tab não via em qual autor estava. */
+  .feed-post-autor:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; border-radius: 8px; }
   /* ---------- quadradinho, e não redondo ----------
      O SVG da moldura (components/MolduraArte.jsx) desenha um QUADRADO de
      canto 12 sobre 100. Com o avatar redondo, era círculo por dentro e
@@ -689,9 +692,15 @@
 
    `12%` e não pixel: a mesma proporção tem de valer em 28px e em 84px, e
    é proporção que o desenho usa. */
+/* O fundo era `var(--card-2, #2a2a2a)`, e `--card-2` não existe: valia
+   sempre o cinza-chumbo da reserva. No tema escuro passava; no claro, a
+   inicial de quem não tem foto saía em tinta quase preta sobre ele
+   (contraste 1.28) — um quadrado escuro e mudo no meio do cartão.
+   `--surface-2` é o fundo de apoio dos dois temas, e a tinta lê sobre
+   ele nos dois. */
 .sugestao-avatar {
   width: 36px; height: 36px; flex-shrink: 0; border-radius: 12%; overflow: hidden;
-  display: grid; place-items: center; background: var(--card-2, #2a2a2a); font-weight: 800;
+  display: grid; place-items: center; background: var(--surface-2); color: var(--ink); font-weight: 800;
 }
 .sugestao-avatar img { width: 100%; height: 100%; object-fit: cover; }
 
