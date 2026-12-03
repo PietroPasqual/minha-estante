@@ -3125,6 +3125,19 @@
     background: rgba(226,59,46,0.07);
   }
   .label-hint { font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--muted); }
+  /* ---------- a ajuda em parágrafo solto ----------
+     `.label-hint` nasceu dentro do `<label>`, que já tem 13px. Num `<p>`
+     solto ele herdava os 16px do corpo e saía MAIOR que o texto que
+     ajuda. Medido: o convite das sugestões, no Social, eram quatro linhas
+     de 16px em cima de um botão de 12px; a semana vazia do For you — que
+     o próprio comentário dela chama de "linha discreta" — tinha 16px
+     centralizados, ao lado do "Digite ao menos três letras." de 12px. As
+     Configurações já tinham consertado isso só para elas.
+
+     `:where(p)` não soma especificidade: quem dá tamanho próprio ao
+     parágrafo (`.alta-estado` 12px, `.ficha-sinopse` 13px, `.clube-dica`
+     11.5px…) mora numa folha carregada depois desta e continua vencendo. */
+  :where(p).label-hint { font-size: 12.5px; line-height: 1.4; }
   .divider { border: none; border-top: 2px dashed rgba(var(--ink-rgb), 0.25); margin: 18px 0; }
   .name-row { display: flex; gap: 8px; }
   .name-row input { flex: 1; min-width: 0; }

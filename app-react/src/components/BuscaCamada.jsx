@@ -203,7 +203,18 @@ export default function BuscaCamada({ onFechar }) {
                     campo.current?.focus();
                   }}
                 >
-                  <IconEtiqueta /> {tag} <span className="mono">{n}</span>
+                  <IconEtiqueta />
+                  {/* ---------- o nome e a contagem na mesma linha de texto ----------
+                      O `.tagchip` é inline-flex: solto nele, o `<span>` da
+                      contagem vira item de flex à parte. O espaço do JSX
+                      antes dele some (sobra na borda do texto, e borda de
+                      linha não guarda espaço) e o número é centrado pela
+                      caixa da fonte mono, não pela linha de base do nome:
+                      saía "seinen⁵", colado e meio de expoente. Dentro do
+                      mesmo `<span>`, nome, espaço e número dividem a linha. */}
+                  <span>
+                    {tag} <span className="mono">{n}</span>
+                  </span>
                 </button>
               ))}
             </div>

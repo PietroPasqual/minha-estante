@@ -145,6 +145,20 @@ describe("BuscaCamada", () => {
     expect(useStore.getState().busca).toBe("#seinen");
   });
 
+  // ---------- "seinen 2", e não "seinen²" ----------
+  // O `.tagchip` é inline-flex. Filho direto dele, o número vira item de
+  // flex próprio: o espaço antes dele some e ele é centrado pela caixa da
+  // fonte mono, não pela linha de base do nome — saía colado e alto,
+  // feito expoente. Nome e número têm de morar no mesmo elemento.
+  it("a contagem de cada tag divide a linha com o nome, com espaço", () => {
+    render(<BuscaCamada onFechar={() => {}} />);
+    for (const chip of document.querySelectorAll(".busca-camada-tags .tagchip")) {
+      const conta = chip.querySelector(".mono");
+      expect(conta.parentElement, "a contagem não pode ser item de flex do chip").not.toBe(chip);
+      expect(conta.parentElement.textContent).toMatch(/\S \d+$/);
+    }
+  });
+
   it("Enter fecha a folha e devolve a estante já filtrada", () => {
     let fechou = false;
     montar({ busca: "berserk" });

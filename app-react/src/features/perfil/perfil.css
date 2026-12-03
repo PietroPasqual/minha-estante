@@ -1103,15 +1103,10 @@
 }
 
 /* ---------- o aviso em parágrafo dentro de um painel ----------
-   `.label-hint` nasceu para viver DENTRO de um `<label>`, que já tem
-   13px; usado num `<p>` solto (os dois avisos de Privacidade), ele
-   herdava os 16px do corpo e saía MAIOR que o rótulo que explica —
-   assim já era na coluna única, e o painel deixou à vista. Aqui ele
-   ganha o tamanho de ajuda, sem mexer no `.label-hint` do app. */
-.config-painel p.label-hint {
-  font-size: 12.5px;
-  line-height: 1.4;
-}
+   Aqui morava `.config-painel p.label-hint { font-size: 12.5px }`: os
+   avisos de Privacidade, em `<p>` solto, herdavam os 16px do corpo. O
+   mesmo defeito aparecia no Social e no For you, e a regra subiu para o
+   `index.css` (`:where(p).label-hint`), valendo para o app inteiro. */
 
 /* ---------- no computador, índice e painel lado a lado ----------
    Mesmo ponto de quebra da grade do Perfil (1200px, logo abaixo), e o
