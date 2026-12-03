@@ -21,6 +21,7 @@ import {
   IconEstrela,
 } from "./Icons";
 import { tagsVisiveis, estaArquivada } from "../lib/arquivo";
+import { semRepetir } from "../lib/tags";
 import { volumeDe, rotuloDe } from "../lib/volumes";
 import { seloDeReleitura, capTravado, statusTravado, avisoDeStatusTravado } from "../lib/releitura";
 import { seloDaComunidade } from "../lib/comunidade";
@@ -112,7 +113,8 @@ function Badges({ obra, alternarTag, nota, abrirHistorico }) {
       )
     );
   }
-  tagsVisiveis(obra).forEach((tag) => {
+  // a mesma tag em duas grafias na obra ("Drama" e "drama") vira um chip
+  semRepetir(tagsVisiveis(obra)).forEach((tag) => {
     partes.push(
       <button
         className="tagchip"

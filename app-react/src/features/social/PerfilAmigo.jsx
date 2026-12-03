@@ -26,6 +26,7 @@ import Avatar from "../../components/Avatar";
 import { insigniasGuardadas } from "../../lib/insignias";
 import { statusEmUso } from "../../lib/status";
 import { modulosVisiveis } from "../perfil/modulos";
+import { useAlvenaria } from "../perfil/alvenaria";
 import NivelBarra from "../perfil/NivelBarra";
 import { useEstatisticas } from "../../hooks/useEstatisticas";
 
@@ -115,6 +116,8 @@ export default function PerfilAmigo() {
   // chega —, o perfil desenha como desenhava antes deste recurso.
   const aparencia = aparencias[amigoPerfilAberto.id] || {};
   const destaque = estiloDeAcento(aparencia.cor);
+  // A mesma grade sem buracos do seu Perfil (ver `alvenaria.js`).
+  const alvenaria = useAlvenaria();
 
   const relacao = relacaoCom(user && user.id, amigoPerfilAberto.id, { amizades, seguindo });
   const botao = acaoDeSeguir(relacao);
@@ -281,7 +284,11 @@ export default function PerfilAmigo() {
     //
     // Num CONTÊINER e nunca no `<html>`: fechar o perfil desmonta o
     // elemento e leva a variável junto, que é o que faz a cor sair.
-    <div className={`perfil-page ${classeDeAcento(aparencia.cor)}`} style={destaque}>
+    <div
+      ref={alvenaria}
+      className={`perfil-page ${classeDeAcento(aparencia.cor)}`}
+      style={destaque}
+    >
       <div className="perfil-topbar-row">
         <button className="perfil-voltar" onClick={fecharPerfilAmigo}>
           ← Voltar

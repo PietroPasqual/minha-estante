@@ -11,6 +11,7 @@ vi.mock("../../../services/statsService", () => ({
 
 import { useStore } from "../../../store/useStore";
 import StatsModal from "../StatsModal";
+import { leiturasPorSemana } from "../../../services/statsService";
 
 const DIA = 86400000;
 const em = (ms) => new Date(ms).toISOString();
@@ -170,5 +171,34 @@ describe("a Coruja no painel", () => {
       leituras: [{ obra_id: "o", delta: 1, created_at: tarde }],
     });
     expect(cartao(container, "Coruja").className).toMatch(/locked/);
+  });
+});
+
+// ---------- oito semanas em branco viram uma frase ----------
+// Sem avanço nenhum, o gráfico semanal era a linha de base e oito datas
+// embaixo de um vão branco, sem dizer se faltava dado ou havia defeito.
+// Os vizinhos (notas, ano a ano) já trocavam o vazio por uma frase.
+describe("o progresso por semana", () => {
+  const SEMANAS = Array.from({ length: 8 }, (_, i) => BASE + i * 7 * DIA);
+  const vazio = /Nenhum avanço nas últimas oito semanas/;
+
+  it("sem avanço nenhum, diz isso em vez de desenhar o vazio", async () => {
+    leiturasPorSemana.mockResolvedValueOnce({ inicios: SEMANAS, valores: Array(8).fill(0) });
+    const { container } = montar([obra()]);
+    const frase = await screen.findByText(vazio);
+    expect(frase.className).toBe("stats-vazio");
+    // nenhuma das oito datas sobra embaixo de um gráfico que não existe
+    const rotulos = [...container.querySelectorAll(".bar-label")].map((r) => r.textContent);
+    expect(rotulos.some((r) => /^\d{2}\/\d{2}$/.test(r))).toBe(false);
+  });
+
+  it("com avanço em alguma semana, o gráfico volta com as oito", async () => {
+    const valores = [0, 0, 3, 0, 0, 12, 0, 5];
+    leiturasPorSemana.mockResolvedValueOnce({ inicios: SEMANAS, valores });
+    const { container } = montar([obra()]);
+    await screen.findByText("12");
+    expect(screen.queryByText(vazio)).toBeNull();
+    const rotulos = [...container.querySelectorAll(".bar-label")].map((r) => r.textContent);
+    expect(rotulos.filter((r) => /^\d{2}\/\d{2}$/.test(r))).toHaveLength(8);
   });
 });

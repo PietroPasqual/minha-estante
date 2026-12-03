@@ -51,3 +51,32 @@ describe("os botões de buscar falam a língua da estante", () => {
     expect(r.corpo, "voltou a cor fixa, que não acompanha o tema").not.toMatch(/rgba\(10\s*,/);
   });
 });
+
+// ---------- o respiro que mirava um lugar onde o campo não mora mais ----------
+// O botão logo abaixo do Nome ("Buscar … e capa", "Vincular ao catálogo")
+// nascia colado no campo, a 2px. A correção foi uma regra de vizinho
+// imediato — e ela parou de valer em silêncio quando a capa foi morar ao
+// lado do nome: o campo saiu de dentro da `.campo-largo`, o seletor
+// continuou no arquivo e o botão voltou a encostar.
+//
+// Por isso o teste não confere um nome escrito à mão: ele descobre, no
+// próprio formulário, em que bloco o campo Nome mora, e exige que a
+// regra mire ESSE bloco. Se o campo mudar de casa de novo, quem mudou
+// fica sabendo aqui, e não pela foto.
+describe("o botão abaixo do Nome não nasce colado nele", () => {
+  const jsx = readFileSync(resolve(process.cwd(), "src/features/estante/ObraForm.jsx"), "utf8");
+  const antes = jsx.slice(0, jsx.indexOf('id="f-name"'));
+  const bloco = [...antes.matchAll(/<div className="([^"]+)"/g)].at(-1)?.[1] ?? "";
+  const casa = bloco.split(/\s+/).find((c) => c && c !== "field");
+
+  it("o campo Nome mora num bloco com classe própria", () => {
+    expect(casa, "não achei o bloco do campo Nome no ObraForm.jsx").toBeTruthy();
+  });
+
+  it.each([".capa-controles", ".btn-more"])("o %s logo abaixo ganha 10px de respiro", (vizinho) => {
+    const sel = `.form-obra .${casa} > input + ${vizinho}`;
+    const r = regra(sel);
+    expect(r, `${sel} não existe: o botão volta a nascer colado no campo`).toBeTruthy();
+    expect(r.corpo).toMatch(/margin-top:\s*10px/);
+  });
+});

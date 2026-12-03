@@ -5,6 +5,7 @@
 const texto = (s) => String(s || "").toLowerCase();
 
 import { estaArquivada } from "./arquivo";
+import { chaveTag } from "./tags";
 
 // A lista e as ações da estante usam os mesmos critérios da loja.
 export function criteriosDaEstante({
@@ -57,10 +58,11 @@ export const GRUPOS_DE_MIDIA = {
 export function combinaComBusca(obra, busca, tagsDa = (o) => o.tags || []) {
   const q = texto(busca).trim();
   if (!q) return true;
-  const soTag = q.startsWith("#") ? q.slice(1) : null;
+  // `#Drama` acha a obra marcada "drama": a tag é a mesma (lib/tags.js)
+  const soTag = q.startsWith("#") ? chaveTag(q.slice(1)) : null;
   const tags = tagsDa(obra) || [];
   return soTag
-    ? tags.some((t) => texto(t) === soTag)
+    ? tags.some((t) => chaveTag(t) === soTag)
     : texto(obra.name).includes(q) ||
         tags.some((t) => texto(t).includes(q)) ||
         texto(obra.serie).includes(q);
@@ -93,13 +95,13 @@ export function filtrarObras(obras, criterios = {}) {
     r = r.filter((o) => aceitos.includes(o.tipo || "manga"));
   }
 
-  // tags combinadas
+  // tags combinadas, sem diferenciar maiúscula (a regra é a do lib/tags.js)
   if (tags.length) {
     r = r.filter((o) => {
-      const dela = (o.tags || []).map(texto);
+      const dela = new Set((o.tags || []).map(chaveTag));
       return modoTag === "ou"
-        ? tags.some((t) => dela.includes(texto(t)))
-        : tags.every((t) => dela.includes(texto(t)));
+        ? tags.some((t) => dela.has(chaveTag(t)))
+        : tags.every((t) => dela.has(chaveTag(t)));
     });
   }
 

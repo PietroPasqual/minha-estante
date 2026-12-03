@@ -236,6 +236,16 @@ describe("o gênero que a fonte manda vira tag", () => {
 describe("o que já está na estante", () => {
   const estante = [{ id: "1", name: "Berserk" }];
 
+  // Quem escreve "drama" à mão não ganha um "Drama" do lado a cada obra
+  // importada: o gênero entra na grafia que a estante já usa (lib/tags.js).
+  it("o gênero importado entra na grafia que a estante já usa", () => {
+    const r = prepararImportacao(
+      [entrada({ titulo: "Monster", titulos: ["Monster"], generos: ["Drama", "Mystery"] })],
+      [{ id: "1", name: "Berserk", tags: ["drama"] }]
+    );
+    expect(r.novas[0].obra.tags).toEqual(["drama", "Mistério"]);
+  });
+
   it("acha a repetida mesmo escrita de outro jeito", () => {
     const r = prepararImportacao([entrada({ titulo: "  berserk!  " })], estante);
     expect(r.novas).toHaveLength(0);

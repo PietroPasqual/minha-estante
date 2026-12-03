@@ -19,6 +19,7 @@ import {
 import { resumo } from "../../lib/sinopse";
 import { emPortugues, aOferecer } from "../../lib/generos";
 import { TAG_ARQUIVO, tagsVisiveis, estaArquivada } from "../../lib/arquivo";
+import { grafiaDaEstante, tagsParaGravar } from "../../lib/tags";
 import { statusTravado, avisoDeStatusTravado } from "../../lib/releitura";
 import { IconeTipo, IconBusca, IconEnviar, IconChevronDir } from "../../components/Icons";
 import { buscarCapitulos, buscarVolumes } from "../../services/capitulosService";
@@ -277,7 +278,14 @@ export default function ObraForm() {
       .map((s) => s.trim())
       .filter(Boolean)
       .filter((t) => t !== TAG_ARQUIVO);
-    return estaArquivada(edit || {}) ? [...escritas, TAG_ARQUIVO] : escritas;
+    // ---------- tag nova entra na grafia da estante ----------
+    // Aceitar "+ Drama" do catálogo numa estante que escreve "drama"
+    // gravava uma segunda grafia da mesma tag. A nova sai como as outras
+    // obras já escrevem; a que esta obra já tinha não é mexida
+    // (lib/tags.js explica por quê).
+    const outras = obras.filter((o) => o.id !== edit?.id);
+    const finais = tagsParaGravar(tagsVisiveis(edit || {}), escritas, grafiaDaEstante(outras));
+    return estaArquivada(edit || {}) ? [...finais, TAG_ARQUIVO] : finais;
   };
 
   const adicionarTag = (g) => {

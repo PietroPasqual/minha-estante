@@ -27,6 +27,7 @@ import AbasDemonstracao from "./AbasDemonstracao";
 import { exemplosDaDemonstracao } from "./dadosDemonstracao";
 import RodapePublico from "./RodapePublico";
 import { guardarObrasDaDemonstracao } from "../../lib/demonstracaoGuardada";
+import { alternarTagNaLista } from "../../lib/tags";
 import "./publico.css";
 
 // Apenas estado desta tela: experimentar não cria sessão, não escreve
@@ -115,10 +116,7 @@ export default function Demonstracao({ aoVoltar, aoCriarConta, aoAjuda }) {
     if (statusTravado(obra)) return;
     editar(obra.id, carimbarFim(obra, completarProgresso(obra, { status })));
   };
-  const alternarTag = (tag) =>
-    setTagsAtivas((atuais) =>
-      atuais.includes(tag) ? atuais.filter((item) => item !== tag) : [...atuais, tag]
-    );
+  const alternarTag = (tag) => setTagsAtivas((atuais) => alternarTagNaLista(atuais, tag));
   const limparSelecao = () => {
     setBusca("");
     setTipo("");

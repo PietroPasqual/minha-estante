@@ -157,7 +157,17 @@ describe("nenhuma regra volta a escrever o branco à mão", () => {
 
   // Lista fixa porque a varredura acima não os encontra: o fundo mora em
   // outra regra. Se aparecer um terceiro caso assim, ele entra aqui à mão.
-  for (const seletor of [".tab.active", ".tab.tab-social.active"]) {
+  //
+  // E apareceram mais dois: a pílula de status do card e a da estante de
+  // outra pessoa. As duas pintam o fundo por status (`.status-select.lendo`
+  // …) e o texto na regra base — e continuavam brancas no tema escuro,
+  // de 2.24 a 3.09 de contraste, até uma foto do Finalizado travado.
+  for (const seletor of [
+    ".tab.active",
+    ".tab.tab-social.active",
+    ".status-select",
+    ".status-static",
+  ]) {
     it(`${seletor} usa o token`, () => {
       // pelo parser: `indexOf(seletor)` acha o primeiro casamento de
       // TEXTO — que pode estar dentro de um comentário ou de um seletor

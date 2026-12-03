@@ -11,10 +11,11 @@ import { STATUS } from "../../lib/helpers";
 // Eram sete: a coluna do quadro (`.kb-head`) saiu da lista quando o
 // quadro foi removido do app.
 //
-// O estrago não é estético. `.status-select` tem `color: #fff` fixo:
-// sem a regra de fundo, o rótulo do status vira texto branco no papel
-// claro — invisível. Foi o que aconteceu ao criar `em_pausa`, e só
-// apareceu medindo a tela.
+// O estrago não é estético. `.status-select` pinta o texto com
+// `--sobre-acento`, que no tema claro é branco: sem a regra de fundo, o
+// rótulo do status vira texto branco no papel claro — invisível. Foi o
+// que aconteceu ao criar `em_pausa` (o texto ainda era `#fff` escrito à
+// mão), e só apareceu medindo a tela.
 //
 // Este teste lê o CSS de verdade. É grosseiro de propósito: qualquer
 // coisa mais esperta não pegaria o caso que importa.
@@ -50,5 +51,21 @@ describe("cada status tem cor em todas as telas", () => {
       expect(regra, `sem regra para ${k}`).toBeTruthy();
       expect(regra, `a regra de ${k} não define background`).toMatch(/background:/);
     }
+  });
+});
+
+// ---------- a trava é um cadeado, não um rótulo apagado ----------
+// A pílula de quem chegou ao fim ("Finalizado", com o cadeado) tinha
+// `opacity: 0.62`, de antes de o cadeado existir. A opacidade apagava o
+// fundo E o texto: 2.39 de contraste no tema claro e 1.93 no escuro —
+// lia como defeito, e não como trava. O cadeado e a seta que some já
+// dizem que não dá para trocar dali, sem custar a leitura.
+describe("a pílula travada continua legível", () => {
+  it("não apaga a pílula com opacidade", () => {
+    const linha = css.split("\n").find((l) => l.includes(".status-select:disabled"));
+    expect(linha, "a regra da pílula travada sumiu").toBeTruthy();
+    expect(linha, "a opacidade voltou: o rótulo do status travado fica ilegível").not.toMatch(
+      /opacity/
+    );
   });
 });

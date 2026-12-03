@@ -118,8 +118,19 @@ export default function StatsModal() {
           O que dá, e é honesto, é o número parar de dizer "capítulos"
           quando conta episódio e minuto também. */}
       <p className="chart-title">Progresso por semana</p>
+      {/* ---------- oito semanas em branco não são um gráfico ----------
+          Sem avanço nenhum, sobravam a linha de base e oito datas embaixo
+          de ~300px de vazio — e nada dizendo se aquilo era falta de dado
+          ou defeito. As duas figuras vizinhas ("Como você dá nota" e "Ano
+          a ano") já trocam o gráfico vazio por uma frase que diz de onde
+          o dado vem; esta faz o mesmo. Zero é "nenhum", não "carregando". */}
       {!semanas ? (
         <div className="loading mono">carregando…</div>
+      ) : !semanas.valores.some((v) => v > 0) ? (
+        <p className="stats-vazio">
+          Nenhum avanço nas últimas oito semanas. Cada capítulo, episódio ou página que você marca
+          na estante vira uma barra aqui.
+        </p>
       ) : (
         <GraficoBarras
           formatar={fmtChap}

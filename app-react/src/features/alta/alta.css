@@ -665,14 +665,10 @@
 }
 .pv-genero.on { border-style: solid; border-color: var(--ink); background: var(--surface); color: var(--ink); }
 
-/* O cabeçalho da seção e o "trocar" na mesma linha: a ação pertence à
-   lista inteira, e é ali que ela é procurada. O `CabecalhoSecao` cresce
-   e empurra o botão para a direita. */
-.pv-cabecalho { display: flex; align-items: flex-start; gap: 10px; }
-.pv-cabecalho > :first-child { flex: 1 1 auto; min-width: 0; }
+/* O "trocar" mora no encaixe do `CabecalhoSecao` (`.cab-secao-controle`):
+   a ação pertence à lista inteira, e é no cabeçalho dela que é
+   procurada. O encaixe já fica à direita e na linha de baixo do texto. */
 .pv-trocar {
-  flex: 0 0 auto;
-  margin-top: 2px;
   border: 1.5px solid rgba(var(--ink-rgb), 0.45);
   border-radius: 999px;
   background: var(--surface);

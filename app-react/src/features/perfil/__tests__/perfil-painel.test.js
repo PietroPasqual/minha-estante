@@ -114,3 +114,61 @@ describe("identidade, acervo e manutenção têm pesos diferentes", () => {
     expect(bloco(IDENT)).not.toMatch(/border-top:\s*[1-9]/);
   });
 });
+
+// ---------- a alvenaria e a zona desfeita também só existem no painel ----------
+// O painel do PC deixou de ter fileiras compartilhadas (ver
+// `alvenaria.js`): a zona do Acervo se desfaz na grade da página
+// (`display: contents`) e, com o script ligado, as fileiras passam a ter
+// 2px. As duas coisas só fazem sentido com a grade de duas colunas.
+// Escapando do `@media`, no celular a zona perderia a margem que a
+// separa da identidade (caixa `contents` não tem margem) — e o
+// `[data-alvenaria]` empilharia a página inteira no mesmo lugar.
+describe("a alvenaria só vale no painel", () => {
+  const recortes = [];
+  for (const m of css.matchAll(/@media ([^{]+)\{/g)) {
+    let i = m.index + m[0].length;
+    let nivel = 1;
+    while (i < css.length && nivel > 0) {
+      if (css[i] === "{") nivel++;
+      else if (css[i] === "}") nivel--;
+      i++;
+    }
+    recortes.push({ condicao: m[1].trim(), corpo: css.slice(m.index + m[0].length, i - 1) });
+  }
+  const semComentario = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "");
+  const onde = (padrao) => recortes.filter((b) => padrao.test(semComentario(b.corpo)));
+  const fora = recortes.reduce((s, b) => s.replace(b.corpo, ""), css);
+
+  it("a zona do Acervo só se desfaz no painel", () => {
+    const padrao = /\.perfil-zona-corpo\s*\{[^}]*display:\s*contents/;
+    expect(onde(padrao).length, "sumiu o `display: contents` da zona").toBeGreaterThan(0);
+    for (const b of onde(padrao)) expect(b.condicao).toMatch(/min-width:\s*1200px/);
+    expect(semComentario(fora)).not.toMatch(/display:\s*contents/);
+  });
+
+  it("as fileiras miúdas só existem no painel, e lá o vão sai da grade", () => {
+    const padrao = /\[data-alvenaria\]\s*\{[^}]*\}/;
+    const achados = onde(padrao);
+    expect(achados.length, "sumiu a regra da alvenaria").toBeGreaterThan(0);
+    for (const b of achados) {
+      expect(b.condicao).toMatch(/min-width:\s*1200px/);
+      const regra = semComentario(b.corpo).match(padrao)[0];
+      expect(regra, "com fileiras de 2px, o vão é do item").toMatch(/row-gap:\s*0/);
+      expect(regra).toMatch(/grid-auto-rows:\s*var\(--passo-alvenaria/);
+    }
+    expect(semComentario(fora)).not.toContain("data-alvenaria");
+  });
+
+  // O script soma o vão na altura de cada item lendo `--vao-alvenaria`.
+  // Se a grade sem script usasse outro número, o painel mudaria de ritmo
+  // conforme o navegador tem ou não `ResizeObserver`.
+  it("o vão que o script lê é o mesmo da grade sem ele", () => {
+    const comVao = onde(/\.perfil-page\s*\{[^}]*--vao-alvenaria:\s*\d+px/);
+    expect(comVao.length).toBeGreaterThan(0);
+    for (const b of comVao) {
+      expect(semComentario(b.corpo)).toMatch(
+        /\.perfil-page\s*\{[^}]*row-gap:\s*var\(--vao-alvenaria\)/
+      );
+    }
+  });
+});

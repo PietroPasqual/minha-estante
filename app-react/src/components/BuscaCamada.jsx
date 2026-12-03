@@ -3,6 +3,7 @@ import Camada from "./Camada";
 import Vazio from "./Vazio";
 import { useCampos } from "../store/useCampos";
 import { estaArquivada, tagsVisiveis } from "../lib/arquivo";
+import { agruparTags } from "../lib/tags";
 import { combinaComBusca } from "../lib/filtros";
 import { IconBusca, IconEtiqueta } from "./Icons";
 import { fmtChap, tipoDe } from "../lib/helpers";
@@ -63,12 +64,16 @@ export default function BuscaCamada({ onFechar }) {
   const campo = useRef(null);
 
   // As seis tags mais usadas, por contagem. Seis porque cabem em duas
-  // linhas num telefone de 320px sem virar uma parede de chips.
-  const tags = useMemo(() => {
-    const conta = new Map();
-    for (const o of obras) for (const t of tagsVisiveis(o)) conta.set(t, (conta.get(t) || 0) + 1);
-    return [...conta.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
-  }, [obras]);
+  // linhas num telefone de 320px sem virar uma parede de chips. "Drama" e
+  // "drama" contam juntas: é a mesma tag (lib/tags.js), e separadas elas
+  // gastavam dois dos seis lugares com metade do número cada.
+  const tags = useMemo(
+    () =>
+      agruparTags(obras.map(tagsVisiveis))
+        .sort((a, b) => b.n - a.n)
+        .slice(0, 6),
+    [obras]
+  );
 
   // Respeita a escolha entre estante e arquivo, sem aplicar aba nem tipo: aqui
   // a pergunta é "existe isso na minha estante?", e não "isso passa nos
@@ -193,7 +198,7 @@ export default function BuscaCamada({ onFechar }) {
           <div className="busca-camada-atalhos">
             <p className="busca-camada-titulo">Suas tags mais usadas</p>
             <div className="busca-camada-tags">
-              {tags.map(([tag, n]) => (
+              {tags.map(({ tag, n }) => (
                 <button
                   type="button"
                   key={tag}
@@ -203,7 +208,18 @@ export default function BuscaCamada({ onFechar }) {
                     campo.current?.focus();
                   }}
                 >
-                  <IconEtiqueta /> {tag} <span className="mono">{n}</span>
+                  <IconEtiqueta />
+                  {/* ---------- o nome e a contagem na mesma linha de texto ----------
+                      O `.tagchip` é inline-flex: solto nele, o `<span>` da
+                      contagem vira item de flex à parte. O espaço do JSX
+                      antes dele some (sobra na borda do texto, e borda de
+                      linha não guarda espaço) e o número é centrado pela
+                      caixa da fonte mono, não pela linha de base do nome:
+                      saía "seinen⁵", colado e meio de expoente. Dentro do
+                      mesmo `<span>`, nome, espaço e número dividem a linha. */}
+                  <span>
+                    {tag} <span className="mono">{n}</span>
+                  </span>
                 </button>
               ))}
             </div>

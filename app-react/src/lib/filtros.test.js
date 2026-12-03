@@ -146,3 +146,22 @@ describe("filtros combinados", () => {
     expect(notas.map((x) => x.name)).toEqual(["Aaa", "Zzz"]);
   });
 });
+
+// ---------- "#Drama" acha "drama", e "#acao" acha "ação" ----------
+// A tag é a mesma em qualquer maiúscula, com ou sem acento e com espaço
+// nas pontas — a régua é a do lib/tags.js, a mesma que monta a lista de
+// chips do painel.
+describe("tag sem diferenciar maiúscula nem acento", () => {
+  const lista = [o({ name: "Um", tags: ["drama"] }), o({ name: "Dois", tags: ["Drama "] })];
+
+  it("o filtro de tags e a busca por #tag casam qualquer grafia", () => {
+    expect(filtrarObras(lista, { tags: ["DRAMA"] })).toHaveLength(2);
+    expect(filtrarObras(lista, { busca: "#Drama" })).toHaveLength(2);
+  });
+
+  it("e acento também não separa", () => {
+    const comAcento = [o({ name: "Um", tags: ["ação"] }), o({ name: "Dois", tags: ["Acao"] })];
+    expect(filtrarObras(comAcento, { tags: ["ACAO"] })).toHaveLength(2);
+    expect(filtrarObras(comAcento, { busca: "#ação" })).toHaveLength(2);
+  });
+});

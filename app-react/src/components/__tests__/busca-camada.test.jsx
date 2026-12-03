@@ -145,6 +145,35 @@ describe("BuscaCamada", () => {
     expect(useStore.getState().busca).toBe("#seinen");
   });
 
+  // ---------- "seinen 2", e não "seinen²" ----------
+  // O `.tagchip` é inline-flex. Filho direto dele, o número vira item de
+  // flex próprio: o espaço antes dele some e ele é centrado pela caixa da
+  // fonte mono, não pela linha de base do nome — saía colado e alto,
+  // feito expoente. Nome e número têm de morar no mesmo elemento.
+  it("a contagem de cada tag divide a linha com o nome, com espaço", () => {
+    render(<BuscaCamada onFechar={() => {}} />);
+    for (const chip of document.querySelectorAll(".busca-camada-tags .tagchip")) {
+      const conta = chip.querySelector(".mono");
+      expect(conta.parentElement, "a contagem não pode ser item de flex do chip").not.toBe(chip);
+      expect(conta.parentElement.textContent).toMatch(/\S \d+$/);
+    }
+  });
+
+  // "Drama" e "drama" são a mesma tag (lib/tags.js): separadas, gastavam
+  // dois dos seis atalhos, cada um com metade do número.
+  it("as grafias de uma tag viram um atalho só, contando as obras de todas", () => {
+    montar({
+      obras: [
+        { id: "1", name: "A", tags: ["Drama"], status: "lendo" },
+        { id: "2", name: "B", tags: ["drama"], status: "lendo" },
+        { id: "3", name: "C", tags: ["drama", "seinen"], status: "lendo" },
+      ],
+    });
+    render(<BuscaCamada onFechar={() => {}} />);
+    const chips = [...document.querySelectorAll(".busca-camada-tags .tagchip")];
+    expect(chips.map((c) => c.textContent)).toEqual(["drama 3", "seinen 1"]);
+  });
+
   it("Enter fecha a folha e devolve a estante já filtrada", () => {
     let fechou = false;
     montar({ busca: "berserk" });
