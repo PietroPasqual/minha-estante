@@ -146,3 +146,15 @@ describe("filtros combinados", () => {
     expect(notas.map((x) => x.name)).toEqual(["Aaa", "Zzz"]);
   });
 });
+
+// ---------- "#Drama" acha "drama" ----------
+// A tag é a mesma em qualquer maiúscula e com espaço nas pontas — a régua
+// é a do lib/tags.js, a mesma que monta a lista de chips do painel.
+describe("tag sem diferenciar maiúscula", () => {
+  const lista = [o({ name: "Um", tags: ["drama"] }), o({ name: "Dois", tags: ["Drama "] })];
+
+  it("o filtro de tags e a busca por #tag casam qualquer grafia", () => {
+    expect(filtrarObras(lista, { tags: ["DRAMA"] })).toHaveLength(2);
+    expect(filtrarObras(lista, { busca: "#Drama" })).toHaveLength(2);
+  });
+});

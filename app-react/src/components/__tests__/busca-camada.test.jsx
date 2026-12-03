@@ -159,6 +159,21 @@ describe("BuscaCamada", () => {
     }
   });
 
+  // "Drama" e "drama" são a mesma tag (lib/tags.js): separadas, gastavam
+  // dois dos seis atalhos, cada um com metade do número.
+  it("as grafias de uma tag viram um atalho só, contando as obras de todas", () => {
+    montar({
+      obras: [
+        { id: "1", name: "A", tags: ["Drama"], status: "lendo" },
+        { id: "2", name: "B", tags: ["drama"], status: "lendo" },
+        { id: "3", name: "C", tags: ["drama", "seinen"], status: "lendo" },
+      ],
+    });
+    render(<BuscaCamada onFechar={() => {}} />);
+    const chips = [...document.querySelectorAll(".busca-camada-tags .tagchip")];
+    expect(chips.map((c) => c.textContent)).toEqual(["drama 3", "seinen 1"]);
+  });
+
   it("Enter fecha a folha e devolve a estante já filtrada", () => {
     let fechou = false;
     montar({ busca: "berserk" });

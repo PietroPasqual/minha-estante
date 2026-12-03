@@ -246,3 +246,27 @@ describe("diaPorExtenso", () => {
     expect(diaPorExtenso("nada")).toBe("nada");
   });
 });
+
+// ---------- a tag do ano não se divide por causa de uma maiúscula ----------
+// Sem gênero conhecido, o "mais frequente" cai na tag. "Reler" e "reler"
+// são a mesma tag (lib/tags.js): contadas à parte, cada uma tinha metade
+// do número, e a do ano podia sair outra.
+describe("a tag mais frequente do ano", () => {
+  it("as grafias de uma tag somam juntas", () => {
+    const r = calcularRetrospectiva({
+      ano: 2025,
+      obras: [
+        obra("a", { tags: ["Reler"] }),
+        obra("b", { tags: ["reler"] }),
+        obra("c", { tags: ["favoritas"] }),
+      ],
+      leituras: [
+        leitura("a", 1, local(2025, 2, 1)),
+        leitura("b", 1, local(2025, 2, 2)),
+        leitura("c", 1, local(2025, 2, 3)),
+      ],
+      hoje: new Date(2026, 0, 15),
+    });
+    expect(r.maisFrequente).toEqual({ nome: "reler", n: 2, tipo: "tag" });
+  });
+});

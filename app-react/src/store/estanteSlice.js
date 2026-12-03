@@ -89,6 +89,7 @@ import {
 } from "../lib/fila";
 import { filaExecutar, filaAplicar, filaRemoverOperacao, observarConfirmacoes } from "../lib/fila";
 import { escrever, ler } from "../lib/armazenamento";
+import { grafiaDaEstante, temTag } from "../lib/tags";
 
 // O banco não conhece a coluna: quem não rodou `releituras.sql` ou
 // `finalizacoes.sql`. O código do PostgREST é o do PostgreSQL
@@ -892,18 +893,23 @@ export const criarEstanteSlice = (set, get) => ({
   // Não cabe no `aplicarEmLote`: lá a MESMA mudança vai para todas, e a
   // tag tem de SOMAR à lista de cada obra, que é diferente em cada uma.
   // Obra que já tem a tag não muda (e não grava nada).
+  //
+  // "Já tem" é sem diferenciar maiúscula: a obra marcada "Drama" já tem
+  // "drama", e somar a segunda grafia era repetir a tag nela. E a tag
+  // entra na grafia que a estante já usa, se usa alguma (lib/tags.js).
   etiquetarEmLote: async (texto) => {
-    const tag = String(texto || "")
+    const digitada = String(texto || "")
       .trim()
       .replace(/^#/, "")
       .toLowerCase();
     const minha = guardaDeConta(get);
     const { selecionadas, obras } = get();
-    if (!tag || !selecionadas.length) return;
+    if (!digitada || !selecionadas.length) return;
+    const tag = grafiaDaEstante(obras)(digitada);
     set({ selecionadas: [] });
     const mapa = {};
     for (const o of obras)
-      if (selecionadas.includes(o.id) && !(o.tags || []).includes(tag))
+      if (selecionadas.includes(o.id) && !temTag(o.tags, tag))
         mapa[o.id] = { tags: [...(o.tags || []), tag] };
     const ids = Object.keys(mapa);
     if (!ids.length) {

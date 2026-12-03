@@ -32,6 +32,22 @@ describe("etiquetarEmLote", () => {
     expect(useStore.getState().selecionadas).toEqual([]);
   });
 
+  // "Shounen" e "shounen" são a mesma tag (lib/tags.js): a obra que já
+  // tinha não ganha a segunda grafia, e a que não tinha recebe a grafia
+  // que a estante já usa.
+  it("já tem em outra grafia conta como já tem, e a tag sai como a estante escreve", async () => {
+    useStore.setState({
+      obras: [
+        { id: "a", name: "A", tags: ["Shounen"] },
+        { id: "b", name: "B", tags: [] },
+      ],
+      selecionadas: ["a", "b"],
+    });
+    await useStore.getState().etiquetarEmLote("shounen");
+    const tags = Object.fromEntries(useStore.getState().obras.map((o) => [o.id, o.tags]));
+    expect(tags).toEqual({ a: ["Shounen"], b: ["Shounen"] });
+  });
+
   it("se todas já tinham, só avisa", async () => {
     useStore.setState({ selecionadas: ["b"] });
     await useStore.getState().etiquetarEmLote("shounen");

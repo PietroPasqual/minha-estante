@@ -3,6 +3,7 @@ import Segmentado from "../../components/Segmentado";
 import CabecalhoSecao from "../../components/CabecalhoSecao";
 import { TIPOS } from "../../lib/helpers";
 import { tagsVisiveis } from "../../lib/arquivo";
+import { agruparTags, temTag } from "../../lib/tags";
 import { IconeTipo } from "../../components/Icons";
 import "./estante.css";
 
@@ -21,7 +22,15 @@ export default function PainelFiltros({ modelo, quantidade, onFechar, ancora }) 
     setNotaMin,
     limparFiltros,
   } = modelo;
-  const tags = [...new Set(obras.flatMap(tagsVisiveis))].sort((a, b) => a.localeCompare(b));
+  // ---------- um chip por tag, e não por grafia ----------
+  // Com `new Set` de grafia exata, "Drama", "drama" e "DRAMA" eram três
+  // chips — e o filtro de qualquer um deles já trazia as três obras. A
+  // importação traz gênero com maiúscula e quem digita escreve em
+  // minúscula, então numa estante grande o painel enchia de repetidas.
+  // O chip sai na grafia que a maioria das obras usa (lib/tags.js).
+  const tags = agruparTags(obras.map(tagsVisiveis))
+    .map(({ tag }) => tag)
+    .sort((a, b) => a.localeCompare(b));
 
   // ---------- "Nota" existe aqui, e não existia em lugar nenhum ----------
   // O `lib/filtros.js` sabe ordenar por nota desde sempre, e o `<select>`
@@ -80,17 +89,21 @@ export default function PainelFiltros({ modelo, quantidade, onFechar, ancora }) 
         <>
           <CabecalhoSecao titulo="Tags" nivel={2} />
           <div className="chips filtro-tags">
-            {tags.map((t) => (
-              <button
-                type="button"
-                key={t}
-                className={`tagchip ${tagsAtivas.includes(t) ? "on" : ""}`}
-                aria-pressed={tagsAtivas.includes(t)}
-                onClick={() => alternarTag(t)}
-              >
-                #{t}
-              </button>
-            ))}
+            {tags.map((t) => {
+              // ligada pelo card como "Drama", acende aqui no "drama"
+              const ligada = temTag(tagsAtivas, t);
+              return (
+                <button
+                  type="button"
+                  key={t}
+                  className={`tagchip ${ligada ? "on" : ""}`}
+                  aria-pressed={ligada}
+                  onClick={() => alternarTag(t)}
+                >
+                  #{t}
+                </button>
+              );
+            })}
           </div>
           {/* Só faz pergunta quando ela existe: com uma tag marcada,
               "todas" e "qualquer uma" dão o mesmo resultado, e um

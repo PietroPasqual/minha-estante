@@ -30,6 +30,7 @@ import { obrasDaPasta } from "../lib/pastas";
 import { chaveDoContexto, ordemEstavel } from "../lib/ordem-estavel";
 import { IDIOMA_PADRAO } from "../lib/i18n";
 import { PAINEIS_CONFIG } from "../lib/rota";
+import { alternarTagNaLista } from "../lib/tags";
 
 let toastTimer = null;
 // Para pausar o aviso sob o mouse: quando ele acaba e quanto faltava ao
@@ -622,10 +623,9 @@ export const criarUiSlice = (set, get) => ({
 
   fecharPasta: () => set({ pastaAberta: null }),
 
-  alternarTag: (tag) => {
-    const atuais = get().tagsAtivas;
-    set({ tagsAtivas: atuais.includes(tag) ? atuais.filter((t) => t !== tag) : [...atuais, tag] });
-  },
+  // "Drama" e "drama" são um filtro só (ver lib/tags.js): o chip do card
+  // desliga o que o painel ligou, mesmo com a grafia diferente.
+  alternarTag: (tag) => set({ tagsAtivas: alternarTagNaLista(get().tagsAtivas, tag) }),
 
   setModoTag: (modoTag) => {
     escrever("estante:modo-tag", modoTag);

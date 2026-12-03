@@ -4,6 +4,7 @@ import { useStore } from "../../../store/useStore";
 import GenerosCard from "../GenerosCard";
 import NotasCard from "../NotasCard";
 import { tagsDoGenero } from "../irParaEstante";
+import { filtrarObras } from "../../../lib/filtros";
 
 // ---------- o gráfico vira porta da estante ----------
 const obras = [
@@ -38,6 +39,24 @@ describe("tocar no gráfico abre a estante filtrada", () => {
     expect(s.busca).toBe("");
     expect(s.modoTag).toBe("ou");
     expect([...s.tagsAtivas].sort()).toEqual(["Ação", "acao"].sort());
+  });
+
+  // "Ação" e "ação" já são um filtro só (lib/tags.js). Ligar as duas
+  // grafias, uma depois da outra, desligava na segunda o que a primeira
+  // tinha ligado — e a estante abria sem as obras do gênero tocado.
+  it("grafias que só mudam a maiúscula entram uma vez, e a estante traz todas", () => {
+    const casos = [
+      { id: "1", name: "A", tags: ["Ação"], rating: 9 },
+      { id: "2", name: "B", tags: ["ação"], rating: 8 },
+      { id: "3", name: "C", tags: ["acao"], rating: 7 },
+    ];
+    useStore.setState({ obras: casos });
+    render(<GenerosCard obras={casos} />);
+    fireEvent.click(screen.getAllByRole("button", { name: "Ação" })[0]);
+    const { tagsAtivas, modoTag } = useStore.getState();
+    expect(tagsAtivas).toHaveLength(2);
+    const achadas = filtrarObras(casos, { tags: tagsAtivas, modoTag }).map((o) => o.id);
+    expect(achadas.sort()).toEqual(["1", "2", "3"]);
   });
 
   it("a barra da nota filtra por nota mínima", () => {

@@ -35,6 +35,7 @@ import { melhorStreak } from "./streak";
 import { datasDeFim, datasDeReleitura, inicioDaPrimeira } from "./releitura";
 import { porGenero } from "./estatisticas";
 import { tagsVisiveis } from "./arquivo";
+import { agruparTags } from "./tags";
 import { CONQUISTAS, calcularStats, idsDesbloqueados } from "./conquistas";
 
 // Reexportadas para quem pensa na retrospectiva como um arquivo só.
@@ -217,11 +218,9 @@ export function calcularRetrospectiva({ ano, obras, leituras, totaisAgora = null
     ? { nome: generos[0].genero, n: generos[0].n, tipo: "genero" }
     : null;
   if (!maisFrequente) {
-    const tags = new Map();
-    for (const o of obrasDoAno)
-      for (const t of tagsVisiveis(o)) tags.set(t, (tags.get(t) || 0) + 1);
-    const top = [...tags.entries()].sort((a, b) => b[1] - a[1])[0];
-    if (top) maisFrequente = { nome: top[0], n: top[1], tipo: "tag" };
+    // "Drama" e "drama" somam juntas: é uma tag só (lib/tags.js)
+    const top = agruparTags(obrasDoAno.map(tagsVisiveis)).sort((a, b) => b.n - a.n)[0];
+    if (top) maisFrequente = { nome: top.tag, n: top.n, tipo: "tag" };
   }
 
   // ---------- as conquistas do ano (reconstruídas) ----------

@@ -21,6 +21,7 @@
 
 import { normalizar } from "./helpers";
 import { aOferecer } from "./generos";
+import { grafiaDaEstante, semRepetir } from "./tags";
 
 // ---------- Uma tabela de status para as duas fontes ----------
 // A chave é o valor da plataforma em MAIÚSCULAS e sem espaço nem hífen,
@@ -183,6 +184,9 @@ const inteiroPositivo = (v) => {
 // `duplicadas` volta com a obra que já existe junto, porque a tela
 // mostra as duas lado a lado — sem isso ela teria de procurar de novo.
 export function prepararImportacao(entradas, obras) {
+  // O gênero importado entra na grafia que a estante já usa: quem escreve
+  // "drama" à mão não ganha trezentos "Drama" ao lado (lib/tags.js).
+  const naGrafia = grafiaDaEstante(obras);
   const naEstante = new Map();
   for (const o of obras || []) {
     const k = chaveDeObra(o && o.name);
@@ -217,7 +221,7 @@ export function prepararImportacao(entradas, obras) {
     }
 
     chaves.forEach((k) => jaVistas.add(k));
-    novas.push({ entrada, obra });
+    novas.push({ entrada, obra: { ...obra, tags: semRepetir(obra.tags.map(naGrafia)) } });
   }
 
   return { novas, duplicadas, invalidas };
