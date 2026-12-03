@@ -1,4 +1,6 @@
 // @ts-check
+import { chaveDeGenero } from "./generos";
+
 // ---------- "Drama", "drama" e "DRAMA" são a mesma tag ----------
 // Tag é texto livre, e chega por três portas: digitada no formulário,
 // aceita da sugestão do catálogo ("Drama", com maiúscula) e trazida pela
@@ -8,11 +10,16 @@
 // tag aparecia duas, três vezes, e o painel virava uma parede.
 //
 // Este arquivo é a porta única da pergunta "estas duas tags são a
-// mesma?". Contam só maiúscula/minúscula e espaço nas pontas. Acento
-// continua separando ("ação" e "acao" são duas tags aqui) porque é assim
-// que o filtro compara, e juntar na lista o que o filtro separa faria o
-// chip dizer uma coisa e a estante mostrar outra. Gênero é outro
-// assunto, com régua própria que ignora acento também: lib/generos.js.
+// mesma?". Não separam maiúscula/minúscula, espaço nas pontas nem acento:
+// "Ação", "ação" e "acao" são uma tag só. O filtro (lib/filtros.js) e a
+// lista de chips comparam pela MESMA chave — juntar na lista o que o
+// filtro separa faria o chip dizer uma coisa e a estante mostrar outra.
+//
+// E a chave é a do lib/generos.js, não uma parecida. A estatística de
+// gêneros já tratava "Ação" e "acao" como o mesmo gênero; com uma régua
+// própria aqui, o gráfico juntaria o que o filtro separa no dia em que só
+// uma das duas ganhasse um tratamento novo — o estado de que o próprio
+// lib/generos.js saiu.
 //
 // ---------- o que NÃO passa por aqui, de propósito ----------
 // O `numTags` das conquistas (lib/conquistas.js) continua contando a
@@ -22,10 +29,7 @@
 // tela, e muda a tag NOVA, que entra na grafia que a estante já usa.
 
 /** @param {unknown} tag */
-export const chaveTag = (tag) =>
-  String(tag ?? "")
-    .trim()
-    .toLowerCase();
+export const chaveTag = (tag) => chaveDeGenero(tag);
 
 /**
  * @param {unknown} a
@@ -74,8 +78,10 @@ export const alternarTagNaLista = (ativas, tag) =>
  * lista por obra) e devolve, na ordem em que cada tag apareceu primeiro:
  * `n`, em quantas obras ela está; `tag`, a grafia que a maioria dessas
  * obras usa — 40 com "Drama" e 2 com "drama" dão um chip "Drama". No
- * empate vale a primeira em ordem alfabética, para o chip não trocar de
- * grafia de uma carga para outra.
+ * empate ganha a grafia com acento ("ação", e não "acao": o acento é
+ * quase sempre o que faltou digitar, não o que sobrou), e depois a
+ * primeira em ordem alfabética, para o chip não trocar de grafia de uma
+ * carga para outra.
  * @param {Iterable<readonly string[] | null | undefined>} listas
  * @returns {{ tag: string, n: number }[]}
  */
@@ -97,12 +103,21 @@ export function agruparTags(listas) {
   return [...grupos.values()].map(({ n, grafias }) => ({ tag: maisUsada(grafias), n }));
 }
 
+/** @param {string} s */
+const acentos = (s) => (s.normalize("NFD").match(/[\u0300-\u036f]/g) || []).length;
+
+/**
+ * @param {string} a
+ * @param {string} b
+ */
+const antesNoEmpate = (a, b) => acentos(b) - acentos(a) || a.localeCompare(b);
+
 /** @param {Map<string, number>} grafias */
 function maisUsada(grafias) {
   let melhor = "";
   let vezes = 0;
   for (const [grafia, n] of grafias) {
-    if (n > vezes || (n === vezes && grafia.localeCompare(melhor) < 0)) {
+    if (n > vezes || (n === vezes && antesNoEmpate(grafia, melhor) < 0)) {
       melhor = grafia;
       vezes = n;
     }

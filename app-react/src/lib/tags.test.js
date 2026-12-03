@@ -17,10 +17,12 @@ describe("a mesma tag, em qualquer grafia", () => {
     expect(chaveTag(null)).toBe("");
   });
 
-  // O filtro compara assim (lib/filtros.js). Juntar na lista o que ele
-  // separa faria o chip dizer uma coisa e a estante mostrar outra.
-  it("acento continua separando", () => {
-    expect(mesmaTag("ação", "acao")).toBe(false);
+  // A régua é a do lib/generos.js: a estatística de gêneros já juntava
+  // "Ação" e "acao", e o filtro e a lista de chips juntam igual.
+  it("acento também não separa", () => {
+    expect(mesmaTag("ação", "acao")).toBe(true);
+    expect(mesmaTag("Ficção", "FICCAO")).toBe(true);
+    expect(mesmaTag("ação", "aço")).toBe(false);
   });
 
   it("procurar na lista e tirar repetida pegam qualquer grafia", () => {
@@ -53,6 +55,14 @@ describe("a lista de filtros tem uma entrada por tag", () => {
     expect(ida[0].tag).toBe(volta[0].tag);
   });
 
+  // O acento quase sempre é o que faltou digitar, não o que sobrou.
+  it("no empate, ganha a grafia com acento", () => {
+    expect(agruparTags([["acao"], ["ação"]])).toEqual([{ tag: "ação", n: 2 }]);
+    expect(agruparTags([["ação"], ["acao"]])).toEqual([{ tag: "ação", n: 2 }]);
+    // mas a maioria manda: quem escreve "acao" em dez obras vê "acao"
+    expect(agruparTags([["acao"], ["acao"], ["ação"]])[0].tag).toBe("acao");
+  });
+
   it("obra sem tag não atrapalha", () => {
     expect(agruparTags([null, undefined, []])).toEqual([]);
   });
@@ -70,6 +80,7 @@ describe("a tag nova entra na grafia que a estante já usa", () => {
 
   it("a que a estante tem sai como ela escreve; a nova, como veio", () => {
     expect(grafia("drama")).toBe("Drama");
+    expect(grafiaDaEstante([{ tags: ["ficção"] }])("Ficcao")).toBe("ficção");
     expect(grafia("SEINEN")).toBe("seinen");
     expect(grafia("Isekai")).toBe("Isekai");
     expect(grafiaDaEstante(null)("Drama")).toBe("Drama");

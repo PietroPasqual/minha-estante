@@ -19,10 +19,10 @@ vi.mock("../../../services/midiasService", () => ({ vincular: vi.fn(async () => 
 // o painel montava um chip por grafia: numa estante importada, a mesma
 // tag aparecia repetida até o painel virar uma parede.
 const obras = [
-  { id: "1", name: "A", tipo: "manga", status: "lendo", tags: ["drama"] },
+  { id: "1", name: "A", tipo: "manga", status: "lendo", tags: ["drama", "ficção"] },
   { id: "2", name: "B", tipo: "manga", status: "lendo", tags: ["drama", "seinen"] },
   { id: "3", name: "C", tipo: "manga", status: "lendo", tags: ["Drama"] },
-  { id: "4", name: "D", tipo: "manga", status: "lendo", tags: ["DRAMA", "Seinen"] },
+  { id: "4", name: "D", tipo: "manga", status: "lendo", tags: ["DRAMA", "Seinen", "Ficcao"] },
 ];
 
 const chips = () =>
@@ -36,9 +36,10 @@ beforeEach(() => {
 describe("o painel de filtros tem um chip por tag, não por grafia", () => {
   it("as grafias viram um chip, na que a maioria das obras usa", () => {
     render(<FiltrosCamada onFechar={() => {}} />);
-    // "drama" em duas obras contra uma de cada outra grafia; "seinen" e
-    // "Seinen" empatam, e o empate fica com a primeira em ordem alfabética
-    expect(chips()).toEqual(["#drama", "#seinen"]);
+    // "drama" em duas obras contra uma de cada outra grafia; "ficção" e
+    // "Ficcao" empatam, e no empate o acento ganha; "seinen" e "Seinen"
+    // empatam também, e aí fica a primeira em ordem alfabética
+    expect(chips()).toEqual(["#drama", "#ficção", "#seinen"]);
   });
 
   it("o chip acende com a tag ligada pelo card, em outra grafia, e desliga", () => {

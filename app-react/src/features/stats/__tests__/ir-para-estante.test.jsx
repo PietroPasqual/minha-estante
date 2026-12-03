@@ -26,8 +26,12 @@ beforeEach(() =>
 afterEach(cleanup);
 
 describe("tocar no gráfico abre a estante filtrada", () => {
-  it("as grafias diferentes do mesmo gênero entram juntas no filtro", () => {
-    expect(tagsDoGenero(obras, "Ação").sort()).toEqual(["Ação", "acao"].sort());
+  // "acao" é a mesma TAG que "Ação" (lib/tags.js) e não precisa entrar
+  // à parte: o filtro de uma já pega a outra. "Action" é outra tag, do
+  // mesmo gênero, e essa entra.
+  it("as tags diferentes do mesmo gênero entram juntas no filtro", () => {
+    const comIngles = [...obras, { id: "4", name: "D", tags: ["Action"], rating: 8 }];
+    expect(tagsDoGenero(comIngles, "Ação").sort()).toEqual(["Ação", "Action"].sort());
   });
 
   it("o gênero fecha as estatísticas e filtra a estante por ele, do zero", () => {
@@ -38,13 +42,15 @@ describe("tocar no gráfico abre a estante filtrada", () => {
     expect(s.secao).toBe("lib");
     expect(s.busca).toBe("");
     expect(s.modoTag).toBe("ou");
-    expect([...s.tagsAtivas].sort()).toEqual(["Ação", "acao"].sort());
+    expect(s.tagsAtivas).toEqual(["Ação"]);
+    const achadas = filtrarObras(obras, { tags: s.tagsAtivas, modoTag: s.modoTag });
+    expect(achadas.map((o) => o.id).sort()).toEqual(["1", "2"]);
   });
 
-  // "Ação" e "ação" já são um filtro só (lib/tags.js). Ligar as duas
+  // "Ação", "ação" e "acao" já são um filtro só (lib/tags.js). Ligar as
   // grafias, uma depois da outra, desligava na segunda o que a primeira
   // tinha ligado — e a estante abria sem as obras do gênero tocado.
-  it("grafias que só mudam a maiúscula entram uma vez, e a estante traz todas", () => {
+  it("as grafias de uma tag entram uma vez, e a estante traz todas", () => {
     const casos = [
       { id: "1", name: "A", tags: ["Ação"], rating: 9 },
       { id: "2", name: "B", tags: ["ação"], rating: 8 },
@@ -54,7 +60,7 @@ describe("tocar no gráfico abre a estante filtrada", () => {
     render(<GenerosCard obras={casos} />);
     fireEvent.click(screen.getAllByRole("button", { name: "Ação" })[0]);
     const { tagsAtivas, modoTag } = useStore.getState();
-    expect(tagsAtivas).toHaveLength(2);
+    expect(tagsAtivas).toHaveLength(1);
     const achadas = filtrarObras(casos, { tags: tagsAtivas, modoTag }).map((o) => o.id);
     expect(achadas.sort()).toEqual(["1", "2", "3"]);
   });

@@ -11,9 +11,10 @@ import { semRepetir } from "../../lib/tags";
 // "ação" são um gênero só lá, e o filtro tem de pegar as três.
 //
 // Sem repetir pela régua das TAGS, e não por um `Set` de grafia exata:
-// "Ação" e "ação" já são um filtro só (lib/tags.js), e o `alternarTag`
-// da segunda desligaria o que a primeira acabou de ligar. O "acao", sem
-// acento, é outra tag para o filtro, e continua entrando.
+// "Ação", "ação" e "acao" já são um filtro só (lib/tags.js), e ligar as
+// três, uma depois da outra, desligaria na segunda o que a primeira
+// acabou de ligar. Entra mais de uma só quando é outra TAG do mesmo
+// gênero — "Action", em inglês, é "Ação" para a estatística.
 export const tagsDoGenero = (obras, genero) =>
   semRepetir(
     (obras || []).flatMap((o) => (o.tags || []).filter((t) => nomeDeGenero(t) === genero))
