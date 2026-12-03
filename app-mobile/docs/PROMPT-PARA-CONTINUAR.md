@@ -292,10 +292,10 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   de novo nos erros passageiros, e a Estante e o Perfil tentam de novo
   sozinhos. A causa exata do que o dono viu não está provada; o próximo
   APK é a prova.
-- **Passo 16g — feito em 03/12** (ADR 0062): o desenho do Steely (o app
-  da escola do dono) — a paleta marinho, o cartão chapado, a Space
-  Grotesk, as listas agrupadas, o "+" no meio da barra e o botão preso
-  nos formulários, com o vermelho e a marca do Estanty. +83,9 KiB (a
+- **Passo 16g — feito em 03/12** (ADR 0062): o estilo do Steely (o app
+  da escola do dono) com as cores do site, a pedido dele — o cartão
+  chapado, a Space Grotesk, as listas agrupadas, o "+" no meio da barra
+  e o botão preso nos formulários, com a marca do Estanty. +83,9 KiB (a
   fonte); sobram 121 KiB. Prévias mandadas ao dono; **o APK espera o
   "pode gerar" dele**, e a pergunta do "+" vermelho no meio da barra.
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro

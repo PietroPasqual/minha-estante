@@ -857,9 +857,12 @@ Detalhe no ADR 0062. O dono pediu o design e o uso do app "baseado nos
 protótipos do nosso aplicativo Steely" (o app da escola dele; os
 protótipos e os tokens foram só lidos).
 
-- **A paleta é a do Steely** (o marinho no escuro; o claro derivado), com
-  o vermelho e a marca do Estanty. Tokens novos: `linha`, `contorno`,
-  `veu`; os tons ralos saem de `tom()` (`src/design/tom.ts`).
+- **As cores são as do site; do Steely vem o estilo.** A primeira versão
+  trouxe a paleta marinho do Steely; o dono pediu "manter as cores do
+  site padrão, só deixar no mesmo estilo", e a paleta voltou, valor por
+  valor. Tokens novos, tirados dela: `contorno` (a borda do campo) e
+  `veu` (o fundo atrás das folhas); os tons ralos saem de `tom()`
+  (`src/design/tom.ts`).
 - **O cartão é chapado** (`Cartao`, no lugar da `Sombra`): borda de 1,
   canto de 12 ou 18. Saíram a sombra deslocada, a faixa do status, a
   caixa alta, o pontilhado, a alça do Perfil e a letra de máquina.
@@ -868,15 +871,15 @@ protótipos e os tokens foram só lidos).
   do vermelho. **Risco:** o dono já leu um vermelho fixo no meio como
   seleção (ADR 0058) — perguntar.
 - **O contraste mandou no desenho:** o status como texto sobre o próprio
-  tom reprova no claro (3,86), então os selos são a tinta com um ponto
+  tom reprova no claro (3,69), então os selos são a tinta com um ponto
   da cor; o dourado como ícone também (1,86), e a Aparência usa a
   `badgeRatingInk`. Tudo no `contraste.test`.
 - **Configurações em listas agrupadas**; **Nova obra e Editar com o
   botão preso embaixo**; a Pilha com a sessão aberta em aviso.
 - **Fonte nova:** Space Grotesk 700 (regra 10 no ADR).
 
-Mutações: 25 de 25. Testes: 3.604. Custou **+83,8 KiB** no iOS e **+83,9
-KiB** no Android (a fonte; o bundle diminuiu); a folga é de **121 KiB**.
+Mutações: 25 de 25. Testes: 3.604. Custou **+83,9 KiB** nas duas
+plataformas (a fonte; o bundle diminuiu); a folga é de **121 KiB**.
 **Prévias de antes e depois mandadas ao dono; o APK espera o "pode
 gerar" dele.**
 

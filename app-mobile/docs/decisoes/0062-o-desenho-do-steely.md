@@ -8,7 +8,7 @@ Estanty e melhorar o design dele e o uso dele baseado nos protótipos do
 nosso aplicativo Steely"
 Muda: ADR 0004 e ADR 0058 (a barra de baixo ganha o "+" no meio), ADR 0057
 (o cartão, a capa, o topo, o pontilhado e a letra de máquina saem) e ADR
-0060 (o cartão do Perfil perde a alça)
+0060 (o cartão do Perfil perde a alça). As cores do site não mudam.
 
 ## O que o dono pediu
 
@@ -17,14 +17,18 @@ dono — no Estanty nativo. O Steely tem os protótipos em
 `docs/05-design/prototipos/` (PNG e HTML: o feed, as notificações, o
 anúncio em quatro etapas, o "Meu perfil", as configurações de segurança…)
 e os tokens em `packages/tokens/tokens.json`. Os dois repositórios foram
-só **lidos**: nada do código do Steely entrou aqui, só o desenho — cores,
-cantos, letra e os padrões de tela.
+só **lidos**: nada do código do Steely entrou aqui, só o desenho — os
+cantos, a letra e os padrões de tela.
+
+**As cores são as do site.** A primeira versão deste passo trouxe também
+a paleta do Steely (o azul-marinho). Vendo as prévias, o dono disse: "a
+ideia é manter as cores do site padrão, só deixar no mesmo estilo". A
+paleta voltou a ser a do site, valor por valor; do Steely ficou o estilo.
 
 ## O que veio do Steely, e o que ficou do Estanty
 
 | do Steely | no Estanty |
 | --- | --- |
-| as superfícies em azul-marinho (`#0D1B2A`, `#11233A`, `#1A3250`) | a paleta escura é a dele; a clara foi derivada (papel `#F3F5F9`, a tinta é o marinho) |
 | o cartão chapado: borda de 1, canto de 12 ou 18, sem sombra | `Cartao`, no lugar da `Sombra` (a caixa de borda grossa com a sombra deslocada) |
 | Space Grotesk nos títulos e nos números | `familias.display` e `familias.contador`; o corpo continua Archivo |
 | o `.chip` e o `.chip.on` | o status em pílula cheia, as abas da Estante, os filtros e os gêneros |
@@ -33,16 +37,24 @@ cantos, letra e os padrões de tela.
 | a barra de baixo com o "+" no meio | o "+" abre a Nova obra, de qualquer aba |
 | o `.footer` preso embaixo do formulário | a Nova obra e o Editar |
 | o topo com o título grande e o avatar | as abas |
-| **o verde de destaque** | **não veio**: o vermelho é a cara do Estanty, e a marca continua na Anton |
-
-O destaque é um token só (`red`): trocar para o verde do Steely seria uma
-linha em `tokens.ts` — e uma decisão de marca, que é do dono.
+| **as cores** (o azul-marinho e o verde de destaque) | **não vieram**: as cores são as do site — o papel creme e a tinta no claro, o marrom quase preto no escuro, o vermelho de destaque —, e a marca continua na Anton |
 
 ## As cores, e o que o contraste mostrou
 
-`tokens.ts` ganhou `linha` (a borda do cartão e a divisória), `contorno`
-(a borda do campo de texto) e `veu` (o fundo atrás das folhas) e perdeu
-`mastBg`, `mastInk`, `deslocamentoDaSombra`, `AlturaDeSombra`,
+Todas as cores que já existiam continuam as do site, sem mudança. A
+`linha` do site (a tinta a 16% no claro, a 18% no escuro) virou a borda
+do cartão e a divisória. `tokens.ts` ganhou duas, tiradas da paleta do
+site:
+
+- **`contorno`**, a borda do campo de texto: um cinza quente entre o
+  papel e a tinta (`#8A8378` no claro, `#81796D` no escuro);
+- **`veu`**, o fundo atrás das folhas: a tinta a 45% no claro e o preto
+  da faixa do site (`#0D0B08`) a 70% no escuro. Antes era a tinta a 40%
+  nos dois temas — no escuro, a tinta é clara, e o fundo das folhas
+  ficava esbranquiçado.
+
+E perdeu `mastBg` e `mastInk` (a faixa escura do topo, que saiu com o
+topo do Steely), `deslocamentoDaSombra`, `AlturaDeSombra`,
 `AFUNDAMENTO_AO_TOQUE` e `mono` (sem uso depois do desenho novo). Os
 tons ralos de uma cor — o fundo do selo, do aviso, da aba aberta e do
 quadro do ícone — saem de `tom(cor, alfa)`, em `src/design/tom.ts`.
@@ -51,17 +63,17 @@ Medindo os tons com a mesma conta do `contraste.test` (a cor misturada ao
 fundo antes de medir, ADR 0053):
 
 - **O status como TEXTO sobre o próprio tom reprova no claro:** o
-  vermelho sobre 14% dele mesmo dá **3,86**, o verde **3,84**. Por isso
+  vermelho sobre 14% dele mesmo dá **3,69**, o verde **3,78**. Por isso
   os selos ("Faltam 5", "Em dia ✓") são **a tinta com um ponto da cor** —
   o ponto é desenho e pede só 3:1 —, e a pílula cheia do status usa a
   `sobreStatus`, que já passava sobre as cinco cores.
 - **O dourado cheio sobre o próprio tom dá 1,86 no claro**, nem como
   ícone. O quadro da Aparência usa a `badgeRatingInk` (a tinta dourada da
   nota): **5,37**.
-- **A borda do campo passa 3:1** (WCAG 1.4.11): 3,62 sobre o papel e
-  3,96 sobre o cartão no claro; 3,97 e 3,62 no escuro. A `linha` dos
+- **A borda do campo passa 3:1** (WCAG 1.4.11): 3,51 sobre o papel e
+  3,75 sobre o cartão no claro; 4,31 e 3,80 no escuro. A `linha` dos
   cartões é divisória e não precisa disso.
-- O nome da aba aberta, vermelho sobre o papel: 4,73 no claro, 5,64 no
+- O nome da aba aberta, vermelho sobre o papel: 4,52 no claro, 6,00 no
   escuro.
 
 Os casos novos do `contraste.test`: a borda do campo, a tinta sobre o tom
@@ -135,11 +147,11 @@ desenho é assim.
 
   | | antes | depois | diferença |
   | --- | --- | --- | --- |
-  | iOS | 5.162.435 | 5.248.267 | +85.832 bytes (+83,8 KiB) |
-  | Android | 6.429.131 | 6.515.019 | +85.888 bytes (+83,9 KiB) |
+  | iOS | 5.162.435 | 5.248.339 | +85.904 bytes (+83,9 KiB) |
+  | Android | 6.429.131 | 6.515.071 | +85.940 bytes (+83,9 KiB) |
 
-  Os assets cresceram 86.516 bytes (o `.ttf`); o bundle **diminuiu** 684
-  bytes no iOS e 628 no Android. O teto não muda: sobram **121 KiB** nas
+  Os assets cresceram 86.516 bytes (o `.ttf`); o bundle **diminuiu** 612
+  bytes no iOS e 576 no Android. O teto não muda: sobram **121 KiB** nas
   duas.
 - **Manutenção:** o `expo/google-fonts`, o mesmo repositório dos pacotes
   da Anton e da Archivo que o app já usa.
@@ -180,7 +192,7 @@ depois foram mandados ao dono antes de qualquer APK.
   sobe com o teclado; no iOS ele fica atrás do teclado até fechá-lo.
   Se incomodar, o próximo passo é o `automaticallyAdjustKeyboardInsets`.
 - **O dono decide:** a cor do "+" do meio (vermelho, como no Steely, ou a
-  tinta) e se o destaque continua vermelho.
+  tinta).
 
 ## Rollback
 
