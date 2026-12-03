@@ -146,6 +146,15 @@ Quanto isso ganha depende de quanto tempo as abas ficam escondidas — não
 foi medido. O número de verdade sai do relatório de uso do Realtime no
 painel, comparado antes e depois.
 
+## Com carga de verdade — 2026-12-03
+
+O que este arquivo deduzia, o Supabase auto-hospedado mediu: até 5.000
+pessoas logando e abrindo o app, com o tráfego gravado do app real. O
+banco ficou em ~56% de um núcleo do começo ao fim; quem apertou foi o
+**login** (a CPU do bcrypt, ~30–35 logins/s numa máquina de 4 núcleos)
+e, antes do ajuste, o **limite de arquivos abertos do gateway**. Números
+e roteiro em [auto-hospedado/README.md](auto-hospedado/README.md).
+
 ## O que este arquivo NÃO responde
 
 Volume de dados é uma parte da pergunta, e o Realtime acima foi LIDO, não

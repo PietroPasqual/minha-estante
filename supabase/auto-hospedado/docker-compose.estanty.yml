@@ -1,0 +1,72 @@
+# ============================================================
+#  O que o Estanty muda na instalação oficial do Supabase auto-hospedado
+#
+#  Vai POR CIMA do docker-compose.yml oficial (self-hosted v0.8.6), sem
+#  editá-lo — atualizar o Supabase continua sendo trocar o oficial:
+#
+#    COMPOSE_FILE=docker-compose.yml:docker-compose.estanty.yml
+#
+#  O `preparar.sh` desta pasta monta isso. Cada ajuste abaixo veio de uma
+#  medição com o teste de carga (carga/abrir-o-app.js) — ver README.md.
+# ============================================================
+services:
+  realtime:
+    environment:
+      # ---------- os limites que a instalação oficial traz ----------
+      # São os do plano Free: 200 conexões simultâneas, 100 entradas em
+      # canal por segundo. Medido: 300 pessoas abrindo o app, 200 com
+      # tempo real e 100 recusadas (`ConnectionRateLimitReached`).
+      #
+      # Precisa ser AQUI, e não um `update` em `_realtime.tenants`: com
+      # SEED_SELF_HOST=true o Realtime recria o tenant a cada
+      # inicialização, a partir destas variáveis, e desfaz o `update`.
+      #
+      # Folga de 20% sobre 10 mil pessoas com o app visível. Subir o
+      # número não cria capacidade — só para de recusar. Quem diz se a
+      # MÁQUINA aguenta é o teste de carga.
+      TENANT_MAX_CONCURRENT_USERS: "12000"
+      # cada pessoa abre 2 canais ao entrar; o teto cobre o pico de todo
+      # mundo reconectando junto quando o servidor volta
+      TENANT_MAX_JOINS_PER_SECOND: "2500"
+      TENANT_MAX_EVENTS_PER_SECOND: "2500"
+      # por projeto, não por pessoa: os 100 kB/s do padrão seriam
+      # divididos entre todo mundo conectado
+      TENANT_MAX_BYTES_PER_SECOND: "50000000"
+      # Um websocket é um arquivo aberto. O oficial pede 10 mil — menos
+      # do que a meta, antes de contar a conexão com o banco.
+      RLIMIT_NOFILE: "100000"
+    ulimits:
+      nofile: { soft: 100000, hard: 100000 }
+
+  functions:
+    environment:
+      # ---------- os segredos das Edge Functions do Estanty ----------
+      # No Supabase gerenciado eles moram em "Edge Functions › Secrets".
+      # Aqui, no `.env` desta pasta (o preparar.sh deixa as linhas
+      # vazias lá). Sem eles a função sobe e responde erro — a busca de
+      # séries (TMDB, Trakt) e o aviso de capítulo novo (push) param.
+      #
+      # SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY o oficial já entrega.
+      TMDB_KEY: ${TMDB_KEY:-}
+      TRAKT_CLIENT_ID: ${TRAKT_CLIENT_ID:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+      CRON_SECRET: ${CRON_SECRET:-}
+
+  api-gw:
+    # O gateway (Envoy) por onde passa TUDO: cada pessoa com o app aberto
+    # custa a ele 2 arquivos abertos por conexão (o lado do navegador e o
+    # lado do serviço) — o websocket e as conexões HTTP que o navegador
+    # mantém abertas. O oficial não define limite nenhum, e o Envoy herda
+    # o do Docker da máquina. Medido com 5.000 pessoas e teto de 20 mil:
+    # "Too many open files", o Envoy caiu e derrubou todo mundo de uma vez.
+    # Conta para 10 mil: (1 websocket + ~6 HTTP) × 2 ≈ 140 mil.
+    ulimits:
+      nofile: { soft: 200000, hard: 200000 }
+
+  supavisor:
+    # O script de entrada do pooler pede 100 mil arquivos abertos e
+    # morre em laço se o contêiner não deixar.
+    ulimits:
+      nofile: { soft: 100000, hard: 100000 }
