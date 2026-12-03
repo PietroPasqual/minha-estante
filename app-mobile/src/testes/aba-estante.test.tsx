@@ -343,10 +343,14 @@ describe("tocar numa obra", () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: "/obra/[id]", params: { id: "o1" } });
   });
 
-  it("o + redondo do canto leva à Nova obra", async () => {
+  // ---------- o + mora na barra de abas (ADR 0062) ----------
+  // O + redondo flutuava no canto e cobria o último cartão e a barra de
+  // seleção. Adicionar é o + do meio da barra de abas, o mesmo em toda aba
+  // (testado em `topo-e-abas`); a Estante não desenha outro.
+  it("a Estante não tem um + flutuante seu", async () => {
     await abrir();
-    fireEvent.press(screen.getByLabelText("Adicionar obra à estante"));
-    expect(mockPush).toHaveBeenCalledWith("/obra/nova");
+    sumiu(screen.queryByLabelText("Adicionar obra à estante"));
+    sumiu(screen.queryByLabelText("Adicionar obra"));
   });
 
   // Passo 16b (ADR 0057): a fileira de abas é a do site, com a contagem
@@ -373,12 +377,6 @@ describe("tocar numa obra", () => {
     expect(screen.getByRole("button", { name: "Lista" }).props.accessibilityState).toEqual({
       selected: false,
     });
-  });
-
-  it("na seleção, o + do canto sai: a seleção tem a própria barra", async () => {
-    await abrir();
-    fireEvent.press(screen.getByLabelText("Selecionar várias obras"));
-    sumiu(screen.queryByLabelText("Adicionar obra à estante"));
   });
 
   it("o + avança e relê", async () => {

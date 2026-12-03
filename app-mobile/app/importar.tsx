@@ -5,7 +5,7 @@ import { Pressable, Text, TextInput, View } from "react-native";
 
 import { Chip } from "@/componentes/FiltrosDaEstante";
 import { IconeTipo } from "@/componentes/Icones";
-import { Sombra } from "@/componentes/Sombra";
+import { Cartao } from "@/componentes/Cartao";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
 import { ESCALA_MAXIMA_DO_SIMBOLO } from "@/design/acessibilidade";
@@ -129,14 +129,14 @@ export default function Importar() {
         justifyContent: "center",
         paddingHorizontal: espaco.folgado,
         borderWidth: principal ? borda.padrao : 0,
-        borderColor: cor.ink,
+        borderColor: cor.linha,
         borderRadius: raio.pilula,
         backgroundColor: principal ? (desligado ? cor.disabledBg : cor.red) : "transparent",
       }}
     >
       <Text
         style={{
-          fontFamily: familias.corpoExtrabold,
+          fontFamily: familias.corpoBold,
           fontSize: 15,
           color: principal ? (desligado ? cor.muted : cor.sobreRed) : cor.ink,
         }}
@@ -171,7 +171,7 @@ export default function Importar() {
               style={{
                 minHeight: 48,
                 borderWidth: erro ? borda.enfase : borda.padrao,
-                borderColor: erro ? cor.red : cor.ink,
+                borderColor: erro ? cor.red : cor.contorno,
                 borderRadius: raio.pequeno,
                 backgroundColor: cor.surface,
                 paddingHorizontal: espaco.padrao,
@@ -213,7 +213,7 @@ export default function Importar() {
         {fase === "previa" && previa ? (
           <>
             <Text style={{ fontSize: tipografia.corpo.tamanho, color: cor.ink, lineHeight: 24 }}>
-              <Text style={{ fontFamily: familias.corpoExtrabold }}>{previa.novas.length}</Text>{" "}
+              <Text style={{ fontFamily: familias.corpoBold }}>{previa.novas.length}</Text>{" "}
               {previa.novas.length === 1 ? "obra" : "obras"} para importar
               {previa.duplicadas.length > 0
                 ? ` · ${previa.duplicadas.length} ${previa.duplicadas.length === 1 ? "já está" : "já estão"} na estante`
@@ -267,9 +267,9 @@ export default function Importar() {
                         width: 24,
                         height: 24,
                         borderWidth: borda.padrao,
-                        borderColor: cor.ink,
-                        borderRadius: 4,
-                        backgroundColor: marcada ? cor.ink : cor.surface,
+                        borderColor: marcada ? cor.red : cor.contorno,
+                        borderRadius: 6,
+                        backgroundColor: marcada ? cor.red : cor.surface,
                         alignItems: "center",
                         justifyContent: "center",
                       }}
@@ -277,7 +277,7 @@ export default function Importar() {
                       {marcada ? (
                         <Text
                           maxFontSizeMultiplier={ESCALA_MAXIMA_DO_SIMBOLO}
-                          style={{ color: cor.paper, fontFamily: familias.corpoExtrabold }}
+                          style={{ color: cor.sobreRed, fontFamily: familias.corpoBold }}
                         >
                           ✓
                         </Text>
@@ -304,7 +304,7 @@ export default function Importar() {
             {/* As repetidas ficam embaixo e recolhidas: respondem "cadê as
                 outras?" sem empurrar as novas para fora da tela. */}
             {previa.duplicadas.length > 0 ? (
-              <Sombra>
+              <Cartao>
                 <View style={{ padding: espaco.padrao, gap: espaco.respiro }}>
                   <Text style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}>
                     {previa.duplicadas.length === 1
@@ -315,7 +315,7 @@ export default function Importar() {
                     {previa.duplicadas.map((d) => d.obra.name).join(" · ")}
                   </Text>
                 </View>
-              </Sombra>
+              </Cartao>
             ) : null}
             <View
               style={{ flexDirection: "row", justifyContent: "flex-end", gap: espaco.apertado }}

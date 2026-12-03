@@ -140,7 +140,7 @@ export default function Bloqueados() {
                   gap: espaco.apertado,
                   padding: espaco.padrao,
                   borderWidth: borda.padrao,
-                  borderColor: cor.ink,
+                  borderColor: cor.linha,
                   borderRadius: raio.pequeno,
                   backgroundColor: cor.surface,
                 }}
@@ -162,14 +162,12 @@ export default function Bloqueados() {
                     justifyContent: "center",
                     paddingHorizontal: espaco.padrao,
                     borderWidth: borda.padrao,
-                    borderColor: cor.ink,
+                    borderColor: cor.linha,
                     borderRadius: raio.pilula,
                     backgroundColor: ocupado ? cor.disabledBg : cor.paper,
                   }}
                 >
-                  <Text
-                    style={{ fontFamily: familias.corpoExtrabold, fontSize: 14, color: cor.ink }}
-                  >
+                  <Text style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}>
                     {ocupado ? "Desbloqueando…" : "Desbloquear"}
                   </Text>
                 </Pressable>

@@ -11,7 +11,7 @@ import { Estrelas } from "@/componentes/Estrelas";
 import { BotaoReler, VezesQueLeu } from "@/componentes/FimDaLeitura";
 import { Capa } from "@/componentes/Capa";
 import { IconeLapis, IconePasta, IconeTipo } from "@/componentes/Icones";
-import { Sombra } from "@/componentes/Sombra";
+import { Cartao } from "@/componentes/Cartao";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
 import { ESCALA_MAXIMA_DO_SIMBOLO } from "@/design/acessibilidade";
@@ -214,7 +214,7 @@ export default function DetalheDaObra() {
           }
         />
 
-        <Sombra>
+        <Cartao>
           <View style={{ padding: espaco.padrao, gap: espaco.padrao }}>
             <Contador obra={obra} aoMover={mover} aoReler={reler} />
             <CapituloFinal
@@ -226,7 +226,7 @@ export default function DetalheDaObra() {
               }
             />
           </View>
-        </Sombra>
+        </Cartao>
 
         <TituloDeSecao>Status</TituloDeSecao>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.apertado }}>
@@ -299,14 +299,14 @@ export default function DetalheDaObra() {
             alignItems: "center",
             gap: 8,
             borderWidth: borda.padrao,
-            borderColor: cor.ink,
+            borderColor: cor.linha,
             borderRadius: raio.pilula,
             backgroundColor: cor.surface,
           }}
         >
           {/* O lápis do site (o "Editar" do cartão da web), e não o ✎. */}
           <IconeLapis tamanho={16} />
-          <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 14, color: cor.ink }}>
+          <Text style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}>
             Editar a obra
           </Text>
         </Pressable>
@@ -322,13 +322,13 @@ export default function DetalheDaObra() {
           style={{
             marginTop: espaco.padrao,
             borderWidth: borda.padrao,
-            borderColor: cor.ink,
+            borderColor: cor.linha,
             borderRadius: raio.pequeno,
             paddingVertical: espaco.padrao,
             alignItems: "center",
           }}
         >
-          <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 14, color: cor.ink }}>
+          <Text style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}>
             {estaArquivada(obra) ? "Desarquivar obra" : "Arquivar obra"}
           </Text>
         </Pressable>
@@ -345,7 +345,7 @@ export default function DetalheDaObra() {
             alignItems: "center",
           }}
         >
-          <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 14, color: cor.red }}>
+          <Text style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.red }}>
             Apagar obra
           </Text>
         </Pressable>
@@ -374,14 +374,13 @@ function Cabecalho({
 
   return (
     <View style={{ flexDirection: "row", gap: espaco.padrao }}>
-      <Capa url={obra.coverUrl} nome={obra.name} largura={76} altura={108} comSombra />
+      <Capa url={obra.coverUrl} nome={obra.name} largura={76} altura={108} />
       <View style={{ flex: 1, gap: espaco.respiro }}>
         <Text
           style={{
             fontFamily: familias.display,
             fontSize: 24,
             lineHeight: 27,
-            textTransform: "uppercase",
             color: cor.ink,
           }}
         >
@@ -433,7 +432,7 @@ function Cabecalho({
           <Text
             style={{
               alignSelf: "flex-start",
-              fontFamily: familias.corpoExtrabold,
+              fontFamily: familias.corpoBold,
               fontSize: tipografia.rotulo.tamanho,
               letterSpacing: tipografia.rotulo.espacamento,
               color: cor.ink,
@@ -506,8 +505,8 @@ function Contador({
           width: 48,
           height: 48,
           borderWidth: borda.padrao,
-          borderColor: obra.chapter <= 0 ? cor.linha : cor.ink,
-          borderRadius: raio.pequeno,
+          borderColor: obra.chapter <= 0 ? cor.linha : cor.contorno,
+          borderRadius: raio.medio,
           backgroundColor: obra.chapter <= 0 ? cor.disabledBg : cor.surface,
           justifyContent: "center",
           alignItems: "center",
@@ -516,7 +515,7 @@ function Contador({
         <Text
           maxFontSizeMultiplier={ESCALA_MAXIMA_DO_SIMBOLO}
           style={{
-            fontFamily: familias.corpoExtrabold,
+            fontFamily: familias.display,
             fontSize: 20,
             color: obra.chapter <= 0 ? cor.muted : cor.ink,
           }}
@@ -570,7 +569,7 @@ function CapituloFinal({ obra, aoMudar }: { obra: Obra; aoMudar: (n: number | nu
           minHeight: 44,
           textAlign: "center",
           borderWidth: borda.padrao,
-          borderColor: cor.ink,
+          borderColor: cor.contorno,
           borderRadius: raio.pequeno,
           backgroundColor: cor.surface,
           fontFamily: familias.contador,
@@ -607,7 +606,7 @@ function ChipDeStatus({
         minHeight: 44,
         justifyContent: "center",
         borderWidth: borda.padrao,
-        borderColor: cor.ink,
+        borderColor: cor.linha,
         borderRadius: raio.pilula,
         paddingHorizontal: espaco.folgado,
         backgroundColor: ativo ? corDoStatus : cor.surface,
@@ -615,7 +614,7 @@ function ChipDeStatus({
     >
       <Text
         style={{
-          fontFamily: familias.corpoExtrabold,
+          fontFamily: familias.corpoBold,
           fontSize: 13,
           color: ativo ? cor.sobreStatus : cor.ink,
         }}
@@ -647,7 +646,7 @@ function Historico({ dias, unidade }: { dias: DiaDeLeitura[]; unidade: string })
           <Text style={{ flex: 1, fontSize: tipografia.meta.tamanho, color: cor.muted }}>
             {porExtenso(d.dia)}
           </Text>
-          <Text style={{ fontFamily: familias.contador, fontSize: 14, color: cor.ink }}>
+          <Text style={{ fontFamily: familias.corpoSemibold, fontSize: 14, color: cor.ink }}>
             +{fmtChap(d.total)} {unidade}
           </Text>
         </View>

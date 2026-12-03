@@ -1,31 +1,26 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, Text, View, type ViewStyle } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { IconeChevronBaixo, IconeChevronCima } from "@/componentes/Icones";
 import { useTema } from "@/design/tema";
+import { tom } from "@/design/tom";
 import { borda, espaco, familias, raio } from "@/design/tokens";
 
-// ---------- o cartão do Perfil do site (Passo 16e, ADR 0060) ----------
-// O `.perfil-card` com a alça: a etiqueta vermelha pendurada para fora da
-// borda de cima, inclinada (a `alt` vai do outro lado e inclina para o
-// outro), o título na letra de cartaz com a sombra vermelha, e o botão de
-// recolher no canto. Os cartões de "quem a pessoa é" (o topo, a sequência,
-// o título) têm a borda mais grossa e a régua vermelha em cima; os do
-// acervo, não — a régua é a hierarquia da tela.
+// ---------- o cartão do Perfil (Passo 16e, ADR 0060; ADR 0062) ----------
+// Os blocos do `.perfil-card` do site, no cartão do Steely: o nome do
+// bloco em rótulo miúdo, o título e o botão de recolher no canto.
 //
 // O nome do recolher diz QUAL cartão: cinco botões "Recolher" seguidos não
 // diriam nada a quem ouve a tela. Recolhido, o corpo sai da árvore.
 export function CartaoDoPerfil({
   alca,
-  alcaAlt = false,
   titulo,
   identidade = false,
   recolhivel = true,
   children,
 }: {
   alca: string;
-  alcaAlt?: boolean;
   titulo?: string;
   identidade?: boolean;
   recolhivel?: boolean;
@@ -33,147 +28,70 @@ export function CartaoDoPerfil({
 }) {
   const { cor } = useTema();
   const [recolhido, setRecolhido] = useState(false);
-  const deslocamento = identidade ? 6 : 5;
-  const espessura = identidade ? 3 : 2.5;
 
-  return (
-    <View style={{ marginTop: 14, marginRight: deslocamento, marginBottom: deslocamento }}>
-      <View
-        pointerEvents="none"
-        style={{
-          position: "absolute",
-          top: deslocamento,
-          left: deslocamento,
-          right: -deslocamento,
-          bottom: -deslocamento,
-          borderRadius: raio.grande,
-          backgroundColor: cor.ink,
-        }}
-      />
-      <View
-        style={{
-          borderWidth: espessura,
-          borderColor: cor.ink,
-          borderRadius: raio.grande,
-          backgroundColor: cor.surface,
-          paddingTop: identidade ? 26 : 22,
-          paddingHorizontal: 18,
-          paddingBottom: 18,
-          gap: espaco.padrao,
-        }}
-      >
-        {identidade ? (
-          <View
-            testID="regua-do-cartao"
-            pointerEvents="none"
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              right: 0,
-              height: 5,
-              borderTopLeftRadius: raio.grande - espessura,
-              borderTopRightRadius: raio.grande - espessura,
-              backgroundColor: cor.red,
-            }}
-          />
-        ) : null}
-        {titulo || recolhivel ? (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}>
-            {titulo ? (
-              <Text
-                accessibilityRole="header"
-                style={{
-                  flex: 1,
-                  fontFamily: familias.display,
-                  fontSize: 21,
-                  lineHeight: 26,
-                  letterSpacing: 0.4,
-                  textTransform: "uppercase",
-                  color: cor.ink,
-                  textShadowColor: cor.red,
-                  textShadowOffset: { width: 2, height: 2 },
-                  textShadowRadius: 0,
-                }}
-              >
-                {titulo}
-              </Text>
-            ) : (
-              <View style={{ flex: 1 }} />
-            )}
-            {recolhivel ? (
-              <Pressable
-                onPress={() => setRecolhido((r) => !r)}
-                accessibilityRole="button"
-                accessibilityLabel={`${recolhido ? "Mostrar" : "Recolher"} ${alca}`}
-                accessibilityState={{ expanded: !recolhido }}
-                style={{
-                  width: 44,
-                  height: 44,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  borderWidth: borda.padrao,
-                  borderColor: cor.linha,
-                  borderRadius: raio.medio,
-                }}
-              >
-                {recolhido ? <IconeChevronBaixo tamanho={18} /> : <IconeChevronCima tamanho={18} />}
-              </Pressable>
-            ) : null}
-          </View>
-        ) : null}
-        {recolhido ? null : children}
-      </View>
-      {/* A alça vem por último para ficar por cima da borda. */}
-      <Alca texto={alca} alt={alcaAlt} />
-    </View>
-  );
-}
-
-function Alca({ texto, alt }: { texto: string; alt: boolean }) {
-  const { cor } = useTema();
-  const lado: ViewStyle = alt ? { right: 20 } : { left: 20 };
+  // ---------- o cartão do Perfil é o do Steely (ADR 0062) ----------
+  // A alça vermelha torta e a sombra deslocada saíram. O nome do cartão
+  // virou o rótulo miúdo em caixa alta (o `.group` do protótipo), em cima
+  // do título; os cartões de identidade (o leitor, a sequência, o título)
+  // levam a borda no tom do destaque — a hierarquia que antes era a régua.
   return (
     <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      pointerEvents="none"
       style={{
-        position: "absolute",
-        top: -15,
-        ...lado,
-        transform: [{ rotate: alt ? "2.5deg" : "-3deg" }],
+        borderWidth: borda.padrao,
+        borderColor: identidade ? tom(cor.red, 0.35) : cor.linha,
+        borderRadius: raio.grande,
+        backgroundColor: cor.surface,
+        padding: 18,
+        gap: espaco.padrao,
       }}
     >
-      <View
-        style={{
-          position: "absolute",
-          top: 2,
-          left: 2,
-          right: -2,
-          bottom: -2,
-          borderRadius: 4,
-          backgroundColor: cor.ink,
-        }}
-      />
-      <Text
-        style={{
-          fontFamily: familias.corpoExtrabold,
-          fontSize: 11,
-          letterSpacing: 1,
-          textTransform: "uppercase",
-          color: cor.sobreRed,
-          backgroundColor: cor.red,
-          borderWidth: borda.padrao,
-          borderColor: cor.ink,
-          borderRadius: 4,
-          paddingHorizontal: 10,
-          paddingVertical: 5,
-          overflow: "hidden",
-        }}
-      >
-        {texto}
-      </Text>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text
+            accessibilityElementsHidden={Boolean(titulo)}
+            importantForAccessibility={titulo ? "no-hide-descendants" : "auto"}
+            accessibilityRole={titulo ? undefined : "header"}
+            style={{
+              fontFamily: familias.corpoBold,
+              fontSize: 11,
+              lineHeight: 14,
+              letterSpacing: 0.6,
+              textTransform: "uppercase",
+              color: identidade ? cor.red : cor.muted,
+            }}
+          >
+            {alca}
+          </Text>
+          {titulo ? (
+            <Text
+              accessibilityRole="header"
+              style={{ fontFamily: familias.display, fontSize: 20, lineHeight: 26, color: cor.ink }}
+            >
+              {titulo}
+            </Text>
+          ) : null}
+        </View>
+        {recolhivel ? (
+          <Pressable
+            onPress={() => setRecolhido((r) => !r)}
+            accessibilityRole="button"
+            accessibilityLabel={`${recolhido ? "Mostrar" : "Recolher"} ${alca}`}
+            accessibilityState={{ expanded: !recolhido }}
+            style={{
+              width: 40,
+              height: 40,
+              alignItems: "center",
+              justifyContent: "center",
+              borderWidth: borda.padrao,
+              borderColor: cor.linha,
+              borderRadius: raio.medio,
+            }}
+          >
+            {recolhido ? <IconeChevronBaixo tamanho={18} /> : <IconeChevronCima tamanho={18} />}
+          </Pressable>
+        ) : null}
+      </View>
+      {recolhido ? null : children}
     </View>
   );
 }
@@ -185,6 +103,8 @@ function Alca({ texto, alt }: { texto: string; alt: boolean }) {
 export function AbasDoPerfil({ ativa }: { ativa: "perfil" | "config" }) {
   const { cor } = useTema();
   const router = useRouter();
+  // O controle segmentado: a trilha da superfície e o lado aceso cheio de
+  // vermelho, como o chip ligado do Steely.
   const aba = (id: "perfil" | "config", rotulo: string, rota: "/perfil" | "/conta") => {
     const ligada = ativa === id;
     return (
@@ -193,52 +113,42 @@ export function AbasDoPerfil({ ativa }: { ativa: "perfil" | "config" }) {
         accessibilityRole="tab"
         accessibilityLabel={rotulo}
         accessibilityState={{ selected: ligada }}
-        style={{ flex: 1, marginRight: 3, marginBottom: 3 }}
+        style={{
+          flex: 1,
+          minHeight: 40,
+          justifyContent: "center",
+          alignItems: "center",
+          borderRadius: raio.pequeno,
+          backgroundColor: ligada ? cor.red : "transparent",
+        }}
       >
-        {ligada ? (
-          <View
-            pointerEvents="none"
-            style={{
-              position: "absolute",
-              top: 3,
-              left: 3,
-              right: -3,
-              bottom: -3,
-              borderRadius: raio.pilula,
-              backgroundColor: cor.ink,
-            }}
-          />
-        ) : null}
-        <View
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
           style={{
-            minHeight: 46,
-            justifyContent: "center",
-            alignItems: "center",
-            borderWidth: 2.5,
-            borderColor: cor.ink,
-            borderRadius: raio.pilula,
-            backgroundColor: ligada ? cor.red : cor.surface,
+            fontFamily: familias.corpoBold,
+            fontSize: 14,
+            color: ligada ? cor.sobreRed : cor.muted,
           }}
         >
-          <Text
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            style={{
-              fontFamily: familias.corpoExtrabold,
-              fontSize: 13,
-              letterSpacing: 0.4,
-              textTransform: "uppercase",
-              color: ligada ? cor.sobreRed : cor.ink,
-            }}
-          >
-            {rotulo}
-          </Text>
-        </View>
+          {rotulo}
+        </Text>
       </Pressable>
     );
   };
   return (
-    <View accessibilityRole="tablist" style={{ flexDirection: "row", gap: espaco.apertado }}>
+    <View
+      accessibilityRole="tablist"
+      style={{
+        flexDirection: "row",
+        gap: espaco.respiro,
+        padding: espaco.respiro,
+        borderWidth: borda.padrao,
+        borderColor: cor.linha,
+        borderRadius: raio.medio,
+        backgroundColor: cor.surface,
+      }}
+    >
       {aba("perfil", "Perfil", "/perfil")}
       {aba("config", "Configurações", "/conta")}
     </View>
@@ -246,8 +156,8 @@ export function AbasDoPerfil({ ativa }: { ativa: "perfil" | "config" }) {
 }
 
 // ---------- as peças miúdas ----------
-// A caixinha tracejada do topo ("Entrou", "Amigos"…): o rótulo pequeno e o
-// valor na letra de máquina.
+// A caixinha do topo ("Entrou", "Amigos"…): o rótulo pequeno em cima do
+// valor, no fundo um tom acima do cartão.
 export function CaixaDeAtividade({ rotulo, valor }: { rotulo: string; valor: string }) {
   const { cor } = useTema();
   return (
@@ -257,19 +167,17 @@ export function CaixaDeAtividade({ rotulo, valor }: { rotulo: string; valor: str
       style={{
         flexBasis: "47%",
         flexGrow: 1,
-        borderWidth: 1.5,
-        borderStyle: "dashed",
-        borderColor: cor.muted,
         borderRadius: raio.medio,
-        paddingVertical: 7,
-        paddingHorizontal: 10,
+        backgroundColor: cor.surface2,
+        paddingVertical: espaco.apertado,
+        paddingHorizontal: espaco.padrao,
         gap: 3,
       }}
     >
       <Text
         style={{
-          fontFamily: familias.corpoExtrabold,
-          fontSize: 10,
+          fontFamily: familias.corpoBold,
+          fontSize: 11,
           letterSpacing: 0.6,
           textTransform: "uppercase",
           color: cor.muted,
@@ -277,7 +185,7 @@ export function CaixaDeAtividade({ rotulo, valor }: { rotulo: string; valor: str
       >
         {rotulo}
       </Text>
-      <Text style={{ fontFamily: familias.mono, fontSize: 13, fontWeight: "700", color: cor.ink }}>
+      <Text style={{ fontFamily: familias.corpo, fontSize: 13, fontWeight: "700", color: cor.ink }}>
         {valor}
       </Text>
     </View>
@@ -294,19 +202,18 @@ export function CaixaDeNumero({ rotulo, valor }: { rotulo: string; valor: string
       style={{
         flex: 1,
         alignItems: "center",
-        borderWidth: 1.5,
-        borderColor: cor.linha,
         borderRadius: raio.medio,
-        paddingVertical: 10,
+        backgroundColor: cor.surface2,
+        paddingVertical: espaco.padrao,
         paddingHorizontal: 6,
         gap: 4,
       }}
     >
-      <Text style={{ fontFamily: familias.mono, fontSize: 21, color: cor.ink }}>{valor}</Text>
+      <Text style={{ fontFamily: familias.display, fontSize: 22, color: cor.ink }}>{valor}</Text>
       <Text
         style={{
-          fontFamily: familias.corpoExtrabold,
-          fontSize: 9.5,
+          fontFamily: familias.corpoBold,
+          fontSize: 11,
           letterSpacing: 0.4,
           textTransform: "uppercase",
           color: cor.muted,
@@ -339,7 +246,8 @@ export function VazioDoPerfil({ children }: { children: string }) {
   );
 }
 
-// O botão cheio do pé dos cartões ("Ver estatísticas detalhadas").
+// O botão cheio do pé dos cartões ("Ver estatísticas detalhadas"): o
+// `.btn.primary` do Steely.
 export function BotaoDoCartao({ rotulo, aoTocar }: { rotulo: string; aoTocar: () => void }) {
   const { cor } = useTema();
   return (
@@ -347,48 +255,18 @@ export function BotaoDoCartao({ rotulo, aoTocar }: { rotulo: string; aoTocar: ()
       onPress={aoTocar}
       accessibilityRole="button"
       accessibilityLabel={rotulo}
-      style={{ marginRight: 3, marginBottom: 3 }}
+      style={({ pressed }) => ({
+        minHeight: 48,
+        justifyContent: "center",
+        alignItems: "center",
+        borderRadius: raio.medio,
+        backgroundColor: cor.red,
+        opacity: pressed ? 0.85 : 1,
+      })}
     >
-      {({ pressed }) => (
-        <View>
-          <View
-            pointerEvents="none"
-            style={{
-              position: "absolute",
-              top: 3,
-              left: 3,
-              right: -3,
-              bottom: -3,
-              borderRadius: raio.medio,
-              backgroundColor: cor.ink,
-            }}
-          />
-          <View
-            style={{
-              minHeight: 46,
-              justifyContent: "center",
-              alignItems: "center",
-              borderWidth: 2.5,
-              borderColor: cor.ink,
-              borderRadius: raio.medio,
-              backgroundColor: cor.red,
-              transform: pressed ? [{ translateX: 2 }, { translateY: 2 }] : undefined,
-            }}
-          >
-            <Text
-              style={{
-                fontFamily: familias.corpoExtrabold,
-                fontSize: 12.5,
-                letterSpacing: 0.5,
-                textTransform: "uppercase",
-                color: cor.sobreRed,
-              }}
-            >
-              {rotulo}
-            </Text>
-          </View>
-        </View>
-      )}
+      <Text style={{ fontFamily: familias.corpoBold, fontSize: 15, color: cor.sobreRed }}>
+        {rotulo}
+      </Text>
     </Pressable>
   );
 }

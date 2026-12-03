@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { StyleSheet, Text, type ViewStyle } from "react-native";
+import type { ReactTestInstance } from "react-test-renderer";
 
 import {
   CartaoDasFavoritas,
@@ -11,6 +12,7 @@ import {
 import { CaixaDeAtividade, CartaoDoPerfil } from "@/componentes/CartoesDoPerfil";
 import { IconeChama } from "@/componentes/Icones";
 import { ProvedorDeTema } from "@/design/tema";
+import { tom } from "@/design/tom";
 import { temaPara } from "@/design/tokens";
 import { dataDoPerfil, dataEHoraDoPerfil } from "@/nucleo/datasDoPerfil";
 import { TAG_ARQUIVO } from "@/nucleo/filtros";
@@ -18,7 +20,8 @@ import { TIPOS_ANIME, TIPOS_MANGA, agruparStats } from "@/nucleo/statsPerfil";
 import type { Obra } from "@/recursos/estante/repositorio";
 
 // ---------- as peças do Perfil do site (Passo 16e, ADR 0060) ----------
-// O cartão com a alça, o recolher, e os blocos de mesmo nome da web. A
+// O cartão (no desenho do Steely desde a ADR 0062), o recolher, e os
+// blocos de mesmo nome da web. A
 // conta de cada bloco já é conferida contra a web (`vitrine.test.ts`); aqui
 // é o desenho e o que cada toque faz.
 const mockPush = jest.fn();
@@ -62,36 +65,31 @@ const obra = (i: number, campos: Partial<Obra> = {}): Obra => ({
   ...campos,
 });
 
-describe("o cartão com a alça", () => {
-  it("a alça é enfeite: pendurada, inclinada e fora do leitor de tela", () => {
+describe("o cartão do Perfil", () => {
+  // O cartão do Steely (ADR 0062): no lugar da alça torta, o nome do bloco
+  // em rótulo miúdo em cima do título. Com título, o rótulo é enfeite e sai
+  // do leitor de tela — o título já diz o que o bloco é.
+  it("com título, o nome do bloco é rótulo, e só o título é lido", () => {
     comTema(
       <CartaoDoPerfil alca="Diário" titulo="O que você andou lendo">
         <Text>corpo</Text>
       </CartaoDoPerfil>
     );
     expect(screen.queryByText("Diário")).toBeNull();
-    const alca = screen.getByText("Diário", { includeHiddenElements: true });
-    expect(estilo(alca)).toMatchObject({ backgroundColor: cor.red, color: cor.sobreRed });
-    const caixa = estilo(alca.parent?.parent);
-    expect(caixa).toMatchObject({ position: "absolute", top: -15, left: 20 });
-    expect(caixa.transform).toEqual([{ rotate: "-3deg" }]);
-    // O título na letra de cartaz com a sombra vermelha.
+    const rotulo = screen.getByText("Diário", { includeHiddenElements: true });
+    expect(estilo(rotulo)).toMatchObject({ textTransform: "uppercase", color: cor.muted });
     const titulo = screen.getByRole("header", { name: "O que você andou lendo" });
-    expect(estilo(titulo)).toMatchObject({ textShadowColor: cor.red, textShadowRadius: 0 });
+    expect(estilo(titulo)).toMatchObject({ color: cor.ink });
+    expect(estilo(titulo)).not.toHaveProperty("textShadowColor");
   });
 
-  it("a alça alt mora do outro lado e inclina para o outro", () => {
+  it("sem título, o nome do bloco é o cabeçalho", () => {
     comTema(
-      <CartaoDoPerfil alca="Favoritos" alcaAlt>
+      <CartaoDoPerfil alca="Favoritos">
         <Text>corpo</Text>
       </CartaoDoPerfil>
     );
-    const caixa = estilo(
-      screen.getByText("Favoritos", { includeHiddenElements: true }).parent?.parent
-    );
-    expect(caixa).toMatchObject({ right: 20 });
-    expect(caixa.left).toBeUndefined();
-    expect(caixa.transform).toEqual([{ rotate: "2.5deg" }]);
+    expect(screen.getByRole("header", { name: "Favoritos" })).toBeTruthy();
   });
 
   it("recolher tira o corpo, e o nome do botão diz QUAL cartão", () => {
@@ -110,25 +108,37 @@ describe("o cartão com a alça", () => {
     expect(screen.getByText("corpo")).toBeTruthy();
   });
 
-  it("os cartões de identidade têm a régua vermelha e a borda mais grossa, e não recolhem", () => {
+  // A hierarquia que era a régua vermelha: os cartões de "quem a pessoa
+  // é" levam a borda no tom do destaque e o rótulo vermelho.
+  const caixaDoCartao = (rotulo: string) => {
+    // o primeiro de cima que tem borda: o rótulo e a linha dele não têm
+    let no: ReactTestInstance | null = screen.getByText(rotulo);
+    while (no && estilo(no).borderWidth === undefined) no = no.parent;
+    return estilo(no);
+  };
+
+  it("os cartões de identidade têm a borda no tom do destaque, e não recolhem", () => {
     comTema(
       <CartaoDoPerfil alca="Leitor" identidade recolhivel={false}>
         <Text>corpo</Text>
       </CartaoDoPerfil>
     );
     expect(screen.queryByRole("button")).toBeNull();
-    const regua = screen.getByTestId("regua-do-cartao");
-    expect(estilo(regua)).toMatchObject({ height: 5, backgroundColor: cor.red });
-    expect(estilo(regua.parent?.parent)).toMatchObject({ borderWidth: 3 });
+    expect(estilo(screen.getByText("Leitor"))).toMatchObject({ color: cor.red });
+    expect(caixaDoCartao("Leitor")).toMatchObject({
+      borderWidth: 1,
+      borderColor: tom(cor.red, 0.35),
+    });
   });
 
-  it("sem identidade, nem régua", () => {
+  it("sem identidade, a borda é a linha de sempre", () => {
     comTema(
-      <CartaoDoPerfil alca="Agora" titulo="Lendo agora">
+      <CartaoDoPerfil alca="Agora">
         <Text>corpo</Text>
       </CartaoDoPerfil>
     );
-    expect(screen.queryByTestId("regua-do-cartao")).toBeNull();
+    expect(estilo(screen.getByText("Agora"))).toMatchObject({ color: cor.muted });
+    expect(caixaDoCartao("Agora")).toMatchObject({ borderWidth: 1, borderColor: cor.linha });
   });
 
   it("a caixinha do topo diz o rótulo e o valor de uma vez", () => {
@@ -278,7 +288,6 @@ describe("os números de um grupo", () => {
     comTema(
       <CartaoDeNumeros
         titulo="Mangá & livros"
-        alt
         tipoRef="manga"
         dados={agruparStats(ESTANTE, TIPOS_MANGA)}
       />

@@ -2,9 +2,9 @@ import { Pressable, Text, View } from "react-native";
 
 import { Capa } from "@/componentes/Capa";
 import { IconePasta } from "@/componentes/Icones";
-import { Sombra } from "@/componentes/Sombra";
+import { Cartao } from "@/componentes/Cartao";
 import { useTema } from "@/design/tema";
-import { espaco, familias, raio, tipografia } from "@/design/tokens";
+import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import { totalLido } from "@/nucleo/pastas";
 import type { Obra } from "@/recursos/estante/repositorio";
 
@@ -39,13 +39,15 @@ function Leque({ membros, largura, altura }: { membros: Obra[]; largura: number;
             right: -4,
             bottom: -4,
             zIndex: NO_LEQUE + 1,
-            backgroundColor: cor.ink,
+            backgroundColor: cor.surface2,
+            borderWidth: borda.padrao,
+            borderColor: cor.surface,
             borderRadius: raio.pilula,
             paddingHorizontal: 6,
             paddingVertical: 1,
           }}
         >
-          <Text style={{ fontFamily: familias.contador, fontSize: 11, color: cor.paper }}>
+          <Text style={{ fontFamily: familias.corpoSemibold, fontSize: 11, color: cor.ink }}>
             +{membros.length - NO_LEQUE}
           </Text>
         </View>
@@ -61,8 +63,8 @@ function Selo() {
       <IconePasta tamanho={14} cor={cor.muted} />
       <Text
         style={{
-          fontFamily: familias.corpoExtrabold,
-          fontSize: 10,
+          fontFamily: familias.corpoBold,
+          fontSize: 11,
           letterSpacing: 0.5,
           textTransform: "uppercase",
           color: cor.muted,
@@ -91,7 +93,7 @@ export function CartaoDePasta({
   const { cor } = useTema();
   const lido = totalLido(membros);
   return (
-    <Sombra>
+    <Cartao>
       <Pressable
         onPress={aoAbrir}
         onLongPress={aoSegurar}
@@ -115,7 +117,7 @@ export function CartaoDePasta({
           </Text>
           <Text
             style={{
-              fontFamily: familias.contador,
+              fontFamily: familias.corpo,
               fontSize: tipografia.meta.tamanho,
               color: cor.muted,
             }}
@@ -124,7 +126,7 @@ export function CartaoDePasta({
           </Text>
         </View>
       </Pressable>
-    </Sombra>
+    </Cartao>
   );
 }
 
@@ -165,7 +167,7 @@ export function PastaDeGrade({
       </Text>
       <Text
         numberOfLines={1}
-        style={{ fontFamily: familias.contador, fontSize: 12, color: cor.muted }}
+        style={{ fontFamily: familias.corpo, fontSize: 12, color: cor.muted }}
       >
         {membros.length} obras
       </Text>

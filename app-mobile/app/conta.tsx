@@ -9,18 +9,18 @@ import {
   IconeBrilho,
   IconeCadeado,
   IconeCaixa,
-  IconeChevronDir,
   IconeCompartilhar,
   IconeGuia,
   IconeLixeira,
   IconeOlho,
   IconeSair,
-  type PropsDeIcone,
 } from "@/componentes/Icones";
-import { Sombra } from "@/componentes/Sombra";
+import { Cartao } from "@/componentes/Cartao";
+import { GrupoDeLinhas, LinhaDeMenu } from "@/componentes/Lista";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useSessao } from "@/dados/useSessao";
 import { useTema } from "@/design/tema";
+import { tom } from "@/design/tom";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import { clienteDeAuth, faxinaDeSaida } from "@/recursos/auth/contexto";
 import { avisoDePendencias, sair } from "@/recursos/auth/servico";
@@ -91,11 +91,11 @@ export default function Conta() {
     // no Perfil, que a pessoa do topo abre.
     <Tela titulo="Configurações">
       <AbasDoPerfil ativa="config" />
-      <Sombra>
+      <Cartao>
         <View style={{ padding: espaco.padrao, gap: espaco.respiro }}>
           <Text
             style={{
-              fontFamily: familias.corpoExtrabold,
+              fontFamily: familias.corpoBold,
               fontSize: tipografia.rotulo.tamanho,
               letterSpacing: 1.1,
               textTransform: "uppercase",
@@ -108,7 +108,7 @@ export default function Conta() {
             {email ?? "—"}
           </Text>
         </View>
-      </Sombra>
+      </Cartao>
 
       {pendencia ? (
         <Pressable
@@ -117,12 +117,11 @@ export default function Conta() {
           accessibilityLabel={`${pendencia} Abrir diagnóstico.`}
           style={{
             borderWidth: borda.padrao,
-            borderColor: cor.ink,
-            borderLeftWidth: 8,
-            borderLeftColor: cor.red,
-            borderRadius: raio.pequeno,
-            backgroundColor: cor.surface,
-            padding: espaco.padrao,
+            borderColor: tom(cor.gold, 0.4),
+            borderRadius: raio.medio,
+            backgroundColor: tom(cor.gold, 0.1),
+            paddingVertical: espaco.padrao,
+            paddingHorizontal: 14,
           }}
         >
           <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.ink, lineHeight: 20 }}>
@@ -133,64 +132,86 @@ export default function Conta() {
 
       {/* ---------- a privacidade (Passo 12d, ADR 0040) ---------- */}
       <TituloDeSecao>Privacidade</TituloDeSecao>
-      <LinhaDaConta
-        rotulo="Quem vê o seu perfil e a sua estante"
-        dica="Escolhe quem vê o seu perfil, a sua estante e o seu nível"
-        icone={IconeOlho}
-        aoTocar={() => router.push("/privacidade")}
-      />
-      <LinhaDaConta
-        rotulo="Bloqueados"
-        dica="Mostra quem você bloqueou, e desbloqueia"
-        icone={IconeCadeado}
-        aoTocar={() => router.push("/bloqueados")}
-      />
+      <GrupoDeLinhas>
+        <LinhaDeMenu
+          rotulo="Quem vê o seu perfil e a sua estante"
+          detalhe="Perfil, estante e nível"
+          dica="Escolhe quem vê o seu perfil, a sua estante e o seu nível"
+          icone={IconeOlho}
+          corDoIcone={cor.blue}
+          aoTocar={() => router.push("/privacidade")}
+        />
+        <LinhaDeMenu
+          rotulo="Bloqueados"
+          detalhe="Quem não vê nada seu"
+          dica="Mostra quem você bloqueou, e desbloqueia"
+          icone={IconeCadeado}
+          aoTocar={() => router.push("/bloqueados")}
+        />
+      </GrupoDeLinhas>
 
       {/* ---------- a estante pública (Passo 9j, ADR 0036) ----------
           Na web, o cartão mora em Configurações → Privacidade. */}
       <TituloDeSecao>Compartilhar</TituloDeSecao>
-      <LinhaDaConta
-        rotulo="Estante pública (link só de leitura)"
-        dica="Liga, desliga e manda o link só de leitura da sua estante"
-        icone={IconeCompartilhar}
-        aoTocar={() => router.push("/compartilhar")}
-      />
+      <GrupoDeLinhas>
+        <LinhaDeMenu
+          rotulo="Estante pública (link só de leitura)"
+          detalhe="Liga, desliga e manda o link"
+          dica="Liga, desliga e manda o link só de leitura da sua estante"
+          icone={IconeCompartilhar}
+          corDoIcone={cor.social}
+          aoTocar={() => router.push("/compartilhar")}
+        />
+      </GrupoDeLinhas>
 
       {/* ---------- importar (Passo 9i, ADR 0035) ----------
           O lugar da web é "Seus dados", no perfil; aqui, a Conta. */}
       <TituloDeSecao>Seus dados</TituloDeSecao>
-      <LinhaDaConta
-        rotulo="Importar lista do AniList"
-        dica="Traz a sua lista do AniList, com prévia antes de salvar"
-        icone={IconeBaixar}
-        aoTocar={() => router.push("/importar")}
-      />
-      <LinhaDaConta
-        rotulo="Dados e backup"
-        dica="Exporta a estante, importa um backup e exporta todos os seus dados"
-        icone={IconeCaixa}
-        aoTocar={() => router.push("/dados")}
-      />
+      <GrupoDeLinhas>
+        <LinhaDeMenu
+          rotulo="Importar lista do AniList"
+          detalhe="Com prévia antes de salvar"
+          dica="Traz a sua lista do AniList, com prévia antes de salvar"
+          icone={IconeBaixar}
+          corDoIcone={cor.purple}
+          aoTocar={() => router.push("/importar")}
+        />
+        <LinhaDeMenu
+          rotulo="Dados e backup"
+          detalhe="Exportar, importar um backup, baixar tudo"
+          dica="Exporta a estante, importa um backup e exporta todos os seus dados"
+          icone={IconeCaixa}
+          aoTocar={() => router.push("/dados")}
+        />
+      </GrupoDeLinhas>
 
       {/* ---------- a Aparência (Passo 12i, ADR 0045) ----------
           Preferência do aparelho, e não da conta: fica separada das
           seções acima, que vão para o servidor. */}
       <TituloDeSecao>Este aparelho</TituloDeSecao>
-      <LinhaDaConta
-        rotulo="Aparência"
-        dica="Escolhe o tema: do sistema, claro ou escuro"
-        icone={IconeBrilho}
-        aoTocar={() => router.push("/aparencia")}
-      />
+      <GrupoDeLinhas>
+        <LinhaDeMenu
+          rotulo="Aparência"
+          detalhe="Do sistema, claro ou escuro"
+          dica="Escolhe o tema: do sistema, claro ou escuro"
+          icone={IconeBrilho}
+          // O dourado cheio não passa 3:1 sobre o próprio tom no claro; a
+          // tinta dourada da nota, sim.
+          corDoIcone={cor.badgeRatingInk}
+          aoTocar={() => router.push("/aparencia")}
+        />
+      </GrupoDeLinhas>
 
       {/* ---------- o "Sobre" (Passo 12k, ADR 0047) ---------- */}
       <TituloDeSecao>Sobre</TituloDeSecao>
-      <LinhaDaConta
-        rotulo="Versão, termos, privacidade e suporte"
-        dica="Mostra a versão, os Termos, a Política de privacidade e o suporte"
-        icone={IconeGuia}
-        aoTocar={() => router.push("/sobre")}
-      />
+      <GrupoDeLinhas>
+        <LinhaDeMenu
+          rotulo="Versão, termos, privacidade e suporte"
+          dica="Mostra a versão, os Termos, a Política de privacidade e o suporte"
+          icone={IconeGuia}
+          aoTocar={() => router.push("/sobre")}
+        />
+      </GrupoDeLinhas>
 
       <TituloDeSecao>Sair</TituloDeSecao>
       <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted, lineHeight: 20 }}>
@@ -222,7 +243,7 @@ export default function Conta() {
           <>
             {/* O "Sair da conta" do site tem a porta com a seta. */}
             <IconeSair tamanho={18} cor={cor.red} />
-            <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.red }}>
+            <Text style={{ fontFamily: familias.corpoBold, fontSize: 15, color: cor.red }}>
               Sair da conta
             </Text>
           </>
@@ -249,57 +270,10 @@ export default function Conta() {
         }}
       >
         <IconeLixeira tamanho={16} cor={cor.muted} />
-        <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 13, color: cor.muted }}>
+        <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.muted }}>
           Apagar a minha conta
         </Text>
       </Pressable>
     </Tela>
-  );
-}
-
-// ---------- a linha do menu é a `LinhaConfig` do site (Passo 16d, ADR 0059) ----------
-// O ícone à esquerda, o nome, e a ponta de seta que promete outra tela —
-// as três peças da linha das Configurações da web, com os mesmos ícones
-// (a pessoa do "Sua conta", o olho da "Privacidade", a caixa dos "Seus
-// dados", o brilho da "Aparência"). A seta era o "›" de texto. O nome
-// acessível é só o rótulo: o ícone e a seta são desenho.
-function LinhaDaConta({
-  rotulo,
-  dica,
-  icone: Icone,
-  aoTocar,
-}: {
-  rotulo: string;
-  dica: string;
-  icone: (props: PropsDeIcone) => React.ReactElement;
-  aoTocar: () => void;
-}) {
-  const { cor } = useTema();
-  return (
-    <Pressable
-      onPress={aoTocar}
-      accessibilityRole="button"
-      accessibilityLabel={rotulo}
-      accessibilityHint={dica}
-      style={{
-        minHeight: 52,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: espaco.padrao,
-        paddingHorizontal: espaco.padrao,
-        borderWidth: borda.padrao,
-        borderRightWidth: 5,
-        borderBottomWidth: 5,
-        borderColor: cor.ink,
-        borderRadius: raio.medio,
-        backgroundColor: cor.surface,
-      }}
-    >
-      <Icone tamanho={20} />
-      <Text style={{ flex: 1, fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
-        {rotulo}
-      </Text>
-      <IconeChevronDir tamanho={18} cor={cor.muted} />
-    </Pressable>
   );
 }

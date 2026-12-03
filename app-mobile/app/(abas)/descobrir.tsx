@@ -10,11 +10,11 @@ import { FichaDaMidia, type EstadoDaFicha } from "@/componentes/FichaDaMidia";
 import { IconeBusca } from "@/componentes/Icones";
 import { CaixaVazia, LinhaEmoldurada } from "@/componentes/Moldura";
 import { ParaVoce, type Aviso } from "@/componentes/ParaVoce";
-import { Sombra } from "@/componentes/Sombra";
+import { Cartao } from "@/componentes/Cartao";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
 import { useTema } from "@/design/tema";
-import { borda, deslocamentoDaSombra, espaco, familias, raio, tipografia } from "@/design/tokens";
+import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import type { NotaDaComunidade } from "@/nucleo/comunidade";
 import { fmtChap, tipoDe } from "@/nucleo/tipos";
 import { chaveDaMidia, indiceDaEstante, nomeDoTipo } from "@/nucleo/vinculo";
@@ -266,10 +266,11 @@ export default function Descobrir() {
           alignItems: "center",
           gap: espaco.apertado,
           minHeight: 48,
-          paddingHorizontal: espaco.padrao,
+          paddingLeft: 14,
+          paddingRight: espaco.padrao,
           borderWidth: borda.padrao,
-          borderColor: cor.ink,
-          borderRadius: raio.grande,
+          borderColor: cor.contorno,
+          borderRadius: raio.medio,
           backgroundColor: cor.surface,
         }}
       >
@@ -297,7 +298,7 @@ export default function Descobrir() {
                 accessibilityLabel={`Ver a ficha de ${m.titulo}`}
                 style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: espaco.padrao }}
               >
-                <Capa url={m.capa_url} nome={m.titulo} largura={56} altura={84} comSombra />
+                <Capa url={m.capa_url} nome={m.titulo} largura={56} altura={84} />
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text
                     numberOfLines={2}
@@ -307,7 +308,7 @@ export default function Descobrir() {
                   </Text>
                   {/* Uma linha, como no site: o número e o tipo não
                       empurram a altura da linha. */}
-                  <Text numberOfLines={1} style={{ ...textoMenor, fontFamily: familias.mono }}>
+                  <Text numberOfLines={1} style={{ ...textoMenor, fontFamily: familias.corpo }}>
                     {m.n_pessoas} {m.n_pessoas === 1 ? "pessoa" : "pessoas"} esta semana ·{" "}
                     {tipoDe(m).label}
                   </Text>
@@ -361,11 +362,13 @@ export default function Descobrir() {
               horizontal
               showsHorizontalScrollIndicator={false}
               accessibilityLabel="As obras mais populares de sempre"
+              // A tira corre até a borda da tela, como o carrossel do Steely:
+              // o cartão cortado na direita diz que ainda há mais para o lado.
+              style={{ marginHorizontal: -espaco.margem }}
               contentContainerStyle={{
                 gap: espaco.padrao,
-                paddingTop: espaco.respiro,
-                paddingBottom: espaco.respiro + deslocamentoDaSombra.alta,
-                paddingRight: deslocamentoDaSombra.alta,
+                paddingVertical: espaco.respiro,
+                paddingHorizontal: espaco.margem,
               }}
             >
               {sempre.secao.itens.map((m, posicao) => (
@@ -451,9 +454,7 @@ function EstadoDaSecao({
           accessibilityLabel={`Tentar carregar ${oQue} de novo`}
           style={{ minHeight: 44, justifyContent: "center" }}
         >
-          <Text style={{ fontFamily: familias.corpoExtrabold, color: cor.ink }}>
-            Tentar novamente
-          </Text>
+          <Text style={{ fontFamily: familias.corpoBold, color: cor.ink }}>Tentar novamente</Text>
         </Pressable>
       </View>
     );
@@ -462,10 +463,10 @@ function EstadoDaSecao({
 }
 
 // ---------- o cartão das Populares (Passo 16c, ADR 0058) ----------
-// O `.popular-card` do site: a capa, o nome e o botão numa moldura com a
-// sombra deslocada, e a posição no canto da capa — é ela que faz a tira
-// se ler como um ranking, e não como um punhado de capas. O botão fica
-// colado no pé: nome de uma, duas ou três linhas, os botões alinham.
+// O `.popular-card` do site: a capa, o nome e o botão num cartão (o do
+// Steely desde a ADR 0062), e a posição no canto da capa — é ela que faz
+// a tira se ler como um ranking, e não como um punhado de capas. O botão
+// fica colado no pé: nome de uma, duas ou três linhas, os botões alinham.
 // A posição não existe para o leitor de tela: a ordem da lista já a diz.
 const LARGURA_DO_POPULAR = 140;
 const CAPA_DO_POPULAR = LARGURA_DO_POPULAR - 2 * borda.padrao - 2 * 7;
@@ -484,15 +485,11 @@ function CartaoPopular({
   const { cor } = useTema();
   const textoMenor = {
     fontSize: 11.5,
-    fontFamily: familias.mono,
+    fontFamily: familias.corpo,
     color: cor.muted,
   } as const;
   return (
-    <Sombra
-      altura="alta"
-      arredondamento={raio.grande}
-      style={{ width: LARGURA_DO_POPULAR, alignSelf: "stretch" }}
-    >
+    <Cartao arredondamento={raio.medio} style={{ width: LARGURA_DO_POPULAR, alignSelf: "stretch" }}>
       <View style={{ flexGrow: 1, padding: 7, gap: espaco.apertado }}>
         <Pressable
           onPress={aoAbrir}
@@ -517,13 +514,13 @@ function CartaoPopular({
                 minWidth: 26,
                 paddingHorizontal: 6,
                 paddingVertical: 1,
-                backgroundColor: cor.ink,
+                backgroundColor: cor.red,
                 borderTopRightRadius: raio.medio,
                 borderBottomLeftRadius: raio.medio,
                 alignItems: "center",
               }}
             >
-              <Text style={{ fontFamily: familias.display, fontSize: 14, color: cor.paper }}>
+              <Text style={{ fontFamily: familias.display, fontSize: 14, color: cor.sobreRed }}>
                 {posicao}
               </Text>
             </View>
@@ -534,7 +531,6 @@ function CartaoPopular({
               fontFamily: familias.display,
               fontSize: 15,
               lineHeight: 18,
-              textTransform: "uppercase",
               color: cor.ink,
               minHeight: 36,
               marginTop: espaco.respiro,
@@ -554,6 +550,6 @@ function CartaoPopular({
         <View style={{ flex: 1 }} />
         {botao}
       </View>
-    </Sombra>
+    </Cartao>
   );
 }

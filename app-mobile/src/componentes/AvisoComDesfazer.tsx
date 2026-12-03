@@ -26,7 +26,7 @@ export function AvisoComDesfazer({
         alignItems: "center",
         gap: espaco.apertado,
         borderWidth: borda.padrao,
-        borderColor: cor.ink,
+        borderColor: cor.linha,
         borderRadius: raio.pequeno,
         backgroundColor: cor.surface,
         paddingLeft: espaco.padrao,
@@ -50,7 +50,7 @@ export function AvisoComDesfazer({
           accessibilityLabel="Desfazer"
           style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: espaco.apertado }}
         >
-          <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 14, color: cor.red }}>
+          <Text style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.red }}>
             Desfazer
           </Text>
         </Pressable>
@@ -66,9 +66,7 @@ export function AvisoComDesfazer({
           alignItems: "center",
         }}
       >
-        <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 16, color: cor.muted }}>
-          ✕
-        </Text>
+        <Text style={{ fontFamily: familias.display, fontSize: 16, color: cor.muted }}>✕</Text>
       </Pressable>
     </View>
   );

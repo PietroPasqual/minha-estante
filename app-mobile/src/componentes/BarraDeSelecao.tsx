@@ -35,14 +35,14 @@ function Acao({
         justifyContent: "center",
         paddingHorizontal: espaco.padrao,
         borderWidth: borda.padrao,
-        borderColor: desligada ? cor.linha : cor.ink,
+        borderColor: cor.linha,
         borderRadius: raio.pilula,
         backgroundColor: desligada ? cor.disabledBg : cor.surface,
       }}
     >
       <Text
         style={{
-          fontFamily: familias.corpoExtrabold,
+          fontFamily: familias.corpoBold,
           fontSize: 13,
           color: desligada ? cor.muted : cor.ink,
         }}
@@ -72,7 +72,7 @@ export function BarraDeSelecao({
     <View
       style={{
         borderTopWidth: borda.padrao,
-        borderTopColor: cor.ink,
+        borderTopColor: cor.linha,
         backgroundColor: cor.surface,
         paddingTop: espaco.apertado,
         paddingBottom: espaco.apertado,
@@ -95,7 +95,7 @@ export function BarraDeSelecao({
             "Toque nas obras para marcar"
           ) : (
             <>
-              <Text style={{ fontFamily: familias.contador }}>{marcadas}</Text>
+              <Text style={{ fontFamily: familias.corpoSemibold }}>{marcadas}</Text>
               {marcadas === 1 ? " obra marcada" : " obras marcadas"}
             </>
           )}
@@ -185,7 +185,7 @@ export function Marcavel({
           height: 22,
           borderRadius: 11,
           borderWidth: borda.padrao,
-          borderColor: cor.ink,
+          borderColor: cor.linha,
           backgroundColor: marcada ? cor.red : cor.surface,
           alignItems: "center",
           justifyContent: "center",
@@ -194,7 +194,7 @@ export function Marcavel({
         {marcada ? (
           <Text
             maxFontSizeMultiplier={ESCALA_MAXIMA_DO_SIMBOLO}
-            style={{ fontFamily: familias.corpoExtrabold, fontSize: 12, color: cor.sobreRed }}
+            style={{ fontFamily: familias.corpoBold, fontSize: 12, color: cor.sobreRed }}
           >
             ✓
           </Text>

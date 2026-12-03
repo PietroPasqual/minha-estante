@@ -6,7 +6,7 @@ import { Pressable, Text, TextInput, View } from "react-native";
 import { Capa } from "@/componentes/Capa";
 import { Chip } from "@/componentes/FiltrosDaEstante";
 import { IconeBusca, IconeTipo } from "@/componentes/Icones";
-import { Sombra } from "@/componentes/Sombra";
+import { Cartao } from "@/componentes/Cartao";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
 import { useTema } from "@/design/tema";
@@ -289,7 +289,55 @@ export default function EditarObra() {
   return (
     <>
       <Stack.Screen options={{ title: "Editar obra" }} />
-      <Tela titulo="Editar obra" contentContainerStyle={{ paddingBottom: espaco.bloco }}>
+      <Tela
+        titulo="Editar obra"
+        contentContainerStyle={{ paddingBottom: espaco.bloco }}
+        rodape={
+          <>
+            <View style={{ flexDirection: "row", gap: espaco.padrao }}>
+              <Pressable
+                onPress={() => router.back()}
+                accessibilityRole="button"
+                accessibilityLabel="Cancelar"
+                style={{
+                  minHeight: 48,
+                  justifyContent: "center",
+                  paddingHorizontal: 18,
+                  borderWidth: borda.padrao,
+                  borderColor: cor.linha,
+                  borderRadius: raio.medio,
+                  backgroundColor: cor.surface,
+                }}
+              >
+                <Text style={{ fontFamily: familias.corpoBold, fontSize: 15, color: cor.ink }}>
+                  Cancelar
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => void salvar()}
+                disabled={salvando}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: salvando, busy: salvando }}
+                style={{
+                  flex: 1,
+                  minHeight: 48,
+                  justifyContent: "center",
+                  alignItems: "center",
+                  borderRadius: raio.medio,
+                  backgroundColor: cor.red,
+                }}
+              >
+                <Text style={{ fontFamily: familias.corpoBold, fontSize: 15, color: cor.sobreRed }}>
+                  {salvando ? "Salvando…" : "Salvar alterações"}
+                </Text>
+              </Pressable>
+            </View>
+            <Text style={{ ...textoMenor, textAlign: "center" }}>
+              Salva no aparelho na hora. Sobe sozinho quando houver rede.
+            </Text>
+          </>
+        }
+      >
         <TituloDeSecao>Tipo de mídia</TituloDeSecao>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.apertado }}>
           {NOMES_DE_TIPO.map((t) => (
@@ -510,32 +558,6 @@ export default function EditarObra() {
           dica="Fate, Universo Marvel…"
           erro={erroDe("pasta")}
         />
-
-        <View style={{ flexDirection: "row", gap: espaco.apertado, justifyContent: "flex-end" }}>
-          <BotaoDeTexto rotulo="Cancelar" aoTocar={() => router.back()} />
-          <Pressable
-            onPress={() => void salvar()}
-            disabled={salvando}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: salvando, busy: salvando }}
-            style={{
-              minHeight: 48,
-              justifyContent: "center",
-              paddingHorizontal: espaco.folgado,
-              borderWidth: borda.padrao,
-              borderColor: cor.ink,
-              borderRadius: raio.pilula,
-              backgroundColor: cor.red,
-            }}
-          >
-            <Text
-              style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.sobreRed }}
-            >
-              {salvando ? "Salvando…" : "Salvar alterações"}
-            </Text>
-          </Pressable>
-        </View>
-        <Text style={textoMenor}>Salva no aparelho na hora. Sobe sozinho quando houver rede.</Text>
       </Tela>
     </>
   );
@@ -574,7 +596,7 @@ function Campo({
         style={{
           minHeight: 48,
           borderWidth: erro ? borda.enfase : borda.padrao,
-          borderColor: erro ? cor.red : cor.ink,
+          borderColor: erro ? cor.red : cor.contorno,
           borderRadius: raio.pequeno,
           backgroundColor: cor.surface,
           paddingHorizontal: espaco.padrao,
@@ -630,7 +652,7 @@ function Numero({
             minHeight: 44,
             textAlign: "center",
             borderWidth: erro ? borda.enfase : borda.padrao,
-            borderColor: erro ? cor.red : cor.ink,
+            borderColor: erro ? cor.red : cor.contorno,
             borderRadius: raio.pequeno,
             backgroundColor: desligado ? cor.disabledBg : cor.surface,
             fontFamily: familias.contador,
@@ -685,7 +707,7 @@ function BotaoDeTexto({
       {comLupa ? <IconeBusca tamanho={16} cor={desligado ? cor.muted : cor.ink} /> : null}
       <Text
         style={{
-          fontFamily: familias.corpoExtrabold,
+          fontFamily: familias.corpoBold,
           fontSize: 14,
           color: desligado ? cor.muted : cor.ink,
         }}
@@ -723,7 +745,7 @@ function Sugestoes({
         </Text>
       )}
       {lista.map((s) => (
-        <Sombra key={s.id}>
+        <Cartao key={s.id}>
           <Pressable
             onPress={() => aoEscolher(s)}
             accessibilityRole="button"
@@ -750,7 +772,7 @@ function Sugestoes({
               </Text>
             </View>
           </Pressable>
-        </Sombra>
+        </Cartao>
       ))}
       <BotaoDeTexto rotulo="Fechar sugestões" aoTocar={aoFechar} />
     </View>

@@ -3,7 +3,7 @@ import { Stack } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
-import { Sombra } from "@/componentes/Sombra";
+import { Cartao } from "@/componentes/Cartao";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useTema } from "@/design/tema";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
@@ -116,7 +116,7 @@ export default function Sincronizacao() {
       <Tela titulo="Sincronização">
         <TituloDeSecao>O que ainda não subiu</TituloDeSecao>
 
-        <Sombra>
+        <Cartao>
           <View style={{ padding: espaco.folgado, gap: espaco.folgado }}>
             {linha(
               "esperando a vez",
@@ -141,7 +141,7 @@ export default function Sincronizacao() {
                 )
               : null}
           </View>
-        </Sombra>
+        </Cartao>
 
         {erro ? (
           <Text style={{ color: cor.red, fontFamily: familias.corpoBold }}>{erro}</Text>
@@ -157,14 +157,14 @@ export default function Sincronizacao() {
               minHeight: 48,
               justifyContent: "center",
               borderWidth: borda.padrao,
-              borderColor: cor.ink,
+              borderColor: cor.red,
               borderRadius: raio.pequeno,
               paddingVertical: espaco.apertado,
               paddingHorizontal: espaco.padrao,
               backgroundColor: cor.red,
             }}
           >
-            <Text style={{ fontFamily: familias.corpoExtrabold, color: cor.sobreRed }}>
+            <Text style={{ fontFamily: familias.corpoBold, color: cor.sobreRed }}>
               {tentando ? "Tentando…" : "Tentar agora"}
             </Text>
           </Pressable>
@@ -176,14 +176,14 @@ export default function Sincronizacao() {
               minHeight: 48,
               justifyContent: "center",
               borderWidth: borda.padrao,
-              borderColor: cor.ink,
+              borderColor: cor.linha,
               borderRadius: raio.pequeno,
               paddingVertical: espaco.apertado,
               paddingHorizontal: espaco.padrao,
               backgroundColor: cor.surface2,
             }}
           >
-            <Text style={{ fontFamily: familias.corpoExtrabold, color: cor.ink }}>
+            <Text style={{ fontFamily: familias.corpoBold, color: cor.ink }}>
               {copiado ? "Copiado" : "Copiar detalhes"}
             </Text>
           </Pressable>

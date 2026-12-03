@@ -1,16 +1,15 @@
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text } from "react-native";
 
-import { Sombra } from "@/componentes/Sombra";
 import { ESCALA_MAXIMA_DO_SIMBOLO } from "@/design/acessibilidade";
 import { useTema } from "@/design/tema";
-import { borda, deslocamentoDaSombra, espaco, familias, raio } from "@/design/tokens";
+import { espaco, familias, raio } from "@/design/tokens";
 
-// ---------- o +1 é o botão de papel do site (Passo 16c, ADR 0058) ----------
+// ---------- o +1 é um botão neutro (Passo 16c, ADR 0058; ADR 0062) ----------
 // Era um quadrado vermelho em cada cartão: na Estante, cinco ou seis na
-// mesma tela, junto do selo "Lendo", do "Faltam", da barra e do "+" do
-// canto — o vermelho deixava de dizer qualquer coisa. No site, o "+" do
-// cartão é o `.stepper`: papel, borda de tinta e a sombra deslocada. É
-// o mesmo aqui, nos três lugares que avançam um capítulo (o cartão da
+// mesma tela, junto do selo "Lendo", do "Faltam", da barra — o vermelho
+// deixava de dizer qualquer coisa. Ele continua neutro, agora no botão
+// secundário do Steely: o tom de cima da superfície, canto de 12, sem
+// borda. É o mesmo nos três lugares que avançam um capítulo (o cartão da
 // Estante, a mesa da Pilha e o detalhe da obra).
 export function BotaoMaisUm({
   rotulo,
@@ -24,37 +23,29 @@ export function BotaoMaisUm({
   altura?: number;
 }) {
   const { cor } = useTema();
-  const deslocamento = deslocamentoDaSombra.padrao;
 
   return (
     <Pressable
       onPress={aoTocar}
       accessibilityRole="button"
       accessibilityLabel={rotulo}
-      // A sombra fica fora da caixa: a margem guarda o lugar dela, para
-      // não encostar no vizinho.
-      style={{ marginRight: deslocamento, marginBottom: deslocamento }}
+      style={({ pressed }) => ({
+        minWidth: larguraMinima,
+        minHeight: altura,
+        paddingHorizontal: espaco.padrao,
+        borderRadius: raio.medio,
+        backgroundColor: cor.surface2,
+        opacity: pressed ? 0.7 : 1,
+        justifyContent: "center",
+        alignItems: "center",
+      })}
     >
-      {({ pressed }) => (
-        <Sombra pressionado={pressed} arredondamento={raio.medio}>
-          <View
-            style={{
-              minWidth: larguraMinima - 2 * borda.padrao,
-              minHeight: altura - 2 * borda.padrao,
-              paddingHorizontal: espaco.padrao,
-              justifyContent: "center",
-              alignItems: "center",
-            }}
-          >
-            <Text
-              maxFontSizeMultiplier={ESCALA_MAXIMA_DO_SIMBOLO}
-              style={{ fontFamily: familias.corpoExtrabold, fontSize: 16, color: cor.ink }}
-            >
-              +1
-            </Text>
-          </View>
-        </Sombra>
-      )}
+      <Text
+        maxFontSizeMultiplier={ESCALA_MAXIMA_DO_SIMBOLO}
+        style={{ fontFamily: familias.display, fontSize: 16, color: cor.ink }}
+      >
+        +1
+      </Text>
     </Pressable>
   );
 }

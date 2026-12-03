@@ -20,11 +20,7 @@ export function AvisoConfig({ config }: Props) {
       style={{ flex: 1, backgroundColor: cor.paper }}
       contentContainerStyle={{ padding: espaco.secao, gap: espaco.folgado }}
     >
-      <View
-        style={{ backgroundColor: cor.mastBg, padding: espaco.folgado, borderRadius: raio.medio }}
-      >
-        <Pilha tamanho={40} />
-      </View>
+      <Pilha tamanho={48} />
 
       <Text
         style={{
@@ -32,7 +28,6 @@ export function AvisoConfig({ config }: Props) {
           fontSize: tipografia.display.tamanho,
           lineHeight: tipografia.display.entrelinha,
           color: cor.ink,
-          textTransform: "uppercase",
         }}
       >
         Falta configurar
@@ -45,8 +40,8 @@ export function AvisoConfig({ config }: Props) {
 
       <View
         style={{
-          borderWidth: 2,
-          borderColor: cor.ink,
+          borderWidth: 1,
+          borderColor: cor.linha,
           borderRadius: raio.medio,
           backgroundColor: cor.surface,
           padding: espaco.padrao,

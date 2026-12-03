@@ -3,7 +3,7 @@ import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, Platform, Pressable, Share, Text, View } from "react-native";
 
 import { ExportarMeusDados } from "@/componentes/ExportarMeusDados";
-import { Sombra } from "@/componentes/Sombra";
+import { Cartao } from "@/componentes/Cartao";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
 import { useTema } from "@/design/tema";
@@ -111,7 +111,7 @@ export default function Dados() {
         </Text>
       ) : null}
 
-      <Sombra>
+      <Cartao>
         <View style={{ padding: espaco.padrao, gap: espaco.apertado }}>
           <Text style={{ ...forte, fontFamily: familias.corpoBold }}>
             O arquivo leva as suas anotações privadas, em texto.
@@ -121,7 +121,7 @@ export default function Dados() {
             importar o arquivo recebe as anotações fechadas.
           </Text>
         </View>
-      </Sombra>
+      </Cartao>
 
       <Text style={fraco}>
         {Platform.OS === "android"
@@ -139,15 +139,15 @@ export default function Dados() {
           justifyContent: "center",
           alignItems: "center",
           borderWidth: borda.padrao,
-          borderColor: cor.ink,
-          borderRadius: raio.pilula,
+          borderColor: cor.linha,
+          borderRadius: raio.medio,
           backgroundColor: exportando ? cor.disabledBg : cor.surface,
         }}
       >
         {exportando ? (
           <ActivityIndicator color={cor.ink} accessibilityLabel="Exportando" />
         ) : (
-          <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
+          <Text style={{ fontFamily: familias.corpoBold, fontSize: 15, color: cor.ink }}>
             Exportar a estante
           </Text>
         )}
@@ -290,7 +290,7 @@ function ImportarBackup({ userId, aoTerminar }: { userId: string; aoTerminar: ()
       ) : null}
 
       {fase === "previa" && previa ? (
-        <Sombra>
+        <Cartao>
           <View style={{ padding: espaco.padrao, gap: espaco.apertado }}>
             <Text style={{ ...forte, fontFamily: familias.corpoBold }}>
               {previa.prontas.length === 0
@@ -331,7 +331,7 @@ function ImportarBackup({ userId, aoTerminar }: { userId: string; aoTerminar: ()
               </Text>
             </Pressable>
           </View>
-        </Sombra>
+        </Cartao>
       ) : null}
 
       {fase === "importando" ? (
@@ -462,15 +462,15 @@ function BotaoDeBackup({
         justifyContent: "center",
         alignItems: "center",
         borderWidth: borda.padrao,
-        borderColor: cor.ink,
-        borderRadius: raio.pilula,
+        borderColor: cor.linha,
+        borderRadius: raio.medio,
         backgroundColor: ocupado ? cor.disabledBg : cor.surface,
       }}
     >
       {ocupado ? (
         <ActivityIndicator color={cor.ink} accessibilityLabel={rotuloOcupado} />
       ) : (
-        <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
+        <Text style={{ fontFamily: familias.corpoBold, fontSize: 15, color: cor.ink }}>
           {rotulo}
         </Text>
       )}

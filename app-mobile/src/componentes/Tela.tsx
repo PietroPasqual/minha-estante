@@ -1,30 +1,44 @@
 import { Pressable, ScrollView, Text, View, type ViewStyle } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Line } from "react-native-svg";
 
 import { IconeCasa, IconePessoa, IconeVoltar } from "@/componentes/Icones";
-import { Pilha } from "@/componentes/Marca";
-import { Pontilhado } from "@/componentes/Pontilhado";
+import { Marca } from "@/componentes/Marca";
 import { useTema } from "@/design/tema";
+import { tom } from "@/design/tom";
 import { ALVO_MINIMO, borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 
 type Props = {
   titulo?: string;
   naAba?: boolean;
+  comMarca?: boolean;
+  rodape?: React.ReactNode;
   children?: React.ReactNode;
   contentContainerStyle?: ViewStyle;
 };
 
 // ---------- o topo muda com o lugar da tela (Passo 16a, ADR 0056) ----------
-// Nas quatro abas, o topo é a marca e a porta da Conta. Numa tela aberta
-// POR CIMA (a Conta, o Perfil, uma obra), é o "voltar" e o "início": a
-// porta da Conta ali empilhava uma Conta nova sobre a outra, e o "voltar"
-// do aparelho passava a desfilar o histórico inteiro.
+// Nas quatro abas, o topo é o nome do lugar e a porta do Perfil. Numa tela
+// aberta POR CIMA (a Conta, o Perfil, uma obra), é o "voltar" e o "início":
+// a porta da Conta ali empilhava uma Conta nova sobre a outra, e o
+// "voltar" do aparelho passava a desfilar o histórico inteiro.
 //
 // O "início" desempilha tudo e para na Pilha — de qualquer profundidade,
 // com um toque.
-export function Masthead({ titulo, naAba = false }: { titulo?: string; naAba?: boolean }) {
+//
+// ---------- o topo é o próprio papel (ADR 0062) ----------
+// Como no Steely: nada de faixa escura com textura. A aba abre com o título
+// grande à esquerda (a Pilha, que é o início, com a marca) e o avatar à
+// direita; a tela de cima, com os dois botões quadrados e o título no meio.
+export function Masthead({
+  titulo,
+  naAba = false,
+  comMarca = false,
+}: {
+  titulo?: string;
+  naAba?: boolean;
+  comMarca?: boolean;
+}) {
   const { cor } = useTema();
   const router = useRouter();
   const inserções = useSafeAreaInsets();
@@ -34,138 +48,110 @@ export function Masthead({ titulo, naAba = false }: { titulo?: string; naAba?: b
   // "voltar" leva ao início, em vez de não fazer nada.
   const voltar = () => (router.canGoBack() ? router.back() : irAoInicio());
 
-  const tituloDaTela = (
-    <Text
-      accessibilityRole="header"
-      numberOfLines={1}
-      style={{
-        flexShrink: 1,
-        fontFamily: familias.display,
-        fontSize: 18,
-        letterSpacing: 0.8,
-        textTransform: "uppercase",
-        color: cor.mastInk,
-      }}
-    >
-      {titulo}
-    </Text>
-  );
-
-  return (
-    <View
-      style={{
-        backgroundColor: cor.mastBg,
-        borderBottomWidth: 5,
-        borderBottomColor: cor.red,
-        paddingTop: inserções.top + espaco.apertado,
-        paddingBottom: espaco.apertado,
-        paddingHorizontal: espaco.padrao,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: espaco.apertado,
-        overflow: "hidden",
-      }}
-    >
-      <TexturaDoTopo />
-      {naAba ? (
-        <MarcaDoTopo />
-      ) : (
-        <>
-          <BotaoDoTopo rotulo="Voltar" aoTocar={voltar}>
-            <IconeVoltar tamanho={24} cor={cor.mastInk} />
-          </BotaoDoTopo>
-          {tituloDaTela}
-        </>
-      )}
-      <View style={{ flex: 1 }} />
-      {naAba ? (
-        // A pessoa do topo abre o Perfil, como no site; as Configurações
-        // são a outra aba dele (Passo 16e, ADR 0060).
-        <BotaoDoTopo rotulo="Perfil" aoTocar={() => router.push("/perfil")}>
-          <IconePessoa tamanho={22} cor={cor.mastInk} />
-        </BotaoDoTopo>
-      ) : (
-        <BotaoDoTopo rotulo="Início" aoTocar={irAoInicio}>
-          <IconeCasa tamanho={22} cor={cor.mastInk} />
-        </BotaoDoTopo>
-      )}
-    </View>
-  );
-}
-
-// ---------- o topo do site (Passo 16b, ADR 0057) ----------
-// O `.masthead` da web: a grade de pontos clara e as listras em diagonal
-// à direita, quase invisíveis, sobre o fundo escuro. Um desenho, sem toque.
-function TexturaDoTopo() {
-  const { cor } = useTema();
-  return (
-    <>
-      <Pontilhado cor={cor.mastInk} opacidade={0.07} passo={12} />
+  if (naAba) {
+    return (
       <View
-        pointerEvents="none"
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={{ position: "absolute", top: 0, bottom: 0, right: 0, width: "62%" }}
-      >
-        <Svg width="100%" height="100%">
-          {Array.from({ length: 22 }, (_, i) => (
-            <Line
-              key={i}
-              x1={i * 16 - 60}
-              y1={140}
-              x2={i * 16}
-              y2={0}
-              stroke={cor.mastInk}
-              strokeOpacity={0.07}
-              strokeWidth={2}
-            />
-          ))}
-        </Svg>
-      </View>
-    </>
-  );
-}
-
-// A marca numa caixa de borda clara, com o cursor vermelho piscando no fim
-// (aqui, parado): o logotipo do topo do site.
-function MarcaDoTopo() {
-  const { cor } = useTema();
-  return (
-    <View
-      accessibilityRole="header"
-      accessibilityLabel="Estanty"
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-        borderWidth: borda.padrao,
-        borderColor: cor.mastInk,
-        borderRadius: 4,
-        paddingLeft: 6,
-        paddingRight: 8,
-        paddingVertical: 2,
-      }}
-    >
-      <Pilha tamanho={30} />
-      <Text
         style={{
-          fontFamily: familias.display,
-          fontSize: 24,
-          lineHeight: 32,
-          letterSpacing: 0.5,
-          textTransform: "uppercase",
-          color: cor.mastInk,
+          paddingTop: inserções.top + espaco.padrao,
+          paddingBottom: espaco.apertado,
+          paddingHorizontal: espaco.margem,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: espaco.padrao,
+          backgroundColor: cor.paper,
         }}
       >
-        Estanty
+        {comMarca || !titulo ? (
+          <Marca tamanho={24} />
+        ) : (
+          <Text
+            accessibilityRole="header"
+            numberOfLines={1}
+            style={{
+              flexShrink: 1,
+              fontFamily: tipografia.display.familia,
+              fontSize: tipografia.display.tamanho,
+              lineHeight: tipografia.display.entrelinha,
+              color: cor.ink,
+            }}
+          >
+            {titulo}
+          </Text>
+        )}
+        <View style={{ flex: 1 }} />
+        {/* A pessoa do topo abre o Perfil, como no site; as Configurações
+            são a outra aba dele (Passo 16e, ADR 0060). */}
+        <Pressable
+          onPress={() => router.push("/perfil")}
+          accessibilityRole="button"
+          accessibilityLabel="Perfil"
+          style={{
+            width: ALVO_MINIMO.android,
+            height: ALVO_MINIMO.android,
+            alignItems: "center",
+            justifyContent: "center",
+            marginRight: -4,
+          }}
+        >
+          {({ pressed }) => (
+            <View
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: raio.pilula,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: pressed ? cor.surface2 : cor.surface,
+                borderWidth: 1.5,
+                borderColor: tom(cor.red, 0.6),
+              }}
+            >
+              <IconePessoa tamanho={20} cor={cor.ink} />
+            </View>
+          )}
+        </Pressable>
+      </View>
+    );
+  }
+
+  return (
+    <View
+      style={{
+        paddingTop: inserções.top + espaco.apertado,
+        paddingBottom: espaco.apertado,
+        paddingHorizontal: espaco.margem - 4,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: espaco.respiro,
+        backgroundColor: cor.paper,
+      }}
+    >
+      <BotaoDoTopo rotulo="Voltar" aoTocar={voltar}>
+        <IconeVoltar tamanho={20} cor={cor.ink} />
+      </BotaoDoTopo>
+      <Text
+        accessibilityRole="header"
+        numberOfLines={1}
+        style={{
+          flex: 1,
+          textAlign: "center",
+          fontFamily: familias.display,
+          fontSize: 18,
+          lineHeight: 24,
+          color: cor.ink,
+        }}
+      >
+        {titulo}
       </Text>
-      <View style={{ width: 3, height: 18, backgroundColor: cor.red, borderRadius: 1 }} />
+      <BotaoDoTopo rotulo="Início" aoTocar={irAoInicio}>
+        <IconeCasa tamanho={20} cor={cor.ink} />
+      </BotaoDoTopo>
     </View>
   );
 }
 
-// O botão quadrado do topo do site: borda clara e a sombra deslocada. O
-// alvo do toque é de 48; o quadrado desenhado, de 40.
+// O botão quadrado do Steely: canto de 12, borda fina, a superfície de
+// fundo. O alvo do toque é de 48; o quadrado desenhado, de 40.
 function BotaoDoTopo({
   rotulo,
   aoTocar,
@@ -189,33 +175,19 @@ function BotaoDoTopo({
       }}
     >
       {({ pressed }) => (
-        <View style={{ width: 43, height: 43 }}>
-          <View
-            style={{
-              position: "absolute",
-              left: 3,
-              top: 3,
-              width: 40,
-              height: 40,
-              borderRadius: raio.medio,
-              backgroundColor: cor.mastInk,
-            }}
-          />
-          <View
-            style={{
-              width: 40,
-              height: 40,
-              alignItems: "center",
-              justifyContent: "center",
-              borderWidth: borda.padrao,
-              borderColor: cor.mastInk,
-              borderRadius: raio.medio,
-              backgroundColor: cor.mastBg,
-              transform: pressed ? [{ translateX: 2 }, { translateY: 2 }] : undefined,
-            }}
-          >
-            {children}
-          </View>
+        <View
+          style={{
+            width: 40,
+            height: 40,
+            alignItems: "center",
+            justifyContent: "center",
+            borderWidth: borda.padrao,
+            borderColor: cor.linha,
+            borderRadius: raio.medio,
+            backgroundColor: pressed ? cor.surface2 : cor.surface,
+          }}
+        >
+          {children}
         </View>
       )}
     </Pressable>
@@ -228,53 +200,113 @@ function BotaoDoTopo({
 // aberta por cima, nada reservava — e o último botão ficava embaixo do
 // "voltar" do sistema, que levava o toque (o defeito do Perfil, no
 // primeiro APK). A folga pedida pela tela soma com a do sistema.
-export function Tela({ titulo, naAba = false, children, contentContainerStyle }: Props) {
+// ---------- a ação principal fica presa embaixo (ADR 0062) ----------
+// O `.footer` do Steely: num formulário comprido, o "Adicionar" e o
+// "Salvar" moravam no fim da rolagem, e quem preenchia o nome e o status
+// tinha de descer a tela inteira para achá-los. O rodapé fica fixo, acima
+// da barra do sistema, com a linha fina em cima.
+export function Tela({
+  titulo,
+  naAba = false,
+  comMarca = false,
+  rodape,
+  children,
+  contentContainerStyle,
+}: Props) {
   const { cor } = useTema();
   const inserções = useSafeAreaInsets();
   const { paddingBottom: pedida, ...resto } = contentContainerStyle ?? {};
-  const folga = typeof pedida === "number" ? pedida : espaco.folgado;
+  const folga = typeof pedida === "number" ? pedida : espaco.secao;
 
   return (
     <View style={{ flex: 1, backgroundColor: cor.paper }}>
-      <Pontilhado cor={cor.ink} opacidade={0.05} />
-      <Masthead titulo={titulo} naAba={naAba} />
+      <Masthead titulo={titulo} naAba={naAba} comMarca={comMarca} />
       <ScrollView
         contentContainerStyle={{
-          padding: espaco.folgado,
-          gap: espaco.padrao,
+          paddingHorizontal: espaco.margem,
+          paddingTop: espaco.apertado,
+          gap: espaco.folgado,
           ...resto,
-          paddingBottom: folga + (naAba ? 0 : inserções.bottom),
+          paddingBottom: folga + (naAba || rodape ? 0 : inserções.bottom),
         }}
       >
         {children}
       </ScrollView>
+      {rodape ? (
+        <View
+          testID="rodape-da-tela"
+          style={{
+            paddingTop: 14,
+            paddingHorizontal: espaco.margem,
+            paddingBottom: Math.max(inserções.bottom, espaco.folgado),
+            gap: espaco.apertado,
+            borderTopWidth: borda.padrao,
+            borderTopColor: cor.linha,
+            backgroundColor: cor.paper,
+          }}
+        >
+          {rodape}
+        </View>
+      ) : null}
     </View>
   );
 }
 
 // ---------- a seção respira antes do título (Passo 16c, ADR 0058) ----------
-// Com só o vão da rolagem (12), o título encostava na sombra do cartão de
-// cima e as seções pareciam uma lista só ("Últimos progressos" colado na
-// mesa da Pilha, os grupos da Conta). O site abre o `.cab-secao` com 22
-// em cima; aqui, 12 da rolagem e mais 8 do título.
-export function TituloDeSecao({ children }: { children: string }) {
+// Sem folga em cima, o título encostava no cartão de cima e as seções
+// pareciam uma lista só. O título é o `h2` do Steely — Space Grotesk, sem
+// caixa alta nem o risco vermelho de antes — e pode trazer à direita a
+// ação da seção ("Ver tudo"), na cor de destaque.
+export function TituloDeSecao({
+  children,
+  acao,
+}: {
+  children: string;
+  acao?: { rotulo: string; rotuloAcessivel?: string; aoTocar: () => void };
+}) {
   const { cor } = useTema();
 
   return (
-    <View style={{ gap: espaco.respiro, marginTop: espaco.apertado }}>
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: espaco.padrao,
+        marginTop: espaco.apertado,
+      }}
+    >
       <Text
+        accessibilityRole="header"
         style={{
-          fontFamily: familias.display,
+          flex: 1,
+          fontFamily: tipografia.secao.familia,
           fontSize: tipografia.secao.tamanho,
           lineHeight: tipografia.secao.entrelinha,
-          textTransform: "uppercase",
-          letterSpacing: 0.4,
           color: cor.ink,
         }}
       >
         {children}
       </Text>
-      <View style={{ width: 34, height: 3, backgroundColor: cor.red }} />
+      {acao ? (
+        <Pressable
+          onPress={acao.aoTocar}
+          accessibilityRole="link"
+          accessibilityLabel={acao.rotuloAcessivel ?? acao.rotulo}
+          hitSlop={12}
+          style={{ minHeight: 32, justifyContent: "center" }}
+        >
+          <Text
+            style={{
+              fontFamily: familias.corpoSemibold,
+              fontSize: 15,
+              lineHeight: 20,
+              color: cor.red,
+            }}
+          >
+            {acao.rotulo}
+          </Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }

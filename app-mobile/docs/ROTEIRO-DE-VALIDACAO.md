@@ -29,37 +29,39 @@ se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
 - [ ] Da Descobrir: Conta → Perfil → voltar → Privacidade → voltar →
       voltar. **Deve:** passar pela Conta e chegar à Descobrir, sem
       repetir telas.
-- [ ] A porta da Conta (a pessoa no botão quadrado do topo) **só**
-      aparece nas quatro abas.
-- [ ] A barra de abas: quatro abas na largura inteira, "DESCOBRIR" numa
-      linha, o "LER" com o ícone de um livro.
+- [ ] A porta do Perfil (a pessoa no círculo do topo) **só** aparece nas
+      quatro abas.
+- [ ] A barra de abas: as quatro abas e o "+" no meio, na largura
+      inteira; "Descobrir" numa linha, o "Ler" com o ícone de um livro.
 - [ ] Descobrir: a dica da busca numa linha.
 
 ## 0b. O desenho novo (ADR 0057)
 
 - [ ] **Capas de filme e série** (as do TMDB): **devem** mostrar a imagem,
-      ou, se ela não chegar, a inicial no fundo pontilhado — nunca um
+      ou, se ela não chegar, a inicial no fundo da capa — nunca um
       quadrado vazio.
-- [ ] Estante: o cartão tem a faixa da cor do status à esquerda, o nome
-      grande em caixa alta, "Faltam N" ou "Em dia ✓", e a barra embaixo.
+- [ ] Estante: o cartão tem o status numa pílula cheia da cor dele, o
+      nome em título, "Faltam N" ou "Em dia ✓", e a barra embaixo
+      (ADR 0062).
 - [ ] As abas (Todos, Lendo…) correm de lado numa linha só, com a
       contagem dentro.
-- [ ] O "+" redondo do canto abre a Nova obra.
+- [ ] O "+" do meio da barra de baixo abre a Nova obra, de qualquer aba
+      (ADR 0062).
 - [ ] Pilha: as lombadas mostram o nome de baixo para cima, sem cortar o
       começo.
-- [ ] **No Android fraco:** a Estante rola sem travar com o fundo
-      pontilhado.
+- [ ] **No Android fraco:** a Estante rola sem travar.
 
 ## 0c. O vermelho com sentido (ADR 0058)
 
-- [ ] A barra de baixo: **só a aba aberta** tem vermelho (o risco em cima
-      e o ícone). Com a Descobrir aberta, o Ler **não** tem vermelho.
-- [ ] O +1 do cartão, da Pilha e do detalhe: papel com borda e sombra,
-      sem vermelho. O toque **deve** avançar um capítulo, como antes.
+- [ ] A barra de baixo: **só a aba aberta** tem vermelho (a pílula atrás
+      do ícone, o ícone e o nome), fora o "+" do meio, que é botão. Com a
+      Descobrir aberta, o Ler **não** tem vermelho.
+- [ ] O +1 do cartão, da Pilha e do detalhe: o botão neutro, sem
+      vermelho. O toque **deve** avançar um capítulo, como antes.
 - [ ] Descobrir: cada sugestão numa caixa; "＋ FILA" em cima e o ✕
       embaixo. "✓ Na estante" verde.
-- [ ] Os chips de gênero: **tracejados**, e cheios quando escolhidos (a
-      borda tracejada não foi vista num Android).
+- [ ] Os chips de gênero: de borda fina e letra apagada, e cheios de
+      vermelho quando escolhidos (ADR 0062).
 - [ ] Populares: cartões com a posição (1, 2, 3…) no canto da capa, e os
       botões alinhados no pé.
 - [ ] Estatísticas: "Lidos" com uma unidade por linha, e os quatro quadros
@@ -81,8 +83,9 @@ se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
 - [ ] A pessoa do topo das abas abre o **Perfil**; em cima, "Perfil |
       Configurações". Trocar entre as duas e tocar "Voltar" **deve** sair
       para a aba de onde veio, e não para a outra.
-- [ ] Os cartões têm a etiqueta vermelha pendurada e inclinada, sem
-      cortar a ponta (**no Android**, olhar o recorte).
+- [ ] Os cartões têm o nome do bloco em letra miúda em cima do título; os
+      de quem a pessoa é (o topo, a sequência, o título) com a borda
+      avermelhada (ADR 0062).
 - [ ] O topo: "Leitor desde", o nível e as quatro caixinhas (Entrou,
       Última vez online, Amigos, Obras na estante) com os números certos.
 - [ ] "Lendo agora": a obra do último +1; tocar abre a obra.
@@ -102,6 +105,25 @@ se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
       perfil.
 - [ ] Dar +1 numa obra logo depois de a rede voltar: o capítulo **deve**
       ficar, e subir para o site.
+
+## 0g. O desenho do Steely (ADR 0062)
+
+- [ ] **A letra dos títulos** (Pilha, Estante, o nome das obras) é a
+      Space Grotesk, e não a do sistema. Se sair a do sistema, a fonte não
+      carregou.
+- [ ] **O "+" do meio da barra** abre a Nova obra de qualquer aba e
+      **não** fica marcado. **Perguntar ao dono:** ele parece "a aba
+      selecionada"? (foi o que aconteceu com o Ler no ADR 0058)
+- [ ] Nova obra e Editar: o botão de salvar fica preso embaixo, acima da
+      barra do Android. Com o teclado aberto: no Android, **deve** subir
+      junto; no iOS, fica atrás do teclado até fechá-lo — anotar se
+      incomoda.
+- [ ] Configurações: as linhas em grupos, cada uma com o ícone num quadro
+      colorido, a frase embaixo e a seta; cada uma abre a tela certa.
+- [ ] Trocar o tema em Aparência: a hora e a bateria do sistema legíveis
+      no claro e no escuro.
+- [ ] **No Android fraco e no tema claro:** a borda fina dos cartões
+      nítida, sem sumir, e os selos "Faltam N" legíveis.
 
 ## 1. Entrar
 

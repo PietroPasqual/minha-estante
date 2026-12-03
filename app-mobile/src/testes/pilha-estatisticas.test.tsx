@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 
 import { IconeChama } from "@/componentes/Icones";
 import { ProvedorDeTema } from "@/design/tema";
@@ -91,8 +91,11 @@ it("com estante, o caminho para as estatísticas aparece e leva até elas", asyn
   mockObras = [obra];
   montar();
   // antes de a estante ser lida, nada: ainda não se sabe se há o que contar
-  expect(screen.queryByText("Ver estatísticas →")).toBeNull();
-  fireEvent.press(await screen.findByText("Ver estatísticas →"));
+  expect(screen.queryByRole("button", { name: "Ver estatísticas" })).toBeNull();
+  // o atalho é a linha do Steely: o quadro do ícone, o nome e a seta (ADR 0062)
+  const atalho = await screen.findByRole("button", { name: "Ver estatísticas" });
+  expect(within(atalho).getByText("Estatísticas")).toBeTruthy();
+  fireEvent.press(atalho);
   expect(mockPush).toHaveBeenCalledWith("/estatisticas");
 });
 
@@ -100,7 +103,7 @@ it("no primeiro uso, não: não há o que contar", async () => {
   mockObras = [];
   montar();
   await waitFor(() => expect(screen.getByText(/Trazer minha lista do AniList/)).toBeTruthy());
-  expect(screen.queryByText("Ver estatísticas →")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Ver estatísticas" })).toBeNull();
 });
 
 // ---------- a chama do site no lugar do 🔥 (Passo 16d, ADR 0059) ----------

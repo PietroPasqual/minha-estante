@@ -1,81 +1,79 @@
-import { Platform } from "react-native";
-
 export const NOMES_DE_TEMA = ["claro", "escuro"] as const;
 
 export type NomeDeTema = (typeof NOMES_DE_TEMA)[number];
 
 export const cores = {
   claro: {
-    paper: "#FBF7EF",
-    ink: "#181410",
+    paper: "#F3F5F9",
+    ink: "#0D1B2A",
     surface: "#FFFFFF",
-    surface2: "#F4EFE4",
-    linha: "rgba(24, 20, 16, 0.16)",
-    muted: "rgba(24, 20, 16, 0.74)",
-    mastBg: "#181410",
-    mastInk: "#FBF7EF",
-    red: "#D3372B",
-    blue: "#2B59C3",
-    green: "#268151",
+    surface2: "#E8EDF4",
+    linha: "#DCE3EC",
+    contorno: "#71819A",
+    muted: "rgba(13, 27, 42, 0.7)",
+    red: "#CC3327",
+    blue: "#2457C5",
+    green: "#1A7F45",
     gold: "#F0A521",
     purple: "#6B3FA0",
     bronze: "#9C5B2E",
     social: "#0A6E72",
-    sobreRed: "#FBF7EF",
-    sobreStatus: "#FBF7EF",
-    sobreGold: "#181410",
-    coverBg: "#F1E9D8",
-    disabledBg: "#F4EDDF",
-    skelA: "#F1EBDD",
-    skelB: "#FBF7EF",
+    sobreRed: "#F3F5F9",
+    sobreStatus: "#FFFFFF",
+    sobreGold: "#0D1B2A",
+    coverBg: "#E3E9F1",
+    disabledBg: "#EBEFF4",
+    skelA: "#E3E9F1",
+    skelB: "#F3F5F9",
     tipBg: "#FFF6DF",
-    tipInk: "rgba(24, 20, 16, 0.85)",
+    tipInk: "rgba(13, 27, 42, 0.86)",
     badgeRatingBg: "#FFF4D8",
     badgeRatingInk: "#7A5300",
     badgePausedBg: "#F0EAFB",
     badgePausedInk: "#4B2E8E",
     badgeSharedBg: "#E1F0F0",
-    msgMineBg: "#FFE8E4",
+    msgMineBg: "#FCE6E3",
     achvBg: "#FFF4D8",
     medalha1: "#F0A521",
     medalha2: "#6E7480",
     medalha3: "#9C5B2E",
+    veu: "rgba(13, 27, 42, 0.45)",
   },
   escuro: {
-    paper: "#16130F",
-    ink: "#F1EADC",
-    surface: "#241F19",
-    surface2: "#302A22",
-    linha: "rgba(241, 234, 220, 0.18)",
-    muted: "rgba(241, 234, 220, 0.68)",
-    mastBg: "#0D0B08",
-    mastInk: "#F1EADC",
+    paper: "#0D1B2A",
+    ink: "#FFFFFF",
+    surface: "#11233A",
+    surface2: "#1A3250",
+    linha: "#1A3250",
+    contorno: "#6B7A8D",
+    muted: "rgba(255, 255, 255, 0.64)",
     red: "#FF5A47",
-    blue: "#6C93E8",
-    green: "#47C381",
+    blue: "#6EA8FF",
+    green: "#1DDB6A",
     gold: "#F5B94A",
-    purple: "#A77BEA",
-    bronze: "#E0995F",
-    social: "#21B8BE",
-    sobreRed: "#16130F",
-    sobreStatus: "#16130F",
-    sobreGold: "#181410",
-    coverBg: "#2E2820",
-    disabledBg: "#2A241C",
-    skelA: "#2A241C",
-    skelB: "#201B15",
-    tipBg: "#3A2E17",
-    tipInk: "rgba(241, 234, 220, 0.85)",
+    purple: "#B48CFF",
+    bronze: "#E8A06A",
+    social: "#2CC7CD",
+    sobreRed: "#0D1B2A",
+    sobreStatus: "#0D1B2A",
+    sobreGold: "#0D1B2A",
+    coverBg: "#1A3250",
+    disabledBg: "#152A44",
+    skelA: "#1A3250",
+    skelB: "#11233A",
+    tipBg: "#2A2618",
+    tipInk: "rgba(255, 255, 255, 0.86)",
     badgeRatingBg: "#4A3A12",
     badgeRatingInk: "#F5C463",
     badgePausedBg: "#34294A",
     badgePausedInk: "#C7A9F5",
     badgeSharedBg: "#123A3B",
-    msgMineBg: "#4A2420",
+    msgMineBg: "#39262F",
     achvBg: "#3A2E17",
     medalha1: "#F5B94A",
     medalha2: "#B9C0CC",
-    medalha3: "#E0995F",
+    medalha3: "#E8A06A",
+    veu: "rgba(7, 15, 24, 0.75)",
   },
 } as const;
 
@@ -103,23 +101,24 @@ export type NomeDeStatus = keyof typeof status;
 export const ORDEM_DOS_STATUS = ["lendo", "comecar", "em_pausa", "dropado", "finalizado"] as const;
 
 export const familias = {
-  display: "Anton_400Regular",
+  marca: "Anton_400Regular",
+  display: "SpaceGrotesk_700Bold",
   corpo: "Archivo_400Regular",
   corpoSemibold: "Archivo_600SemiBold",
   corpoBold: "Archivo_700Bold",
   corpoExtrabold: "Archivo_800ExtraBold",
-  contador: "Archivo_400Regular",
-  mono: Platform.select({ ios: "Menlo", default: "monospace" }),
+  contador: "SpaceGrotesk_700Bold",
 } as const;
 
 export const tipografia = {
-  marca: { familia: familias.display, tamanho: 26, entrelinha: 30, espacamento: 1 },
-  display: { familia: familias.display, tamanho: 30, entrelinha: 34, espacamento: 0.5 },
-  secao: { familia: familias.corpoExtrabold, tamanho: 20, entrelinha: 26, espacamento: 0 },
+  marca: { familia: familias.marca, tamanho: 24, entrelinha: 30, espacamento: 0.5 },
+  display: { familia: familias.display, tamanho: 28, entrelinha: 34, espacamento: 0 },
+  secao: { familia: familias.display, tamanho: 20, entrelinha: 26, espacamento: 0 },
+  titulo: { familia: familias.display, tamanho: 17, entrelinha: 22, espacamento: 0 },
   corpo: { familia: familias.corpo, tamanho: 16, entrelinha: 24, espacamento: 0 },
   corpoForte: { familia: familias.corpoBold, tamanho: 16, entrelinha: 24, espacamento: 0 },
   meta: { familia: familias.corpo, tamanho: 13, entrelinha: 18, espacamento: 0 },
-  rotulo: { familia: familias.corpoExtrabold, tamanho: 11, entrelinha: 14, espacamento: 1.1 },
+  rotulo: { familia: familias.corpoBold, tamanho: 11, entrelinha: 14, espacamento: 0.6 },
   contador: { familia: familias.contador, tamanho: 15, entrelinha: 20, espacamento: 0 },
 } as const;
 
@@ -133,31 +132,23 @@ export const espaco = {
   padrao: 12,
   folgado: 16,
   secao: 24,
+  margem: 24,
   bloco: 32,
 } as const;
 
 export const borda = {
-  padrao: 2,
-  enfase: 3,
+  padrao: 1,
+  enfase: 2,
 } as const;
 
 export const raio = {
-  pequeno: 6,
-  medio: 8,
-  grande: 10,
+  pequeno: 8,
+  medio: 12,
+  grande: 18,
   pilula: 999,
 } as const;
 
-export const deslocamentoDaSombra = {
-  leve: 2,
-  padrao: 3,
-  alta: 4,
-  maxima: 5,
-} as const;
-
-export type AlturaDeSombra = keyof typeof deslocamentoDaSombra;
-
-export const AFUNDAMENTO_AO_TOQUE = 2;
+export const ALTURA_DO_CONTROLE = 48;
 
 export const ALVO_MINIMO = { ios: 44, android: 48 } as const;
 

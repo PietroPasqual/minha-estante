@@ -23,15 +23,14 @@ import {
   IconeGrade,
   IconeLista,
   IconeLombadas,
-  IconeMais,
   IconePasta,
   IconeSelecionar,
 } from "@/componentes/Icones";
-import { Pontilhado } from "@/componentes/Pontilhado";
 import { Lombada } from "@/componentes/Lombada";
 import { Masthead } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
 import { useTema } from "@/design/tema";
+import { tom } from "@/design/tom";
 import {
   borda,
   espaco,
@@ -369,15 +368,13 @@ export default function Estante() {
         : Math.max(
             1,
             Math.floor(
-              (width - espaco.folgado * 2 + espaco.apertado) /
-                (LARGURA_DA_LOMBADA + espaco.apertado)
+              (width - espaco.margem * 2 + espaco.apertado) / (LARGURA_DA_LOMBADA + espaco.apertado)
             )
           );
-  const larguraDaGrade = Math.floor((width - espaco.folgado * 2 - espaco.padrao * 2) / 3);
+  const larguraDaGrade = Math.floor((width - espaco.margem * 2 - espaco.padrao * 2) / 3);
 
   return (
     <View style={{ flex: 1, backgroundColor: cor.paper }}>
-      <Pontilhado cor={cor.ink} opacidade={0.05} />
       <Masthead titulo="Estante" naAba />
       <FlatList
         key={`${modo}-${colunas}`}
@@ -386,9 +383,13 @@ export default function Estante() {
         keyExtractor={(e) => (e.tipo === "pasta" ? `pasta:${e.serie}` : e.it.id)}
         keyboardShouldPersistTaps="handled"
         initialNumToRender={modo === "lombada" ? 60 : 10}
+        // O "+" de adicionar saiu do canto da lista e foi para o meio da
+        // barra de abas (ADR 0062): o fim da lista não guarda mais lugar
+        // para ele.
         contentContainerStyle={{
-          padding: espaco.folgado,
-          paddingBottom: selecionando ? espaco.bloco : 96,
+          paddingHorizontal: espaco.margem,
+          paddingTop: espaco.apertado,
+          paddingBottom: espaco.bloco,
         }}
         columnWrapperStyle={
           colunas > 1 ? { gap: modo === "grade" ? espaco.padrao : espaco.apertado } : undefined
@@ -468,32 +469,6 @@ export default function Estante() {
           );
         }}
       />
-      {/* O "+" redondo do site (`.fab`), no canto de baixo: adicionar é o
-          gesto mais comum da estante, e ele fica à mão em qualquer altura
-          da rolagem. Some na seleção, que tem a própria barra. */}
-      {!selecionando && pasta === null ? (
-        <Pressable
-          onPress={() => router.push("/obra/nova")}
-          accessibilityRole="button"
-          accessibilityLabel="Adicionar obra à estante"
-          style={({ pressed }) => ({
-            position: "absolute",
-            right: espaco.folgado,
-            bottom: espaco.folgado,
-            width: 60,
-            height: 60,
-            borderRadius: 30,
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: cor.red,
-            borderWidth: borda.enfase,
-            borderColor: cor.ink,
-            transform: pressed ? [{ translateX: 2 }, { translateY: 2 }] : undefined,
-          })}
-        >
-          <IconeMais tamanho={30} cor={cor.sobreRed} />
-        </Pressable>
-      ) : null}
       {selecionando ? (
         <BarraDeSelecao
           marcadas={marcadas.length}
@@ -548,10 +523,9 @@ function BotaoQuadrado({
         alignItems: "center",
         justifyContent: "center",
         borderWidth: borda.padrao,
-        borderColor: cor.ink,
+        borderColor: ativo ? cor.red : cor.linha,
         borderRadius: raio.medio,
-        backgroundColor: ativo ? cor.ink : cor.surface,
-        transform: pressed ? [{ translateX: 1 }, { translateY: 1 }] : undefined,
+        backgroundColor: ativo ? tom(cor.red, 0.14) : pressed ? cor.surface2 : cor.surface,
       })}
     >
       {children}
@@ -577,74 +551,52 @@ function ChipDeAba({
   aoTocar: () => void;
 }) {
   const { cor } = useTema();
-  const fundo = ativo ? (corAtiva ?? cor.ink) : cor.surface2;
-  const tinta = ativo ? (corAtiva ? cor.sobreStatus : cor.paper) : cor.ink;
+  const fundo = ativo ? (corAtiva ?? cor.red) : cor.surface;
+  const tinta = ativo ? (corAtiva ? cor.sobreStatus : cor.sobreRed) : cor.muted;
   return (
-    <View style={{ paddingRight: 3, paddingBottom: 3 }}>
-      {ativo ? (
-        <View
-          pointerEvents="none"
-          style={{
-            position: "absolute",
-            left: 3,
-            top: 3,
-            right: 0,
-            bottom: 0,
-            borderRadius: raio.pilula,
-            backgroundColor: cor.ink,
-          }}
-        />
-      ) : null}
-      <Pressable
-        onPress={aoTocar}
-        accessibilityRole="button"
-        accessibilityLabel={rotulo}
-        accessibilityState={{ selected: ativo }}
-        accessibilityValue={{ text: `${contagem} ${contagem === 1 ? "obra" : "obras"}` }}
+    <Pressable
+      onPress={aoTocar}
+      accessibilityRole="button"
+      accessibilityLabel={rotulo}
+      accessibilityState={{ selected: ativo }}
+      accessibilityValue={{ text: `${contagem} ${contagem === 1 ? "obra" : "obras"}` }}
+      hitSlop={{ top: 4, bottom: 4 }}
+      style={{
+        minHeight: 40,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 7,
+        paddingHorizontal: 14,
+        borderRadius: raio.pilula,
+        borderWidth: borda.padrao,
+        borderColor: ativo ? fundo : cor.linha,
+        backgroundColor: fundo,
+      }}
+    >
+      <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: tinta }}>{rotulo}</Text>
+      {/* A contagem é o `.count` do chip do Steely: a pílula do papel,
+          com a cor do chip aceso dentro. */}
+      <View
         style={{
-          minHeight: 44,
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 7,
-          paddingHorizontal: 15,
+          minWidth: 22,
+          paddingHorizontal: 6,
           borderRadius: raio.pilula,
-          borderWidth: borda.padrao,
-          borderColor: ativo ? cor.ink : "transparent",
-          backgroundColor: fundo,
+          backgroundColor: ativo ? cor.paper : cor.surface2,
         }}
       >
         <Text
           style={{
-            fontFamily: familias.corpoExtrabold,
-            fontSize: 12.5,
-            letterSpacing: 0.4,
-            textTransform: "uppercase",
-            color: tinta,
+            fontFamily: familias.corpoBold,
+            fontSize: 11,
+            lineHeight: 18,
+            textAlign: "center",
+            color: ativo ? fundo : cor.ink,
           }}
         >
-          {rotulo}
+          {contagem}
         </Text>
-        <View
-          style={{
-            minWidth: 22,
-            paddingHorizontal: 6,
-            borderRadius: raio.pilula,
-            backgroundColor: ativo ? cor.surface : cor.linha,
-          }}
-        >
-          <Text
-            style={{
-              fontFamily: familias.corpoExtrabold,
-              fontSize: 11,
-              textAlign: "center",
-              color: cor.ink,
-            }}
-          >
-            {contagem}
-          </Text>
-        </View>
-      </Pressable>
-    </View>
+      </View>
+    </Pressable>
   );
 }
 
@@ -708,8 +660,8 @@ function CabecalhoDaEstante({
         gap: 2,
         padding: 3,
         borderWidth: borda.padrao,
-        borderColor: cor.ink,
-        borderRadius: raio.grande,
+        borderColor: cor.linha,
+        borderRadius: raio.medio,
         backgroundColor: cor.surface,
       }}
     >
@@ -729,10 +681,10 @@ function CabecalhoDaEstante({
               alignItems: "center",
               justifyContent: "center",
               borderRadius: raio.pequeno,
-              backgroundColor: ativo ? cor.ink : "transparent",
+              backgroundColor: ativo ? cor.surface2 : "transparent",
             }}
           >
-            <Icone tamanho={20} cor={ativo ? cor.paper : cor.muted} />
+            <Icone tamanho={20} cor={ativo ? cor.ink : cor.muted} />
           </Pressable>
         );
       })}
@@ -775,7 +727,7 @@ function CabecalhoDaEstante({
           >
             {pasta}
           </Text>
-          <Text style={{ fontFamily: familias.contador, fontSize: 13, color: cor.muted }}>
+          <Text style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.muted }}>
             {total} {total === 1 ? "obra" : "obras"}
           </Text>
         </View>
@@ -798,10 +750,12 @@ function CabecalhoDaEstante({
           flexDirection: "row",
           alignItems: "center",
           gap: espaco.apertado,
+          minHeight: 48,
           borderWidth: borda.padrao,
-          borderColor: cor.ink,
-          borderRadius: raio.grande,
-          paddingHorizontal: espaco.padrao,
+          borderColor: cor.contorno,
+          borderRadius: raio.medio,
+          paddingLeft: 14,
+          paddingRight: espaco.padrao,
           backgroundColor: cor.surface,
         }}
       >
@@ -827,7 +781,7 @@ function CabecalhoDaEstante({
       <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}>
         <Text
           numberOfLines={1}
-          style={{ flex: 1, fontFamily: familias.mono, fontSize: 14, color: cor.muted }}
+          style={{ flex: 1, fontFamily: familias.corpo, fontSize: 14, color: cor.muted }}
         >
           {carregando
             ? "Carregando…"
@@ -841,16 +795,16 @@ function CabecalhoDaEstante({
           aoTocar={aoAbrirFiltros}
           ativo={filtrosAtivos > 0}
         >
-          <IconeEtiqueta tamanho={20} cor={filtrosAtivos > 0 ? cor.paper : cor.ink} />
+          <IconeEtiqueta tamanho={20} cor={filtrosAtivos > 0 ? cor.red : cor.ink} />
           {filtrosAtivos > 0 ? (
             <Text
               style={{
                 position: "absolute",
                 top: 2,
                 right: 4,
-                fontFamily: familias.corpoExtrabold,
-                fontSize: 10,
-                color: cor.paper,
+                fontFamily: familias.corpoBold,
+                fontSize: 11,
+                color: cor.red,
               }}
             >
               {filtrosAtivos}

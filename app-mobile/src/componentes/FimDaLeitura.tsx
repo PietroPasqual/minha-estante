@@ -26,17 +26,16 @@ export function BotaoReler({ obra, aoReler }: { obra: Obra; aoReler: () => void 
         alignItems: "center",
         paddingHorizontal: espaco.padrao,
         borderWidth: borda.padrao,
-        borderColor: cor.ink,
+        borderColor: cor.linha,
         borderRadius: raio.medio,
         backgroundColor: cor.surface,
       }}
     >
       <Text
         style={{
-          fontFamily: familias.corpoExtrabold,
+          fontFamily: familias.corpoBold,
           fontSize: 13,
           letterSpacing: 0.5,
-          textTransform: "uppercase",
           color: cor.ink,
         }}
       >

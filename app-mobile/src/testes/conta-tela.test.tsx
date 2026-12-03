@@ -12,6 +12,7 @@ import {
   IconeOlho,
 } from "@/componentes/Icones";
 import { ProvedorDeTema } from "@/design/tema";
+import { cores } from "@/design/tokens";
 
 // ---------- a Conta leva às telas da conta ----------
 // Até o 12c a Conta não tinha teste próprio: as telas que ela abre tinham.
@@ -79,6 +80,25 @@ it.each([
   expect(within(linha).UNSAFE_getAllByType(IconeChevronDir)).toHaveLength(1);
   fireEvent.press(screen.getByText(rotulo));
   expect(mockPush).toHaveBeenCalledWith(rota);
+});
+
+// ---------- a lista agrupada do Steely (ADR 0062) ----------
+// Cada linha diz embaixo do nome o que tem lá dentro; o nome acessível
+// continua só o rótulo, e a frase vai na dica. O ícone mora num quadro da
+// cor do assunto — e o dourado cheio não passa 3:1 sobre o próprio tom no
+// claro, então a Aparência usa a tinta dourada da nota.
+it("a linha diz o que tem dentro, e o ícone dourado é a tinta da nota", async () => {
+  render(
+    <ProvedorDeTema>
+      <Conta />
+    </ProvedorDeTema>
+  );
+  const aparencia = await screen.findByRole("button", { name: "Aparência" });
+  expect(within(aparencia).getByText("Do sistema, claro ou escuro")).toBeTruthy();
+  expect(aparencia.props.accessibilityHint).toBe("Escolhe o tema: do sistema, claro ou escuro");
+  expect(within(aparencia).UNSAFE_getByType(IconeBrilho).props.cor).toBe(
+    cores.claro.badgeRatingInk
+  );
 });
 
 // ---------- as Configurações são a outra aba do Perfil (Passo 16e, ADR 0060) ----------

@@ -4,6 +4,9 @@ Data: 2026-10-07
 Situação: aceita
 Contexto do passo: Passo 16b, o que o dono disse do segundo APK (ADR 0056),
 com cinco capturas: Estante, cartões, Descobrir, Ler e Pilha
+Alterada por: ADR 0062 (03/12) — o desenho do Steely: o cartão chapado no
+lugar da sombra deslocada, sem a faixa, a caixa alta, o pontilhado e a letra
+de máquina; o "+" da Estante vai para a barra de baixo. A prévia continua.
 
 ## O que o dono pediu
 

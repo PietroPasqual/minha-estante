@@ -1,10 +1,12 @@
 import { Pressable, ScrollView, Text, View } from "react-native";
 
-import { IconeChevronDir } from "@/componentes/Icones";
+import { IconeChevronDir, IconeRelogio } from "@/componentes/Icones";
+import { Cartao } from "@/componentes/Cartao";
+import { QuadroDeIcone } from "@/componentes/Lista";
 import { Lombada } from "@/componentes/Lombada";
-import { Sombra } from "@/componentes/Sombra";
 import { TituloDeSecao } from "@/componentes/Tela";
 import { useTema } from "@/design/tema";
+import { tom } from "@/design/tom";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import type { Obra } from "@/recursos/estante/repositorio";
 import type { ResumoDaSessao } from "@/recursos/sessao/resumo";
@@ -27,7 +29,15 @@ export function CartaoDaSessao({
     : null;
 
   return (
-    <Sombra>
+    // ---------- a sessão aberta é o aviso do Steely (ADR 0062) ----------
+    // O `.banner` do protótipo: o tom suave do destaque, a borda dele, o
+    // quadro do ícone e a seta. É a única coisa da Pilha que está
+    // acontecendo agora — e ela se destaca sem precisar de outra caixa.
+    <Cartao
+      cor={tom(cor.red, 0.3)}
+      arredondamento={raio.grande}
+      style={{ backgroundColor: tom(cor.red, 0.08) }}
+    >
       <Pressable
         onPress={aoAbrir}
         accessibilityRole="button"
@@ -41,22 +51,18 @@ export function CartaoDaSessao({
           .filter(Boolean)
           .join(". ")}
         style={{
-          borderWidth: borda.padrao,
-          borderColor: cor.ink,
-          borderLeftWidth: 8,
-          borderLeftColor: cor.red,
-          borderRadius: raio.medio,
-          backgroundColor: cor.surface,
-          padding: espaco.padrao,
+          paddingVertical: 14,
+          paddingHorizontal: espaco.folgado,
           flexDirection: "row",
           alignItems: "center",
           gap: espaco.padrao,
         }}
       >
+        <QuadroDeIcone icone={IconeRelogio} cor={cor.red} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text
             style={{
-              fontFamily: familias.corpoExtrabold,
+              fontFamily: familias.corpoBold,
               fontSize: tipografia.rotulo.tamanho,
               letterSpacing: tipografia.rotulo.espacamento,
               color: cor.muted,
@@ -85,7 +91,7 @@ export function CartaoDaSessao({
         ) : null}
         <IconeChevronDir tamanho={20} cor={cor.red} />
       </Pressable>
-    </Sombra>
+    </Cartao>
   );
 }
 
@@ -101,20 +107,11 @@ export function PrimeiroUso({
 }) {
   const { cor } = useTema();
   return (
-    <Sombra>
-      <View
-        style={{
-          borderWidth: borda.padrao,
-          borderColor: cor.ink,
-          borderRadius: raio.medio,
-          backgroundColor: cor.surface,
-          padding: espaco.folgado,
-          gap: espaco.padrao,
-        }}
-      >
+    <Cartao>
+      <View style={{ padding: espaco.folgado, gap: espaco.padrao }}>
         <Text
           accessibilityRole="header"
-          style={{ fontFamily: familias.corpoExtrabold, fontSize: 20, color: cor.ink }}
+          style={{ fontFamily: familias.display, fontSize: 20, color: cor.ink }}
         >
           Sua pilha começa com uma obra
         </Text>
@@ -131,12 +128,12 @@ export function PrimeiroUso({
             justifyContent: "center",
             alignItems: "center",
             borderWidth: borda.padrao,
-            borderColor: cor.ink,
-            borderRadius: raio.pilula,
+            borderColor: cor.red,
+            borderRadius: raio.medio,
             backgroundColor: cor.red,
           }}
         >
-          <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.sobreRed }}>
+          <Text style={{ fontFamily: familias.corpoBold, fontSize: 15, color: cor.sobreRed }}>
             + Adicionar a primeira obra
           </Text>
         </Pressable>
@@ -149,13 +146,13 @@ export function PrimeiroUso({
             accessibilityRole="button"
             style={{ minHeight: 44, justifyContent: "center", alignItems: "center" }}
           >
-            <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 14, color: cor.ink }}>
+            <Text style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}>
               Trazer minha lista do AniList
             </Text>
           </Pressable>
         ) : null}
       </View>
-    </Sombra>
+    </Cartao>
   );
 }
 
@@ -194,16 +191,16 @@ export function UltimosProgressos({ itens }: { itens: readonly ItemDeProgresso[]
           >
             {item.nome}
           </Text>
-          {/* Os números na letra de máquina, como no site, e a data numa
-              coluna de largura fixa: "ontem" e "30/09" terminam no mesmo
-              lugar (no primeiro APK, cada linha acabava num ponto). */}
-          <Text style={{ fontFamily: familias.mono, fontSize: 14, color: cor.green }}>
+          {/* A data numa coluna de largura fixa: "ontem" e "30/09"
+              terminam no mesmo lugar (no primeiro APK, cada linha acabava
+              num ponto). */}
+          <Text style={{ fontFamily: familias.corpo, fontSize: 14, color: cor.green }}>
             {item.quanto}
           </Text>
           <Text
             numberOfLines={1}
             style={{
-              fontFamily: familias.mono,
+              fontFamily: familias.corpo,
               fontSize: 12.5,
               color: cor.muted,
               width: 50,
@@ -231,31 +228,14 @@ export function CarrosselDeLombadas({
   aoAbrir: (obra: Obra) => void;
   aoVerTudo: () => void;
 }) {
-  const { cor } = useTema();
   if (!obras.length) return null;
   return (
     <View style={{ gap: espaco.apertado }}>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <TituloDeSecao>Na estante</TituloDeSecao>
-        <Pressable
-          onPress={aoVerTudo}
-          accessibilityRole="link"
-          accessibilityLabel="Ver a estante inteira"
-          style={{
-            minHeight: 44,
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 2,
-            paddingHorizontal: espaco.apertado,
-          }}
-        >
-          <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 13, color: cor.ink }}>
-            Ver tudo
-          </Text>
-          {/* A ponta de seta do site, e não o "›" de texto (Passo 16d). */}
-          <IconeChevronDir tamanho={16} />
-        </Pressable>
-      </View>
+      <TituloDeSecao
+        acao={{ rotulo: "Ver tudo", rotuloAcessivel: "Ver a estante inteira", aoTocar: aoVerTudo }}
+      >
+        Na estante
+      </TituloDeSecao>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}

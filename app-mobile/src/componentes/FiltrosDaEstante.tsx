@@ -66,7 +66,7 @@ export function FiltrosDaEstante({
           accessibilityLabel="Fechar os filtros"
           style={StyleSheet.absoluteFill}
         >
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: cor.ink, opacity: 0.4 }]} />
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: cor.veu }]} />
         </Pressable>
         <View
           accessibilityViewIsModal
@@ -74,7 +74,7 @@ export function FiltrosDaEstante({
             maxHeight: "85%",
             backgroundColor: cor.paper,
             borderTopWidth: borda.enfase,
-            borderColor: cor.ink,
+            borderColor: cor.linha,
             borderTopLeftRadius: raio.grande,
             borderTopRightRadius: raio.grande,
             paddingBottom: insercoes.bottom + espaco.padrao,
@@ -200,7 +200,7 @@ function Secao({ titulo, children }: { titulo: string; children: React.ReactNode
       <Text
         accessibilityRole="header"
         style={{
-          fontFamily: familias.corpoExtrabold,
+          fontFamily: familias.corpoBold,
           fontSize: tipografia.rotulo.tamanho,
           letterSpacing: tipografia.rotulo.espacamento,
           color: cor.muted,
@@ -234,7 +234,7 @@ export function Chip({
   icone?: (tinta: string) => React.ReactNode;
 }) {
   const { cor } = useTema();
-  const tinta = ativo ? cor.paper : cor.ink;
+  const tinta = ativo ? cor.sobreRed : cor.muted;
   return (
     <Pressable
       onPress={aoTocar}
@@ -247,16 +247,14 @@ export function Chip({
         alignItems: "center",
         gap: 6,
         borderWidth: borda.padrao,
-        borderColor: cor.ink,
+        borderColor: ativo ? cor.red : cor.linha,
         borderRadius: raio.pilula,
-        paddingHorizontal: espaco.padrao,
-        backgroundColor: ativo ? cor.ink : cor.surface,
+        paddingHorizontal: 14,
+        backgroundColor: ativo ? cor.red : cor.surface,
       }}
     >
       {icone ? icone(tinta) : null}
-      <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 13, color: tinta }}>
-        {rotulo}
-      </Text>
+      <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: tinta }}>{rotulo}</Text>
     </Pressable>
   );
 }
@@ -281,14 +279,14 @@ function Botao({
         justifyContent: "center",
         alignItems: "center",
         borderWidth: borda.padrao,
-        borderColor: cor.ink,
-        borderRadius: raio.pilula,
+        borderColor: cor.linha,
+        borderRadius: raio.medio,
         backgroundColor: principal ? cor.red : cor.surface,
       }}
     >
       <Text
         style={{
-          fontFamily: familias.corpoExtrabold,
+          fontFamily: familias.corpoBold,
           fontSize: 15,
           color: principal ? cor.sobreRed : cor.ink,
         }}

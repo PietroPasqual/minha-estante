@@ -106,7 +106,7 @@ export function FichaDaMidia({
           accessibilityLabel="Fechar a ficha"
           style={StyleSheet.absoluteFill}
         >
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: cor.ink, opacity: 0.4 }]} />
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: cor.veu }]} />
         </Pressable>
         <View
           accessibilityViewIsModal
@@ -117,7 +117,7 @@ export function FichaDaMidia({
             borderTopLeftRadius: raio.medio,
             borderTopRightRadius: raio.medio,
             borderWidth: borda.padrao,
-            borderColor: cor.ink,
+            borderColor: cor.linha,
             paddingBottom: insercoes.bottom + espaco.padrao,
           }}
         >
@@ -140,7 +140,7 @@ export function FichaDaMidia({
                 {alternativos.length > 0 ? (
                   <Text style={textoMenor}>{alternativos.join(" · ")}</Text>
                 ) : null}
-                <Text style={{ ...textoMenor, fontFamily: familias.contador }}>
+                <Text style={{ ...textoMenor, fontFamily: familias.corpoSemibold }}>
                   {meta.join(" · ")}
                 </Text>
                 {/* Toda nota diz de onde veio: a dos outros e a sua não se
@@ -198,7 +198,7 @@ export function FichaDaMidia({
                     accessibilityState={{ expanded: inteira }}
                     style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
                   >
-                    <Text style={{ fontFamily: familias.corpoExtrabold, color: cor.ink }}>
+                    <Text style={{ fontFamily: familias.corpoBold, color: cor.ink }}>
                       {inteira ? "Ler menos" : "Ler mais"}
                     </Text>
                   </Pressable>
@@ -223,7 +223,7 @@ export function FichaDaMidia({
                   accessibilityRole="button"
                   style={{ minHeight: 44, justifyContent: "center" }}
                 >
-                  <Text style={{ fontFamily: familias.corpoExtrabold, color: cor.ink }}>
+                  <Text style={{ fontFamily: familias.corpoBold, color: cor.ink }}>
                     Tentar novamente
                   </Text>
                 </Pressable>
@@ -245,7 +245,7 @@ export function FichaDaMidia({
                   paddingHorizontal: espaco.padrao,
                 }}
               >
-                <Text style={{ fontFamily: familias.corpoExtrabold, color: cor.ink }}>Fechar</Text>
+                <Text style={{ fontFamily: familias.corpoBold, color: cor.ink }}>Fechar</Text>
               </Pressable>
               <BotaoQueroComecar
                 titulo={titulo}

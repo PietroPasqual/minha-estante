@@ -25,7 +25,7 @@ export function LinhaEmoldurada({
         gap: espaco.padrao,
         backgroundColor: cor.surface,
         borderWidth: borda.padrao,
-        borderColor: cor.ink,
+        borderColor: cor.linha,
         borderRadius: raio.medio,
         paddingVertical: 9,
         paddingHorizontal: 11,
@@ -37,9 +37,9 @@ export function LinhaEmoldurada({
 }
 
 // ---------- a lista vazia é uma caixa tracejada, e não uma frase solta ----------
-// O `.empty` do site: o rostinho, o título na letra de cartaz e a frase,
+// O `.empty` do site: o rostinho, o título e a frase,
 // numa caixa de borda tracejada. A borda tracejada é inteira (os quatro
-// lados): a de um lado só é que o Android não desenha (ver `Tracejado`).
+// lados): a de um lado só é que o Android não desenha (ADR 0057).
 export function CaixaVazia({ titulo, texto }: { titulo: string; texto: string }) {
   const { cor } = useTema();
   return (
@@ -69,7 +69,6 @@ export function CaixaVazia({ titulo, texto }: { titulo: string; texto: string })
           fontSize: 22,
           lineHeight: 26,
           textAlign: "center",
-          textTransform: "uppercase",
           color: cor.ink,
         }}
       >

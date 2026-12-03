@@ -51,6 +51,7 @@ import { Archivo_400Regular } from "@expo-google-fonts/archivo/400Regular";
 import { Archivo_600SemiBold } from "@expo-google-fonts/archivo/600SemiBold";
 import { Archivo_700Bold } from "@expo-google-fonts/archivo/700Bold";
 import { Archivo_800ExtraBold } from "@expo-google-fonts/archivo/800ExtraBold";
+import { SpaceGrotesk_700Bold } from "@expo-google-fonts/space-grotesk/700Bold";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import { useEffect, useState } from "react";
@@ -83,7 +84,7 @@ function Raiz() {
 }
 
 export default function Layout() {
-  const [fontes] = useFonts({ Anton_400Regular, Archivo_400Regular, Archivo_600SemiBold, Archivo_700Bold, Archivo_800ExtraBold });
+  const [fontes] = useFonts({ Anton_400Regular, Archivo_400Regular, Archivo_600SemiBold, Archivo_700Bold, Archivo_800ExtraBold, SpaceGrotesk_700Bold });
   const [semeado, setSemeado] = useState<string | null>(null);
   useEffect(() => {
     semear().then(() => setSemeado("ok")).catch((e) => { console.error("semear", e); setSemeado(String(e)); });
@@ -91,7 +92,15 @@ export default function Layout() {
   if (!fontes || !semeado) return null;
   return (
     <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 412, height: 915 }, insets: { top: 24, bottom: 48, left: 0, right: 0 } }}>
-      <ProvedorDeTema escolhaInicial="escuro" gravar={async () => {}}>
+      <ProvedorDeTema
+        // ?tema=claro na URL abre a prévia no tema claro (ADR 0062).
+        escolhaInicial={
+          typeof location !== "undefined" && location.search.includes("tema=claro")
+            ? "claro"
+            : "escuro"
+        }
+        gravar={async () => {}}
+      >
         {semeado !== "ok" ? <Text style={{ color: "red" }}>{semeado}</Text> : null}
         <Raiz />
       </ProvedorDeTema>

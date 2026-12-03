@@ -35,6 +35,7 @@ import {
   useMovimentoReduzido,
 } from "@/design/acessibilidade";
 import { useTema } from "@/design/tema";
+import { tom } from "@/design/tom";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import { conquistaPorId } from "@/nucleo/conquistas";
 import { dataDoPerfil, dataEHoraDoPerfil } from "@/nucleo/datasDoPerfil";
@@ -241,40 +242,25 @@ function CorpoDoPerfil({ userId }: { userId: string | null }) {
           a ele. Sem título escolhido, não sai selo. */}
       <CartaoDoPerfil alca="Leitor" identidade recolhivel={false}>
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: espaco.padrao }}>
-          {/* A inicial no quadrado com a sombra vermelha, o avatar do site.
-              A letra é enfeite: o nome vem logo ao lado. */}
+          {/* A inicial no círculo com o anel do destaque, o avatar do Steely
+              (ADR 0062). A letra é enfeite: o nome vem logo ao lado. */}
           <View
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
-            style={{ width: 76, height: 76 }}
+            style={{
+              width: 76,
+              height: 76,
+              borderRadius: raio.pilula,
+              borderWidth: borda.enfase,
+              borderColor: tom(cor.red, 0.6),
+              backgroundColor: cor.surface2,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
           >
-            <View
-              style={{
-                position: "absolute",
-                left: 4,
-                top: 4,
-                width: 72,
-                height: 72,
-                borderRadius: raio.grande,
-                backgroundColor: cor.red,
-              }}
-            />
-            <View
-              style={{
-                width: 72,
-                height: 72,
-                borderWidth: 3,
-                borderColor: cor.ink,
-                borderRadius: raio.grande,
-                backgroundColor: cor.surface2,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Text style={{ fontFamily: familias.display, fontSize: 36, color: cor.ink }}>
-                {nome.trim().slice(0, 1).toUpperCase() || "?"}
-              </Text>
-            </View>
+            <Text style={{ fontFamily: familias.display, fontSize: 32, color: cor.ink }}>
+              {nome.trim().slice(0, 1).toUpperCase() || "?"}
+            </Text>
           </View>
           <View style={{ flex: 1, gap: 6 }}>
             <Text
@@ -283,14 +269,13 @@ function CorpoDoPerfil({ userId }: { userId: string | null }) {
                 fontFamily: familias.display,
                 fontSize: 30,
                 lineHeight: 34,
-                textTransform: "uppercase",
                 color: cor.ink,
               }}
             >
               {nome}
             </Text>
             {linha?.username ? (
-              <Text style={{ fontFamily: familias.contador, fontSize: 13, color: cor.muted }}>
+              <Text style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.muted }}>
                 @{linha.username}
               </Text>
             ) : null}
@@ -302,13 +287,13 @@ function CorpoDoPerfil({ userId }: { userId: string | null }) {
                   <Text
                     accessibilityLabel={`Título: ${linha.titulo}`}
                     style={{
-                      fontFamily: familias.corpoExtrabold,
+                      fontFamily: familias.corpoBold,
                       fontSize: 11,
                       letterSpacing: 1,
                       textTransform: "uppercase",
                       color: cor.sobreRed,
                       borderWidth: borda.padrao,
-                      borderColor: cor.ink,
+                      borderColor: cor.red,
                       borderRadius: raio.pilula,
                       paddingHorizontal: 10,
                       paddingVertical: 3,
@@ -380,7 +365,7 @@ function CorpoDoPerfil({ userId }: { userId: string | null }) {
       {/* ---------- o título ----------
           O `TituloCard` da web: a lista que abre, e não a grade de botões
           (quem abre muitas conquistas via a lista inteira toda vez). */}
-      <CartaoDoPerfil alca="Título" alcaAlt identidade recolhivel={false}>
+      <CartaoDoPerfil alca="Título" identidade recolhivel={false}>
         <Text style={fraco}>
           Aparece ao lado do seu nome, no alto da estante. Cada conquista desbloqueia um.
         </Text>
@@ -397,12 +382,12 @@ function CorpoDoPerfil({ userId }: { userId: string | null }) {
             justifyContent: "space-between",
             paddingHorizontal: espaco.padrao,
             borderWidth: borda.padrao,
-            borderColor: cor.ink,
+            borderColor: cor.linha,
             borderRadius: raio.medio,
             backgroundColor: travado ? cor.disabledBg : cor.surface,
           }}
         >
-          <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 15, color: cor.ink }}>
+          <Text style={{ fontFamily: familias.corpoBold, fontSize: 15, color: cor.ink }}>
             {escolhas.titulo}
           </Text>
           <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.muted }}>
@@ -527,7 +512,6 @@ function CorpoDoPerfil({ userId }: { userId: string | null }) {
       />
       <CartaoDeNumeros
         titulo="Mangá & livros"
-        alt
         tipoRef="manga"
         dados={agruparStats(todas, TIPOS_MANGA)}
       />
@@ -547,35 +531,23 @@ function CorpoDoPerfil({ userId }: { userId: string | null }) {
 
 // ---------- "Leitor desde" ----------
 // O `.perfil-badge-membro` da web: a etiqueta vermelha e a data, numa
-// caixinha com a sombra vermelha. A data é a de quando a conta nasceu.
+// pílula um tom acima do papel (ADR 0062). A data é a de quando a conta
+// nasceu.
 function SeloDeMembro({ desde }: { desde: string }) {
   const { cor } = useTema();
   return (
     <View
       accessible
       accessibilityLabel={`Leitor desde ${desde}`}
-      style={{ alignSelf: "flex-start", marginRight: 2, marginBottom: 2 }}
+      style={{ alignSelf: "flex-start" }}
     >
-      <View
-        style={{
-          position: "absolute",
-          top: 2,
-          left: 2,
-          right: -2,
-          bottom: -2,
-          borderRadius: raio.pequeno,
-          backgroundColor: cor.red,
-        }}
-      />
       <View
         style={{
           flexDirection: "row",
           alignItems: "center",
           gap: 7,
-          borderWidth: borda.padrao,
-          borderColor: cor.ink,
-          borderRadius: raio.pequeno,
-          backgroundColor: cor.surface,
+          borderRadius: raio.pilula,
+          backgroundColor: cor.surface2,
           paddingVertical: 4,
           paddingLeft: 4,
           paddingRight: 10,
@@ -583,14 +555,14 @@ function SeloDeMembro({ desde }: { desde: string }) {
       >
         <Text
           style={{
-            fontFamily: familias.corpoExtrabold,
-            fontSize: 9,
-            letterSpacing: 0.8,
+            fontFamily: familias.corpoBold,
+            fontSize: 11,
+            letterSpacing: 0.6,
             textTransform: "uppercase",
             color: cor.sobreRed,
             backgroundColor: cor.red,
-            borderRadius: 4,
-            paddingHorizontal: 7,
+            borderRadius: raio.pilula,
+            paddingHorizontal: 8,
             paddingVertical: 3,
             overflow: "hidden",
           }}
@@ -658,7 +630,7 @@ function Nivel({
           <Text style={{ fontSize: 13, color: cor.muted }}>Nível </Text>
           {nivel}
         </Text>
-        <Text style={{ fontFamily: familias.contador, fontSize: 13, color: cor.muted }}>
+        <Text style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.muted }}>
           {xpProximo === 0 ? "nível máximo" : `faltam ${xpProximo - xpAtual} XP`}
         </Text>
       </View>
@@ -675,7 +647,7 @@ function Nivel({
         style={{
           height: 10,
           borderWidth: borda.padrao,
-          borderColor: cor.ink,
+          borderColor: cor.linha,
           borderRadius: raio.pilula,
           backgroundColor: cor.surface2,
           overflow: "hidden",
@@ -722,7 +694,7 @@ function BotaoPequeno({
     >
       <Text
         maxFontSizeMultiplier={ESCALA_MAXIMA_DO_SIMBOLO}
-        style={{ fontFamily: familias.corpoExtrabold, fontSize: 18, color: cor.ink }}
+        style={{ fontFamily: familias.display, fontSize: 18, color: cor.ink }}
       >
         {rotulo}
       </Text>
@@ -764,7 +736,7 @@ function FolhaDoTitulo({
           accessibilityLabel="Fechar a escolha do título"
           style={StyleSheet.absoluteFill}
         >
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: cor.ink, opacity: 0.4 }]} />
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: cor.veu }]} />
         </Pressable>
         <View
           accessibilityViewIsModal
@@ -772,7 +744,7 @@ function FolhaDoTitulo({
             maxHeight: "80%",
             backgroundColor: cor.paper,
             borderTopWidth: borda.enfase,
-            borderColor: cor.ink,
+            borderColor: cor.linha,
             borderTopLeftRadius: raio.grande,
             borderTopRightRadius: raio.grande,
             paddingBottom: insercoes.bottom + espaco.padrao,
@@ -799,16 +771,16 @@ function FolhaDoTitulo({
                       justifyContent: "center",
                       paddingHorizontal: espaco.padrao,
                       borderWidth: borda.padrao,
-                      borderColor: cor.ink,
-                      borderRadius: raio.pequeno,
-                      backgroundColor: marcado ? cor.ink : cor.surface,
+                      borderColor: marcado ? cor.red : cor.linha,
+                      borderRadius: raio.medio,
+                      backgroundColor: marcado ? tom(cor.red, 0.1) : cor.surface,
                     }}
                   >
                     <Text
                       style={{
-                        fontFamily: familias.corpoExtrabold,
+                        fontFamily: familias.corpoBold,
                         fontSize: 15,
-                        color: marcado ? cor.paper : cor.ink,
+                        color: cor.ink,
                       }}
                     >
                       {t}

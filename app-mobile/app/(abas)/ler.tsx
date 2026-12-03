@@ -5,7 +5,7 @@ import { Alert, Pressable, Text, View } from "react-native";
 
 import { AvisoComDesfazer } from "@/componentes/AvisoComDesfazer";
 import { Botao, PainelDoCronometro, Preferencia } from "@/componentes/Cronometro";
-import { Sombra } from "@/componentes/Sombra";
+import { Cartao } from "@/componentes/Cartao";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
 import { useTema } from "@/design/tema";
@@ -158,7 +158,7 @@ export default function Ler() {
           accessibilityHint="Toque para dispensar"
           style={{
             borderWidth: borda.padrao,
-            borderColor: cor.ink,
+            borderColor: cor.linha,
             borderLeftWidth: 8,
             borderLeftColor: cor.green,
             backgroundColor: cor.surface,
@@ -178,7 +178,7 @@ export default function Ler() {
       ) : null}
 
       {sessao && s.maquina.antiga ? (
-        <Sombra>
+        <Cartao>
           <View style={cartao(cor)}>
             <Text style={{ fontFamily: familias.corpoBold, fontSize: 16, color: cor.ink }}>
               Há uma sessão de mais de 24 horas.
@@ -199,12 +199,12 @@ export default function Ler() {
               />
             </View>
           </View>
-        </Sombra>
+        </Cartao>
       ) : null}
 
       {!sessao ? (
         <>
-          <Sombra>
+          <Cartao>
             <View style={cartao(cor)}>
               <Text
                 style={{ fontFamily: familias.corpo, fontSize: 16, lineHeight: 24, color: cor.ink }}
@@ -218,7 +218,7 @@ export default function Ler() {
                 aoTocar={() => void s.despachar({ tipo: "abrirFoco" })}
               />
             </View>
-          </Sombra>
+          </Cartao>
           <ListaDaMesa obras={mesa} aoEscolher={escolher} />
         </>
       ) : !s.maquina.antiga ? (
@@ -226,7 +226,7 @@ export default function Ler() {
           <Text
             accessibilityRole="header"
             style={{
-              fontFamily: familias.corpoExtrabold,
+              fontFamily: familias.corpoBold,
               fontSize: tipografia.rotulo.tamanho,
               letterSpacing: tipografia.rotulo.espacamento,
               color: cor.ink,
@@ -235,13 +235,13 @@ export default function Ler() {
             {ROTULO_DO_ESTADO[sessao.estado].toUpperCase()}
           </Text>
 
-          <Sombra>
+          <Cartao>
             <View style={cartao(cor)}>
               {s.obra ? (
                 <>
                   <Text
                     numberOfLines={2}
-                    style={{ fontFamily: familias.corpoExtrabold, fontSize: 18, color: cor.ink }}
+                    style={{ fontFamily: familias.display, fontSize: 18, color: cor.ink }}
                   >
                     {s.obra.name}
                   </Text>
@@ -284,7 +284,7 @@ export default function Ler() {
                 aoTocar={() => setEscolhendo((v) => !v)}
               />
             </View>
-          </Sombra>
+          </Cartao>
 
           {escolhendo ? <ListaDaMesa obras={mesa} aoEscolher={escolher} /> : null}
 
@@ -379,7 +379,7 @@ function ListaDaMesa({ obras, aoEscolher }: { obras: Obra[]; aoEscolher: (o: Obr
           style={{
             minHeight: 48,
             borderWidth: borda.padrao,
-            borderColor: cor.ink,
+            borderColor: cor.linha,
             borderRadius: raio.pequeno,
             backgroundColor: cor.surface,
             paddingHorizontal: espaco.padrao,
@@ -396,7 +396,7 @@ function ListaDaMesa({ obras, aoEscolher }: { obras: Obra[]; aoEscolher: (o: Obr
           >
             {obra.name}
           </Text>
-          <Text style={{ fontFamily: familias.contador, color: cor.ink }}>
+          <Text style={{ fontFamily: familias.corpoSemibold, color: cor.ink }}>
             {tipoDe(obra).unidade} {fmtChap(obra.chapter)}
           </Text>
         </Pressable>
@@ -405,7 +405,7 @@ function ListaDaMesa({ obras, aoEscolher }: { obras: Obra[]; aoEscolher: (o: Obr
   );
 }
 
-// O miolo dos cartões. A borda e o fundo são da `Sombra` em volta: repetir
+// O miolo dos cartões. A borda e o fundo são da `Cartao` em volta: repetir
 // os dois aqui desenhava uma moldura dupla (primeiro APK, Passo 16b).
 const cartao = (_cor: { ink: string; surface: string }) => ({
   padding: espaco.padrao,

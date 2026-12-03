@@ -1,5 +1,5 @@
 import * as Haptics from "expo-haptics";
-import { Tabs } from "expo-router";
+import { Tabs, useRouter } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -8,16 +8,19 @@ import {
   IconeGlobo,
   IconeLivroAberto,
   IconeLivroFechado,
+  IconeMais,
   IconePessoas,
 } from "@/componentes/Icones";
 import { ESCALA_MAXIMA_DO_SIMBOLO } from "@/design/acessibilidade";
 import { useTema } from "@/design/tema";
+import { tom } from "@/design/tom";
 import {
   DESTINOS_DA_FASE_1,
   borda,
   destinos,
   espaco,
   familias,
+  raio,
   type Destino,
 } from "@/design/tokens";
 
@@ -62,7 +65,7 @@ function Rotulo({ texto, cor }: { texto: string; cor: string }) {
       numberOfLines={1}
       maxFontSizeMultiplier={ESCALA_MAXIMA_DO_SIMBOLO}
       style={{
-        fontFamily: familias.corpoBold,
+        fontFamily: familias.corpoSemibold,
         fontSize: 12,
         textAlign: "center",
         color: cor,
@@ -73,8 +76,20 @@ function Rotulo({ texto, cor }: { texto: string; cor: string }) {
   );
 }
 
+// ---------- o "+" no meio da barra (ADR 0062) ----------
+// A barra do Steely: as abas dos dois lados e, no meio, o botão redondo de
+// criar. Aqui ele abre a obra nova — a ação que mais se repete no app e
+// que antes era um botão flutuante só da Estante, longe das outras abas.
+//
+// Ele é AÇÃO, não destino: um círculo com o "+", com o nome embaixo, que
+// nunca fica "marcado". O "você está aqui" é outra coisa — o ícone e o
+// nome da aba aberta no vermelho, com a pílula clara atrás do ícone. Foi a
+// confusão do Ler vermelho fixo no meio da barra (Passo 16c, ADR 0058): um
+// destino pintado de destaque parecia selecionado. O "+" não é destino, e
+// o desenho dele diz isso.
 export function BarraDeAbas({ state, navigation }: PropsDaBarra) {
   const { cor } = useTema();
+  const router = useRouter();
   const inserções = useSafeAreaInsets();
 
   const irPara = (destino: Destino) => {
@@ -83,74 +98,90 @@ export function BarraDeAbas({ state, navigation }: PropsDaBarra) {
     navigation.navigate(rota);
   };
 
+  const adicionar = () => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.push("/obra/nova");
+  };
+
   const estaAtivo = (destino: Destino) => state.routes[state.index]?.name === ROTAS[destino];
+
+  // Um destino fora desta fase não ocupa lugar: a vaga vazia da Social
+  // espremia as outras abas.
+  const visiveis = destinos.filter((destino) => DESTINOS_DA_FASE_1.includes(destino));
+  const meio = Math.ceil(visiveis.length / 2);
+
+  const aba = (destino: Destino) => {
+    const ativo = estaAtivo(destino);
+    const Icone = ICONES[destino];
+    const tinta = ativo ? cor.red : cor.muted;
+
+    return (
+      <Pressable
+        key={destino}
+        onPress={() => irPara(destino)}
+        accessibilityRole="button"
+        accessibilityLabel={ROTULOS[destino]}
+        accessibilityState={{ selected: ativo }}
+        style={{ flex: 1, alignItems: "center", gap: 2, minHeight: 56, paddingTop: 2 }}
+      >
+        <View
+          style={{
+            width: 52,
+            height: 30,
+            borderRadius: raio.pilula,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: ativo ? tom(cor.red, 0.14) : "transparent",
+          }}
+        >
+          <Icone tamanho={22} cor={tinta} />
+        </View>
+        <Rotulo texto={ROTULOS[destino]} cor={ativo ? cor.red : cor.muted} />
+      </Pressable>
+    );
+  };
 
   return (
     <View
       style={{
         flexDirection: "row",
-        alignItems: "flex-end",
-        borderTopWidth: borda.enfase,
-        borderTopColor: cor.ink,
+        alignItems: "flex-start",
+        borderTopWidth: borda.padrao,
+        borderTopColor: cor.linha,
         backgroundColor: cor.paper,
-        paddingTop: espaco.respiro,
+        paddingTop: espaco.apertado,
         paddingBottom: Math.max(inserções.bottom, espaco.apertado),
         paddingHorizontal: espaco.apertado,
       }}
     >
-      {destinos.map((destino) => {
-        const ativo = estaAtivo(destino);
-
-        // Um destino fora desta fase não ocupa lugar: a vaga vazia da
-        // Social espremia as outras quatro em 4/5 da largura.
-        if (!DESTINOS_DA_FASE_1.includes(destino)) return null;
-
-        const Icone = ICONES[destino];
-        const tinta = ativo ? cor.ink : cor.muted;
-
-        // ---------- o vermelho quer dizer "você está aqui" (Passo 16c, ADR 0058) ----------
-        // O Ler era um quadrado vermelho fixo, um degrau acima da barra. No
-        // celular do dono ele parecia a aba marcada — com a Descobrir aberta
-        // —, e foi o que ele perguntou: "esse laranja é quando está
-        // selecionado?". Agora as quatro abas são desenhadas igual, como na
-        // `.bottom-nav` do site, e o vermelho fica só na aba aberta: o risco
-        // em cima e o ícone. O Ler continua no meio (ADR 0004).
-
-        return (
-          <Pressable
-            key={destino}
-            onPress={() => irPara(destino)}
-            accessibilityRole="button"
-            accessibilityLabel={ROTULOS[destino]}
-            accessibilityState={{ selected: ativo }}
-            style={{
-              flex: 1,
-              alignItems: "center",
-              gap: 3,
-              minHeight: 54,
-              paddingTop: 9,
-              justifyContent: "flex-end",
-            }}
-          >
-            {/* O risco vermelho em cima da aba ativa (`.bnav-marca` do site). */}
-            {ativo ? (
-              <View
-                style={{
-                  position: "absolute",
-                  top: -espaco.respiro,
-                  width: 30,
-                  height: 4,
-                  borderBottomLeftRadius: 3,
-                  borderBottomRightRadius: 3,
-                  backgroundColor: cor.red,
-                }}
-              />
-            ) : null}
-            <Icone tamanho={22} cor={ativo ? cor.red : tinta} />
-            <Rotulo texto={ROTULOS[destino]} cor={tinta} />
-          </Pressable>
-        );
-      })}
+      {visiveis.slice(0, meio).map(aba)}
+      <Pressable
+        onPress={adicionar}
+        accessibilityRole="button"
+        accessibilityLabel="Adicionar obra"
+        style={{ flex: 1, alignItems: "center", gap: 2, minHeight: 56 }}
+      >
+        {({ pressed }) => (
+          <>
+            <View
+              style={{
+                width: 46,
+                height: 46,
+                marginTop: -6,
+                borderRadius: raio.pilula,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: cor.red,
+                transform: pressed ? [{ scale: 0.94 }] : undefined,
+              }}
+            >
+              <IconeMais tamanho={24} cor={cor.sobreRed} />
+            </View>
+            <Rotulo texto="Adicionar" cor={cor.muted} />
+          </>
+        )}
+      </Pressable>
+      {visiveis.slice(meio).map(aba)}
     </View>
   );
 }

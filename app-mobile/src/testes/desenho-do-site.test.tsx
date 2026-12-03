@@ -1,6 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { fireEvent, render, screen, within } from "@testing-library/react-native";
 import { Image, StyleSheet, Text, type TextStyle, type ViewStyle } from "react-native";
 import type { ReactTestInstance } from "react-test-renderer";
@@ -11,15 +8,17 @@ import { CartaoDaObra } from "@/componentes/CartaoDaObra";
 import { IconeTV } from "@/componentes/Icones";
 import { Lombada } from "@/componentes/Lombada";
 import { CaixaVazia, LinhaEmoldurada } from "@/componentes/Moldura";
-import { Sombra } from "@/componentes/Sombra";
+import { Cartao } from "@/componentes/Cartao";
 import { ProvedorDeTema } from "@/design/tema";
-import { cores } from "@/design/tokens";
+import { cores, familias } from "@/design/tokens";
 import type { Obra } from "@/recursos/estante/repositorio";
 
 // ---------- o desenho do site, no app (Passo 16b, ADR 0057) ----------
 // O dono comparou o segundo APK com o site e achou o app "sem graça". As
 // peças abaixo passaram a seguir o site; os testes fixam o que muda o que
-// a pessoa vê — e o que, errado, voltaria a parecer quebrado.
+// a pessoa vê — e o que, errado, voltaria a parecer quebrado. Com o
+// desenho do Steely (ADR 0062), a sombra deslocada, a faixa e a caixa alta
+// saíram; o que esses testes guardavam de comportamento ficou.
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }) }));
 
 const comTema = (no: React.ReactElement) => render(<ProvedorDeTema>{no}</ProvedorDeTema>);
@@ -92,23 +91,44 @@ describe("a capa", () => {
     expect(screen.getByText("R", { includeHiddenElements: true })).toBeTruthy();
   });
 
-  it("com sombra, ocupa o deslocamento a mais (a sombra não invade o vizinho)", () => {
-    const { toJSON } = comTema(<Capa url={null} nome="X" largura={58} altura={84} comSombra />);
+  it("é chapada: o tamanho pedido, a borda fina e o canto de 8 (ADR 0062)", () => {
+    const { toJSON } = comTema(<Capa url={null} nome="X" largura={58} altura={84} />);
     const raiz = toJSON() as unknown as { props: { style: ViewStyle } };
-    expect(StyleSheet.flatten(raiz.props.style)).toMatchObject({ width: 61, height: 87 });
+    expect(StyleSheet.flatten(raiz.props.style)).toMatchObject({
+      width: 58,
+      height: 84,
+      borderWidth: 1,
+      borderColor: cores.claro.linha,
+      borderRadius: 8,
+      backgroundColor: cores.claro.coverBg,
+    });
   });
 });
 
 describe("o cartão da obra", () => {
-  const faixa = () =>
-    StyleSheet.flatten(screen.getByTestId("faixa-do-status").props.style as ViewStyle);
+  // O status é a pílula cheia na cor dele, o `.chip.on` do Steely — no
+  // lugar da faixa na borda (ADR 0062). A letra é a `sobreStatus`, que
+  // passa AA sobre as cinco cores.
+  const pilula = (rotulo: string) => {
+    const texto = screen.getByText(rotulo);
+    return {
+      fundo: StyleSheet.flatten(texto.parent?.parent?.props.style as ViewStyle).backgroundColor,
+      letra: StyleSheet.flatten(texto.props.style as TextStyle).color,
+    };
+  };
 
-  it("a faixa da borda tem a cor do status", () => {
+  it("o status é a pílula cheia na cor dele", () => {
     cartao(obra({ status: "finalizado", chapter: 375 }));
-    expect(faixa().backgroundColor).toBe(cores.claro.green);
+    expect(pilula("Finalizado")).toEqual({
+      fundo: cores.claro.green,
+      letra: cores.claro.sobreStatus,
+    });
     screen.unmount();
     cartao(obra({ status: "em_pausa" }));
-    expect(faixa().backgroundColor).toBe(cores.claro.purple);
+    expect(pilula("Em pausa")).toEqual({
+      fundo: cores.claro.purple,
+      letra: cores.claro.sobreStatus,
+    });
   });
 
   it("com total, diz quanto falta; no fim, 'Em dia'", () => {
@@ -119,6 +139,28 @@ describe("o cartão da obra", () => {
     cartao(obra({ chapter: 375 }));
     expect(screen.getByText("Em dia ✓")).toBeTruthy();
     expect(screen.queryByText(/^Faltam/)).toBeNull();
+  });
+
+  // O vermelho e o verde como TEXTO sobre o próprio tom reprovam no claro
+  // (o contraste.test mede): o selo é a tinta, e a cor vai num ponto.
+  it("o 'Faltam' e o 'Em dia' são a tinta com um ponto da cor", () => {
+    const selo = (texto: string) => {
+      const rotulo = screen.getByText(texto);
+      const ponto = rotulo.parent?.parent?.findAll(
+        (no) =>
+          typeof no.type === "string" &&
+          StyleSheet.flatten(no.props.style as ViewStyle)?.width === 6
+      )[0];
+      return {
+        letra: StyleSheet.flatten(rotulo.props.style as TextStyle).color,
+        ponto: StyleSheet.flatten(ponto?.props.style as ViewStyle)?.backgroundColor,
+      };
+    };
+    cartao(obra());
+    expect(selo("Faltam 5")).toEqual({ letra: cores.claro.ink, ponto: cores.claro.red });
+    screen.unmount();
+    cartao(obra({ chapter: 375 }));
+    expect(selo("Em dia ✓")).toEqual({ letra: cores.claro.ink, ponto: cores.claro.green });
   });
 
   it("sem total, nem 'Faltam' nem barra", () => {
@@ -151,12 +193,15 @@ describe("o cartão da obra", () => {
     expect(screen.getByText("/ 375")).toBeTruthy();
   });
 
-  it("o nome é a letra de cartaz, em caixa alta", () => {
+  // A letra de cartaz em caixa alta virou o título do Steely: o nome da
+  // obra como a pessoa o escreveu, que se lê melhor em três linhas.
+  it("o nome é o título do Steely, sem caixa alta", () => {
     cartao(obra());
     const nome = screen.getByText("Berserk");
-    expect(StyleSheet.flatten(nome.props.style as ViewStyle)).toMatchObject({
-      textTransform: "uppercase",
-    });
+    const estilo = StyleSheet.flatten(nome.props.style as TextStyle);
+    expect(estilo.fontFamily).toBe(familias.display);
+    expect(estilo.textTransform).toBeUndefined();
+    expect(nome.props.numberOfLines).toBe(3);
   });
 });
 
@@ -185,17 +230,10 @@ describe("o botão das Populares", () => {
   });
 });
 
-describe("a letra de máquina", () => {
-  it("é a do sistema em cada plataforma (Menlo no iOS, monospace no Android)", () => {
-    const fonte = readFileSync(join(__dirname, "..", "design", "tokens.ts"), "utf8");
-    expect(fonte).toMatch(/mono: Platform\.select\(\{ ios: "Menlo", default: "monospace" \}\)/);
-  });
-});
-
 // ---------- o vermelho quer dizer alguma coisa (Passo 16c, ADR 0058) ----------
 // O dono achou o vermelho fixo do Ler "bem feio" se não dissesse nada. O
-// mesmo valia para o +1 de cada cartão e o "＋ Fila" de cada sugestão: no
-// site, os dois são papel com borda de tinta.
+// mesmo valia para o +1 de cada cartão e o "＋ Fila" de cada sugestão: os
+// dois são neutros — o +1, o botão secundário do Steely (ADR 0062).
 const fundos = (raiz: ReactTestInstance) =>
   raiz
     .findAll((no) => typeof no.type === "string")
@@ -203,13 +241,12 @@ const fundos = (raiz: ReactTestInstance) =>
     .filter(Boolean);
 
 describe("o vermelho com sentido", () => {
-  it("o +1 do cartão é papel com borda e sombra, e não vermelho", () => {
+  it("o +1 do cartão é o botão secundário, e não vermelho", () => {
     cartao(obra());
     const botao = screen.getByRole("button", { name: "Avançar um capítulo de Berserk" });
     expect(fundos(botao)).not.toContain(cores.claro.red);
-    expect(fundos(botao)).toContain(cores.claro.surface);
-    // a sombra deslocada, na cor da tinta
-    expect(fundos(botao)).toContain(cores.claro.ink);
+    // o tom de cima da superfície, sem borda nem sombra
+    expect(fundos(botao)).toEqual([cores.claro.surface2]);
     const texto = within(botao).getByText("+1");
     expect(StyleSheet.flatten(texto.props.style as TextStyle).color).toBe(cores.claro.ink);
   });
@@ -242,7 +279,7 @@ describe("o vermelho com sentido", () => {
 });
 
 describe("as molduras da Descobrir", () => {
-  it("a linha tem a caixa do site: superfície, borda de tinta e canto de 8", () => {
+  it("a linha é o cartão do Steely: superfície, borda fina e canto de 12", () => {
     comTema(
       <LinhaEmoldurada>
         <Text>Reacher</Text>
@@ -251,9 +288,9 @@ describe("as molduras da Descobrir", () => {
     const caixa = screen.getByText("Reacher").parent?.parent;
     expect(StyleSheet.flatten(caixa?.props.style as ViewStyle)).toMatchObject({
       backgroundColor: cores.claro.surface,
-      borderWidth: 2,
-      borderColor: cores.claro.ink,
-      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: cores.claro.linha,
+      borderRadius: 12,
     });
   });
 
@@ -267,20 +304,37 @@ describe("as molduras da Descobrir", () => {
   });
 });
 
-describe("a sombra deslocada", () => {
-  // Numa fileira de cartões esticados à mesma altura (as Populares, os
-  // quadros das Estatísticas), a sombra é do tamanho de fora: a caixa de
-  // borda tem de crescer junto, ou a sombra aparece por baixo dela.
-  it("a caixa de borda cresce até o tamanho de fora", () => {
+describe("o cartão chapado (ADR 0062)", () => {
+  // A sombra deslocada saiu: o cartão é uma caixa só, e numa fileira
+  // esticada à mesma altura (as Populares, os quadros das Estatísticas) ela
+  // estica inteira, sem uma sombra de outro tamanho por baixo.
+  const caixa = () =>
+    StyleSheet.flatten(screen.getByText("Dentro").parent?.parent?.props.style as ViewStyle);
+
+  it("é a superfície com a borda fina, e o canto corta o que está dentro", () => {
     comTema(
-      <Sombra>
+      <Cartao>
         <Text>Dentro</Text>
-      </Sombra>
+      </Cartao>
     );
-    const caixa = screen.getByText("Dentro").parent?.parent;
-    expect(StyleSheet.flatten(caixa?.props.style as ViewStyle)).toMatchObject({
-      flexGrow: 1,
-      borderWidth: 2,
+    expect(caixa()).toMatchObject({
+      backgroundColor: cores.claro.surface,
+      borderWidth: 1,
+      borderColor: cores.claro.linha,
+      borderRadius: 12,
+      overflow: "hidden",
+    });
+  });
+
+  it("o destaque vai na borda, e o toque acende a superfície", () => {
+    comTema(
+      <Cartao cor={cores.claro.red} pressionado>
+        <Text>Dentro</Text>
+      </Cartao>
+    );
+    expect(caixa()).toMatchObject({
+      backgroundColor: cores.claro.surface2,
+      borderColor: cores.claro.red,
     });
   });
 });

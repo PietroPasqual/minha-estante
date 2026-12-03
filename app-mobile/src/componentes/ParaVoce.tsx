@@ -7,7 +7,7 @@ import { IconeTipo } from "@/componentes/Icones";
 import { LinhaEmoldurada } from "@/componentes/Moldura";
 import { TituloDeSecao } from "@/componentes/Tela";
 import { useTema } from "@/design/tema";
-import { espaco, familias, raio, tipografia } from "@/design/tokens";
+import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import {
   GENEROS_PARA_COMECAR,
   QUANTOS_GENEROS,
@@ -186,7 +186,7 @@ export function ParaVoce({
       accessibilityLabel={rotuloAcessivel ?? rotulo}
       style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
     >
-      <Text style={{ fontFamily: familias.corpoExtrabold, color: cor.ink }}>{rotulo}</Text>
+      <Text style={{ fontFamily: familias.corpoBold, color: cor.ink }}>{rotulo}</Text>
     </Pressable>
   );
 
@@ -270,7 +270,7 @@ export function ParaVoce({
               opacity: r.carregando ? 0.5 : 1,
             }}
           >
-            <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 12, color: cor.ink }}>
+            <Text style={{ fontFamily: familias.corpoBold, fontSize: 12, color: cor.ink }}>
               ↻ Trocar
             </Text>
           </Pressable>
@@ -344,7 +344,7 @@ function Sugestao({
         accessibilityLabel={`Ver a ficha de ${sug.titulo}${motivo ? `. ${motivo}` : ""}`}
         style={{ flex: 1, flexDirection: "row", alignItems: "flex-start", gap: espaco.padrao }}
       >
-        <Capa url={sug.capa} nome={sug.titulo} largura={56} altura={84} comSombra />
+        <Capa url={sug.capa} nome={sug.titulo} largura={56} altura={84} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text
             numberOfLines={2}
@@ -353,7 +353,7 @@ function Sugestao({
             {sug.titulo}
           </Text>
           {meta.length > 0 ? (
-            <Text numberOfLines={1} style={{ ...textoMenor, fontFamily: familias.mono }}>
+            <Text numberOfLines={1} style={{ ...textoMenor, fontFamily: familias.corpo }}>
               {meta.join(" · ")}
             </Text>
           ) : null}
@@ -381,18 +381,18 @@ function Sugestao({
           accessibilityLabel={`Não tenho interesse em ${sug.titulo}`}
           style={{ minHeight: 40, minWidth: 44, justifyContent: "center", alignItems: "center" }}
         >
-          <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 14, color: cor.muted }}>
-            ✕
-          </Text>
+          <Text style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.muted }}>✕</Text>
         </Pressable>
       </View>
     </LinhaEmoldurada>
   );
 }
 
-// ---------- o chip do gênero, leve (Passo 16c, ADR 0058) ----------
-// O `.pv-genero` do site: tracejado e apagado até ser escolhido. Os chips
-// cheios de borda clara, sete de uma vez, pesavam mais que as sugestões.
+// ---------- o chip do gênero, leve (Passo 16c, ADR 0058; ADR 0062) ----------
+// O `.chip` do Steely: a superfície com a linha fina e a letra apagada até
+// ser escolhido; escolhido, cheio de vermelho. O tracejado do site saiu
+// com o resto do desenho antigo — a letra apagada já deixa os sete chips
+// mais leves que as sugestões.
 // O desenho tem 34 de altura; o toque, 44 (o `hitSlop`), e a fileira de
 // baixo fica a 10 para os toques não se cruzarem.
 function ChipLeve({
@@ -409,7 +409,7 @@ function ChipLeve({
   icone?: (tinta: string) => React.ReactNode;
 }) {
   const { cor } = useTema();
-  const tinta = ativo ? cor.paper : cor.muted;
+  const tinta = ativo ? cor.sobreRed : cor.muted;
   return (
     <Pressable
       onPress={aoTocar}
@@ -422,12 +422,11 @@ function ChipLeve({
         flexDirection: "row",
         alignItems: "center",
         gap: 6,
-        paddingHorizontal: espaco.padrao,
-        borderWidth: 1.5,
-        borderStyle: ativo ? "solid" : "dashed",
-        borderColor: ativo ? cor.ink : cor.muted,
+        paddingHorizontal: 14,
+        borderWidth: borda.padrao,
+        borderColor: ativo ? cor.red : cor.linha,
         borderRadius: raio.pilula,
-        backgroundColor: ativo ? cor.ink : "transparent",
+        backgroundColor: ativo ? cor.red : cor.surface,
       }}
     >
       {icone ? icone(tinta) : null}

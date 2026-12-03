@@ -1,3 +1,4 @@
+import { tom } from "@/design/tom";
 import { NOMES_DE_TEMA, SOMENTE_PREENCHIMENTO, cores, status } from "@/design/tokens";
 
 const MINIMO_AA = 4.5;
@@ -63,10 +64,6 @@ describe.each(NOMES_DE_TEMA)("paleta %s", (tema) => {
   it("o texto principal passa AA sobre o papel e sobre a superfície", () => {
     expect(contraste(cor.ink, cor.paper)).toBeGreaterThanOrEqual(MINIMO_AA);
     expect(contraste(cor.ink, cor.surface)).toBeGreaterThanOrEqual(MINIMO_AA);
-  });
-
-  it("o masthead passa AA", () => {
-    expect(contraste(cor.mastInk, cor.mastBg)).toBeGreaterThanOrEqual(MINIMO_AA);
   });
 
   it("o rótulo sobre vermelho é o paper, e passa AA — a regra do ADR 0001", () => {
@@ -176,6 +173,67 @@ describe.each(NOMES_DE_TEMA)("paleta %s", (tema) => {
   it("o vermelho sobre surface2 só serve de preenchimento no claro", () => {
     if (tema === "claro") expect(contraste(cor.red, cor.surface2)).toBeLessThan(MINIMO_AA);
     expect(contraste(cor.red, cor.surface2)).toBeGreaterThanOrEqual(3);
+  });
+
+  // ---------- os tons do Steely (ADR 0062) ----------
+  // O Steely pinta o fundo do aviso, do selo, da aba aberta e do quadro do
+  // ícone com a própria cor bem rala (o `tom`). O que vai em cima precisa
+  // passar sobre a MISTURA, e não sobre o papel.
+  const misturado = (tinta: string, alfa: number, fundo: string) =>
+    `#${compor(tom(tinta, alfa), fundo)
+      .map((v) => v.toString(16).padStart(2, "0"))
+      .join("")}`;
+  const DE_STATUS = ["red", "blue", "green", "purple", "bronze", "social"] as const;
+
+  // A borda do campo de texto é o único limite que mostra onde digitar:
+  // componente de interface, 3:1 (WCAG 1.4.11). A `linha` dos cartões é
+  // divisória, e não precisa disso.
+  it("a borda do campo passa 3:1 sobre o papel e sobre o cartão", () => {
+    expect(contraste(cor.contorno, cor.paper)).toBeGreaterThanOrEqual(3);
+    expect(contraste(cor.contorno, cor.surface)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("a tinta passa AA sobre o tom de cada selo, aviso e escolha", () => {
+    const reprovados = [...DE_STATUS, "gold" as const].flatMap((tinta) =>
+      (["paper", "surface"] as const)
+        .map((base) => ({
+          tinta,
+          base,
+          razao: contraste(cor.ink, misturado(cor[tinta], 0.14, cor[base])),
+        }))
+        .filter(({ razao }) => razao < MINIMO_AA)
+        .map(({ base, razao }) => `${tinta} sobre ${base}: ${razao.toFixed(2)}`)
+    );
+    expect(reprovados).toEqual([]);
+  });
+
+  it("o rótulo apagado passa AA sobre o aviso da sessão aberta", () => {
+    expect(contraste(cor.muted, misturado(cor.red, 0.08, cor.surface))).toBeGreaterThanOrEqual(
+      MINIMO_AA
+    );
+  });
+
+  // O ícone é desenho: 3:1 sobre o tom por trás dele — a pílula da aba
+  // aberta, o quadro das linhas de menu.
+  it("o ícone passa 3:1 sobre o próprio tom", () => {
+    const reprovados = [...DE_STATUS, "badgeRatingInk" as const]
+      .map((tinta) => ({
+        tinta,
+        razao: contraste(cor[tinta], misturado(cor[tinta], 0.16, cor.surface)),
+      }))
+      .filter(({ razao }) => razao < 3)
+      .map(({ tinta, razao }) => `${tinta}: ${razao.toFixed(2)}`);
+    expect(reprovados).toEqual([]);
+    expect(contraste(cor.red, misturado(cor.red, 0.14, cor.paper))).toBeGreaterThanOrEqual(3);
+  });
+
+  // Por que o selo é a tinta com um ponto de cor, e o quadro dourado usa a
+  // tinta da nota: no claro, a cor cheia sobre o próprio tom não passa.
+  it("no claro, o status como texto sobre o próprio tom reprova, e o dourado nem como ícone", () => {
+    if (tema !== "claro") return;
+    expect(contraste(cor.red, misturado(cor.red, 0.14, cor.paper))).toBeLessThan(MINIMO_AA);
+    expect(contraste(cor.green, misturado(cor.green, 0.14, cor.paper))).toBeLessThan(MINIMO_AA);
+    expect(contraste(cor.gold, misturado(cor.gold, 0.16, cor.surface))).toBeLessThan(3);
   });
 
   it("nenhuma cor de status está na lista de somente preenchimento", () => {

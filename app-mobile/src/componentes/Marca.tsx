@@ -13,7 +13,7 @@ type PilhaProps = {
 
 export function Pilha({ tamanho = 24, corDaBarra, corDoMeio, style }: PilhaProps) {
   const { cor } = useTema();
-  const clara = corDaBarra ?? cor.mastInk;
+  const clara = corDaBarra ?? cor.ink;
   const meio = corDoMeio ?? cor.red;
   const { larguraDaBarraDoMeio } = PROPORCOES_DA_PILHA;
 
@@ -36,7 +36,7 @@ type MarcaProps = {
 
 export function Marca({ tamanho = 20, cor, style }: MarcaProps) {
   const { cor: paleta } = useTema();
-  const tinta = cor ?? paleta.mastInk;
+  const tinta = cor ?? paleta.ink;
 
   return (
     <View
@@ -47,7 +47,7 @@ export function Marca({ tamanho = 20, cor, style }: MarcaProps) {
       <Pilha tamanho={tamanho * 1.2} />
       <Text
         style={{
-          fontFamily: familias.display,
+          fontFamily: familias.marca,
           fontSize: tamanho,
           letterSpacing: 1,
           textTransform: "uppercase",

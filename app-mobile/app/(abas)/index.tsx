@@ -6,7 +6,14 @@ import { Pressable, Text, View } from "react-native";
 import { AvisoComDesfazer } from "@/componentes/AvisoComDesfazer";
 import { BotaoMaisUm } from "@/componentes/BotaoMaisUm";
 import { Capa } from "@/componentes/Capa";
-import { IconeAlvo, IconeChama, IconeGrafico, IconeTipo, IconeTrofeu } from "@/componentes/Icones";
+import {
+  IconeAlvo,
+  IconeChama,
+  IconeChevronDir,
+  IconeGrafico,
+  IconeTipo,
+  IconeTrofeu,
+} from "@/componentes/Icones";
 import {
   CarrosselDeLombadas,
   CartaoDaSessao,
@@ -14,10 +21,12 @@ import {
   UltimosProgressos,
   type ItemDeProgresso,
 } from "@/componentes/CartoesDaPilha";
-import { Sombra } from "@/componentes/Sombra";
+import { Cartao } from "@/componentes/Cartao";
+import { QuadroDeIcone } from "@/componentes/Lista";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
 import { useTema } from "@/design/tema";
+import { tom } from "@/design/tom";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import { filtrarObras } from "@/nucleo/filtros";
 import { ALVO_PADRAO } from "@/nucleo/meta";
@@ -206,7 +215,7 @@ export default function Pilha() {
   };
 
   return (
-    <Tela titulo="Pilha" naAba>
+    <Tela titulo="Pilha" naAba comMarca>
       {aviso ? (
         <AvisoComDesfazer
           texto={aviso.texto}
@@ -219,18 +228,19 @@ export default function Pilha() {
           onPress={() => router.push("/sincronizacao")}
           accessibilityRole="button"
           accessibilityLabel={`${pendentes} alterações ainda não subiram. Abrir diagnóstico.`}
+          // O `.info` do Steely, no tom do aviso: a fila que não subiu
+          // não é erro, é pendência.
           style={{
             borderWidth: borda.padrao,
-            borderColor: cor.ink,
-            borderLeftWidth: 8,
-            borderLeftColor: cor.red,
-            borderRadius: raio.pequeno,
-            backgroundColor: cor.surface,
-            padding: espaco.padrao,
+            borderColor: tom(cor.gold, 0.4),
+            borderRadius: raio.medio,
+            backgroundColor: tom(cor.gold, 0.1),
+            paddingVertical: espaco.padrao,
+            paddingHorizontal: 14,
             gap: 2,
           }}
         >
-          <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 14, color: cor.ink }}>
+          <Text style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}>
             {pendentes === 1
               ? "1 alteração ainda não subiu"
               : `${pendentes} alterações ainda não subiram`}
@@ -262,30 +272,40 @@ export default function Pilha() {
           Logo abaixo da meta: é o número da semana que leva a querer ver
           os outros. */}
       {nenhumaObra === false ? (
+        // A linha de atalho do Steely (o "Scanner IA" do protótipo): o
+        // quadro do ícone, o nome, uma frase e a seta. Era um link
+        // sublinhado, que se perdia entre a meta e a mesa.
         <Pressable
           onPress={() => router.push("/estatisticas")}
           accessibilityRole="button"
+          accessibilityLabel="Ver estatísticas"
           accessibilityHint="Abre as estatísticas da sua estante: semanas, meses, notas, gêneros, ritmo e anos"
-          style={{
-            minHeight: 44,
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 8,
-            alignSelf: "flex-start",
-          }}
         >
-          {/* O gráfico das "Estatísticas" do menu da web (Passo 16d). */}
-          <IconeGrafico tamanho={18} />
-          <Text
-            style={{
-              fontFamily: familias.corpoExtrabold,
-              fontSize: 15,
-              color: cor.ink,
-              textDecorationLine: "underline",
-            }}
-          >
-            Ver estatísticas →
-          </Text>
+          {({ pressed }) => (
+            <Cartao pressionado={pressed} arredondamento={raio.grande}>
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: espaco.padrao,
+                  paddingVertical: espaco.padrao,
+                  paddingHorizontal: 14,
+                }}
+              >
+                {/* O gráfico das "Estatísticas" do menu da web (Passo 16d). */}
+                <QuadroDeIcone icone={IconeGrafico} cor={cor.blue} />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={{ fontFamily: familias.display, fontSize: 16, color: cor.ink }}>
+                    Estatísticas
+                  </Text>
+                  <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
+                    Semanas, meses, notas e ritmo
+                  </Text>
+                </View>
+                <IconeChevronDir tamanho={20} cor={cor.muted} />
+              </View>
+            </Cartao>
+          )}
         </Pressable>
       ) : null}
 
@@ -331,7 +351,7 @@ function MetaDaSemana({ resumo, alvo }: { resumo: Resumo; alvo: number }) {
   const bateu = resumo.lidos >= alvo;
 
   return (
-    <Sombra>
+    <Cartao>
       <View style={{ padding: espaco.padrao, gap: espaco.apertado }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.respiro }}>
           {/* O alvo da "Meta semanal" da web; batida, o troféu de "Meta
@@ -344,7 +364,7 @@ function MetaDaSemana({ resumo, alvo }: { resumo: Resumo; alvo: number }) {
           <Text
             style={{
               flex: 1,
-              fontFamily: familias.corpoExtrabold,
+              fontFamily: familias.corpoBold,
               fontSize: tipografia.rotulo.tamanho,
               letterSpacing: 1.1,
               textTransform: "uppercase",
@@ -362,7 +382,7 @@ function MetaDaSemana({ resumo, alvo }: { resumo: Resumo; alvo: number }) {
           >
             {fmtChap(resumo.lidos)}
           </Text>
-          <Text style={{ fontFamily: familias.contador, fontSize: 13, color: cor.muted }}>
+          <Text style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.muted }}>
             / {alvo}
           </Text>
         </View>
@@ -373,7 +393,7 @@ function MetaDaSemana({ resumo, alvo }: { resumo: Resumo; alvo: number }) {
           style={{
             height: 12,
             borderWidth: borda.padrao,
-            borderColor: cor.ink,
+            borderColor: cor.linha,
             borderRadius: raio.pilula,
             backgroundColor: cor.surface2,
             overflow: "hidden",
@@ -397,7 +417,7 @@ function MetaDaSemana({ resumo, alvo }: { resumo: Resumo; alvo: number }) {
           <Sequencia atual={resumo.streak} hojeLido={resumo.hojeLido} />
         </View>
       </View>
-    </Sombra>
+    </Cartao>
   );
 }
 
@@ -426,7 +446,7 @@ function Sequencia({ atual, hojeLido }: { atual: number; hojeLido: boolean }) {
         alignItems: "center",
         gap: 4,
         borderWidth: borda.padrao,
-        borderColor: cor.ink,
+        borderColor: cor.linha,
         borderRadius: raio.pilula,
         paddingHorizontal: espaco.apertado,
         paddingVertical: 2,
@@ -436,7 +456,7 @@ function Sequencia({ atual, hojeLido }: { atual: number; hojeLido: boolean }) {
       <IconeChama tamanho={16} acesa={hojeLido} />
       <Text
         style={{
-          fontFamily: familias.corpoExtrabold,
+          fontFamily: familias.corpoBold,
           fontSize: 12,
           color: cor.ink,
         }}
@@ -459,23 +479,15 @@ function NaMesa({
   const { cor } = useTema();
   const tipo = tipoDe(obra);
 
-  // ---------- o cartão da mesa, no desenho do site (Passo 16b, ADR 0057) ----------
-  // A faixa do status, a capa com sombra e o nome na letra de cartaz. Abrir e
-  // avançar são irmãos, e não um botão dentro do outro: o leitor de tela
-  // alcança os dois.
+  // ---------- o cartão da mesa (Passo 16b, ADR 0057; ADR 0062) ----------
+  // A linha de lista do Steely ("Perto de você"): a capa no quadro, o nome
+  // em Space Grotesk, o tipo e o capítulo, a barra do quanto falta quando
+  // se sabe o fim, e a ação à direita. Abrir e avançar são irmãos, e não
+  // um botão dentro do outro: o leitor de tela alcança os dois.
+  const parte = obra.lastChapter ? Math.max(0, Math.min(1, obra.chapter / obra.lastChapter)) : null;
   return (
-    <Sombra>
-      <View style={{ flexDirection: "row" }}>
-        <View
-          style={{
-            width: 9,
-            backgroundColor: cor.red,
-            borderRightWidth: borda.padrao,
-            borderRightColor: cor.ink,
-            borderTopLeftRadius: raio.medio - borda.padrao,
-            borderBottomLeftRadius: raio.medio - borda.padrao,
-          }}
-        />
+    <Cartao arredondamento={raio.grande}>
+      <View>
         <View
           style={{
             flex: 1,
@@ -491,7 +503,7 @@ function NaMesa({
             accessibilityLabel={`Abrir ${obra.name}`}
             style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: espaco.padrao }}
           >
-            <Capa url={obra.coverUrl} nome={obra.name} largura={44} altura={62} comSombra />
+            <Capa url={obra.coverUrl} nome={obra.name} largura={44} altura={62} />
             <View style={{ flex: 1, gap: 3 }}>
               <Text
                 numberOfLines={2}
@@ -499,7 +511,6 @@ function NaMesa({
                   fontFamily: familias.display,
                   fontSize: 18,
                   lineHeight: 21,
-                  textTransform: "uppercase",
                   color: cor.ink,
                 }}
               >
@@ -507,10 +518,33 @@ function NaMesa({
               </Text>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
                 <IconeTipo tipo={obra.tipo} tamanho={14} cor={cor.muted} />
-                <Text style={{ fontFamily: familias.mono, fontSize: 12.5, color: cor.muted }}>
+                <Text style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.muted }}>
                   {tipo.verbo} · {fmtChap(obra.chapter)} {tipo.unidade}
+                  {obra.lastChapter ? ` de ${fmtChap(obra.lastChapter)}` : ""}
                 </Text>
               </View>
+              {parte !== null ? (
+                <View
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  style={{
+                    marginTop: 4,
+                    height: 6,
+                    borderRadius: raio.pilula,
+                    backgroundColor: cor.surface2,
+                    overflow: "hidden",
+                  }}
+                >
+                  <View
+                    style={{
+                      width: `${Math.round(parte * 100)}%`,
+                      height: "100%",
+                      borderRadius: raio.pilula,
+                      backgroundColor: cor.red,
+                    }}
+                  />
+                </View>
+              ) : null}
             </View>
           </Pressable>
           <BotaoMaisUm
@@ -521,6 +555,6 @@ function NaMesa({
           />
         </View>
       </View>
-    </Sombra>
+    </Cartao>
   );
 }

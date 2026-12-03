@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, Text, TextInput, View } from "react-native";
 
 import { ExportarMeusDados } from "@/componentes/ExportarMeusDados";
-import { Sombra } from "@/componentes/Sombra";
+import { Cartao } from "@/componentes/Cartao";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useSessao } from "@/dados/useSessao";
 import { useTema } from "@/design/tema";
@@ -194,7 +194,7 @@ export default function ApagarConta() {
       {passo === "relatorio" ? (
         <>
           <TituloDeSecao>O que vai embora</TituloDeSecao>
-          <Sombra>
+          <Cartao>
             <View style={{ padding: espaco.padrao, gap: espaco.apertado }}>
               {contagens === null ? (
                 <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
@@ -215,7 +215,7 @@ export default function ApagarConta() {
                 ))
               )}
             </View>
-          </Sombra>
+          </Cartao>
           <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted, lineHeight: 20 }}>
             Esta contagem é do que está neste aparelho. No servidor também estão o seu perfil, as
             amizades, as mensagens, as publicações e os comentários — tudo isso vai embora junto, e
@@ -299,7 +299,7 @@ export default function ApagarConta() {
               justifyContent: "center",
               alignItems: "center",
               borderWidth: borda.padrao,
-              borderColor: cor.ink,
+              borderColor: cor.linha,
               borderRadius: raio.pequeno,
               backgroundColor:
                 confirmacaoConfere(confirmacao, email) && !ocupado ? cor.red : cor.disabledBg,
@@ -310,7 +310,7 @@ export default function ApagarConta() {
             ) : (
               <Text
                 style={{
-                  fontFamily: familias.corpoExtrabold,
+                  fontFamily: familias.corpoBold,
                   fontSize: 15,
                   color: confirmacaoConfere(confirmacao, email) ? cor.sobreRed : cor.muted,
                 }}
@@ -342,7 +342,7 @@ export default function ApagarConta() {
           accessibilityRole="button"
           style={{ minHeight: 44, justifyContent: "center", alignItems: "center" }}
         >
-          <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 13, color: cor.muted }}>
+          <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.muted }}>
             Cancelar
           </Text>
         </Pressable>
@@ -351,11 +351,11 @@ export default function ApagarConta() {
   );
 }
 
-const campo = (cor: { ink: string; surface: string }) => ({
+const campo = (cor: { ink: string; surface: string; contorno: string }) => ({
   minHeight: 48,
   borderWidth: borda.padrao,
-  borderColor: cor.ink,
-  borderRadius: raio.pequeno,
+  borderColor: cor.contorno,
+  borderRadius: raio.medio,
   backgroundColor: cor.surface,
   paddingHorizontal: espaco.padrao,
   fontFamily: familias.corpo,
@@ -387,16 +387,16 @@ function Botao({
         justifyContent: "center",
         alignItems: "center",
         borderWidth: borda.padrao,
-        borderColor: cor.ink,
-        borderRadius: raio.pequeno,
-        backgroundColor: discreto ? cor.surface : cor.ink,
+        borderColor: discreto ? cor.linha : cor.red,
+        borderRadius: raio.medio,
+        backgroundColor: discreto ? cor.surface : cor.red,
       }}
     >
       <Text
         style={{
-          fontFamily: familias.corpoExtrabold,
+          fontFamily: familias.corpoBold,
           fontSize: 14,
-          color: discreto ? cor.ink : cor.paper,
+          color: discreto ? cor.ink : cor.sobreRed,
         }}
       >
         {texto}

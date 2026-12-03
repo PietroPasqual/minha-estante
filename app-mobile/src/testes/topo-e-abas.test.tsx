@@ -11,6 +11,7 @@ import { IconeCasa, IconeGlobo, IconeLivroAberto, IconeLivroFechado } from "@/co
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { ESCALA_MAXIMA_DO_SIMBOLO } from "@/design/acessibilidade";
 import { ProvedorDeTema } from "@/design/tema";
+import { tom } from "@/design/tom";
 import { cores } from "@/design/tokens";
 
 // Os ícones do site (Passo 16d, ADR 0059): a casa do início, o livro da
@@ -75,7 +76,7 @@ describe("a Tela aberta por cima", () => {
         <Text>fim</Text>
       </Tela>
     );
-    expect(fimDaRolagem().paddingBottom).toBe(16 + INSERCOES.bottom);
+    expect(fimDaRolagem().paddingBottom).toBe(24 + INSERCOES.bottom);
   });
 
   it("a folga pedida pela tela soma com a do sistema, e o resto do estilo fica", () => {
@@ -129,7 +130,7 @@ describe("a Tela aberta por cima", () => {
 describe("a Tela de uma aba", () => {
   it("não soma a barra do sistema: a barra de abas já a reserva", () => {
     comTema(<Tela titulo="Descobrir" naAba />);
-    expect(fimDaRolagem().paddingBottom).toBe(16);
+    expect(fimDaRolagem().paddingBottom).toBe(24);
   });
 
   // A pessoa do topo abre o Perfil, como no site (Passo 16e, ADR 0060).
@@ -148,10 +149,37 @@ describe("a Tela de uma aba", () => {
     expect(StyleSheet.flatten(caixa?.props.style as ViewStyle).marginTop).toBe(8);
   });
 
-  it("nas abas, o topo é a marca do app, como no site", () => {
-    comTema(<Tela titulo="Pilha" naAba />);
+  // ---------- o topo do Steely (ADR 0062) ----------
+  // A Pilha, que é o início, abre com a marca; as outras abas, com o nome
+  // do lugar em título grande — o "Perfil" do protótipo.
+  it("na Pilha, o topo é a marca do app", () => {
+    comTema(<Tela titulo="Pilha" naAba comMarca />);
     expect(screen.getByLabelText("Estanty")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Perfil" })).toBeTruthy();
+  });
+
+  it("nas outras abas, o topo é o nome do lugar, como título", () => {
+    comTema(<Tela titulo="Estante" naAba />);
+    expect(screen.getByRole("header", { name: "Estante" })).toBeTruthy();
+    expect(screen.queryByLabelText("Estanty")).toBeNull();
+    expect(screen.getByRole("button", { name: "Perfil" })).toBeTruthy();
+  });
+
+  it("o rodapé fica fora da rolagem, acima da barra do sistema", () => {
+    comTema(
+      <Tela titulo="Nova obra" rodape={<Text>Adicionar</Text>}>
+        <Text>campos</Text>
+      </Tela>
+    );
+    const rolagem = screen.UNSAFE_getByType(ScrollView);
+    expect(within(rolagem).queryByText("Adicionar")).toBeNull();
+    const rodape = screen.getByTestId("rodape-da-tela");
+    expect(within(rodape).getByText("Adicionar")).toBeTruthy();
+    expect(StyleSheet.flatten(rodape.props.style as ViewStyle).paddingBottom).toBe(
+      INSERCOES.bottom
+    );
+    // a rolagem não soma a barra do sistema de novo: o rodapé já a guarda
+    expect(fimDaRolagem().paddingBottom).toBe(24);
   });
 });
 
@@ -167,11 +195,12 @@ describe("a barra de abas", () => {
     return navigate;
   };
 
-  it("são quatro abas, sem a vaga vazia da Social", () => {
+  it("são quatro abas e o + no meio, sem a vaga vazia da Social", () => {
     montarBarra();
     expect(screen.getAllByRole("button").map((b) => b.props.accessibilityLabel)).toEqual([
       "Pilha",
       "Estante",
+      "Adicionar obra",
       "Ler",
       "Descobrir",
     ]);
@@ -187,7 +216,17 @@ describe("a barra de abas", () => {
     ) {
       linha = linha.parent;
     }
-    expect(linha?.children).toHaveLength(4);
+    expect(linha?.children).toHaveLength(5);
+  });
+
+  // ---------- o + é ação, e não destino (ADR 0062) ----------
+  it("o + do meio abre a obra nova, e nunca fica marcado", () => {
+    const navigate = montarBarra(2);
+    const mais = screen.getByRole("button", { name: "Adicionar obra" });
+    expect(mais.props.accessibilityState?.selected).toBeUndefined();
+    fireEvent.press(mais);
+    expect(mockPush).toHaveBeenCalledWith("/obra/nova");
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it("cada rótulo cabe numa linha, e cresce só até o teto dos símbolos", () => {
@@ -215,6 +254,14 @@ describe("a barra de abas", () => {
         typeof no.type === "string" &&
         StyleSheet.flatten(no.props.style as ViewStyle)?.backgroundColor === cores.claro.red
     );
+  // A pílula atrás do ícone da aba aberta, no tom do vermelho (ADR 0062).
+  const pilulas = (raiz: ReactTestInstance) =>
+    raiz.findAll(
+      (no) =>
+        typeof no.type === "string" &&
+        StyleSheet.flatten(no.props.style as ViewStyle)?.backgroundColor ===
+          tom(cores.claro.red, 0.14)
+    );
   const corDoIcone = (nome: keyof typeof ICONES_DA_BARRA) =>
     within(screen.getByRole("button", { name: nome })).UNSAFE_getByType(ICONES_DA_BARRA[nome]).props
       .cor as string;
@@ -225,18 +272,20 @@ describe("a barra de abas", () => {
     expect(vermelhos(ler)).toHaveLength(0);
     expect(corDoIcone("Ler")).toBe(cores.claro.muted);
     expect(StyleSheet.flatten(ler.props.style as ViewStyle).marginTop ?? 0).toBe(0);
-    // a aba aberta: o ícone e o risco vermelhos
+    expect(pilulas(ler)).toHaveLength(0);
+    // a aba aberta: o ícone vermelho e a pílula no tom dele
     expect(corDoIcone("Descobrir")).toBe(cores.claro.red);
-    expect(vermelhos(screen.getByRole("button", { name: "Descobrir" }))).toHaveLength(1);
+    expect(pilulas(screen.getByRole("button", { name: "Descobrir" }))).toHaveLength(1);
   });
 
   it("no Ler, o vermelho vai para ele, e sai das outras", () => {
     montarBarra(2);
     expect(corDoIcone("Ler")).toBe(cores.claro.red);
-    expect(vermelhos(screen.getByRole("button", { name: "Ler" }))).toHaveLength(1);
+    expect(pilulas(screen.getByRole("button", { name: "Ler" }))).toHaveLength(1);
     for (const nome of ["Pilha", "Estante", "Descobrir"] as const) {
       expect(corDoIcone(nome)).toBe(cores.claro.muted);
       expect(vermelhos(screen.getByRole("button", { name: nome }))).toHaveLength(0);
+      expect(pilulas(screen.getByRole("button", { name: nome }))).toHaveLength(0);
     }
   });
 
