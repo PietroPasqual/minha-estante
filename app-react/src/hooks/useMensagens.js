@@ -1,7 +1,14 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { sb } from "../lib/supabase";
 import { useStore } from "../store/useStore";
-import { publicarMensagem } from "../lib/mensagensRecebidas";
+import { pedirRecuperacao, publicarMensagem } from "../lib/mensagensRecebidas";
+import { acompanharCanal } from "../services/tempoRealService";
+import { useTempoRealLigado } from "./useTempoRealLigado";
+
+// Fora do ar, de quanto em quanto tempo perguntar ao banco. É a reserva
+// de quem ficou sem tempo real: a contagem de não lidas é uma função
+// barata (`nao_lidas`), e a conversa aberta recarrega as últimas 100.
+export const RESERVA_MENSAGENS_MS = 60 * 1000;
 
 // ---------- Aviso de mensagem nova ----------
 // Assina as mensagens destinadas a você o tempo todo (não só com o chat
@@ -13,9 +20,17 @@ export function useMensagens() {
   const user = useStore((s) => s.user);
   const mostrarToast = useStore((s) => s.mostrarToast);
   const marcarNaoLida = useStore((s) => s.marcarNaoLida);
+  // Aba escondida há mais de 2 min: o canal fecha e libera a vaga de
+  // conexão. Ver lib/tempoReal.js.
+  const ligado = useTempoRealLigado();
+  // De quem foi o último canal aberto aqui. Abrir de novo para a MESMA
+  // pessoa é a aba voltando — hora de recuperar o que passou.
+  const ultimoDono = useRef(null);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !ligado) return;
+    const retomando = ultimoDono.current === user.id;
+    ultimoDono.current = user.id;
 
     const canal = sb
       .channel("msgs-" + user.id)
@@ -45,10 +60,21 @@ export function useMensagens() {
           const quem = (useStore.getState().nomes[de] || {}).nome || "um amigo";
           mostrarToast(`💬 Mensagem de ${quem}`);
         }
-      )
-      .subscribe();
+      );
 
-    return () => sb.removeChannel(canal);
+    // O que se perde com o canal fora do ar: o pontinho de não lida (o
+    // banco sabe contar — `carregarNaoLidas`) e o que chegou na conversa
+    // aberta (ela recarrega ao ouvir `pedirRecuperacao`). O toast de
+    // "Mensagem de fulano" não volta: ele é sobre o AGORA, e quem
+    // perdeu o momento vê o pontinho.
+    return acompanharCanal(canal, {
+      recuperar: () => {
+        pedirRecuperacao();
+        return useStore.getState().carregarNaoLidas();
+      },
+      reservaMs: RESERVA_MENSAGENS_MS,
+      recuperarJa: retomando,
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id]);
+  }, [user?.id, ligado]);
 }

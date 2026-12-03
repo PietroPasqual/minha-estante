@@ -1,6 +1,11 @@
 // @ts-check
 import { sb } from "../lib/supabase";
-import { ouvirMensagens } from "../lib/mensagensRecebidas";
+import { ouvirMensagens, ouvirRecuperacao } from "../lib/mensagensRecebidas";
+import { acompanharCanal } from "./tempoRealService";
+
+// Fora do ar, de quanto em quanto tempo o grupo aberto recarrega.
+// O mesmo ritmo das mensagens 1:1 (`useMensagens`).
+export const RESERVA_GRUPO_MS = 60 * 1000;
 
 // ---------- Camada de serviço: Chat ----------
 // Cobre os dois modos: conversa com um amigo e chat de grupo.
@@ -80,12 +85,20 @@ export async function enviarMensagemGrupo(grupoId, texto) {
 // Assina mensagens novas em tempo real.
 // Devolve a função de cancelamento — o componente chama isso ao fechar,
 // o que evita o vazamento de canais que o app antigo precisava controlar na mão.
+//
+// ---------- e o que se perdeu com o canal fora do ar ----------
+// `aoRecuperar` (opcional) é chamado quando a conversa precisa pedir o
+// histórico de novo, porque mensagens podem ter chegado sem passar pelo
+// tempo real — ver lib/tempoReal.js. `retomando` diz que esta assinatura
+// é a aba voltando, e não a conversa abrindo.
 /**
  * @param {{ tipo: string, alvoId: string }} alvo
  * @param {(msg: any) => void} aoChegar
+ * @param {{ aoRecuperar?: () => unknown, retomando?: boolean }} [opcoes]
  * @returns {() => void} o cancelamento
  */
-export function assinarChat({ tipo, alvoId }, aoChegar) {
+export function assinarChat({ tipo, alvoId }, aoChegar, opcoes = {}) {
+  const { aoRecuperar, retomando = false } = opcoes;
   // ---------- o 1:1 NÃO abre canal, e é de propósito ----------
   // Ele abria: `chat-<meuId>-<alvoId>`, em `mensagens`, com filtro
   // `para=eq.<meuId>`. O `useMensagens` (montado no App, sempre ligado)
@@ -109,11 +122,19 @@ export function assinarChat({ tipo, alvoId }, aoChegar) {
   // recebe nada. Ele vive no App e cobre toda a sessão — mas é uma
   // ligação que antes não existia, e há teste prendendo as duas pontas.
   if (tipo !== "grupo") {
-    return ouvirMensagens(
+    const pararMensagens = ouvirMensagens(
       /** @param {{ de?: string }} msg */ (msg) => {
         if (msg && msg.de === alvoId) aoChegar(msg);
       }
     );
+    // Quem sabe que o canal caiu e voltou é o `useMensagens`, dono do
+    // canal: ele avisa por `pedirRecuperacao`, e é aqui que a conversa
+    // ouve. `retomando` não se aplica: este lado não tem canal.
+    const pararRecuperacao = aoRecuperar ? ouvirRecuperacao(aoRecuperar) : () => {};
+    return () => {
+      pararMensagens();
+      pararRecuperacao();
+    };
   }
 
   // ---------- o grupo continua com canal próprio ----------
@@ -130,8 +151,11 @@ export function assinarChat({ tipo, alvoId }, aoChegar) {
     (payload) => aoChegar(payload.new)
   );
 
-  canal.subscribe();
-  return () => sb.removeChannel(canal);
+  return acompanharCanal(canal, {
+    recuperar: aoRecuperar,
+    reservaMs: aoRecuperar ? RESERVA_GRUPO_MS : 0,
+    recuperarJa: retomando,
+  });
 }
 
 // ---------- não lida que sobrevive a fechar o app ----------
