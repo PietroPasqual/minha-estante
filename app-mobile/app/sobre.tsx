@@ -1,12 +1,14 @@
 import Constants from "expo-constants";
 import { Stack } from "expo-router";
 import { useState } from "react";
-import { Linking, Pressable, Text, View } from "react-native";
+import { Linking, Text, View } from "react-native";
 
+import { IconeCadeado, IconeGuia, IconePessoas } from "@/componentes/Icones";
+import { GrupoDeLinhas, LinhaDeMenu } from "@/componentes/Lista";
 import { Marca } from "@/componentes/Marca";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useTema } from "@/design/tema";
-import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
+import { espaco, tipografia } from "@/design/tokens";
 import {
   AVISO_DO_TMDB,
   DOCUMENTOS,
@@ -20,6 +22,12 @@ import { registrar } from "@/seguranca/logger";
 // A versão, os documentos (Termos, Privacidade, suporte) e de onde vêm os
 // dados do catálogo. Os documentos abrem no navegador: o texto é do site,
 // e a mesma página serve à web, ao app e à loja.
+const ICONE_DO_DOCUMENTO = {
+  termos: IconeGuia,
+  privacidade: IconeCadeado,
+  suporte: IconePessoas,
+} as const;
+
 export default function Sobre() {
   const { cor } = useTema();
   const [falhou, setFalhou] = useState<Documento | null>(null);
@@ -44,29 +52,21 @@ export default function Sobre() {
       </View>
 
       <TituloDeSecao>Documentos</TituloDeSecao>
-      <View style={{ gap: espaco.apertado }}>
+      {/* As linhas agrupadas das Configurações (ADR 0062), e não pílulas
+          soltas: o Sobre é aberto de lá e tem que parecer a mesma casa. */}
+      <GrupoDeLinhas>
         {DOCUMENTOS.map((d) => (
-          <Pressable
+          <LinhaDeMenu
             key={d.chave}
-            onPress={() => abrir(d)}
-            accessibilityRole="link"
-            accessibilityHint="Abre no navegador"
-            style={{
-              minHeight: 48,
-              justifyContent: "center",
-              paddingHorizontal: espaco.padrao,
-              borderWidth: borda.padrao,
-              borderColor: cor.linha,
-              borderRadius: raio.pilula,
-              backgroundColor: cor.surface,
-            }}
-          >
-            <Text style={{ fontFamily: familias.corpoBold, fontSize: 15, color: cor.ink }}>
-              {d.titulo}
-            </Text>
-          </Pressable>
+            papel="link"
+            rotulo={d.titulo}
+            detalhe="Abre no navegador"
+            dica="Abre no navegador"
+            icone={ICONE_DO_DOCUMENTO[d.chave]}
+            aoTocar={() => abrir(d)}
+          />
         ))}
-      </View>
+      </GrupoDeLinhas>
       {falhou ? (
         <Text accessibilityRole="alert" selectable style={{ ...fraco, color: cor.red }}>
           {`Não deu para abrir o navegador. O endereço é ${falhou.url}`}

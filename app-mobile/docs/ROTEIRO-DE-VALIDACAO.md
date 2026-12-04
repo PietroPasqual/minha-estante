@@ -135,6 +135,15 @@ se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
       "carregando as sugestões…".
 - [ ] Fechar o app de vez, abrir de novo e repetir rápido: mesma coisa.
 
+## 0i. A conferência de ponta a ponta (Passo 16i)
+
+- [ ] A primeira aba se chama **Home**, e o título dela também.
+- [ ] Na barra, "Adicionar" fica na mesma linha de "Home", "Estante",
+      "Ler" e "Descobrir"; o círculo vermelho sobe um pouco acima da
+      barra sem cobrir o nome.
+- [ ] Sobre: os três documentos em linhas com ícone e seta, como nas
+      Configurações, e cada um abre no navegador.
+
 ## 1. Entrar
 
 - [ ] Criar a conta de teste. **Deve:** dizer "Conta criada. Confira seu

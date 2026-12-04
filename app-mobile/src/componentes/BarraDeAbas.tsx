@@ -25,7 +25,7 @@ import {
 } from "@/design/tokens";
 
 const ROTULOS: Record<Destino, string> = {
-  pilha: "Pilha",
+  pilha: "Home",
   estante: "Estante",
   ler: "Ler",
   descobrir: "Descobrir",
@@ -167,7 +167,10 @@ export function BarraDeAbas({ state, navigation }: PropsDaBarra) {
               style={{
                 width: 46,
                 height: 46,
-                marginTop: -6,
+                // O círculo sobe 14 acima das abas e termina na mesma altura
+                // do quadro dos ícones delas (2 + 30): assim o nome
+                // "Adicionar" fica na mesma linha dos outros nomes.
+                marginTop: -14,
                 borderRadius: raio.pilula,
                 alignItems: "center",
                 justifyContent: "center",

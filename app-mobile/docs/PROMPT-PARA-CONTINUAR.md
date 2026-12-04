@@ -303,6 +303,11 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   ao mesmo tempo; no Android o embrulho órfão fecha a conexão. Agora
   `src/dados/conexao.ts` abre uma vez só. A Obra e as Recomendadas dizem
   quando não conseguiram ler. **O APK espera o "pode gerar" do dono.**
+- **Passo 16i — feito em 04/12** (CONTINUAR 0.42): a conferência de ponta
+  a ponta na prévia (20 telas, escuro e claro; 18 fluxos tocados) e
+  "Pilha" virou "Home" na barra. Corrigidos: o nome "Adicionar" fora da
+  linha, o Sobre fora do estilo das listas e a tela acesa do Ler com
+  promessa rejeitada solta.
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.

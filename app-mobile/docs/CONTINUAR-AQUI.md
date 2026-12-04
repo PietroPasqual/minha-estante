@@ -47,7 +47,8 @@ o vermelho com sentido** (seção 0.36, ADR 0058), o **Passo 16d, os
 site** (seção 0.38, ADR 0060) e, em 08/10, o **Passo 16f, o banco depois
 da queda de rede** (seção 0.39, ADR 0061) e, em 03/12, o **Passo 16g, o
 desenho do Steely** (seção 0.40, ADR 0062) e, em 04/12, o **Passo 16h,
-a conexão única do banco** (seção 0.41, ADR 0063).
+a conexão única do banco** (seção 0.41, ADR 0063) e o **Passo 16i, a
+conferência de ponta a ponta** (seção 0.42).
 Projeto Supabase de produção: `minhaEstante` (o ref fica no painel do Supabase e nos segredos do GitHub, não aqui)
 
 ---
@@ -909,6 +910,37 @@ abrir, com os dados da conta limpos e o servidor respondendo.
 Testes: 3.612 (133 suítes), linhas 95,28%. +~1,1 KiB no Android; folga
 de 120 KiB. **A prova é o próximo APK, no aparelho do dono** (roteiro,
 item 0h); ele espera o "pode gerar".
+
+## 0.42 O Passo 16i (04/12): a conferência de ponta a ponta
+
+O dono pediu para validar o app inteiro (desenho coerente, sem bug de
+desenho, tudo funcionando) e trocar "Pilha" por "Home".
+
+- **"Home":** o nome da primeira aba, o título dela e as frases de
+  arquivar da Obra. O código continua chamando a tela de Pilha (nome
+  interno, arquivos e comentários).
+- **Como foi conferido:** a prévia web semeada (no scratchpad, sem
+  servidor) fotografou as 20 telas no escuro e no claro, roladas, com uma
+  varredura automática (coisa fora da tela, texto sobreposto, alvo
+  pequeno, erro da página); e um roteiro tocou 18 fluxos: +1 na Home,
+  abas, busca e filtros da Estante, grade/lombadas, abrir a obra, mudar
+  status, dar nota, editar e cancelar, Início, "+" da barra, criar obra e
+  achá-la na Estante, sessão do Ler, gênero no Descobrir, Perfil e
+  Configurações, Sobre. Os 18 passaram.
+- **O que estava errado e foi corrigido:**
+  - o nome "Adicionar" ficava 8 pt abaixo dos outros nomes da barra; o
+    círculo agora sobe e termina na altura dos ícones;
+  - o Sobre tinha os documentos em pílulas soltas; agora usa as linhas
+    agrupadas das Configurações (`LinhaDeMenu` ganhou `papel="link"`);
+  - a tela acesa do Ler: desligar o que nunca ligou rejeitava, e a
+    rejeição ficava solta; agora vai ao aviso do registro.
+- **Visto e deixado como está:** as meias-estrelas da nota têm 15 pt de
+  largura cada (a estrela inteira, 30); os textos que "sobrepõem" na
+  varredura são conteúdo rolando por baixo do topo e da barra, que são
+  opacos; os interruptores da prévia são os da web, não os do Android.
+
+Testes: 3.615 (133 suítes), linhas 95,28%. Android 6 516 558 bytes,
+folga 120 KiB. **O APK espera o "pode gerar" do dono.**
 
 ## 1. O modo de trabalho (não é opcional)
 

@@ -70,6 +70,7 @@ export function LinhaDeMenu({
   icone,
   corDoIcone,
   aoTocar,
+  papel = "button",
 }: {
   rotulo: string;
   detalhe?: string;
@@ -77,12 +78,15 @@ export function LinhaDeMenu({
   icone: (props: PropsDeIcone) => React.ReactElement;
   corDoIcone?: string;
   aoTocar: () => void;
+  // "link" quando a linha sai do app (os documentos do Sobre abrem no
+  // navegador): o leitor de tela avisa que é um endereço, não uma tela.
+  papel?: "button" | "link";
 }) {
   const { cor } = useTema();
   return (
     <Pressable
       onPress={aoTocar}
-      accessibilityRole="button"
+      accessibilityRole={papel}
       accessibilityLabel={rotulo}
       accessibilityHint={dica}
       style={({ pressed }) => ({

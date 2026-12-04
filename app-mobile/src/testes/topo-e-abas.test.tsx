@@ -17,7 +17,7 @@ import { cores } from "@/design/tokens";
 // Os ícones do site (Passo 16d, ADR 0059): a casa do início, o livro da
 // Estante, o livro aberto do Ler e o globo do "For you".
 const ICONES_DA_BARRA = {
-  Pilha: IconeCasa,
+  Home: IconeCasa,
   Estante: IconeLivroFechado,
   Ler: IconeLivroAberto,
   Descobrir: IconeGlobo,
@@ -153,7 +153,7 @@ describe("a Tela de uma aba", () => {
   // A Pilha, que é o início, abre com a marca; as outras abas, com o nome
   // do lugar em título grande — o "Perfil" do protótipo.
   it("na Pilha, o topo é a marca do app", () => {
-    comTema(<Tela titulo="Pilha" naAba comMarca />);
+    comTema(<Tela titulo="Home" naAba comMarca />);
     expect(screen.getByLabelText("Estanty")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Perfil" })).toBeTruthy();
   });
@@ -198,7 +198,7 @@ describe("a barra de abas", () => {
   it("são quatro abas e o + no meio, sem a vaga vazia da Social", () => {
     montarBarra();
     expect(screen.getAllByRole("button").map((b) => b.props.accessibilityLabel)).toEqual([
-      "Pilha",
+      "Home",
       "Estante",
       "Adicionar obra",
       "Ler",
@@ -206,7 +206,7 @@ describe("a barra de abas", () => {
     ]);
     // A linha da barra é a primeira caixa em fila acima do botão; a vaga
     // vazia era um quinto filho dela.
-    let linha = screen.getByRole("button", { name: "Pilha" }).parent;
+    let linha = screen.getByRole("button", { name: "Home" }).parent;
     while (
       linha &&
       !(
@@ -231,7 +231,7 @@ describe("a barra de abas", () => {
 
   it("cada rótulo cabe numa linha, e cresce só até o teto dos símbolos", () => {
     montarBarra();
-    for (const nome of ["Pilha", "Estante", "Ler", "Descobrir"]) {
+    for (const nome of ["Home", "Estante", "Ler", "Descobrir"]) {
       const rotulo = within(screen.getByRole("button", { name: nome })).getByText(nome);
       expect(rotulo.props.numberOfLines).toBe(1);
       expect(rotulo.props.maxFontSizeMultiplier).toBe(ESCALA_MAXIMA_DO_SIMBOLO);
@@ -282,7 +282,7 @@ describe("a barra de abas", () => {
     montarBarra(2);
     expect(corDoIcone("Ler")).toBe(cores.claro.red);
     expect(pilulas(screen.getByRole("button", { name: "Ler" }))).toHaveLength(1);
-    for (const nome of ["Pilha", "Estante", "Descobrir"] as const) {
+    for (const nome of ["Home", "Estante", "Descobrir"] as const) {
       expect(corDoIcone(nome)).toBe(cores.claro.muted);
       expect(vermelhos(screen.getByRole("button", { name: nome }))).toHaveLength(0);
       expect(pilulas(screen.getByRole("button", { name: nome }))).toHaveLength(0);
@@ -294,12 +294,12 @@ describe("a barra de abas", () => {
     expect(screen.getByRole("button", { name: "Descobrir" }).props.accessibilityState).toEqual({
       selected: true,
     });
-    expect(screen.getByRole("button", { name: "Pilha" }).props.accessibilityState).toEqual({
+    expect(screen.getByRole("button", { name: "Home" }).props.accessibilityState).toEqual({
       selected: false,
     });
     fireEvent.press(screen.getByRole("button", { name: "Ler" }));
     expect(navigate).toHaveBeenCalledWith("ler");
-    fireEvent.press(screen.getByRole("button", { name: "Pilha" }));
+    fireEvent.press(screen.getByRole("button", { name: "Home" }));
     expect(navigate).toHaveBeenCalledWith("index");
   });
 });

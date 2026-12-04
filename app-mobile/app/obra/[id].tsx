@@ -346,8 +346,8 @@ export default function DetalheDaObra() {
           accessibilityRole="button"
           accessibilityHint={
             estaArquivada(obra)
-              ? "Volta para a estante, a Pilha e o Ler"
-              : "Sai da estante, da Pilha e do Ler, e continua guardada"
+              ? "Volta para a estante, a Home e o Ler"
+              : "Sai da estante, da Home e do Ler, e continua guardada"
           }
           style={{
             marginTop: espaco.padrao,

@@ -215,7 +215,7 @@ export default function Pilha() {
   };
 
   return (
-    <Tela titulo="Pilha" naAba comMarca>
+    <Tela titulo="Home" naAba comMarca>
       {aviso ? (
         <AvisoComDesfazer
           texto={aviso.texto}
