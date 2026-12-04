@@ -393,7 +393,7 @@ function MetaDaSemana({ resumo, alvo }: { resumo: Resumo; alvo: number }) {
           style={{
             height: 12,
             borderWidth: borda.padrao,
-            borderColor: cor.linha,
+            borderColor: cor.ink,
             borderRadius: raio.pequeno,
             backgroundColor: cor.surface2,
             overflow: "hidden",
@@ -446,7 +446,7 @@ function Sequencia({ atual, hojeLido }: { atual: number; hojeLido: boolean }) {
         alignItems: "center",
         gap: 4,
         borderWidth: borda.padrao,
-        borderColor: cor.linha,
+        borderColor: cor.ink,
         borderRadius: raio.pequeno,
         paddingHorizontal: espaco.apertado,
         paddingVertical: 2,

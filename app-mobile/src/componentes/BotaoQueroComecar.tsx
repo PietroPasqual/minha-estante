@@ -34,7 +34,7 @@ export function BotaoQueroComecar({
     alignItems: "center" as const,
     paddingHorizontal: espaco.apertado,
     borderWidth: borda.padrao,
-    borderColor: cor.linha,
+    borderColor: cor.ink,
     borderRadius: raio.medio,
     backgroundColor: naEstante ? cor.green : cor.surface,
   });

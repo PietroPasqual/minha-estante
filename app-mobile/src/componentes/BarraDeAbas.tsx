@@ -148,7 +148,7 @@ export function BarraDeAbas({ state, navigation }: PropsDaBarra) {
         flexDirection: "row",
         alignItems: "flex-start",
         borderTopWidth: borda.padrao,
-        borderTopColor: cor.linha,
+        borderTopColor: cor.ink,
         backgroundColor: cor.paper,
         paddingTop: espaco.apertado,
         paddingBottom: Math.max(inserções.bottom, espaco.apertado),

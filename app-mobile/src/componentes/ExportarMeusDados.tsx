@@ -94,7 +94,7 @@ export function ExportarMeusDados({ userId, aoSalvar }: { userId: string; aoSalv
           justifyContent: "center",
           alignItems: "center",
           borderWidth: borda.padrao,
-          borderColor: cor.linha,
+          borderColor: cor.ink,
           borderRadius: raio.medio,
           backgroundColor: ocupado ? cor.disabledBg : cor.surface,
         }}

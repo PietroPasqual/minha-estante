@@ -39,7 +39,7 @@ export function Capa({
         width: largura,
         height: altura,
         borderWidth: borda.padrao,
-        borderColor: cor.linha,
+        borderColor: cor.ink,
         borderRadius: raio.pequeno,
         backgroundColor: cor.coverBg,
         overflow: "hidden",

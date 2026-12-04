@@ -265,7 +265,7 @@ export default function Conta() {
           alignItems: "center",
           gap: 8,
           borderWidth: borda.padrao,
-          borderColor: cor.linha,
+          borderColor: cor.ink,
           borderRadius: raio.pequeno,
         }}
       >

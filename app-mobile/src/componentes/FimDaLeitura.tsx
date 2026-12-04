@@ -26,7 +26,7 @@ export function BotaoReler({ obra, aoReler }: { obra: Obra; aoReler: () => void 
         alignItems: "center",
         paddingHorizontal: espaco.padrao,
         borderWidth: borda.padrao,
-        borderColor: cor.linha,
+        borderColor: cor.ink,
         borderRadius: raio.medio,
         backgroundColor: cor.surface,
       }}

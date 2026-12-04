@@ -131,7 +131,7 @@ export function CartaoLendoAgora({ obra }: { obra: Obra | null }) {
           style={{
             height: 11,
             borderWidth: borda.padrao,
-            borderColor: cor.linha,
+            borderColor: cor.ink,
             borderRadius: raio.medio,
             backgroundColor: cor.surface,
             overflow: "hidden",
@@ -245,8 +245,8 @@ export function CartaoDeNumeros({
             style={{
               flexDirection: "row",
               height: 12,
-              borderWidth: 1.5,
-              borderColor: cor.linha,
+              borderWidth: borda.padrao,
+              borderColor: cor.ink,
               borderRadius: raio.pequeno,
               backgroundColor: cor.surface2,
               overflow: "hidden",
@@ -300,7 +300,7 @@ export function CartaoDeNumeros({
                 paddingTop: espaco.padrao,
                 borderTopWidth: borda.padrao,
                 borderStyle: "dashed",
-                borderColor: cor.linha,
+                borderColor: cor.ink,
               }}
             >
               <Text
@@ -467,7 +467,7 @@ export function CartaoDoDiario({ obras }: { obras: readonly Obra[] }) {
                 alignItems: "center",
                 borderWidth: borda.padrao,
                 borderStyle: "dashed",
-                borderColor: cor.linha,
+                borderColor: cor.ink,
                 borderRadius: raio.medio,
               }}
             >

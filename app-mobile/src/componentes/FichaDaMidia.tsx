@@ -117,7 +117,7 @@ export function FichaDaMidia({
             borderTopLeftRadius: raio.medio,
             borderTopRightRadius: raio.medio,
             borderWidth: borda.padrao,
-            borderColor: cor.linha,
+            borderColor: cor.ink,
             paddingBottom: insercoes.bottom + espaco.padrao,
           }}
         >

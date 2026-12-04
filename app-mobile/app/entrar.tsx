@@ -191,7 +191,7 @@ export default function Entrar() {
                       justifyContent: "center",
                       alignItems: "center",
                       borderWidth: borda.padrao,
-                      borderColor: cor.linha,
+                      borderColor: cor.ink,
                       borderRadius: raio.pequeno,
                       backgroundColor: cor.surface,
                     }}
@@ -256,7 +256,7 @@ export default function Entrar() {
                 justifyContent: "center",
                 alignItems: "center",
                 borderWidth: borda.padrao,
-                borderColor: cor.linha,
+                borderColor: cor.ink,
                 borderRadius: raio.pequeno,
                 backgroundColor: ocupado ? cor.disabledBg : cor.red,
               }}
@@ -392,7 +392,7 @@ function Campo({
         style={{
           minHeight: 48,
           borderWidth: borda.padrao,
-          borderColor: cor.contorno,
+          borderColor: cor.ink,
           borderRadius: raio.pequeno,
           backgroundColor: cor.surface,
           paddingHorizontal: espaco.padrao,

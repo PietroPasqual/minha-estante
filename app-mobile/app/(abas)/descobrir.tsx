@@ -276,7 +276,7 @@ export default function Descobrir() {
           paddingLeft: 14,
           paddingRight: espaco.padrao,
           borderWidth: borda.padrao,
-          borderColor: cor.contorno,
+          borderColor: cor.ink,
           borderRadius: raio.medio,
           backgroundColor: cor.surface,
         }}

@@ -523,7 +523,7 @@ function BotaoQuadrado({
         alignItems: "center",
         justifyContent: "center",
         borderWidth: borda.padrao,
-        borderColor: ativo ? cor.red : cor.linha,
+        borderColor: ativo ? cor.red : cor.ink,
         borderRadius: raio.medio,
         backgroundColor: ativo ? tom(cor.red, 0.14) : pressed ? cor.surface2 : cor.surface,
       })}
@@ -569,7 +569,7 @@ function ChipDeAba({
         paddingHorizontal: 14,
         borderRadius: raio.pequeno,
         borderWidth: borda.padrao,
-        borderColor: ativo ? fundo : cor.linha,
+        borderColor: ativo ? fundo : cor.ink,
         backgroundColor: fundo,
       }}
     >
@@ -660,7 +660,7 @@ function CabecalhoDaEstante({
         gap: 2,
         padding: 3,
         borderWidth: borda.padrao,
-        borderColor: cor.linha,
+        borderColor: cor.ink,
         borderRadius: raio.medio,
         backgroundColor: cor.surface,
       }}
@@ -752,7 +752,7 @@ function CabecalhoDaEstante({
           gap: espaco.apertado,
           minHeight: 48,
           borderWidth: borda.padrao,
-          borderColor: cor.contorno,
+          borderColor: cor.ink,
           borderRadius: raio.medio,
           paddingLeft: 14,
           paddingRight: espaco.padrao,

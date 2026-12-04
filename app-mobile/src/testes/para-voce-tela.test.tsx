@@ -395,7 +395,7 @@ describe("sem base: o convite", () => {
       StyleSheet.flatten(screen.getByLabelText("Terror").props.style as ViewStyle);
     expect(estilo()).toMatchObject({
       backgroundColor: cores.claro.surface,
-      borderColor: cores.claro.linha,
+      borderColor: cores.claro.ink,
     });
     expect(screen.getByLabelText("Terror").props.accessibilityState).toMatchObject({
       selected: false,

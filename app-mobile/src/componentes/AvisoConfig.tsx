@@ -2,7 +2,7 @@ import { ScrollView, Text, View } from "react-native";
 
 import { Pilha } from "@/componentes/Marca";
 import { useTema } from "@/design/tema";
-import { espaco, familias, raio, tipografia } from "@/design/tokens";
+import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import type { Config } from "@/dados/config";
 
 type Props = { config: Extract<Config, { ok: false }> };
@@ -40,8 +40,8 @@ export function AvisoConfig({ config }: Props) {
 
       <View
         style={{
-          borderWidth: 1,
-          borderColor: cor.linha,
+          borderWidth: borda.padrao,
+          borderColor: cor.ink,
           borderRadius: raio.medio,
           backgroundColor: cor.surface,
           padding: espaco.padrao,

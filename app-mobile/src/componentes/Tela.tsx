@@ -103,11 +103,11 @@ export function Masthead({
               style={{
                 width: 40,
                 height: 40,
-                borderRadius: raio.redondo,
+                borderRadius: raio.medio,
                 alignItems: "center",
                 justifyContent: "center",
                 backgroundColor: pressed ? cor.surface2 : cor.surface,
-                borderWidth: 1.5,
+                borderWidth: borda.padrao,
                 borderColor: tom(cor.red, 0.6),
               }}
             >
@@ -187,7 +187,7 @@ function BotaoDoTopo({
             alignItems: "center",
             justifyContent: "center",
             borderWidth: borda.padrao,
-            borderColor: cor.linha,
+            borderColor: cor.ink,
             borderRadius: raio.medio,
             backgroundColor: pressed ? cor.surface2 : cor.surface,
           }}

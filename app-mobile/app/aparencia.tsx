@@ -58,7 +58,7 @@ export default function Aparencia() {
                 paddingHorizontal: espaco.padrao,
                 paddingVertical: espaco.apertado,
                 borderWidth: borda.padrao,
-                borderColor: marcada ? cor.red : cor.linha,
+                borderColor: marcada ? cor.red : cor.ink,
                 borderRadius: raio.medio,
                 backgroundColor: marcada ? tom(cor.red, 0.1) : cor.surface,
               }}

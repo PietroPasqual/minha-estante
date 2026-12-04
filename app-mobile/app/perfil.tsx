@@ -250,7 +250,7 @@ function CorpoDoPerfil({ userId }: { userId: string | null }) {
             style={{
               width: 76,
               height: 76,
-              borderRadius: raio.redondo,
+              borderRadius: raio.medio,
               borderWidth: borda.enfase,
               borderColor: tom(cor.red, 0.6),
               backgroundColor: cor.surface2,
@@ -382,7 +382,7 @@ function CorpoDoPerfil({ userId }: { userId: string | null }) {
             justifyContent: "space-between",
             paddingHorizontal: espaco.padrao,
             borderWidth: borda.padrao,
-            borderColor: cor.linha,
+            borderColor: cor.ink,
             borderRadius: raio.medio,
             backgroundColor: travado ? cor.disabledBg : cor.surface,
           }}
@@ -425,7 +425,7 @@ function CorpoDoPerfil({ userId }: { userId: string | null }) {
                     alignItems: "center",
                     gap: espaco.apertado,
                     borderWidth: borda.padrao,
-                    borderColor: cor.linha,
+                    borderColor: cor.ink,
                     borderRadius: raio.medio,
                     paddingLeft: espaco.padrao,
                     backgroundColor: cor.surface,
@@ -647,7 +647,7 @@ function Nivel({
         style={{
           height: 10,
           borderWidth: borda.padrao,
-          borderColor: cor.linha,
+          borderColor: cor.ink,
           borderRadius: raio.pequeno,
           backgroundColor: cor.surface2,
           overflow: "hidden",
@@ -744,7 +744,7 @@ function FolhaDoTitulo({
             maxHeight: "80%",
             backgroundColor: cor.paper,
             borderTopWidth: borda.enfase,
-            borderColor: cor.linha,
+            borderColor: cor.ink,
             borderTopLeftRadius: raio.grande,
             borderTopRightRadius: raio.grande,
             paddingBottom: insercoes.bottom + espaco.padrao,
@@ -771,7 +771,7 @@ function FolhaDoTitulo({
                       justifyContent: "center",
                       paddingHorizontal: espaco.padrao,
                       borderWidth: borda.padrao,
-                      borderColor: marcado ? cor.red : cor.linha,
+                      borderColor: marcado ? cor.red : cor.ink,
                       borderRadius: raio.medio,
                       backgroundColor: marcado ? tom(cor.red, 0.1) : cor.surface,
                     }}

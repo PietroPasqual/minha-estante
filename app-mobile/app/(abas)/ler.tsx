@@ -158,7 +158,7 @@ export default function Ler() {
           accessibilityHint="Toque para dispensar"
           style={{
             borderWidth: borda.padrao,
-            borderColor: cor.linha,
+            borderColor: cor.ink,
             borderLeftWidth: 8,
             borderLeftColor: cor.green,
             backgroundColor: cor.surface,
@@ -379,7 +379,7 @@ function ListaDaMesa({ obras, aoEscolher }: { obras: Obra[]; aoEscolher: (o: Obr
           style={{
             minHeight: 48,
             borderWidth: borda.padrao,
-            borderColor: cor.linha,
+            borderColor: cor.ink,
             borderRadius: raio.pequeno,
             backgroundColor: cor.surface,
             paddingHorizontal: espaco.padrao,

@@ -38,7 +38,7 @@ export function CartaoDoPerfil({
     <View
       style={{
         borderWidth: borda.padrao,
-        borderColor: identidade ? tom(cor.red, 0.35) : cor.linha,
+        borderColor: identidade ? tom(cor.red, 0.35) : cor.ink,
         borderRadius: raio.grande,
         backgroundColor: cor.surface,
         padding: 18,
@@ -83,7 +83,7 @@ export function CartaoDoPerfil({
               alignItems: "center",
               justifyContent: "center",
               borderWidth: borda.padrao,
-              borderColor: cor.linha,
+              borderColor: cor.ink,
               borderRadius: raio.medio,
             }}
           >
@@ -144,7 +144,7 @@ export function AbasDoPerfil({ ativa }: { ativa: "perfil" | "config" }) {
         gap: espaco.respiro,
         padding: espaco.respiro,
         borderWidth: borda.padrao,
-        borderColor: cor.linha,
+        borderColor: cor.ink,
         borderRadius: raio.medio,
         backgroundColor: cor.surface,
       }}
@@ -233,7 +233,7 @@ export function VazioDoPerfil({ children }: { children: string }) {
       style={{
         borderWidth: borda.padrao,
         borderStyle: "dashed",
-        borderColor: cor.linha,
+        borderColor: cor.ink,
         borderRadius: raio.medio,
         paddingVertical: 18,
         paddingHorizontal: 14,

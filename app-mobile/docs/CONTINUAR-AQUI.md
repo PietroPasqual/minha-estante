@@ -50,7 +50,7 @@ desenho do Steely** (seção 0.40, ADR 0062) e, em 04/12, o **Passo 16h,
 a conexão única do banco** (seção 0.41, ADR 0063) e o **Passo 16i, a
 conferência de ponta a ponta** (seção 0.42) e o **Passo 16j, o carimbo
 do site** (seção 0.43, ADR 0064) e o **Passo 16k, os cantos curtos**
-(ADR 0065).
+(ADR 0065) e o **Passo 16l, as bordas do site** (ADR 0066).
 Projeto Supabase de produção: `minhaEstante` (o ref fica no painel do Supabase e nos segredos do GitHub, não aqui)
 
 ---
@@ -958,6 +958,14 @@ espera o "pode gerar" do dono.**
 Detalhe no ADR 0065. "Deixar tudo meio quadrado": `raio` ficou 4, 6 e 8
 (era 8, 12 e 18), a pílula saiu e `raio.redondo` ficou só para o avatar e
 a estrela da capa. O "+" da barra virou um quadrado carimbado.
+
+## 0.45 O Passo 16l (04/12): as bordas do site e o avatar quadrado
+
+Detalhe no ADR 0066. A borda do site — 2, na tinta — em toda caixa
+(`borda.padrao` 1 → 2; `cor.linha`/`cor.contorno` → `cor.ink` nas
+bordas). Divisórias, gráficos e o que está desligado seguem apagados. O
+avatar do topo e o do Perfil viraram quadradinhos (`raio.medio`). Testes:
+3.620; folga de 119 KiB.
 
 ## 1. O modo de trabalho (não é opcional)
 

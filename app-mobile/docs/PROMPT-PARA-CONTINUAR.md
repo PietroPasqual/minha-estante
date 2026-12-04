@@ -313,6 +313,8 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   para o app lembrar o site e o primeiro desenho.
 - **Passo 16k — feito em 04/12** (ADR 0065): os cantos curtos — `raio`
   4/6/8, sem pílula; redondo só o avatar e a estrela da capa.
+- **Passo 16l — feito em 04/12** (ADR 0066): as bordas do site (2, na
+  tinta) em toda caixa e o avatar quadradinho.
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.

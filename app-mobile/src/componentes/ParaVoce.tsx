@@ -286,7 +286,7 @@ export function ParaVoce({
               minHeight: 32,
               justifyContent: "center",
               paddingHorizontal: espaco.padrao,
-              borderWidth: 1.5,
+              borderWidth: borda.padrao,
               borderColor: cor.muted,
               borderRadius: raio.pequeno,
               backgroundColor: cor.surface,
@@ -447,7 +447,7 @@ function ChipLeve({
         gap: 6,
         paddingHorizontal: 14,
         borderWidth: borda.padrao,
-        borderColor: ativo ? cor.red : cor.linha,
+        borderColor: ativo ? cor.red : cor.ink,
         borderRadius: raio.pequeno,
         backgroundColor: ativo ? cor.red : cor.surface,
       }}

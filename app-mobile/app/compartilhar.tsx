@@ -185,7 +185,7 @@ export default function Compartilhar() {
         alignItems: "center",
         paddingHorizontal: espaco.folgado,
         borderWidth: borda.padrao,
-        borderColor: principal ? (desligado ? cor.disabledBg : cor.red) : cor.linha,
+        borderColor: principal ? (desligado ? cor.disabledBg : cor.red) : cor.ink,
         borderRadius: raio.medio,
         backgroundColor: principal ? (desligado ? cor.disabledBg : cor.red) : cor.surface,
       }}
@@ -260,7 +260,7 @@ export default function Compartilhar() {
               <View
                 style={{
                   borderWidth: borda.padrao,
-                  borderColor: cor.linha,
+                  borderColor: cor.ink,
                   borderLeftWidth: 8,
                   borderLeftColor: cor.red,
                   borderRadius: raio.pequeno,
@@ -290,7 +290,7 @@ export default function Compartilhar() {
                     fontSize: tipografia.meta.tamanho,
                     color: cor.ink,
                     borderWidth: borda.padrao,
-                    borderColor: cor.linha,
+                    borderColor: cor.ink,
                     borderRadius: raio.pequeno,
                     padding: espaco.padrao,
                     backgroundColor: cor.surface,

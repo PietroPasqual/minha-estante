@@ -140,7 +140,7 @@ export default function Bloqueados() {
                   gap: espaco.apertado,
                   padding: espaco.padrao,
                   borderWidth: borda.padrao,
-                  borderColor: cor.linha,
+                  borderColor: cor.ink,
                   borderRadius: raio.pequeno,
                   backgroundColor: cor.surface,
                 }}
@@ -162,7 +162,7 @@ export default function Bloqueados() {
                     justifyContent: "center",
                     paddingHorizontal: espaco.padrao,
                     borderWidth: borda.padrao,
-                    borderColor: cor.linha,
+                    borderColor: cor.ink,
                     borderRadius: raio.pequeno,
                     backgroundColor: ocupado ? cor.disabledBg : cor.paper,
                   }}

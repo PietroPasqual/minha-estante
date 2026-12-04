@@ -158,6 +158,13 @@ se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
       estrela da capa continuam redondos. **Perguntar ao dono:** o "+"
       quadrado no meio da barra ficou bom?
 
+## 0l. As bordas do site (ADR 0066)
+
+- [ ] Cartões, campos, chips e botões com a borda de 2 na cor do texto,
+      no claro e no escuro. **Perguntar ao dono:** no escuro, a borda
+      clara pesa?
+- [ ] O avatar do topo e o do Perfil são quadradinhos.
+
 ## 1. Entrar
 
 - [ ] Criar a conta de teste. **Deve:** dizer "Conta criada. Confira seu

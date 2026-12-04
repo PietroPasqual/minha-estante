@@ -126,19 +126,19 @@ describe("o cartão do Perfil", () => {
     expect(screen.queryByRole("button")).toBeNull();
     expect(estilo(screen.getByText("Leitor"))).toMatchObject({ color: cor.red });
     expect(caixaDoCartao("Leitor")).toMatchObject({
-      borderWidth: 1,
+      borderWidth: 2,
       borderColor: tom(cor.red, 0.35),
     });
   });
 
-  it("sem identidade, a borda é a linha de sempre", () => {
+  it("sem identidade, a borda é a do site: 2, na tinta (ADR 0066)", () => {
     comTema(
       <CartaoDoPerfil alca="Agora">
         <Text>corpo</Text>
       </CartaoDoPerfil>
     );
     expect(estilo(screen.getByText("Agora"))).toMatchObject({ color: cor.muted });
-    expect(caixaDoCartao("Agora")).toMatchObject({ borderWidth: 1, borderColor: cor.linha });
+    expect(caixaDoCartao("Agora")).toMatchObject({ borderWidth: 2, borderColor: cor.ink });
   });
 
   it("a caixinha do topo diz o rótulo e o valor de uma vez", () => {

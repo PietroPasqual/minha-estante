@@ -299,7 +299,7 @@ export default function ApagarConta() {
               justifyContent: "center",
               alignItems: "center",
               borderWidth: borda.padrao,
-              borderColor: cor.linha,
+              borderColor: cor.ink,
               borderRadius: raio.pequeno,
               backgroundColor:
                 confirmacaoConfere(confirmacao, email) && !ocupado ? cor.red : cor.disabledBg,
@@ -354,7 +354,7 @@ export default function ApagarConta() {
 const campo = (cor: { ink: string; surface: string; contorno: string }) => ({
   minHeight: 48,
   borderWidth: borda.padrao,
-  borderColor: cor.contorno,
+  borderColor: cor.ink,
   borderRadius: raio.medio,
   backgroundColor: cor.surface,
   paddingHorizontal: espaco.padrao,
@@ -387,7 +387,7 @@ function Botao({
         justifyContent: "center",
         alignItems: "center",
         borderWidth: borda.padrao,
-        borderColor: discreto ? cor.linha : cor.red,
+        borderColor: discreto ? cor.ink : cor.red,
         borderRadius: raio.medio,
         backgroundColor: discreto ? cor.surface : cor.red,
       }}

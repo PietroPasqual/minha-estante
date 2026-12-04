@@ -176,7 +176,7 @@ export default function Sincronizacao() {
               minHeight: 48,
               justifyContent: "center",
               borderWidth: borda.padrao,
-              borderColor: cor.linha,
+              borderColor: cor.ink,
               borderRadius: raio.pequeno,
               paddingVertical: espaco.apertado,
               paddingHorizontal: espaco.padrao,

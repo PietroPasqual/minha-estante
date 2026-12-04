@@ -304,7 +304,7 @@ export default function EditarObra() {
                   justifyContent: "center",
                   paddingHorizontal: 18,
                   borderWidth: borda.padrao,
-                  borderColor: cor.linha,
+                  borderColor: cor.ink,
                   borderRadius: raio.medio,
                   backgroundColor: cor.surface,
                 }}
@@ -596,7 +596,7 @@ function Campo({
         style={{
           minHeight: 48,
           borderWidth: erro ? borda.enfase : borda.padrao,
-          borderColor: erro ? cor.red : cor.contorno,
+          borderColor: erro ? cor.red : cor.ink,
           borderRadius: raio.pequeno,
           backgroundColor: cor.surface,
           paddingHorizontal: espaco.padrao,
@@ -652,7 +652,7 @@ function Numero({
             minHeight: 44,
             textAlign: "center",
             borderWidth: erro ? borda.enfase : borda.padrao,
-            borderColor: erro ? cor.red : cor.contorno,
+            borderColor: erro ? cor.red : cor.ink,
             borderRadius: raio.pequeno,
             backgroundColor: desligado ? cor.disabledBg : cor.surface,
             fontFamily: familias.contador,

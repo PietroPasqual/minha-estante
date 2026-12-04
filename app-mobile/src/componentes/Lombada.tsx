@@ -37,7 +37,7 @@ export function Lombada({
         width: LARGURA,
         height: ALTURA,
         borderWidth: borda.padrao,
-        borderColor: cor.linha,
+        borderColor: cor.ink,
         borderRadius: 4,
         backgroundColor: cor.coverBg,
         overflow: "hidden",

@@ -1,7 +1,7 @@
 import { Text, View } from "react-native";
 
 import { useTema } from "@/design/tema";
-import { borda, espaco, familias } from "@/design/tokens";
+import { espaco, familias } from "@/design/tokens";
 import type { DiaDoMapa } from "@/nucleo/streak";
 
 // ---------- os gráficos da tela de Estatísticas (Passo 12a, ADR 0037) ----------
@@ -54,7 +54,8 @@ export function GraficoDeBarras({
                     testID={`barra-${b.chave}`}
                     style={{
                       height: `${Math.max(piso, (v / maximo) * 85)}%`,
-                      borderWidth: borda.padrao,
+                      // fina de propósito: o gráfico é miúdo, e a borda do site (2, na tinta) o encheria (ADR 0066)
+                      borderWidth: 1,
                       borderColor: cor.linha,
                       borderRadius: 3,
                       backgroundColor: b.destaque ? cor.red : cor.surface2,
