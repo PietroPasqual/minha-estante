@@ -1021,6 +1021,12 @@ batem; viva e animação idênticas; a parada passou a ser o SVG parado do
 site (antes faltavam 2 ladrilhos na Grade, e o Vampiro mudava de pose).
 Folga: 183 KiB.
 
+**Passo 16q (04/12):** no APK, a Soneca vinha sem a Kuromi e as Orelhas
+falhavam: a WebView do Android abria a página sem endereço, e os
+`url(#…)` da arte (filtros, recortes, máscaras) não resolviam. A `source`
+da moldura agora leva `baseUrl: "about:blank"` (ADR 0067, atualização).
+Falta conferir num APK novo.
+
 ## 1. O modo de trabalho (não é opcional)
 
 O prompt mestre do dono estabelece regras que valeram em todos os passos e
