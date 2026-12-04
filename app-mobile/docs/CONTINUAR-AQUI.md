@@ -1027,6 +1027,12 @@ falhavam: a WebView do Android abria a página sem endereço, e os
 da moldura agora leva `baseUrl: "about:blank"` (ADR 0067, atualização).
 Falta conferir num APK novo.
 
+**O APK dos Passos 16h a 16p saiu em 04/12**, do `main` b46fd89 (PR
+#372): run 47390354933, artefato `estanty-teste`, 37,0 MB (36 992 444
+bytes), válido até 18/12. É anterior ao 16q: nele, a Soneca vem sem a
+Kuromi e as Orelhas falham, como o dono viu. **O APK com o 16q espera o
+"pode gerar" do dono.**
+
 ## 1. O modo de trabalho (não é opcional)
 
 O prompt mestre do dono estabelece regras que valeram em todos os passos e
