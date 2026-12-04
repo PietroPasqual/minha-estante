@@ -1015,6 +1015,12 @@ capa, capítulo inicial, temporada e anotação, conferidos antes de a obra
 entrar. Foto, banner e blocos do perfil seguem só no site. Folga do
 orçamento: 224 KiB.
 
+**Passo 16p (04/12):** conferência das molduras, site × app, pixel a
+pixel (atualização no ADR 0067). Catálogo, paleta e a lista do banco
+batem; viva e animação idênticas; a parada passou a ser o SVG parado do
+site (antes faltavam 2 ladrilhos na Grade, e o Vampiro mudava de pose).
+Folga: 183 KiB.
+
 ## 1. O modo de trabalho (não é opcional)
 
 O prompt mestre do dono estabelece regras que valeram em todos os passos e

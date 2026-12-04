@@ -100,11 +100,22 @@ async function gerar() {
     });
 
   const artes = {};
+  const paradas = {};
   for (const id of IDS_DAS_MOLDURAS) {
     cedidas(COM_PRESENTE.has(id) ? [id] : []);
-    // `animar` liga o SMIL; parado, o app pausa o relógio do SVG. A Chama
-    // e a Sombra vivas são canvas, então o SVG delas é o parado.
+    // `animar` liga o SMIL. A Chama e a Sombra vivas são canvas, então o
+    // SVG delas é o parado.
     artes[id] = await render(React.createElement(MolduraArte, { id, animar: !EM_CANVAS.has(id) }));
+    // ---------- a parada é a do site (Passo 16p) ----------
+    // O site desenha os avatares parados com um SVG PRÓPRIO, e não com o
+    // primeiro quadro da animação: na Grade, o quadro zero tem 2 dos 4
+    // ladrilhos; no Vampiro, o morcego de baixo está em outra pose. Só vai
+    // quando difere da viva (custa ~36 KB; com a folga de 3 KiB do 16m,
+    // não cabia — ADR 0067, item 4).
+    if (!EM_CANVAS.has(id)) {
+      const parada = await render(React.createElement(MolduraArte, { id, animar: false }));
+      if (parada !== artes[id]) paradas[id] = parada;
+    }
   }
   await vite.close();
 
@@ -162,6 +173,13 @@ async function gerar() {
       `  ${JSON.stringify(chave)}: require("../../../assets/molduras/${chave}.svg.lzma"),`
     );
   }
+  const linhasParadas = [];
+  for (const [chave, svg] of Object.entries(paradas)) {
+    total += gravar(`${chave}.parada.svg.lzma`, svg);
+    linhasParadas.push(
+      `  ${JSON.stringify(chave)}: require("../../../assets/molduras/${chave}.parada.svg.lzma"),`
+    );
+  }
   total += gravar("viva.js.lzma", viva.outputFiles[0].text);
 
   writeFileSync(
@@ -173,6 +191,11 @@ export const IMPRESSAO_DIGITAL = ${JSON.stringify(impressaoDigital())};
 export const ARTES = {
 ${linhas.join("\n")}
 } as const satisfies Record<string, number>;
+
+// A versão parada do site, quando ela não é a viva com o relógio no zero.
+export const PARADAS: Partial<Record<keyof typeof ARTES, number>> = {
+${linhasParadas.join("\n")}
+};
 
 // A cor de cada id da paleta do site (\`lib/paletaPerfil.js\`): a variação
 // de cada tema e, no Preto e no Branco, a cor pura da moldura e o fio.

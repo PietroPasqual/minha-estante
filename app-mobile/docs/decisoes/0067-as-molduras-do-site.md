@@ -75,6 +75,19 @@ fogo da Chama e da Sombra parado ou numa biblioteca de desenho.
    cortesia. O pacote leva só o desenho **com** o presente; o app não lê
    `molduras_cedidas`.
 
+## Atualização do Passo 16p (04/12): a parada é a do site
+
+A conferência pixel a pixel (o `Avatar` do site no Chromium × a página da
+WebView do app; 14 molduras × 2 temas × 4 cores) achou o item 4 visível:
+na Grade parada, o quadro zero da animação tem 2 dos 4 ladrilhos; no
+Vampiro, o morcego de baixo sai noutra pose; Árvore, Inverno e outras
+mudam pétalas e estrelas de lugar. Com a folga de 224 KiB do 16o, o
+gerador passa a levar o SVG parado do site (`<id>.parada.svg.lzma`,
+`PARADAS` no pacote) nas 9 em que ele difere do vivo: +39 KB. O avatar
+parado (o topo, ou com "menos movimento") usa esse. Medido depois: no
+mesmo quadro, a viva difere em no máximo 0,04% dos pixels (serrilhado);
+a parada, 0,045%; no meio da animação (0,7 s, 1,9 s, 3,3 s), 0,01%.
+
 ## Regra 10: as dependências
 
 - **`react-native-webview` 13.16.1** (a versão do SDK 57): sem ela, as

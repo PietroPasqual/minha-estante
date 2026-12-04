@@ -3,7 +3,14 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { FONTE_DO_LZMA } from "@/recursos/molduras/lzma";
-import { ARTES, FOGO_VIVO, IMPRESSAO_DIGITAL, PALETA } from "@/recursos/molduras/pacote";
+import {
+  ARTES,
+  FOGO_VIVO,
+  IMPRESSAO_DIGITAL,
+  MOLDURAS,
+  PALETA,
+  PARADAS,
+} from "@/recursos/molduras/pacote";
 
 // ---------- o pacote das molduras é o do site de agora (Passo 16m, ADR 0067) ----------
 // A arte é gerada dos fontes de `app-react` (scripts/gerar-molduras.mjs).
@@ -55,6 +62,44 @@ describe("o pacote das molduras", () => {
     // PresenteDoInverno.jsx), e não o de quem não recebeu
     expect(abrir(ARTES.soneca)).toContain('data-quem="kuromi"');
     expect(abrir(ARTES.inverno)).toContain('data-quem="beatrice"');
+  });
+
+  // ---------- a parada do site (Passo 16p) ----------
+  it("as paradas são o desenho parado do site, sem SMIL, só onde ele difere", () => {
+    expect(Object.keys(PARADAS).sort()).toEqual([
+      "arvore",
+      "cantos",
+      "inverno",
+      "orelhas",
+      "pontilhada",
+      "serrilha",
+      "soneca",
+      "tracejada",
+      "vampiro",
+    ]);
+    for (const [id, asset] of Object.entries(PARADAS)) {
+      const svg = abrir(asset);
+      expect(svg).toContain(`data-moldura="${id}"`);
+      expect(svg).not.toBe(abrir(ARTES[id as keyof typeof ARTES]));
+      expect(svg).not.toMatch(/<animate/);
+      expect(svg).not.toMatch(/https?:\/\/(?!www\.w3\.org)/);
+    }
+    expect(abrir(PARADAS.soneca)).toContain('data-quem="kuromi"');
+    expect(abrir(PARADAS.inverno)).toContain('data-quem="beatrice"');
+  });
+
+  it("o catálogo é o do site: os mesmos ids, nomes e requisitos, na mesma ordem", () => {
+    const fonte = readFileSync(join(SITE, "src/lib/molduras.js"), "utf8");
+    const doSite = [
+      ...fonte.matchAll(/\{ id: "([^"]+)", nome: "([^"]+)", requisito: (\{[^}]*\}) \}/g),
+    ].map(([, id, nome, req]) => ({
+      id,
+      nome,
+      requisito: new Function(`return ${req}`)() as unknown,
+    }));
+    expect(doSite).toHaveLength(14);
+    expect(MOLDURAS).toEqual(doSite);
+    expect(Object.keys(ARTES)).toEqual(doSite.map((m) => m.id));
   });
 
   it("o fogo vivo abre num script que instala a molduraViva", () => {

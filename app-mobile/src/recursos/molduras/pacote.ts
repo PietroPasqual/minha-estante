@@ -19,6 +19,19 @@ export const ARTES = {
   inverno: require("../../../assets/molduras/inverno.svg.lzma"),
 } as const satisfies Record<string, number>;
 
+// A versão parada do site, quando ela não é a viva com o relógio no zero.
+export const PARADAS: Partial<Record<keyof typeof ARTES, number>> = {
+  pontilhada: require("../../../assets/molduras/pontilhada.parada.svg.lzma"),
+  tracejada: require("../../../assets/molduras/tracejada.parada.svg.lzma"),
+  serrilha: require("../../../assets/molduras/serrilha.parada.svg.lzma"),
+  cantos: require("../../../assets/molduras/cantos.parada.svg.lzma"),
+  orelhas: require("../../../assets/molduras/orelhas.parada.svg.lzma"),
+  soneca: require("../../../assets/molduras/soneca.parada.svg.lzma"),
+  arvore: require("../../../assets/molduras/arvore.parada.svg.lzma"),
+  vampiro: require("../../../assets/molduras/vampiro.parada.svg.lzma"),
+  inverno: require("../../../assets/molduras/inverno.parada.svg.lzma"),
+};
+
 // A cor de cada id da paleta do site (`lib/paletaPerfil.js`): a variação
 // de cada tema e, no Preto e no Branco, a cor pura da moldura e o fio.
 export const PALETA: Record<

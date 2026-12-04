@@ -106,9 +106,20 @@ describe("o avatar", () => {
     expect([caixa.left, caixa.top, caixa.width, caixa.height]).toEqual([-10, -10, 60, 60]);
     expect(webview().source.html).toContain("pauseAnimations");
     expect(webview().source.html).toContain(`--acento:${cores.claro.red}`);
-    expect(mockLerArte).toHaveBeenCalledWith("assets/molduras/cantos.svg.lzma");
+    // parada, o desenho parado do site, e não o quadro zero da viva (Passo 16p)
+    expect(mockLerArte).toHaveBeenCalledWith("assets/molduras/cantos.parada.svg.lzma");
     // a moldura não recebe toque: o avatar é que é o botão
     expect(screen.getByTestId("moldura-do-avatar").props.pointerEvents).toBe("none");
+  });
+
+  it("viva, a arte com animação; a que não tem parada própria usa a mesma parada", async () => {
+    comTema(<Avatar tamanho={76} nome="Ana" animar aparencia={{ ...SEM, moldura: "cantos" }} />);
+    await waitFor(() => expect(screen.getByTestId("webview")).toBeTruthy());
+    expect(mockLerArte).toHaveBeenCalledWith("assets/molduras/cantos.svg.lzma");
+    screen.unmount();
+    comTema(<Avatar tamanho={40} nome="Ana" aparencia={{ ...SEM, moldura: "anel" }} />);
+    await waitFor(() => expect(screen.getByTestId("webview")).toBeTruthy());
+    expect(mockLerArte).toHaveBeenCalledWith("assets/molduras/anel.svg.lzma");
   });
 
   it("uma moldura que o app não conhece não desenha nada, e o contorno fica", () => {

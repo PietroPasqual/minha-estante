@@ -325,6 +325,9 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
 - **Passo 16o — feito em 04/12** (ADR 0069): a tela Personalizar
   (moldura, cor da moldura, cor do perfil e status, gravados na hora), o
   status no Perfil e o "Mais detalhes" da Nova obra. Folga: 224 KiB.
+- **Passo 16p — feito em 04/12** (ADR 0067, atualização): molduras
+  conferidas site × app pixel a pixel; a parada agora é o SVG parado do
+  site. Folga: 183 KiB.
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.

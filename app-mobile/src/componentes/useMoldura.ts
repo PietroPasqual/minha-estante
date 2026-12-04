@@ -9,7 +9,7 @@ import {
   htmlDaMoldura,
   variaveisDaMoldura,
 } from "@/recursos/molduras/desenho";
-import { ARTES, FOGO_VIVO } from "@/recursos/molduras/pacote";
+import { ARTES, FOGO_VIVO, PARADAS } from "@/recursos/molduras/pacote";
 import { registrar } from "@/seguranca/logger";
 
 export type PropsDaMoldura = {
@@ -44,7 +44,10 @@ export function useHtmlDaMoldura({
     if (!chave || !id) return undefined;
     let viva = true;
     const comFogo = vivo && VIVAS_EM_CANVAS.has(id);
-    void Promise.all([lerArte(ARTES[chave]), comFogo ? lerArte(FOGO_VIVO) : null])
+    // Parada, o desenho parado do site quando ele tem um (Passo 16p); sem
+    // ele, a viva com o relógio no zero, que é igual.
+    const modulo = (!vivo && PARADAS[chave]) || ARTES[chave];
+    void Promise.all([lerArte(modulo), comFogo ? lerArte(FOGO_VIVO) : null])
       .then(([arte, fogo]) => {
         if (!viva || !arte) return;
         setPronto({
