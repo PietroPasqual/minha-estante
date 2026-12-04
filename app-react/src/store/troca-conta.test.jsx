@@ -47,6 +47,7 @@ const estadoDeA = {
 const modaisDeA = {
   formAberto: estadoDeA.obras[0],
   historicoObra: estadoDeA.obras[0],
+  citacaoObra: estadoDeA.obras[0],
   recomendando: estadoDeA.obras[0],
   legendaAberto: { frase: "Obra privada de A", onPublicar: vi.fn() },
   novoPostAberto: true,

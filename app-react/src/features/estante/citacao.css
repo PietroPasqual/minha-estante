@@ -1,0 +1,49 @@
+/* ---------- Citação em cartão (CitacaoModal.jsx) ----------
+   Viaja com o modal (`lazy()`): quem nunca abre o cartão nunca baixa
+   isto. `src/styles/__tests__/css-dos-modais.test.js` guarda a fronteira.
+
+   No celular a prévia fica em cima, pequena (o cartão é 4:5, e inteiro
+   ele empurraria o campo do trecho para fora da tela); a partir de
+   640px ela vai para o lado, e o campo fica à vista enquanto se digita. */
+.citacao-sub { margin: 2px 0 12px; color: var(--muted); font-size: 13px; font-weight: 700; }
+.citacao-corpo { display: grid; gap: 14px; }
+.citacao-previa {
+  display: block;
+  width: min(100%, 220px);
+  height: auto;
+  aspect-ratio: 4 / 5;
+  margin: 0 auto;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  box-shadow: 3px 3px 0 var(--ink);
+  background: var(--cover-bg);
+}
+/* Sem trecho, a prévia mostra o lugar dele, apagada: é um exemplo, e
+   não o cartão que vai sair. */
+.citacao-previa.vazia { opacity: 0.55; }
+.citacao-campos { min-width: 0; }
+.citacao-campos .field { position: relative; }
+.citacao-cont {
+  display: block;
+  margin-top: 4px;
+  text-align: right;
+  font-size: 11px;
+  color: var(--muted);
+}
+.citacao-atalhos { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.citacao-aviso {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+@media (min-width: 640px) {
+  /* O `.modal` tem 460px: a prévia ao lado do campo precisa de mais. */
+  .modal.citacao-modal { max-width: 660px; }
+  .citacao-corpo { grid-template-columns: 240px minmax(0, 1fr); align-items: start; }
+  .citacao-previa { width: 100%; }
+}

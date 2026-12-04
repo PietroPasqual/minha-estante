@@ -27,6 +27,32 @@ import { normalizar } from "./helpers";
 // seriam três requisições ao catálogo por abertura da aba.
 export const QUANTOS_GENEROS = 2;
 
+// ---------- e quantos a pessoa ESCOLHE à mão ----------
+// Três. É o que a entrada pede ("três coisas de que você gosta", o item
+// UX 04 de `docs/VALIDACAO-UX-UI.md`) e o que o Para você aceita. Com a
+// escolha à mão as três viram consulta, e não só as duas primeiras:
+// quem escolheu à mão quase sempre é conta nova, sem obra avaliada, e
+// então nenhuma consulta de semente sai junto — a terceira pergunta ocupa
+// o lugar que a semente teria, e a terceira escolha não fica guardada à
+// toa.
+export const QUANTOS_ESCOLHIDOS = 3;
+
+// Os gêneros oferecidos a quem ainda não tem estante: no Para você e na
+// entrada (`OnboardingInicial`). Poucos e conhecidos, e todos existem na
+// fonte de candidatos (ver `generoDoAniList`): uma escolha que não
+// devolve nada seria pior que nenhuma escolha. Uma lista só para as duas
+// telas — duas cópias divergiriam, e um gênero escolhido na entrada
+// sumiria dos chips do Para você.
+export const GENEROS_PARA_COMECAR = [
+  "Ação",
+  "Aventura",
+  "Comédia",
+  "Drama",
+  "Fantasia",
+  "Romance",
+  "Terror",
+];
+
 // Abaixo disto a estante não fala: duas obras não são um gosto, são duas
 // obras. O número é o mesmo `MINIMO_POR_GENERO` do lib/estatisticas.js
 // por coerência — lá ele separa "gosto" de "acaso" pela mesma razão.
@@ -52,7 +78,7 @@ export function generosParaVoce(obras, escolhidos = [], quantos = QUANTOS_GENERO
     motivo: `Porque você escolheu ${genero}`,
     base: "escolhido",
   }));
-  if (marcados.length) return marcados.slice(0, quantos);
+  if (marcados.length) return marcados.slice(0, Math.max(quantos, QUANTOS_ESCOLHIDOS));
 
   const avaliados = generosMelhorAvaliados(obras, Infinity);
   const porNota = avaliados
@@ -128,7 +154,13 @@ export function generoNaFonteDe(genero, tipo) {
 // Quando NEM ASSIM sobra gênero, a lista vazia é a resposta certa — e
 // quem chama precisa saber que ela veio de "não havia o que perguntar",
 // e não de "não sobrou nada". Ver `tiposSemGenero` no `useParaVoce`.
-export function generosDoTipo(ranking, tipo, quantos = QUANTOS_GENEROS) {
+export function generosDoTipo(
+  ranking,
+  tipo,
+  quantos = ranking && ranking[0] && ranking[0].base === "escolhido"
+    ? QUANTOS_ESCOLHIDOS
+    : QUANTOS_GENEROS
+) {
   return (ranking || [])
     .filter((g) => g && generoNaFonteDe(g.genero, tipo) != null)
     .slice(0, quantos);
@@ -312,7 +344,7 @@ export function gravarPreferencias(userId, preferencias) {
     // antigas saem primeiro: dispensar é sobre o que está sendo mostrado
     // agora, e o catálogo de seis meses atrás já mudou.
     dispensadas: (preferencias.dispensadas || []).slice(-200),
-    generos: (preferencias.generos || []).slice(0, QUANTOS_GENEROS),
+    generos: (preferencias.generos || []).slice(0, QUANTOS_ESCOLHIDOS),
   };
   escreverJson(chave(userId), limpo);
   return limpo;

@@ -54,7 +54,7 @@ export function acentoDoCartao(corId) {
  * @param {number} h
  * @param {number} r
  */
-function retangulo(ctx, x, y, w, h, r) {
+export function retangulo(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
   ctx.lineTo(x + w - r, y);
@@ -74,7 +74,7 @@ function retangulo(ctx, x, y, w, h, r) {
  * @param {string|number} texto
  * @param {number} max
  */
-function caber(ctx, texto, max) {
+export function caber(ctx, texto, max) {
   let t = String(texto || "");
   if (ctx.measureText(t).width <= max) return t;
   while (t.length > 1 && ctx.measureText(t + "…").width > max) t = t.slice(0, -1);
@@ -126,7 +126,7 @@ function sombra(ctx, x, y, w, h, r) {
  * @param {number} h
  * @param {number} r
  */
-function borda(ctx, x, y, w, h, r) {
+export function borda(ctx, x, y, w, h, r) {
   retangulo(ctx, x, y, w, h, r);
   ctx.lineWidth = TRACO;
   ctx.strokeStyle = TINTA;
@@ -143,7 +143,7 @@ function borda(ctx, x, y, w, h, r) {
  * @param {number} r
  * @param {string} cor
  */
-function caixa(ctx, x, y, w, h, r, cor) {
+export function caixa(ctx, x, y, w, h, r, cor) {
   sombra(ctx, x, y, w, h, r);
   retangulo(ctx, x, y, w, h, r);
   ctx.fillStyle = cor;
@@ -386,4 +386,44 @@ export function paraArquivo(canvas, nome) {
       resolve(null);
     }
   });
+}
+
+/**
+ * O PNG vira download quando o aparelho não sabe compartilhar arquivo.
+ * @param {File} arquivo
+ */
+export function baixarArquivo(arquivo) {
+  const url = URL.createObjectURL(arquivo);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = arquivo.name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  // Revogar na hora corta o download em alguns navegadores; um quadro de
+  // folga basta, e não deixa o blob preso na memória.
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+/**
+ * Abre o menu de compartilhar do aparelho com o arquivo, ou baixa.
+ *
+ * `canShare` com o arquivo na mão é a única pergunta que vale: existe
+ * aparelho com `share` que recusa arquivo, e ele cairia no erro em vez
+ * de baixar. Saiu do `RetrospectivaModal` quando o cartão de citação
+ * (`cartaoCitacao.js`) passou a precisar do mesmo caminho.
+ *
+ * Cancelar o menu levanta `AbortError`, que sobe para quem chamou: lá
+ * ele é a pessoa desistindo, e não um erro para avisar.
+ *
+ * @param {File} arquivo
+ * @param {string} titulo
+ */
+export async function compartilharArquivo(arquivo, titulo) {
+  const n = /** @type {any} */ (typeof navigator === "undefined" ? null : navigator);
+  if (n && n.share && n.canShare && n.canShare({ files: [arquivo] })) {
+    await n.share({ files: [arquivo], title: titulo });
+  } else {
+    baixarArquivo(arquivo);
+  }
 }

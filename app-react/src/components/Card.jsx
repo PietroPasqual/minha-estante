@@ -17,6 +17,7 @@ import {
   IconRelogio,
   IconLivroAberto,
   IconCaixa,
+  IconImagem,
   IconCadeado,
   IconEstrela,
 } from "./Icons";
@@ -196,6 +197,7 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
   const reler = useStore((s) => s.reler);
   const recomendar = useStore((s) => s.recomendar);
   const abrirHistorico = useStore((s) => s.abrirHistorico);
+  const abrirCitacao = useStore((s) => s.abrirCitacao);
   const alternarArquivo = useStore((s) => s.alternarArquivo);
   const iniciarSessaoLeitura = useStore((s) => s.iniciarSessaoLeitura);
   const alternarSelecao = useStore((s) => s.alternarSelecao);
@@ -242,6 +244,7 @@ function CardBase({ obra, confirmando, novos = 0, selecionada = false }) {
         reler: acompanharMudanca(reler),
         recomendar,
         abrirHistorico,
+        abrirCitacao,
         alternarArquivo: (id) => {
           const resultado = alternarArquivo(id);
           // O cartão sai da lista ao arquivar: a aba é uma âncora que
@@ -308,6 +311,7 @@ export function CardConteudo({
     reler,
     recomendar,
     abrirHistorico,
+    abrirCitacao,
     alternarArquivo,
     iniciarSessaoLeitura,
     alternarSelecao,
@@ -643,6 +647,22 @@ export function CardConteudo({
           >
             <IconCompartilhar aria-hidden="true" /> Recomendar
           </button>
+          {/* Um trecho da obra como imagem (CitacaoModal). Só na estante:
+              a demo não tem para onde abrir o cartão. */}
+          {abrirCitacao && (
+            <button
+              type="button"
+              role="menuitem"
+              tabIndex={-1}
+              className="con-btn"
+              onClick={() => {
+                fecharMenu();
+                abrirCitacao(obra);
+              }}
+            >
+              <IconImagem aria-hidden="true" /> Citação em cartão
+            </button>
+          )}
           <button
             type="button"
             role="menuitem"

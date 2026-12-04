@@ -140,6 +140,7 @@ export const criarAuthSlice = (set, get) => ({
         // retira essas cópias da tela. Os que têm estado local por conta
         // (estatísticas, roleta, ordem do perfil) fecham pelo mesmo motivo.
         historicoObra: null,
+        citacaoObra: null,
         recomendando: null,
         legendaAberto: null,
         novoPostAberto: false,

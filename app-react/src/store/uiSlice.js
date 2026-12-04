@@ -227,6 +227,8 @@ export const criarUiSlice = (set, get) => ({
 
   historicoObra: null, // obra com o histórico aberto
 
+  citacaoObra: null, // obra com o cartão de citação aberto
+
   // { evento, frase, onPublicar } — o post de "começou"/"terminou" que
   // está esperando uma legenda. Ver `publicarComLegenda` no estanteSlice.
   legendaAberto: null,
@@ -749,6 +751,10 @@ export const criarUiSlice = (set, get) => ({
   fecharConclusao: () => set({ conclusaoObra: null }),
 
   fecharHistorico: () => set({ historicoObra: null }),
+
+  // O cartão de citação (CitacaoModal): um trecho da obra como imagem.
+  abrirCitacao: (obra) => set({ citacaoObra: obra }),
+  fecharCitacao: () => set({ citacaoObra: null }),
 
   abrirLegenda: (info) => set({ legendaAberto: info }),
 

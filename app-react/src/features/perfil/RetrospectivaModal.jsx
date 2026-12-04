@@ -12,6 +12,7 @@ import {
   ALTURA,
   LARGURA,
   carregarImagem,
+  compartilharArquivo,
   desenharCartao,
   paraArquivo,
 } from "../../lib/cartaoRetrospectiva";
@@ -170,20 +171,6 @@ function montarTelas(dados, nome) {
   return telas;
 }
 
-/** O PNG vira download quando o aparelho não sabe compartilhar arquivo. */
-function baixar(arquivo) {
-  const url = URL.createObjectURL(arquivo);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = arquivo.name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  // Revogar na hora corta o download em alguns navegadores; um quadro de
-  // folga basta, e não deixa o blob preso na memória.
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
-
 /** @param {{ ano: number }} props */
 export default function RetrospectivaModal({ ano }) {
   const { obras, perfil, user, leituras, mostrarToast, fecharRetrospectiva, moldurasCedidas } =
@@ -277,15 +264,7 @@ export default function RetrospectivaModal({ ano }) {
       });
       const arquivo = await paraArquivo(canvas, `retrospectiva-${ano}.png`);
       if (!arquivo) throw new Error("sem arquivo");
-      // `canShare` com o arquivo na mão é a única pergunta que vale:
-      // existe aparelho com `share` que recusa arquivo, e ele cairia no
-      // erro em vez de baixar.
-      const n = typeof navigator === "undefined" ? null : navigator;
-      if (n && n.share && n.canShare && n.canShare({ files: [arquivo] })) {
-        await n.share({ files: [arquivo], title: `Retrospectiva ${ano}` });
-      } else {
-        baixar(arquivo);
-      }
+      await compartilharArquivo(arquivo, `Retrospectiva ${ano}`);
     } catch (e) {
       // Cancelar o menu de compartilhar levanta `AbortError` — isso é a
       // pessoa desistindo, e não um erro para avisar.

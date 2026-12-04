@@ -69,3 +69,42 @@ describe("as populares no primeiro passo", () => {
     expect(popularesDeSempre).not.toHaveBeenCalled();
   });
 });
+
+// ---------- três gostos na entrada ----------
+// A mesma gaveta do Para você: o que se marca aqui aparece marcado lá.
+describe("os três gostos no primeiro passo", () => {
+  const chip = (nome) => screen.getByRole("button", { name: nome });
+  const gravados = () => JSON.parse(localStorage.getItem("descoberta:u1") || "{}").generos || [];
+
+  it("quem chega com a estante vazia escolhe gêneros, e a escolha vai para o Para você", () => {
+    render(<OnboardingInicial />);
+    expect(screen.getByRole("group", { name: /Do que você gosta/ })).toBeTruthy();
+    fireEvent.click(chip("Fantasia"));
+    fireEvent.click(chip("Drama"));
+    expect(chip("Fantasia").getAttribute("aria-pressed")).toBe("true");
+    expect(chip("Ação").getAttribute("aria-pressed")).toBe("false");
+    expect(gravados()).toEqual(["Fantasia", "Drama"]);
+    expect(screen.getByRole("status").textContent).toContain("Fantasia e Drama");
+  });
+
+  it("passando de três, sai o mais antigo; tocar de novo desmarca", () => {
+    render(<OnboardingInicial />);
+    ["Ação", "Comédia", "Terror", "Romance"].forEach((g) => fireEvent.click(chip(g)));
+    expect(gravados()).toEqual(["Comédia", "Terror", "Romance"]);
+    expect(chip("Ação").getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(chip("Terror"));
+    expect(gravados()).toEqual(["Comédia", "Romance"]);
+  });
+
+  it("o que já estava escolhido no Para você chega marcado", () => {
+    localStorage.setItem("descoberta:u1", JSON.stringify({ dispensadas: [], generos: ["Terror"] }));
+    render(<OnboardingInicial />);
+    expect(chip("Terror").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("quem já tem estante não é perguntado", () => {
+    useStore.setState({ obras: [{ id: "o1", name: "Algo", status: "lendo" }] });
+    render(<OnboardingInicial />);
+    expect(screen.queryByRole("group", { name: /Do que você gosta/ })).toBeNull();
+  });
+});

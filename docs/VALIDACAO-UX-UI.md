@@ -24,7 +24,7 @@ e não o desenho de "obra sem capa" do app.
 | **UX 01** | tirar editar/excluir da linha do capítulo | **já resolvido**: Editar e Excluir moram no menu `⋯` (`Card.jsx`), e a linha de baixo tem só `−`, o número (que se toca para digitar), `+` e o total | nada |
 | **UX 02** | faixa "Para retomar" no topo da aba Lendo | **valia**: nada destacava a obra com capítulo novo, e na ordenação padrão os favoritos sobem antes da data, então "o que li por último" não estava no topo | **feito**: `ParaRetomar.jsx` + `lib/retomar.js` |
 | **UX 03** | motivo nas sugestões; filtro por clima/ritmo | **motivo já existe**: cada card do *Para você* diz a regra que o trouxe ("Porque você avaliou bem obras de Fantasia", `useParaVoce.js`), e estante nova recebe a escolha de gêneros | motivo: nada. Clima/ritmo: **não feito**, ver abaixo |
-| **UX 04** | 3 gostos no onboarding; exportar citações como imagem | **metade existe**: o onboarding oferece as populares do Estanty como grade de toque, e o *Para você* pede gêneros a quem não tem base | gostos: nada. Citações: **não feito**, ver abaixo |
+| **UX 04** | 3 gostos no onboarding; exportar citações como imagem | **metade existia**: o onboarding oferecia as populares do Estanty como grade de toque, e o *Para você* só pedia gêneros a quem abrisse a aba sem base | **feito**, numa segunda rodada: até 3 gêneros no primeiro passo da entrada, e a "Citação em cartão" no menu `⋯` |
 | **UI 01** | menos pílulas na face do card | **valia**: até nove sinais com o mesmo peso | **feito**: tags, "Faltam N"/"Em dia", volume e resenha viram texto miúdo |
 | **UI 02** | capa tipográfica 2:3 para obra sem imagem | **metade existia**: o card e a grade da estante já tinham a capa tipográfica, mas a estante pública, a do amigo, o perfil e a retrospectiva não passavam o `tipo` à `Capa` e caíam na inicial solta | **feito**: o `tipo` chega a essas telas |
 | **UI 03** | enxugar o que fica acima do primeiro card | **metade existia**: a dica já se dispensa de vez (✕ grava `estante:dicas-off`), a meta já cabe numa linha no celular e a busca duplicada já saiu | **feito**: a contagem que repetia o selo da aba sai da vista no celular |
@@ -99,6 +99,49 @@ Só os pôsteres 2:3, três por linha no celular e quantos couberem de
 (`hover: none`) ele fica sempre à vista numa tarja fina, porque esconder
 o nome onde não há mouse seria esconder a estante.
 
+### UX 04 — três gostos na entrada
+
+No primeiro passo do onboarding, quem chega com a estante vazia vê
+"Do que você gosta? Escolha até 3" acima da grade das populares, com
+sete gêneros em chips. A escolha é gravada na mesma gaveta do *Para
+você* (`descoberta:<id>`, em `lib/gostos.js`), então o que se marca na
+entrada aparece marcado na aba, e vice-versa.
+
+- **Três, e não mais:** passando de três, sai o mais antigo. O limite
+  agora vale nos dois lugares (`QUANTOS_ESCOLHIDOS`), e a recomendação
+  por gênero escolhido usa os três.
+- **Não é obrigatório:** o passo continua sendo "trazer a primeira obra".
+  Os gostos são um atalho para o *Para você*, e o contador "0/4" não muda.
+- **Quem já tem estante não é perguntado:** o *Para você* dela já tem
+  de onde tirar gênero (as notas).
+
+### UX 04 — citação em cartão
+
+No menu `⋯` de cada obra, "Citação em cartão" abre um modal com o
+trecho, a referência ("Capítulo 374", preenchida com o progresso e
+editável) e a prévia. "Compartilhar" gera um PNG de 1080×1350 (4:5, a
+proporção do feed) e abre o menu do aparelho, ou baixa o arquivo onde
+não há menu. É o mesmo caminho da retrospectiva, que saiu do modal para
+`compartilharArquivo` em `lib/cartaoRetrospectiva.js`.
+
+- **O trecho começa vazio.** O Estanty não guarda citações. Resenha e
+  anotação entram só por botão ("Usar minha resenha", "Usar minha
+  anotação"), e o modal avisa quando a resenha está marcada com spoiler
+  ou quando a anotação é privada. Na primeira rodada esse era o
+  impedimento: a anotação não podia sair do app sem uma decisão. A
+  decisão agora é da pessoa, com o texto na frente.
+- **O texto sempre cabe.** A letra desce de 76px a 38px até o trecho
+  caber, e o bloco fica centrado na faixa. O campo aceita até 400
+  caracteres. Nesse limite a menor letra ainda sobra (conferido na
+  imagem gerada).
+- **A prévia é o próprio cartão:** o mesmo `desenharCitacao` pinta o
+  `<canvas>` do modal e o arquivo, então os dois não divergem.
+- **Mesmo idioma da retrospectiva:** papel e tinta do tema claro, a cor
+  do perfil na faixa, moldura de 6px com sombra dura, Anton e Archivo.
+- **Peso:** o modal e o CSS dele entram por `lazy()` (2,9 kB gzip, os dois juntos). A
+  entrada subiu 0,2 kB, do item de menu e das duas ações da loja. Sobram
+  5,1 kB de teto.
+
 ## O que não foi feito, e por quê
 
 - **Filtro por clima/ritmo (UX 03).** O StoryGraph faz isso porque a
@@ -108,13 +151,6 @@ o nome onde não há mouse seria esconder a estante.
   rotular a obra de alguém com um palpite. O caminho honesto é coletar a
   marcação das pessoas (na resenha, por exemplo), e isso é decisão de
   produto, com tabela nova.
-- **Exportar citações como imagem (UX 04).** O `lib/diario.js` não
-  guarda citações: ele monta começos, términos e releituras. O texto
-  livre mais próximo é a **anotação** da obra (`notes`), que é privada
-  e pode ter spoiler. Transformá-la em cartão compartilhável precisa de
-  um campo próprio ("trecho favorito") ou de uma decisão explícita de
-  que a anotação pode sair do app. O desenho do cartão já existe e pode
-  ser reaproveitado (`lib/cartaoRetrospectiva.js`).
 
 ## Capturas
 
@@ -129,6 +165,10 @@ Tema escuro, com os dados do harness. As de "antes" são da `main` em
 | aba Lendo com a faixa, PC | — | `telas/validacao-ux-ui-depois-retomar-1440x900.jpg` |
 | pública na vista Capas, celular | — | `telas/validacao-ux-ui-depois-capas-360x800.jpg` |
 | pública na vista Capas, PC | — | `telas/validacao-ux-ui-depois-capas-1440x900.jpg` |
+| três gostos na entrada, celular | — | `telas/validacao-ux-ui-depois-gostos-360x800.jpg` |
+| citação em cartão, celular | — | `telas/validacao-ux-ui-depois-citacao-360x800.jpg` |
+| citação em cartão, PC | — | `telas/validacao-ux-ui-depois-citacao-1440x900.jpg` |
+| o cartão gerado (PNG 1080×1350) | — | `telas/validacao-ux-ui-depois-cartao-citacao-1080x1350.jpg` |
 
 ## Onde cada coisa está presa
 
@@ -138,3 +178,6 @@ Tema escuro, com os dados do harness. As de "antes" são da `main` em
 | faixa na tela (abas, recortes, `+1`, ordem parada) | `app-react/src/features/estante/__tests__/para-retomar.test.jsx` |
 | vista Capas (só capas, nota por extenso, capa tipográfica) | `app-react/src/features/publica/__tests__/vista-capas.test.jsx` |
 | a capa da vista Capas não alarga a página | entrada nova em `capa-nao-arrasta-a-pagina.test.js` |
+| três gostos (gaveta comum, limite de três, quem é perguntado) | `app-react/src/features/onboarding/__tests__/populares-no-onboarding.test.jsx` e `app-react/src/lib/gostos.test.js` |
+| desenho do cartão (quebra de linha, letra que desce, reticências) | `app-react/src/lib/cartaoCitacao.test.js` |
+| modal da citação (trecho vazio, atalhos com aviso, compartilhar) | `app-react/src/features/estante/__tests__/citacao-modal.test.jsx` |

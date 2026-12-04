@@ -7,7 +7,12 @@ import BotaoQueroComecar from "./BotaoQueroComecar";
 import EstadoDaSecao from "./EstadoDaSecao";
 import { useParaVoce } from "../../hooks/useParaVoce";
 import { midiaDaSugestao } from "../../lib/catalogo";
-import { gravarPreferencias, lerPreferencias, QUANTOS_GENEROS } from "../../lib/gostos";
+import {
+  GENEROS_PARA_COMECAR,
+  gravarPreferencias,
+  lerPreferencias,
+  QUANTOS_ESCOLHIDOS,
+} from "../../lib/gostos";
 import { tipoDe } from "../../lib/helpers";
 
 // ---------- Para você ----------
@@ -27,11 +32,8 @@ import { tipoDe } from "../../lib/helpers";
 // de recomendação individual: recebe um convite para escolher gêneros, e
 // as populares logo abaixo continuam onde estavam.
 
-// Os gêneros oferecidos a quem ainda não tem estante. Poucos e
-// conhecidos, e todos existem na fonte de candidatos (ver
-// `generoDoAniList`): uma escolha que não devolve nada seria pior que
-// nenhuma escolha.
-const PARA_COMECAR = ["Ação", "Aventura", "Comédia", "Drama", "Fantasia", "Romance", "Terror"];
+// Os gêneros oferecidos moram em `lib/gostos.js` (`GENEROS_PARA_COMECAR`):
+// a entrada oferece os mesmos.
 
 function Sugestao({ item, motivo, obra, aoAdicionar, aoAbrir, aoAbrirFicha, aoDispensar }) {
   const { sug, tipo } = item;
@@ -161,7 +163,7 @@ export default function ParaVoce() {
   const alternarGenero = (g) => {
     const tem = prefs.generos.includes(g);
     const generos = tem ? prefs.generos.filter((x) => x !== g) : [...prefs.generos, g];
-    guardar({ generos: generos.slice(-QUANTOS_GENEROS) });
+    guardar({ generos: generos.slice(-QUANTOS_ESCOLHIDOS) });
   };
 
   // Os chips aparecem em dois lugares — no convite de quem ainda não tem
@@ -172,7 +174,7 @@ export default function ParaVoce() {
 
   const chips = (rotulo) => (
     <div className="pv-generos" role="group" aria-label={rotulo}>
-      {PARA_COMECAR.map((g) => (
+      {GENEROS_PARA_COMECAR.map((g) => (
         <button
           type="button"
           key={g}
@@ -215,7 +217,7 @@ export default function ParaVoce() {
         <CabecalhoSecao
           titulo="O que você quer ver por aqui?"
           nivel={3}
-          subtitulo={`Escolha até ${QUANTOS_GENEROS} gêneros e a lista aparece aqui. Dá para pular: nada mais nesta tela depende disso.`}
+          subtitulo={`Escolha até ${QUANTOS_ESCOLHIDOS} gêneros e a lista aparece aqui. Dá para pular: nada mais nesta tela depende disso.`}
         />
         {chips("Gêneros que você quer ver")}
       </section>

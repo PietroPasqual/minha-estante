@@ -53,6 +53,11 @@ const FOLHAS = [
     ],
   },
   {
+    nome: "features/estante/citacao.css",
+    dono: ["features/estante/CitacaoModal.jsx"],
+    componentes: ["features/estante/CitacaoModal.jsx"],
+  },
+  {
     nome: "features/estante/roleta.css",
     dono: ["features/estante/RoletaModal.jsx"],
     componentes: ["features/estante/RoletaModal.jsx"],

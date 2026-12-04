@@ -463,3 +463,31 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* ---------- os três gostos (OnboardingInicial) ----------
+   O mesmo chip tracejado do Para você (`.pv-genero`): é a mesma escolha,
+   guardada no mesmo lugar, e precisa parecer a mesma coisa nas duas
+   telas. Aqui com 36px de altura, porque a entrada é a primeira tela de
+   toque de quem acabou de chegar. */
+.onboarding-gostos { margin-bottom: 14px; }
+.onboarding-gostos > p {
+  margin: 3px 0 8px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+.onboarding-gostos-lista { display: flex; flex-wrap: wrap; gap: 6px; }
+.onboarding-gosto {
+  min-height: 36px;
+  border: 1.5px dashed rgba(var(--ink-rgb), 0.45);
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 0 13px;
+  cursor: pointer;
+  color: var(--muted);
+}
+.onboarding-gosto.on { border-style: solid; border-color: var(--ink); background: var(--surface); color: var(--ink); }
+.onboarding-gostos > .onboarding-gostos-feito { margin: 8px 0 0; color: var(--ink); font-weight: 700; }

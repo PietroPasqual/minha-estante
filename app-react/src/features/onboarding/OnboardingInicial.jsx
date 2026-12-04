@@ -8,6 +8,12 @@ import { observarInstalacaoPwa, pedirInstalacaoPwa } from "../../lib/instalacaoP
 import { popularesDeSempre } from "../../services/feedService";
 import { indiceDaEstante } from "../../lib/vinculoCatalogo";
 import Capa from "../../components/Capa";
+import {
+  GENEROS_PARA_COMECAR,
+  gravarPreferencias,
+  lerPreferencias,
+  QUANTOS_ESCOLHIDOS,
+} from "../../lib/gostos";
 import "./onboarding.css";
 
 const ImportarModal = lazy(() => adiar(() => import("../perfil/ImportarModal")));
@@ -18,6 +24,10 @@ const ROTULOS = {
   progresso: "Marcar o primeiro progresso",
   instalacao: "Instalar como aplicativo",
 };
+
+// "Ação", "Ação e Drama", "Ação, Drama e Terror".
+const listaEmPortugues = (itens) =>
+  itens.length < 2 ? itens.join("") : `${itens.slice(0, -1).join(", ")} e ${itens.at(-1)}`;
 
 export default function OnboardingInicial({ forcar = false }) {
   const user = useStore((s) => s.user);
@@ -58,6 +68,27 @@ export default function OnboardingInicial({ forcar = false }) {
     };
   }, [escolhendo]);
   const naEstante = useMemo(() => indiceDaEstante(obras), [obras]);
+
+  // ---------- três gostos, antes de qualquer obra ----------
+  // Quem chega com a estante vazia não dá ao Para você nada para ler: a
+  // aba abria num convite, e a pessoa tinha de descobrir sozinha que lá
+  // se escolhe gênero. Aqui a pergunta vem na entrada, junto das
+  // populares — três toques, e a descoberta já sabe por onde começar
+  // (item UX 04 de `docs/VALIDACAO-UX-UI.md`).
+  //
+  // A gaveta é a MESMA do Para você (`lerPreferencias`), então o que se
+  // escolhe aqui aparece marcado lá, e mudar lá muda aqui. Passando de
+  // três, sai o mais antigo, como lá.
+  const [gostos, setGostos] = useState(() => lerPreferencias(user?.id).generos);
+  const alternarGosto = (g) => {
+    const atuais = lerPreferencias(user?.id);
+    const tem = atuais.generos.includes(g);
+    const generos = tem ? atuais.generos.filter((x) => x !== g) : [...atuais.generos, g];
+    setGostos(
+      gravarPreferencias(user?.id, { ...atuais, generos: generos.slice(-QUANTOS_ESCOLHIDOS) })
+        .generos
+    );
+  };
 
   useEffect(() => observarInstalacaoPwa(setPwa), []);
   useEffect(() => {
@@ -147,6 +178,36 @@ export default function OnboardingInicial({ forcar = false }) {
             </span>
             <div className="onboarding-conteudo">
               <strong>{ROTULOS[id]}</strong>
+
+              {id === "acervo" && escolhendo && (
+                <div className="onboarding-gostos">
+                  <p id="onboarding-gostos-titulo">
+                    Do que você gosta? Escolha até {QUANTOS_ESCOLHIDOS}:
+                  </p>
+                  <div
+                    className="onboarding-gostos-lista"
+                    role="group"
+                    aria-labelledby="onboarding-gostos-titulo"
+                  >
+                    {GENEROS_PARA_COMECAR.map((g) => (
+                      <button
+                        type="button"
+                        key={g}
+                        className={`onboarding-gosto${gostos.includes(g) ? " on" : ""}`}
+                        aria-pressed={gostos.includes(g)}
+                        onClick={() => alternarGosto(g)}
+                      >
+                        {g}
+                      </button>
+                    ))}
+                  </div>
+                  {gostos.length > 0 && (
+                    <p className="onboarding-gostos-feito" role="status">
+                      O Para você começa por {listaEmPortugues(gostos)}.
+                    </p>
+                  )}
+                </div>
+              )}
 
               {id === "acervo" && escolhendo && populares.length > 0 && (
                 <div className="onboarding-populares">

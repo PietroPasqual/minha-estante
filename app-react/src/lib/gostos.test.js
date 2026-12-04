@@ -14,6 +14,8 @@ import {
   sementesParaVoce,
   NOTA_DE_SEMENTE,
   QUANTOS_GENEROS,
+  QUANTOS_ESCOLHIDOS,
+  GENEROS_PARA_COMECAR,
 } from "./gostos";
 
 // ---------- a frase É a regra ----------
@@ -401,5 +403,42 @@ describe("qualidade dos sinais de recomendação", () => {
     expect(diversificar([titulos.map((titulo) => ({ titulo }))]).map((o) => o.titulo)).toEqual(
       titulos
     );
+  });
+});
+
+// ---------- três gostos escolhidos à mão ----------
+// A entrada pede três (item UX 04 de `docs/VALIDACAO-UX-UI.md`), e o
+// Para você aceita três. Se a terceira fosse guardada e nunca virasse
+// consulta, a tela estaria pedindo uma escolha que não muda nada.
+describe("os três gostos escolhidos", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("guarda até três, na ordem em que vieram", () => {
+    gravarPreferencias("u1", { dispensadas: [], generos: ["Ação", "Drama", "Terror", "Romance"] });
+    expect(lerPreferencias("u1").generos).toEqual(["Ação", "Drama", "Terror"]);
+    expect(QUANTOS_ESCOLHIDOS).toBe(3);
+  });
+
+  it("os três viram consulta, mesmo com o teto de dois para os da estante", () => {
+    const ranking = generosParaVoce([], ["Ação", "Drama", "Terror"]);
+    expect(ranking.map((g) => g.genero)).toEqual(["Ação", "Drama", "Terror"]);
+    expect(generosDoTipo(ranking, "manga").map((g) => g.genero)).toEqual([
+      "Ação",
+      "Drama",
+      "Terror",
+    ]);
+  });
+
+  it("o ranking que vem da estante continua em dois", () => {
+    const ranking = ["Ação", "Drama", "Terror"].map((genero) => ({
+      genero,
+      motivo: "",
+      base: "notas",
+    }));
+    expect(generosDoTipo(ranking, "manga")).toHaveLength(QUANTOS_GENEROS);
+  });
+
+  it("todo gênero oferecido para começar tem resposta no AniList", () => {
+    for (const g of GENEROS_PARA_COMECAR) expect(generoNaFonteDe(g, "manga")).not.toBeNull();
   });
 });
