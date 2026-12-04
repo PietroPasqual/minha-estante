@@ -25,7 +25,7 @@ jest.mock(
     ).default
 );
 jest.mock("@/dados/useUserId", () => ({ useUserId: () => "ana" }));
-const mockRepo = { adicionar: jest.fn() };
+const mockRepo = { adicionar: jest.fn(), mudarCampos: jest.fn(), mudarNota: jest.fn() };
 jest.mock("@/recursos/estante/contexto", () => ({ obterRepositorio: async () => mockRepo }));
 const mockBuscar = jest.fn();
 jest.mock("@/recursos/catalogo/buscar", () => ({
@@ -139,5 +139,97 @@ describe("o vínculo na Nova obra", () => {
     fireEvent.press(screen.getByText("Adicionar à estante"));
     await waitFor(() => expect(mockRepo.adicionar).toHaveBeenCalled());
     expect(mockRepo.adicionar.mock.calls[0]?.[1]).toMatchObject({ midiaId: M1 });
+  });
+});
+
+// ---------- mais detalhes (Passo 16o, ADR 0069) ----------
+describe("os detalhes na Nova obra", () => {
+  const abrir = () => {
+    render(
+      <ProvedorDeTema>
+        <NovaObra />
+      </ProvedorDeTema>
+    );
+    fireEvent.changeText(screen.getByLabelText("Nome da obra"), "Berserk");
+    fireEvent.press(screen.getByRole("button", { name: "Mais detalhes" }));
+  };
+
+  beforeEach(() => {
+    mockRepo.mudarCampos.mockResolvedValue({});
+    mockRepo.mudarNota.mockResolvedValue(undefined);
+    mockRepo.adicionar.mockResolvedValue({ id: "tmp_1" });
+  });
+
+  it("fechado por padrão; aberto, conta o que já foi preenchido", () => {
+    render(
+      <ProvedorDeTema>
+        <NovaObra />
+      </ProvedorDeTema>
+    );
+    expect(screen.queryByLabelText("Pasta")).toBeNull();
+    fireEvent.press(screen.getByRole("button", { name: "Mais detalhes" }));
+    fireEvent.changeText(screen.getByLabelText("Pasta"), "Marvel");
+    expect(screen.getByText("1 preenchido")).toBeTruthy();
+  });
+
+  it("salvar leva a capa no adicionar e o resto pela porta das edições", async () => {
+    abrir();
+    fireEvent.press(screen.getByLabelText("Dar nota 9"));
+    fireEvent.press(screen.getByRole("button", { name: "☆ Favoritar" }));
+    fireEvent.changeText(screen.getByLabelText("Pasta"), "Clássicos");
+    fireEvent.changeText(screen.getByLabelText("Endereço da capa"), "https://capas.exemplo/b.jpg");
+    fireEvent.changeText(screen.getByLabelText(/inicial$/), "40");
+    // mangá não tem temporada
+    expect(screen.queryByLabelText("Temporada")).toBeNull();
+    fireEvent.changeText(screen.getByLabelText("Anotação"), "reler o arco");
+    fireEvent.press(screen.getByRole("button", { name: "Só eu vejo" }));
+    await act(async () => {
+      fireEvent.press(screen.getByText("Adicionar à estante"));
+    });
+    expect(mockRepo.adicionar).toHaveBeenCalledWith(
+      "ana",
+      expect.objectContaining({ coverUrl: "https://capas.exemplo/b.jpg" })
+    );
+    expect(mockRepo.mudarCampos).toHaveBeenCalledWith("ana", "tmp_1", {
+      favorite: true,
+      rating: 9,
+      serie: "Clássicos",
+      primeiroCapitulo: 40,
+    });
+    expect(mockRepo.mudarNota).toHaveBeenCalledWith("ana", "tmp_1", "reler o arco", true);
+    expect(mockVoltar).toHaveBeenCalled();
+  });
+
+  it("um detalhe recusado segura a obra antes de ela entrar", async () => {
+    abrir();
+    fireEvent.changeText(screen.getByLabelText("Endereço da capa"), "http://inseguro/a.jpg");
+    await act(async () => {
+      fireEvent.press(screen.getByText("Adicionar à estante"));
+    });
+    expect(mockRepo.adicionar).not.toHaveBeenCalled();
+    expect(screen.getByText("Cole o endereço da imagem, começando por https://.")).toBeTruthy();
+  });
+
+  it("sem detalhes, nenhum passo a mais; detalhe que falha depois não segura a tela", async () => {
+    render(
+      <ProvedorDeTema>
+        <NovaObra />
+      </ProvedorDeTema>
+    );
+    fireEvent.changeText(screen.getByLabelText("Nome da obra"), "Berserk");
+    await act(async () => {
+      fireEvent.press(screen.getByText("Adicionar à estante"));
+    });
+    expect(mockRepo.mudarCampos).not.toHaveBeenCalled();
+    expect(mockRepo.mudarNota).not.toHaveBeenCalled();
+
+    jest.clearAllMocks();
+    abrir();
+    mockRepo.mudarCampos.mockRejectedValueOnce(new Error("disco"));
+    fireEvent.changeText(screen.getByLabelText("Pasta"), "X");
+    await act(async () => {
+      fireEvent.press(screen.getAllByText("Adicionar à estante").at(-1) as never);
+    });
+    expect(mockVoltar).toHaveBeenCalled();
   });
 });

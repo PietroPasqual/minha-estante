@@ -111,6 +111,7 @@ export const COLUNAS_DO_BANCO = {
     "mostrar_nivel",
   ],
   perfis_share: ["user_id", "share_id", "share_enabled"],
+  molduras_cedidas: ["user_id", "moldura", "cedida_em"],
   push_inscricoes: ["id", "user_id", "endpoint", "p256dh", "auth", "created_at"],
   push_nativo: [
     "id",
@@ -210,6 +211,10 @@ export const COLUNAS = {
       "moldura",
       "moldura_cor",
       "cor_destaque",
+      // O status ao lado do nome (Passo 16o, ADR 0069).
+      "status_emoji",
+      "status_texto",
+      "status_expira_em",
     ],
     // "Editar nome, @nick e bio" (Passo 16n, ADR 0068): o que a tela edita.
     conta: ["user_id", "display_name", "username", "bio"],
@@ -243,6 +248,11 @@ export const COLUNAS = {
   },
   perfis_share: {
     proprias: COLUNAS_DO_BANCO.perfis_share,
+  },
+  // As molduras de presente (Passo 16o, ADR 0069): a RLS entrega só as da
+  // própria conta, e o app só precisa do id.
+  molduras_cedidas: {
+    proprias: ["moldura"],
   },
   push_nativo: {
     proprias: [

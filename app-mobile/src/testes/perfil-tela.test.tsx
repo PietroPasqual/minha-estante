@@ -13,6 +13,7 @@ const mockPush = jest.fn();
 const mockReplace = jest.fn();
 jest.mock("expo-router", () => ({
   useRouter: () => ({ back: jest.fn(), push: mockPush, replace: mockReplace }),
+  router: { push: (...a: unknown[]) => mockPush(...a) },
   useFocusEffect: (efeito: () => void | (() => void)) =>
     jest.requireActual<typeof import("react")>("react").useEffect(efeito, [efeito]),
   Stack: { Screen: () => null },
@@ -241,6 +242,41 @@ describe("como os outros veem", () => {
   });
 });
 
+// ---------- o status e o Personalizar (Passo 16o, ADR 0069) ----------
+describe("o status e o Personalizar", () => {
+  it("o status que vale aparece ao lado do nome; o vencido, não", async () => {
+    mockLinha = {
+      ...LINHA,
+      status_emoji: "📖",
+      status_texto: "lendo Berserk",
+      status_expira_em: null,
+    };
+    await montar();
+    expect(screen.getByLabelText("Status: 📖 lendo Berserk")).toBeTruthy();
+    screen.unmount();
+    mockLinha = {
+      ...LINHA,
+      status_emoji: "📖",
+      status_texto: "lendo Berserk",
+      status_expira_em: "2020-01-01T00:00:00Z",
+    };
+    await montar();
+    expect(screen.queryByLabelText(/^Status: /)).toBeNull();
+  });
+
+  it("o botão Personalizar leva à tela da moldura, das cores e do status", async () => {
+    await montar();
+    fireEvent.press(screen.getByRole("button", { name: "Personalizar" }));
+    expect(mockPush).toHaveBeenCalledWith("/personalizar");
+  });
+
+  it("sem linha no servidor, não há o que personalizar", async () => {
+    mockLinha = null;
+    await montar();
+    expect(screen.queryByRole("button", { name: "Personalizar" })).toBeNull();
+  });
+});
+
 describe("o nível", () => {
   it("dos totais do servidor: o número, quanto falta e a barra", async () => {
     await montar();
@@ -391,7 +427,7 @@ describe("o título", () => {
     expect(mockGravar).toHaveBeenCalledWith(
       "ana",
       { titulo: "Centenário" },
-      "user_id,display_name,username,titulo,insignias,mostrar_nivel,avatar_url,moldura,moldura_cor,cor_destaque"
+      "user_id,display_name,username,titulo,insignias,mostrar_nivel,avatar_url,moldura,moldura_cor,cor_destaque,status_emoji,status_texto,status_expira_em"
     );
     await waitFor(() =>
       expect(screen.getByText('Título alterado para "Centenário".')).toBeTruthy()

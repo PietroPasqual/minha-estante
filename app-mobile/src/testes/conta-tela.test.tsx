@@ -73,6 +73,7 @@ it.each([
   ["Seus dados", "Importar lista do AniList", "/importar", IconeBaixar],
   ["Seus dados", "Dados e backup", "/dados", IconeCaixa],
   ["Aparência", "Tema", "/aparencia", IconeBrilho],
+  ["Aparência", "Moldura, cores e status", "/personalizar", IconeBrilho],
   ["Sobre", "Versão, termos, privacidade e suporte", "/sobre", IconeGuia],
 ] as const)("%s → %s abre %s", async (categoria, rotulo, rota, Icone) => {
   render(

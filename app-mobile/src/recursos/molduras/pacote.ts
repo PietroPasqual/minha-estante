@@ -23,57 +23,70 @@ export const ARTES = {
 // de cada tema e, no Preto e no Branco, a cor pura da moldura e o fio.
 export const PALETA: Record<
   string,
-  { claro: string; escuro: string; moldura?: { cor: string; contorno: string } }
+  { nome: string; claro: string; escuro: string; moldura?: { cor: string; contorno: string } }
 > = {
   carmim: {
+    nome: "Carmim",
     claro: "#AB2A1C",
     escuro: "#E25E50",
   },
   terracota: {
+    nome: "Terracota",
     claro: "#8C4617",
     escuro: "#D76B23",
   },
   ambar: {
+    nome: "Âmbar",
     claro: "#725913",
     escuro: "#AB851C",
   },
   oliva: {
+    nome: "Oliva",
     claro: "#466510",
     escuro: "#6A9A19",
   },
   floresta: {
+    nome: "Floresta",
     claro: "#116937",
     escuro: "#1A9E53",
   },
   jade: {
+    nome: "Jade",
     claro: "#10655A",
     escuro: "#199A88",
   },
   oceano: {
+    nome: "Oceano",
     claro: "#156384",
     escuro: "#2094C5",
   },
   anil: {
+    nome: "Anil",
     claro: "#214ECA",
     escuro: "#6184E5",
   },
   violeta: {
+    nome: "Violeta",
     claro: "#7028DC",
     escuro: "#A273E8",
   },
   ameixa: {
+    nome: "Ameixa",
     claro: "#991AA2",
     escuro: "#D84BE2",
   },
   orquidea: {
+    nome: "Orquídea",
     claro: "#A71B74",
     escuro: "#E250AD",
   },
   vinho: {
+    nome: "Vinho",
     claro: "#AF1D44",
     escuro: "#E4587E",
   },
   preto: {
+    nome: "Preto",
     claro: "#181410",
     escuro: "#8F887D",
     moldura: {
@@ -82,6 +95,7 @@ export const PALETA: Record<
     },
   },
   branco: {
+    nome: "Branco",
     claro: "#776F65",
     escuro: "#F1EADC",
     moldura: {
@@ -90,5 +104,112 @@ export const PALETA: Record<
     },
   },
 };
+
+// O catálogo do site (`lib/molduras.js`), na ordem da grade: o nome e
+// como se ganha — uma conquista, uma sequência de dias ou só de presente.
+export const MOLDURAS: readonly {
+  id: string;
+  nome: string;
+  requisito: { conquista?: string; streak?: number; cortesia?: boolean };
+}[] = [
+  {
+    id: "anel",
+    nome: "Anel",
+    requisito: {
+      conquista: "primeira-pagina",
+    },
+  },
+  {
+    id: "pontilhada",
+    nome: "Grade",
+    requisito: {
+      conquista: "colecionador",
+    },
+  },
+  {
+    id: "tracejada",
+    nome: "Tracejada",
+    requisito: {
+      streak: 7,
+    },
+  },
+  {
+    id: "anel-duplo",
+    nome: "Joia",
+    requisito: {
+      conquista: "maratonista",
+    },
+  },
+  {
+    id: "serrilha",
+    nome: "Janela",
+    requisito: {
+      conquista: "biblioteca",
+    },
+  },
+  {
+    id: "cantos",
+    nome: "Cantos",
+    requisito: {
+      streak: 30,
+    },
+  },
+  {
+    id: "brilho",
+    nome: "Neon",
+    requisito: {
+      conquista: "lendario",
+    },
+  },
+  {
+    id: "chama",
+    nome: "Chama",
+    requisito: {
+      streak: 100,
+    },
+  },
+  {
+    id: "orelhas",
+    nome: "Orelhas",
+    requisito: {
+      conquista: "coruja",
+    },
+  },
+  {
+    id: "sombra",
+    nome: "Sombra",
+    requisito: {
+      conquista: "imortal",
+    },
+  },
+  {
+    id: "soneca",
+    nome: "Soneca",
+    requisito: {
+      cortesia: true,
+    },
+  },
+  {
+    id: "arvore",
+    nome: "Árvore",
+    requisito: {
+      conquista: "um-mes-de-estante",
+    },
+  },
+  {
+    id: "vampiro",
+    nome: "Vampiro",
+    requisito: {
+      conquista: "alem-do-horizonte",
+    },
+  },
+  {
+    id: "inverno",
+    nome: "Inverno",
+    requisito: {
+      cortesia: true,
+    },
+  },
+];
 
 export const FOGO_VIVO: number = require("../../../assets/molduras/viva.js.lzma");

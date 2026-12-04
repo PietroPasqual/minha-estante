@@ -201,6 +201,23 @@ se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
 - [ ] Nova obra: "Buscar" da altura do campo; capítulos lado a lado;
       status em grade; as tags aparecem separadas embaixo do campo.
 
+## 0o. Personalizar e os detalhes da obra nova (ADR 0069)
+
+- [ ] Perfil → "Personalizar" (e Configurações → Aparência → "Moldura,
+      cores e status"): a prévia com a sua moldura e o status.
+- [ ] Tocar numa moldura liberada. **Deve:** a prévia, o topo e o Perfil
+      trocarem, e o site mostrar a mesma.
+- [ ] As trancadas: o cadeado, como se ganha e o progresso; tocar não faz
+      nada. A Soneca/Inverno só para quem ganhou.
+- [ ] Cor da moldura e cor do perfil. **Deve:** a moldura mudar de cor; o
+      site com a mesma cor.
+- [ ] Status: tocar na sugestão "📖 lendo …", escolher "4 horas",
+      Publicar. **Deve:** o status ao lado do nome no Perfil e no site;
+      depois do prazo, some. "Tirar o status" limpa.
+- [ ] Nova obra → "Mais detalhes": nota, favorito, pasta e anotação;
+      Adicionar. **Deve:** a obra com tudo isso no detalhe e no site.
+- [ ] Capa com `http://`. **Deve:** a frase vermelha, e a obra não entra.
+
 ## 1. Entrar
 
 - [ ] Criar a conta de teste. **Deve:** dizer "Conta criada. Confira seu

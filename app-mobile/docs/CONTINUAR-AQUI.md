@@ -53,7 +53,8 @@ do site** (seção 0.43, ADR 0064) e o **Passo 16k, os cantos curtos**
 (ADR 0065) e o **Passo 16l, as bordas do site** (ADR 0066) e o
 **Passo 16m, as molduras do site** (seção 0.46, ADR 0067) e o
 **Passo 16n, as Configurações do site e o Perfil resumido** (seção 0.47,
-ADR 0068).
+ADR 0068) e o **Passo 16o, Personalizar e os detalhes da obra nova**
+(seção 0.48, ADR 0069).
 Projeto Supabase de produção: `minhaEstante` (o ref fica no painel do Supabase e nos segredos do GitHub, não aqui)
 
 ---
@@ -1000,6 +1001,19 @@ defeitos dos prints (o "Leitor desde" vazando, "Apaixon ado") saíram. A
 Nova obra ganhou o Buscar na altura do campo, o progresso lado a lado e
 os chips em grade. Testes: 3.695. **O teto do orçamento subiu** com o
 aval do dono (o medido + 256 KiB): folga de 256 KiB.
+
+## 0.48 O Passo 16o (04/12): Personalizar e os detalhes da obra nova
+
+Detalhe no ADR 0069. Tela nova "Personalizar" (Configurações → Aparência,
+ou o botão no Perfil): trocar a moldura (as trancadas dizem como se
+ganham, com o progresso), a cor da moldura, a cor do perfil e o status
+(emoji, frase e prazo), tudo gravado na hora. O catálogo das molduras e
+os nomes das cores vêm do site pelo gerador. A moldura já guardada conta
+como liberada (o aparelho só vê 182 dias de leitura). O Perfil mostra o
+status. A Nova obra ganhou "Mais detalhes": nota, favorito, pasta, link,
+capa, capítulo inicial, temporada e anotação, conferidos antes de a obra
+entrar. Foto, banner e blocos do perfil seguem só no site. Folga do
+orçamento: 224 KiB.
 
 ## 1. O modo de trabalho (não é opcional)
 

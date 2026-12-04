@@ -19,11 +19,23 @@ export type Escolha = { titulo?: string | null; insignias?: string[] };
 
 // Tudo o que o app grava em `perfis`, uma coluna por vez: as escolhas do
 // Perfil (12c) e a Privacidade (12d, `recursos/perfil/privacidade.ts`).
-export type CamposDoPerfil = Escolha & {
-  visibilidade?: "privado" | "amigos" | "publico";
-  estante_visivel?: "privado" | "amigos" | "publico";
-  mostrar_nivel?: boolean;
+// A aparência que se escolhe no app (Passo 16o, ADR 0069): ids da paleta
+// e do catálogo do site, e o status com o prazo.
+export type CamposDaAparencia = {
+  moldura?: string | null;
+  moldura_cor?: string | null;
+  cor_destaque?: string | null;
+  status_emoji?: string | null;
+  status_texto?: string | null;
+  status_expira_em?: string | null;
 };
+
+export type CamposDoPerfil = Escolha &
+  CamposDaAparencia & {
+    visibilidade?: "privado" | "amigos" | "publico";
+    estante_visivel?: "privado" | "amigos" | "publico";
+    mostrar_nivel?: boolean;
+  };
 
 export type FonteDoPerfil = {
   ler(userId: string, colunas: string): Promise<Resposta>;
@@ -45,6 +57,11 @@ export type PerfilDaTela = {
   moldura: string | null;
   corDaMoldura: string | null;
   corDestaque: string | null;
+  // O status ao lado do nome (Passo 16o): o prazo em ISO, ou `null` para
+  // "para sempre".
+  statusEmoji: string | null;
+  statusTexto: string | null;
+  statusExpiraEm: string | null;
 };
 
 // ---------- o erro sai sem o `details` ----------
@@ -96,6 +113,9 @@ export function perfilDaLinha(linha: unknown): PerfilDaTela | null {
     moldura: texto(l.moldura),
     corDaMoldura: texto(l.moldura_cor),
     corDestaque: texto(l.cor_destaque),
+    statusEmoji: texto(l.status_emoji),
+    statusTexto: texto(l.status_texto),
+    statusExpiraEm: texto(l.status_expira_em),
   };
 }
 
@@ -185,6 +205,9 @@ export async function perfilDaConta(
         moldura: g.moldura,
         moldura_cor: g.corDaMoldura,
         cor_destaque: g.corDestaque,
+        status_emoji: g.statusEmoji,
+        status_texto: g.statusTexto,
+        status_expira_em: g.statusExpiraEm,
       }) as PerfilDaTela,
       em: g.em,
     };
@@ -216,6 +239,50 @@ export async function salvarEscolha(
     (!("titulo" in campos) || perfil.titulo === (campos.titulo ?? null)) &&
     (!("insignias" in campos) ||
       JSON.stringify(perfil.insignias) === JSON.stringify(campos.insignias ?? []));
+  if (!confirmou) throw new FalhaDoPerfil("", "o servidor não confirmou a mudança");
+  await guardar(
+    armazem,
+    chaveDoPerfil(userId),
+    { ...perfil, em: new Date(agora()).toISOString() },
+    "o perfil"
+  );
+  return perfil;
+}
+
+// ---------- gravar a aparência (Passo 16o, ADR 0069) ----------
+// O `salvarAparencia` do site: só as colunas que mudam, `update` e nunca
+// `upsert` (pelo mesmo motivo do título), e a resposta tem de dizer o que
+// foi pedido. A moldura liberada é conferida na tela, como no site: o
+// banco só sabe se o id existe.
+const DA_TELA: Record<keyof CamposDaAparencia, keyof PerfilDaTela> = {
+  moldura: "moldura",
+  moldura_cor: "corDaMoldura",
+  cor_destaque: "corDestaque",
+  status_emoji: "statusEmoji",
+  status_texto: "statusTexto",
+  status_expira_em: "statusExpiraEm",
+};
+
+export async function salvarAparencia(
+  fonte: FonteDoPerfil,
+  userId: string,
+  campos: CamposDaAparencia,
+  armazem: Local = local,
+  agora: () => number = Date.now
+): Promise<PerfilDaTela> {
+  const { data, error } = await fonte.gravar(userId, campos, COLUNAS);
+  if (error) throw falha(error);
+  const perfil = perfilDaLinha(data);
+  if (!perfil) throw new FalhaDoPerfil(SEM_PERFIL, "a conta não tem linha em perfis");
+  const confirmou = (Object.keys(campos) as (keyof CamposDaAparencia)[]).every((k) => {
+    const pedido = campos[k] ?? null;
+    const veio = perfil[DA_TELA[k]] ?? null;
+    // O prazo volta no formato do banco ("+00:00"): compara o instante.
+    if (k === "status_expira_em" && pedido && typeof veio === "string") {
+      return Date.parse(pedido) === Date.parse(veio);
+    }
+    return veio === pedido;
+  });
   if (!confirmou) throw new FalhaDoPerfil("", "o servidor não confirmou a mudança");
   await guardar(
     armazem,

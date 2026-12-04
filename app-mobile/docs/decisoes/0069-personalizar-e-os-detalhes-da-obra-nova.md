@@ -1,0 +1,76 @@
+# 0069 — Personalizar (moldura, cores, status) e os detalhes da obra nova
+
+Data: 2026-12-04
+Situação: aceita no código; falta o olho do dono no aparelho (regra 11)
+Contexto do passo: Passo 16o. O dono pediu: "Já dá pra mudar as molduras
+pelo app e pode adicionar mais algumas opções de customização como o
+site e pode melhorar o que pode ser feito ao adicionar a obra". Até o
+16n, o app só mostrava a moldura escolhida no site (ADR 0067).
+
+## A decisão
+
+1. **Uma tela, `app/personalizar.tsx`**, com os cartões "Foto e moldura"
+   e "Ao lado do seu nome" das Configurações do site: a prévia no alto (o
+   avatar vivo, o nome e o status), a moldura, a cor da moldura (só com
+   moldura), a cor do perfil (`cor_destaque`) e o status. Cada toque
+   grava na hora, como no site. Entra pelas Configurações → Aparência
+   ("Moldura, cores e status") e pelo botão "Personalizar" do Perfil.
+2. **O catálogo vem do site, gerado.** O `scripts/gerar-molduras.mjs`
+   passa a copiar também `MOLDURAS` (id, nome, requisito) e o nome de
+   cada cor da paleta para o `pacote.ts`. As regras de liberar
+   (`recursos/molduras/catalogo.ts`) são as do `lib/molduras.js`: uma
+   conquista, uma sequência de dias ou só de presente.
+3. **A moldura guardada conta como liberada.** O aparelho guarda 182
+   dias de leitura (ADR 0039); o site, a história inteira. Sem essa
+   regra, quem ganhou a Chama há um ano a veria trancada no app.
+   Consequência: quem troca para outra no app pode ver a de antes
+   trancada (se o aparelho não enxerga o requisito) — volta pelo site.
+4. **As de presente** (Soneca, Inverno) só aparecem para quem as ganhou:
+   o app passa a ler `molduras_cedidas` (só a coluna `moldura`, só a
+   própria conta pela RLS; falha vira lista vazia).
+5. **O banco não confere requisito** (só o id da moldura e da cor): a
+   conferência é a do app, como a do site. Ninguém ganha com burlar:
+   é enfeite do próprio perfil.
+6. **O status:** emoji, frase (1 a 60, uma linha) e prazo (hoje, 4 h,
+   3 dias, 1 semana com 1 h de folga contra o relógio adiantado, ou para
+   sempre), os CHECKs do banco. O emoji é escolhido entre oito, e não
+   digitado: contar grafema pede o `Intl.Segmenter`, que o Hermes não
+   garante. A sugestão "📖 lendo X" vem da obra em "Lendo agora". O
+   Perfil mostra o status que vale ao lado do nome; o vencido some sem
+   esperar o servidor.
+7. **`salvarAparencia`** (servico.ts): grava só o pedido, confere campo
+   a campo o que o servidor devolveu (o prazo pelo instante, porque volta
+   como `+00:00`), guarda no aparelho e avisa o topo (`guardarAparencia`).
+8. **Nova obra, "Mais detalhes"** (fechado por padrão, com a contagem do
+   que já foi preenchido): nota, favorito, pasta, link, capa por
+   endereço, capítulo inicial, temporada (só nos tipos que têm) e a
+   anotação (privada ou no perfil) — o que o "Adicionar" da web aceita.
+   Tudo é conferido **antes** de a obra entrar (`nucleo/novaObra.ts`, com
+   os `conferir*` dos CHECKs); a capa vai no próprio `adicionar`, o resto
+   pela porta das edições (`mudarCampos`, `mudarNota`), na obra já no
+   aparelho. Se essa segunda gravação falhar, a tela fecha mesmo assim
+   (a obra entrou; salvar de novo a duplicaria) e o erro vai ao registro.
+
+## O que ficou de fora
+
+- A **foto** e o **banner**: subir imagem pede o Storage, que o app não
+  usa. Continuam no site.
+- Os **blocos do perfil** (ordem e visibilidade das seções do site).
+
+## Medido nesta execução
+
+- `npm run conferir`: 142 suítes, 3 731 testes, linhas 95,15%. Novos:
+  `personalizar-nucleo` (catálogo, status, detalhes), `personalizar-tela`
+  (8); casos novos em `perfil-servico`, `perfil-tela`, `nova-tela`,
+  `conta-tela`.
+- Orçamento: iOS 5 431 605 bytes, Android 6 698 517 (+32 KiB nas duas);
+  folga de 224 KiB. O teto não mudou.
+- Prévia web (escuro): Personalizar inteiro, trocar para o Anel (o topo e
+  a prévia trocam), publicar status, o Perfil com o status e o botão, a
+  Nova obra com os detalhes abertos; sem erro de página.
+
+## Rollback
+
+Reverter o commit do Passo 16o: some a tela, o status no Perfil, a linha
+nas Configurações, o "Mais detalhes" e as colunas de status no cabeçalho
+de `perfis`. O pacote das molduras volta sem o catálogo.

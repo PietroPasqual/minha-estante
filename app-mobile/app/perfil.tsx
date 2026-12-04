@@ -1,4 +1,4 @@
-import { Stack, useFocusEffect } from "expo-router";
+import { router, Stack, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
@@ -28,6 +28,7 @@ import {
 } from "@/componentes/CartoesDoPerfil";
 import { Avatar } from "@/componentes/Avatar";
 import { Chip } from "@/componentes/FiltrosDaEstante";
+import { BotaoDeAcao } from "@/componentes/Formulario";
 import { IconeDaConquista } from "@/componentes/IconesConquista";
 import { Tela } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
@@ -42,6 +43,7 @@ import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import { conquistaPorId } from "@/nucleo/conquistas";
 import { dataDoPerfil, dataEHoraDoPerfil } from "@/nucleo/datasDoPerfil";
 import { obraEmLeitura } from "@/nucleo/lendoAgora";
+import { statusEmUso } from "@/nucleo/status";
 import {
   LIMITE_INSIGNIAS,
   TITULO_PADRAO,
@@ -230,6 +232,14 @@ function CorpoDoPerfil({ userId }: { userId: string | null }) {
   const amigos = contagens?.contagens?.amigos;
   const aVista = obras;
   const lendoAgora = obraEmLeitura(todas, recentes, null);
+  const emUso = linha
+    ? statusEmUso({
+        emoji: linha.statusEmoji,
+        texto: linha.statusTexto,
+        expiraEm: linha.statusExpiraEm,
+      })
+    : null;
+  const statusDoPerfil = emUso ? [emUso.emoji, emUso.texto].filter(Boolean).join(" ") : null;
 
   const avisoEm = (onde: Aviso["onde"]) =>
     aviso && aviso.onde === onde ? (
@@ -274,6 +284,16 @@ function CorpoDoPerfil({ userId }: { userId: string | null }) {
                 @{linha.username}
               </Text>
             ) : null}
+            {/* O status do site ao lado do nome (Passo 16o, ADR 0069): só
+                enquanto vale; o vencido some sem precisar de servidor. */}
+            {statusDoPerfil ? (
+              <Text
+                accessibilityLabel={`Status: ${statusDoPerfil}`}
+                style={{ fontFamily: familias.corpo, fontSize: 14, color: cor.ink }}
+              >
+                {statusDoPerfil}
+              </Text>
+            ) : null}
             {linha?.titulo || escolhas.insignias.length > 0 ? (
               <View
                 style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}
@@ -312,6 +332,13 @@ function CorpoDoPerfil({ userId }: { userId: string | null }) {
             {datas.criadaEm ? <SeloDeMembro desde={dataDoPerfil(datas.criadaEm)} /> : null}
           </View>
         </View>
+        {perfil.origem === "servidor" && linha ? (
+          <BotaoDeAcao
+            rotulo="Personalizar"
+            discreto
+            aoTocar={() => router.push("/personalizar")}
+          />
+        ) : null}
 
         {perfil.origem === "servidor" && linha === null ? (
           <Text style={forte}>

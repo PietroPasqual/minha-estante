@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
 
 import { Capa } from "@/componentes/Capa";
+import { Estrelas } from "@/componentes/Estrelas";
 import { IconeBusca, IconeTipo } from "@/componentes/Icones";
 import { Cartao } from "@/componentes/Cartao";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
@@ -18,7 +19,13 @@ import {
   tipografia,
 } from "@/design/tokens";
 import { interpretarTotal } from "@/nucleo/historico";
-import { lerTags, type Recusa } from "@/nucleo/limites";
+import { conferirCapa, lerTags, type Recusa } from "@/nucleo/limites";
+import {
+  DETALHES_VAZIOS,
+  lerDetalhes,
+  quantosDetalhes,
+  type DetalhesDaNovaObra,
+} from "@/nucleo/novaObra";
 import {
   NOMES_DE_TIPO,
   ORDEM_DOS_STATUS,
@@ -65,7 +72,12 @@ export default function NovaObra() {
   const [total, setTotal] = useState("");
   const [status, setStatus] = useState<NomeDeStatus>("lendo");
   const [tags, setTags] = useState("");
-  const [capa, setCapa] = useState<string | null>(null);
+  // A capa é um dos detalhes: a sugestão do catálogo a preenche, e quem
+  // tem o endereço o cola lá (Passo 16o).
+  const [detalhes, setDetalhes] = useState<DetalhesDaNovaObra>(DETALHES_VAZIOS);
+  const [anotacao, setAnotacao] = useState("");
+  const [anotacaoPublica, setAnotacaoPublica] = useState(false);
+  const [detalhesAbertos, setDetalhesAbertos] = useState(false);
   const [recusa, setRecusa] = useState<Recusa | null>(null);
   const [salvando, setSalvando] = useState(false);
   // O vínculo com o catálogo da sugestão escolhida (ADR 0031): sai na
@@ -79,6 +91,11 @@ export default function NovaObra() {
   const emBusca = useRef(false);
 
   const unidade = TIPOS[tipo];
+  const capa = detalhes.capa.trim() && !conferirCapa(detalhes.capa) ? detalhes.capa.trim() : null;
+  const mudarDetalhe = (parte: Partial<DetalhesDaNovaObra>) => {
+    setDetalhes((d) => ({ ...d, ...parte }));
+    setRecusa(null);
+  };
   const podeBuscar = nome.trim().length >= MINIMO_DE_LETRAS;
 
   // ---------- a busca é um toque, e não cada tecla ----------
@@ -107,7 +124,7 @@ export default function NovaObra() {
   const escolher = (s: SugestaoComNota) => {
     void Haptics.selectionAsync();
     setNome(s.titulo);
-    setCapa(s.capa);
+    if (s.capa) mudarDetalhe({ capa: s.capa });
     if (s.total > 0 && total.trim() === "") setTotal(String(s.total));
     setSugestoes(null);
     setRecusa(null);
@@ -123,18 +140,38 @@ export default function NovaObra() {
     if (!userId || salvando) return;
     setSalvando(true);
     setRecusa(null);
+    const lidos = lerDetalhes(detalhes, { comTemporada: unidade.temporadas });
+    if (lidos.recusa) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      setDetalhesAbertos(true);
+      setRecusa(lidos.recusa);
+      setSalvando(false);
+      return;
+    }
     try {
       const repo = await obterRepositorio();
-      await repo.adicionar(userId, {
+      const obra = await repo.adicionar(userId, {
         name: nome,
         tipo,
         status,
         chapter: Number(capitulo.trim().replace(",", ".")) || 0,
         lastChapter: interpretarTotal(total),
         tags: lerTags(tags),
-        coverUrl: capa,
+        coverUrl: lidos.capa,
         midiaId: vinculo.midiaId,
       });
+      // Os detalhes vão pela mesma porta das edições, com a obra já no
+      // aparelho. Já conferidos acima: falhar aqui é o banco, e a obra
+      // entrou, então a tela fecha do mesmo jeito (o resto se edita no
+      // detalhe) em vez de convidar a salvar de novo e duplicar.
+      try {
+        if (Object.keys(lidos.campos).length > 0) {
+          await repo.mudarCampos(userId, obra.id, lidos.campos);
+        }
+        if (anotacao.trim()) await repo.mudarNota(userId, obra.id, anotacao, anotacaoPublica);
+      } catch (erro) {
+        registrar.erro("a obra entrou, mas os detalhes não", erro);
+      }
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.back();
     } catch (erro) {
@@ -274,10 +311,10 @@ export default function NovaObra() {
         <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.padrao }}>
           <Capa url={capa} nome={nome} largura={44} altura={62} />
           <Text style={{ flex: 1, fontSize: tipografia.meta.tamanho, color: cor.muted }}>
-            Capa do catálogo.
+            Capa da obra.
           </Text>
           <Pressable
-            onPress={() => setCapa(null)}
+            onPress={() => mudarDetalhe({ capa: "" })}
             accessibilityRole="button"
             accessibilityLabel="Tirar a capa"
             style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: espaco.apertado }}
@@ -372,6 +409,146 @@ export default function NovaObra() {
           ))}
         </View>
       ) : null}
+
+      {/* ---------- mais detalhes (Passo 16o, ADR 0069) ----------
+          O que o "Adicionar" da web também pede. Fechado por padrão: para a
+          maioria, nome e capítulo bastam; aberto, nada fica para depois. */}
+      <Pressable
+        onPress={() => setDetalhesAbertos((a) => !a)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: detalhesAbertos }}
+        accessibilityLabel="Mais detalhes"
+        style={{
+          minHeight: 48,
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          marginTop: espaco.padrao,
+          borderTopWidth: borda.padrao,
+          borderColor: cor.linha,
+          paddingTop: espaco.padrao,
+        }}
+      >
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={{ fontFamily: familias.corpoBold, fontSize: 16, color: cor.ink }}>
+            Mais detalhes
+          </Text>
+          <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
+            {quantosDetalhes(detalhes, anotacao) > 0
+              ? `${quantosDetalhes(detalhes, anotacao)} preenchido${quantosDetalhes(detalhes, anotacao) === 1 ? "" : "s"}`
+              : "Favorito, nota, pasta, link, capa, anotação"}
+          </Text>
+        </View>
+        <Text style={{ fontFamily: familias.corpoBold, fontSize: 20, color: cor.ink }}>
+          {detalhesAbertos ? "−" : "+"}
+        </Text>
+      </Pressable>
+
+      {detalhesAbertos ? (
+        <>
+          <TituloDeSecao>Nota</TituloDeSecao>
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: espaco.padrao,
+            }}
+          >
+            <Estrelas
+              nota={detalhes.nota}
+              aoMudar={(nota) => {
+                void Haptics.selectionAsync();
+                mudarDetalhe({ nota });
+              }}
+            />
+            <Chip
+              rotulo={detalhes.favorito ? "★ Favorita" : "☆ Favoritar"}
+              ativo={detalhes.favorito}
+              corAtiva={cor.gold}
+              aoTocar={() => {
+                void Haptics.selectionAsync();
+                mudarDetalhe({ favorito: !detalhes.favorito });
+              }}
+            />
+          </View>
+
+          <TituloDeSecao>Onde fica</TituloDeSecao>
+          <Campo
+            valor={detalhes.pasta}
+            aoMudar={(pasta) => mudarDetalhe({ pasta })}
+            rotulo="Pasta"
+            dica="Ex.: Universo Marvel"
+            mostrarRotulo
+            erro={recusa?.campo === "pasta" ? recusa.motivo : null}
+          />
+          <Campo
+            valor={detalhes.link}
+            aoMudar={(link) => mudarDetalhe({ link })}
+            rotulo="Link de onde você acompanha"
+            dica="https://…"
+            mostrarRotulo
+            erro={recusa?.campo === "link" ? recusa.motivo : null}
+          />
+          <Campo
+            valor={detalhes.capa}
+            aoMudar={(c) => mudarDetalhe({ capa: c })}
+            rotulo="Endereço da capa"
+            dica="https://…"
+            mostrarRotulo
+            erro={recusa?.campo === "capa" ? recusa.motivo : null}
+          />
+
+          <TituloDeSecao>Começo</TituloDeSecao>
+          <View style={{ flexDirection: "row", gap: espaco.apertado }}>
+            <Linha
+              rotulo={`${unidade.unidadeLonga} inicial`}
+              valor={detalhes.capituloInicial}
+              aoMudar={(capituloInicial) => mudarDetalhe({ capituloInicial })}
+              dica="—"
+              erro={recusa?.campo === "capituloInicial" ? recusa.motivo : null}
+            />
+            {unidade.temporadas ? (
+              <Linha
+                rotulo="Temporada"
+                valor={detalhes.temporada}
+                aoMudar={(temporada) => mudarDetalhe({ temporada })}
+                dica="—"
+                erro={recusa?.campo === "temporada" ? recusa.motivo : null}
+              />
+            ) : null}
+          </View>
+
+          <TituloDeSecao>Anotação</TituloDeSecao>
+          <TextInput
+            value={anotacao}
+            onChangeText={setAnotacao}
+            placeholder="Só sua, a não ser que você mostre"
+            placeholderTextColor={cor.muted}
+            accessibilityLabel="Anotação"
+            multiline
+            style={{
+              minHeight: 96,
+              textAlignVertical: "top",
+              borderWidth: borda.padrao,
+              borderColor: cor.ink,
+              borderRadius: raio.medio,
+              backgroundColor: cor.surface,
+              padding: espaco.padrao,
+              fontFamily: familias.corpo,
+              fontSize: tipografia.corpo.tamanho,
+              color: cor.ink,
+            }}
+          />
+          {anotacao.trim() ? (
+            <Chip
+              rotulo={anotacaoPublica ? "Aparece no meu perfil" : "Só eu vejo"}
+              ativo={anotacaoPublica}
+              aoTocar={() => setAnotacaoPublica((p) => !p)}
+            />
+          ) : null}
+        </>
+      ) : null}
     </Tela>
   );
 }
@@ -441,6 +618,7 @@ function Campo({
   dica,
   erro,
   autoFocus,
+  mostrarRotulo = false,
 }: {
   valor: string;
   aoMudar: (t: string) => void;
@@ -448,11 +626,20 @@ function Campo({
   dica?: string;
   erro: string | null;
   autoFocus?: boolean;
+  // O rótulo à vista: sem ele, o campo preenchido não diz o que é (o
+  // "Clássicos" sozinho pode ser pasta ou tag). O Nome e as Tags já têm
+  // o título da seção em cima.
+  mostrarRotulo?: boolean;
 }) {
   const { cor } = useTema();
 
   return (
     <View style={{ gap: espaco.respiro }}>
+      {mostrarRotulo ? (
+        <Text style={{ fontFamily: familias.corpoBold, fontSize: 12, color: cor.muted }}>
+          {rotulo}
+        </Text>
+      ) : null}
       <TextInput
         value={valor}
         onChangeText={aoMudar}

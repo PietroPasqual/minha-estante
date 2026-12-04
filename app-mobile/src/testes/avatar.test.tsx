@@ -43,7 +43,15 @@ const comTema = (no: React.ReactElement, tema: "claro" | "escuro" = "claro") =>
 const estilo = (no: { props: { style?: unknown } }) =>
   StyleSheet.flatten(no.props.style as ViewStyle) as ViewStyle;
 
-const SEM = { foto: null, moldura: null, corDaMoldura: null, corDestaque: null };
+const SEM = {
+  foto: null,
+  moldura: null,
+  corDaMoldura: null,
+  corDestaque: null,
+  statusEmoji: null,
+  statusTexto: null,
+  statusExpiraEm: null,
+};
 const webview = () => screen.getByTestId("webview").props as { source: { html: string } };
 
 let reduzido = false;
@@ -173,10 +181,12 @@ describe("a aparência da conta, para todo avatar", () => {
   it("o que a leitura do perfil diz", () => {
     expect(aparenciaDaLeitura({ origem: "nenhuma" })).toBeUndefined();
     expect(aparenciaDaLeitura({ origem: "servidor", perfil: null })).toBeNull();
+    // só o que o avatar desenha: o status não entra na aparência
     expect(aparenciaDaLeitura(perfil({ moldura: "anel", foto: "https://f" }))).toEqual({
-      ...SEM,
-      moldura: "anel",
       foto: "https://f",
+      moldura: "anel",
+      corDaMoldura: null,
+      corDestaque: null,
     });
   });
 

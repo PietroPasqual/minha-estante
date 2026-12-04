@@ -1,3 +1,4 @@
+import { selecao } from "@/dados/esquema";
 import { obterCliente } from "@/dados/supabase";
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import type { LinhaLocal } from "@/recursos/leituras/repositorio";
@@ -121,4 +122,23 @@ export function clienteDaConta(): ClienteDaConta {
     },
     sairDosOutros: () => cliente.auth.signOut({ scope: "others" }),
   };
+}
+
+// ---------- as molduras de presente (Passo 16o, ADR 0069) ----------
+// Toda falha vira lista vazia, como no site: é enfeite, e a grade segue
+// com as que se ganham.
+export async function cedidasDaConta(userId: string): Promise<string[]> {
+  try {
+    const { data, error } = await obterCliente()
+      .from("molduras_cedidas")
+      .select(selecao("molduras_cedidas", "proprias"))
+      .eq("user_id", userId);
+    if (error || !Array.isArray(data)) return [];
+    return (data as unknown as { moldura?: unknown }[])
+      .map((l) => l.moldura)
+      .filter((m): m is string => typeof m === "string");
+  } catch (erro) {
+    registrar.aviso("não deu para ler as molduras de presente", erro);
+    return [];
+  }
 }

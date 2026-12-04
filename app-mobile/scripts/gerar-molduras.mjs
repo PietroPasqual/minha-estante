@@ -67,7 +67,7 @@ async function gerar() {
   const { renderToPipeableStream } = reqSite("react-dom/server");
   const { default: MolduraArte } = await vite.ssrLoadModule("/src/components/MolduraArte.jsx");
   const { useStore } = await vite.ssrLoadModule("/src/store/useStore.js");
-  const { IDS_DAS_MOLDURAS } = await vite.ssrLoadModule("/src/lib/molduras.js");
+  const { IDS_DAS_MOLDURAS, MOLDURAS } = await vite.ssrLoadModule("/src/lib/molduras.js");
   const { PALETA_PERFIL } = await vite.ssrLoadModule("/src/lib/paletaPerfil.js");
 
   // No servidor, o zustand lê o estado INICIAL da loja (getInitialState),
@@ -178,17 +178,30 @@ ${linhas.join("\n")}
 // de cada tema e, no Preto e no Branco, a cor pura da moldura e o fio.
 export const PALETA: Record<
   string,
-  { claro: string; escuro: string; moldura?: { cor: string; contorno: string } }
+  { nome: string; claro: string; escuro: string; moldura?: { cor: string; contorno: string } }
 > = ${JSON.stringify(
       Object.fromEntries(
         PALETA_PERFIL.map((c) => [
           c.id,
-          { claro: c.claro, escuro: c.escuro, ...(c.moldura ? { moldura: c.moldura } : {}) },
+          {
+            nome: c.nome,
+            claro: c.claro,
+            escuro: c.escuro,
+            ...(c.moldura ? { moldura: c.moldura } : {}),
+          },
         ])
       ),
       null,
       2
     )};
+
+// O catálogo do site (\`lib/molduras.js\`), na ordem da grade: o nome e
+// como se ganha — uma conquista, uma sequência de dias ou só de presente.
+export const MOLDURAS: readonly {
+  id: string;
+  nome: string;
+  requisito: { conquista?: string; streak?: number; cortesia?: boolean };
+}[] = ${JSON.stringify(MOLDURAS, null, 2)};
 
 export const FOGO_VIVO: number = require("../../../assets/molduras/viva.js.lzma");
 `

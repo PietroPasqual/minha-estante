@@ -204,7 +204,7 @@ export default function Conta() {
       {/* Preferência do aparelho, e não da conta (ADR 0045). */}
       <CategoriaDeConfig
         titulo="Aparência"
-        resumo="Tema deste aparelho: do sistema, claro ou escuro."
+        resumo="Tema deste aparelho, a moldura, as cores do perfil e o status."
         icone={IconeBrilho}
         // O dourado cheio não passa 3:1 sobre o próprio tom no claro; a
         // tinta dourada da nota, sim.
@@ -219,6 +219,16 @@ export default function Conta() {
           icone={IconeBrilho}
           corDoIcone={cor.badgeRatingInk}
           aoTocar={() => router.push("/aparencia")}
+        />
+        {/* A moldura, as cores e o status são da conta, e não do aparelho:
+            vão para o servidor (Passo 16o, ADR 0069). */}
+        <LinhaDeMenu
+          rotulo="Moldura, cores e status"
+          detalhe="Como os outros veem você"
+          dica="Troca a moldura, a cor do perfil e o status"
+          icone={IconeBrilho}
+          corDoIcone={cor.badgeRatingInk}
+          aoTocar={() => router.push("/personalizar")}
         />
       </CategoriaDeConfig>
 
