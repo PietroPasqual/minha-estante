@@ -67,11 +67,16 @@ export function Masthead({
           <Text
             accessibilityRole="header"
             numberOfLines={1}
+            // O título da aba na Anton, a letra da marca e dos títulos do
+            // site (Passo 16j): é onde o app lembra o Estanty da web logo de
+            // cara. As telas abertas por cima seguem na Space Grotesk.
             style={{
               flexShrink: 1,
-              fontFamily: tipografia.display.familia,
-              fontSize: tipografia.display.tamanho,
-              lineHeight: tipografia.display.entrelinha,
+              fontFamily: familias.marca,
+              fontSize: 30,
+              lineHeight: 38,
+              letterSpacing: 0.6,
+              textTransform: "uppercase",
               color: cor.ink,
             }}
           >

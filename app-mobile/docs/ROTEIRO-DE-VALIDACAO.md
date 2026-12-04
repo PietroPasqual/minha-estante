@@ -144,6 +144,14 @@ se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
 - [ ] Sobre: os três documentos em linhas com ícone e seta, como nas
       Configurações, e cada um abre no navegador.
 
+## 0j. O carimbo do site (ADR 0064)
+
+- [ ] O +1 (Home, Estante, Obra) e o "+" da barra têm a borda e a sombra
+      dura; ao apertar, descem sobre a sombra. **Perguntar ao dono:**
+      lembra o site?
+- [ ] Os títulos ESTANTE, LER e DESCOBRIR na letra da logo.
+- [ ] No escuro, a sombra clara não incomoda.
+
 ## 1. Entrar
 
 - [ ] Criar a conta de teste. **Deve:** dizer "Conta criada. Confira seu

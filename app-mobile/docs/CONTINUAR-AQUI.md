@@ -48,7 +48,8 @@ site** (seção 0.38, ADR 0060) e, em 08/10, o **Passo 16f, o banco depois
 da queda de rede** (seção 0.39, ADR 0061) e, em 03/12, o **Passo 16g, o
 desenho do Steely** (seção 0.40, ADR 0062) e, em 04/12, o **Passo 16h,
 a conexão única do banco** (seção 0.41, ADR 0063) e o **Passo 16i, a
-conferência de ponta a ponta** (seção 0.42).
+conferência de ponta a ponta** (seção 0.42) e o **Passo 16j, o carimbo
+do site** (seção 0.43, ADR 0064).
 Projeto Supabase de produção: `minhaEstante` (o ref fica no painel do Supabase e nos segredos do GitHub, não aqui)
 
 ---
@@ -941,6 +942,15 @@ desenho, tudo funcionando) e trocar "Pilha" por "Home".
 
 Testes: 3.615 (133 suítes), linhas 95,28%. Android 6 516 558 bytes,
 folga 120 KiB. **O APK espera o "pode gerar" do dono.**
+
+## 0.43 O Passo 16j (04/12): o carimbo do site
+
+Detalhe no ADR 0064. O dono pediu que o app lembre "minimamente o site e
+o estilo em que tudo começou". Duas marcas do site, e só duas: a sombra
+dura com borda de 2 na tinta (`Carimbo`) no +1 e no "+" da barra — o que
+registra leitura —, e a Anton em caixa alta nos títulos das abas. O resto
+segue o ADR 0062. Testes: 3.620; folga de 119 KiB no Android. **O APK
+espera o "pode gerar" do dono.**
 
 ## 1. O modo de trabalho (não é opcional)
 

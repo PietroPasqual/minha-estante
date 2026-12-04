@@ -308,6 +308,9 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   "Pilha" virou "Home" na barra. Corrigidos: o nome "Adicionar" fora da
   linha, o Sobre fora do estilo das listas e a tela acesa do Ler com
   promessa rejeitada solta.
+- **Passo 16j — feito em 04/12** (ADR 0064): o carimbo do site — a
+  sombra dura no +1 e no "+" da barra, e a Anton nos títulos das abas,
+  para o app lembrar o site e o primeiro desenho.
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.

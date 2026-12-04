@@ -241,12 +241,13 @@ const fundos = (raiz: ReactTestInstance) =>
     .filter(Boolean);
 
 describe("o vermelho com sentido", () => {
-  it("o +1 do cartão é o botão secundário, e não vermelho", () => {
+  it("o +1 do cartão é o botão secundário com o carimbo do site, e não vermelho", () => {
     cartao(obra());
     const botao = screen.getByRole("button", { name: "Avançar um capítulo de Berserk" });
     expect(fundos(botao)).not.toContain(cores.claro.red);
-    // o tom de cima da superfície, sem borda nem sombra
-    expect(fundos(botao)).toEqual([cores.claro.surface2]);
+    // o tom de cima da superfície, sobre a sombra dura na tinta (Passo 16j)
+    expect(fundos(botao)).toEqual([cores.claro.ink, cores.claro.surface2]);
+    expect(within(botao).getByTestId("sombra-do-carimbo")).toBeTruthy();
     const texto = within(botao).getByText("+1");
     expect(StyleSheet.flatten(texto.props.style as TextStyle).color).toBe(cores.claro.ink);
   });
