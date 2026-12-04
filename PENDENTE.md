@@ -31,11 +31,8 @@ trinta e três seções para descobrir o que sobrou.
 | **Versionar os depoimentos no repositório** | quem escreveu a funcionalidade | existem em produção (tabela `depoimentos`, 4 gatilhos, `depoimentos_ocultar_entre`, `pode_ver_perfil`, 5 políticas) e em nenhuma branch — achado do pré-voo de 24/09 ([checklist, seção 1](docs/SECURITY-PRODUCTION-CHECKLIST.md)) |
 | **Apagar a conta de teste do relatório externo de 15–16/09** | você (painel → Authentication → Users) | [checklist, seção 8](docs/SECURITY-PRODUCTION-CHECKLIST.md) — e NÃO aplicar a seção 7.1 daquele relatório (`user_id` + `truncate` em `buscas`) |
 | **React 18: a fixação é deliberada?** | você (escrever o motivo) | [16](#16-react-1831--nada-bloqueia-o-19-e-a-decisão-não-está-escrita) |
-| **Rodar o `erros-retencao.sql`** | você (editor do painel) | [19](#19-a-retenção-da-tabela-erros-está-escrita-e-espera-uma-execução) — a seção 0 mede, a 1 agenda a faxina |
-| **Rodar o `finalizadas-no-fim.sql`** | você (editor do painel) | [21](#21-as-obras-já-marcadas-como-finalizado-que-ficaram-no-meio) — o passo 1 mostra a amostra antes de gravar |
 | **A resenha da "Obra da vez" desce para quem visita?** | você (decisão de produto) | [32](#32-a-obra-da-vez-mostra-a-resenha-só-para-o-dono-e-isso-é-uma-pergunta) |
 | **Publicar o app com o status Dropado e o ranking de mangás** | você (deploy) | [42](#42-o-status-dropado-e-o-ranking-mangásmanhwas-esperam-o-status-dropadosql--rodado-em-30092026-falta-publicar-o-app) — o `status-dropado.sql` já rodou em 30/09 e a conferência bateu; o app deste branch pode subir |
-| **Rodar o `depoimentos.sql`** | você (editor do painel) | [39](#39-a-etapa-10-depoimentos-espera-o-depoimentossql) — sem ele o bloco não aparece e escrever avisa que falta a migração |
 
 
 E dois que **não** são para fazer agora, com o gatilho escrito em cada
@@ -1171,6 +1168,14 @@ servir.
 
 ## 19. A retenção da tabela `erros` está escrita e espera uma execução
 
+> **Rodado em 04/12/2026, seções 1 e 2.** A medição da seção 0 deu 27
+> linhas (21 erros distintos, 15 com mais de 90 dias, o mais recente de
+> 01/10). A faxina `erros-faxina-diaria` está agendada (`23 4 * * *`,
+> ativa) e a `erros_resumo` existe com `security_invoker` e sem leitura
+> para `anon` nem `authenticated`. A seção 3, o teto, **não** foi
+> aplicada: com 27 linhas é exatamente o caso em que o arquivo diz
+> para não rodar.
+
 `supabase/erros-retencao.sql`, novo. Só o dono roda: a tabela `erros`
 não tem política de SELECT — de propósito, e o `erros.sql` explica —,
 então ela só se lê pelo editor SQL do painel, que roda como dono.
@@ -1366,6 +1371,19 @@ continuam abertas, e o quadro só passou a dizer de quê.
 ---
 
 ## 21. As obras já marcadas como Finalizado que ficaram no meio
+
+> **Rodado em 04/12/2026, em 24 das 33 obras.** O relatório do passo 1
+> deu 33 obras em 9 contas. Subiram as 24 paradas em 0 ou 1 (o defeito
+> relatado: filmes no minuto 1, doramas e séries no episódio 1), com o
+> gatilho do `updated_at` desligado na transação — conferido: nenhuma
+> foi carimbada, o gatilho voltou, nenhuma linha em `leituras`.
+>
+> **As outras 9 ficaram como estão, de propósito**, porque nelas o total
+> não é confiável e subir inventaria leitura. Exemplos: Naruto anime em
+> 220 com total 500 (o clássico tem 220; 500 é o Shippuden); Naruto
+> mangá em 244 de 700 (244 é o fim da Parte I); Fire Force em 304 de 305
+> (o mangá acabou no 304); dois manhwas em lançamento mexidos em 02/12.
+> Rodar o arquivo inteiro agora subiria essas 9 — não rode.
 
 `supabase/finalizadas-no-fim.sql`, novo. Só o dono roda, no editor SQL
 do painel.
@@ -2818,6 +2836,10 @@ reais.
 
 ## 39. A Etapa 10 (depoimentos) espera o `depoimentos.sql`
 
+> **Já estava aplicado em produção** — conferido em 04/12/2026 com o
+> relatório do fim do arquivo: os sete `t`, com 2 depoimentos
+> (os dois pendentes). Nada a rodar.
+
 **Uma migração nova, `supabase/depoimentos.sql`, e ela é a primeira
 desta fase que cria TABELA.** Só você roda, no editor SQL do painel,
 uma colada só:
@@ -3506,4 +3528,39 @@ ausentes, e cada um liga a sua parte sozinho.
   (`lib/vinculoCatalogo.js`).
 - **O spoiler do clube é marcado por quem escreve** ("[cap. 45] …"), e
   não adivinhado pelo texto: adivinhar erraria para os dois lados.
+
+## 45. A data de uma leitura podia ser inventada
+
+**Achado em produção em 04/12/2026**, investigando uma leitura datada de
+31/12/2099. A política de INSERT de `leituras` só confere o dono
+(`auth.uid() = user_id`); o `created_at` vinha do cliente sem limite.
+Uma conta criada em 14/08/2026 tinha três leituras fora do possível
+(31/12/2099 e duas em 01/01/1900), numa obra chamada "VULN - FALTA
+SANITIZAÇÃO DO BACK" — alguém testando, e o teste passou. Não é o
+relatório externo de 15–16/09 (item 8 do checklist): aquele não tocou
+em `leituras`, e esta conta é de um mês antes.
+
+**Por que atinge outras pessoas:** o `ranking_semanal_dos_amigos` soma
+`created_at >= início da semana` sem teto, então uma leitura em 2099
+conta em toda semana, para sempre, no ranking que os amigos veem (com
+`delta` de até 999.999). E a "maior maratona" das `estatisticas_publicas`
+aceita um dia inventado.
+
+**A correção é `supabase/leituras-data-no-limite.sql`:** um gatilho que
+AJUSTA a data (futuro → agora; antes da conta → criação da conta) em vez
+de recusá-la. Recusar mandaria leitura offline para a quarentena da fila
+por causa de um relógio adiantado, e ignorar apagaria o instante real
+que a fila manda de propósito. Testado pela API num Supabase local
+(2099 → agora, 1900 → criação da conta, 1 h atrás → intacta) e pela
+instalação limpa, com uma prova nova no `provas.sql` que acusa se o
+gatilho faltar.
+
+**RODADO em 04/12/2026, com aprovação do dono.** O gatilho está ligado
+em produção (sem execução direta para `anon` nem `authenticated`). A
+faxina achou 61 linhas, não as 3 do começo: além de 2099 e 1900, a
+mesma conta tinha 58 leituras de antes de existir — 29 dias seguidos de
+1.000 e 5 capítulos, 29.170 no total, na mesma obra "VULN". As 61 foram
+para o `leituras_invalidas_backup` (85 → 146 linhas) e saíram; a conta
+ficou com as 2 leituras de data válida. Conferido: nenhuma leitura fora
+do limite restante.
 
