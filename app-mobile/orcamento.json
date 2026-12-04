@@ -1,21 +1,26 @@
 {
   "teto_export_bytes": {
-    "ios": 5372000,
-    "android": 6639000
+    "ios": 5661000,
+    "android": 6928000
   },
   "regua": "bundle Hermes (.hbc) + assets de cada plataforma, em bytes crus, como o `expo export` os grava — ver scripts/orcamento.js",
-  "medido_em": "2026-10-07",
+  "medido_em": "2026-12-04",
   "medido_export_bytes": {
     "ios": {
-      "bundle": 4443735,
-      "assets": 666780
+      "bundle": 4574238,
+      "assets": 825202
     },
     "android": {
-      "bundle": 4744311,
-      "assets": 1632938
+      "bundle": 4874942,
+      "assets": 1791360
     }
   },
   "por_que_subir_aparece_aqui": "o teto é uma linha visível no diff, e o motivo medido vai junto, como no app-react/orcamento.json",
+  "por_que_subiu_no_passo_16n": [
+    "O dono aprovou em 04/12, antes do Passo 16n (ADR 0068: as Configurações por categorias, as telas Sua conta e Segurança, o Perfil resumido e a Nova obra), repetir a regra de 02/10 e 07/10: o medido mais 256 KiB, arredondado para baixo.",
+    "Medido depois do 16n: iOS 5.399.440 bytes, Android 6.666.302. O passo custou +30 KiB por plataforma (iOS +30.871, Android +30.831 bytes), só JavaScript: duas telas novas, o serviço da conta e as peças de formulário. Os assets não mudaram. Sem o teto novo, passava por 27 KiB nas duas.",
+    "A conta: iOS 5.399.440 + 262.144 → 5.661.000; Android 6.666.302 + 262.144 → 6.928.000. Dependência nova continua pedindo justificativa de peso pela regra 10, com ou sem folga."
+  ],
   "depois_do_passo_16m": [
     "O Passo 16m (ADR 0067: as molduras do site no avatar) custou +115 KiB por plataforma, medidos contra o commit anterior: 70 KiB de arte (71.906 bytes, as 14 molduras e o fogo vivo em LZMA) e 45 KiB de JavaScript (a WebView, o avatar e o decodificador; iOS +45.943, Android +46.074). iOS 5.368.569 bytes, Android 6.635.471. Folga de 3 KiB nas duas: o próximo passo com tela pede a conta nova do dono.",
     "Em gzip a arte passava o teto por 19 KiB; o LZMA e levar só a Soneca e o Inverno com o presente fizeram caber sem mexer no teto."

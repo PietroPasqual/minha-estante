@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
 
 import { Capa } from "@/componentes/Capa";
-import { IconeTipo } from "@/componentes/Icones";
+import { IconeBusca, IconeTipo } from "@/componentes/Icones";
 import { Cartao } from "@/componentes/Cartao";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
@@ -41,6 +41,18 @@ import { registrar } from "@/seguranca/logger";
 // cadastrando uma obra quase sempre já leu o primeiro. O porte não inventa
 // uma escolha diferente.
 const CAPITULO_INICIAL = "1";
+
+const ALTURA_DO_CAMPO = 48;
+
+// Só para mostrar: quem decide o que vale é o `lerTags`, na hora de salvar.
+const previaDasTags = (texto: string) => [
+  ...new Set(
+    texto
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean)
+  ),
+];
 
 export default function NovaObra() {
   const { cor } = useTema();
@@ -182,9 +194,13 @@ export default function NovaObra() {
       }
     >
       <TituloDeSecao>O que é</TituloDeSecao>
+      {/* ---------- em grade (Passo 16n, ADR 0068) ----------
+          Soltos, os chips quebravam a linha onde calhava e cada fileira
+          tinha uma largura. Em duas colunas, a escolha se lê de relance. */}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.apertado }}>
         {NOMES_DE_TIPO.map((nomeDoTipo) => (
           <Chip
+            grade
             key={nomeDoTipo}
             rotulo={TIPOS[nomeDoTipo].label}
             icone={(tinta) => <IconeTipo tipo={nomeDoTipo} tamanho={16} cor={tinta} />}
@@ -199,6 +215,8 @@ export default function NovaObra() {
       </View>
 
       <TituloDeSecao>Nome</TituloDeSecao>
+      {/* O botão tem a altura exata do campo: lado a lado, os dois são uma
+          peça só (Passo 16n). */}
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: espaco.apertado }}>
         <View style={{ flex: 1 }}>
           <Campo
@@ -221,22 +239,33 @@ export default function NovaObra() {
           accessibilityLabel="Buscar no catálogo"
           accessibilityState={{ disabled: buscando || !podeBuscar, busy: buscando }}
           style={{
-            minWidth: 88,
-            minHeight: 48,
+            height: ALTURA_DO_CAMPO,
+            flexDirection: "row",
+            gap: 6,
+            paddingHorizontal: espaco.padrao,
             justifyContent: "center",
             alignItems: "center",
             borderWidth: borda.padrao,
-            borderColor: cor.ink,
-            borderRadius: raio.pequeno,
-            backgroundColor: podeBuscar ? cor.surface : cor.disabledBg,
+            borderColor: podeBuscar ? cor.red : cor.ink,
+            borderRadius: raio.medio,
+            backgroundColor: podeBuscar ? cor.red : cor.disabledBg,
           }}
         >
           {buscando ? (
-            <ActivityIndicator color={cor.ink} />
+            <ActivityIndicator color={podeBuscar ? cor.sobreRed : cor.ink} />
           ) : (
-            <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.ink }}>
-              Buscar
-            </Text>
+            <>
+              <IconeBusca tamanho={16} cor={podeBuscar ? cor.sobreRed : cor.muted} />
+              <Text
+                style={{
+                  fontFamily: familias.corpoBold,
+                  fontSize: 14,
+                  color: podeBuscar ? cor.sobreRed : cor.muted,
+                }}
+              >
+                Buscar
+              </Text>
+            </>
           )}
         </Pressable>
       </View>
@@ -264,34 +293,36 @@ export default function NovaObra() {
         <Sugestoes lista={sugestoes} tipo={tipo} aoEscolher={escolher} />
       ) : null}
 
-      <Cartao>
-        <View style={{ padding: espaco.padrao, gap: espaco.padrao }}>
-          <Linha
-            rotulo={`${unidade.unidadeLonga} atual`}
-            valor={capitulo}
-            aoMudar={(t) => {
-              setCapitulo(t);
-              if (recusa?.campo === "capitulo") setRecusa(null);
-            }}
-            erro={recusa?.campo === "capitulo" ? recusa.motivo : null}
-          />
-          <Linha
-            rotulo={unidade.rotuloTotal}
-            valor={total}
-            aoMudar={(t) => {
-              setTotal(t);
-              if (recusa?.campo === "capituloFinal") setRecusa(null);
-            }}
-            dica="—"
-            erro={recusa?.campo === "capituloFinal" ? recusa.motivo : null}
-          />
-        </View>
-      </Cartao>
+      <TituloDeSecao>Progresso</TituloDeSecao>
+      {/* Lado a lado, e não um embaixo do outro com o campo na ponta: era
+          uma caixa alta para dois números (Passo 16n). */}
+      <View style={{ flexDirection: "row", gap: espaco.apertado }}>
+        <Linha
+          rotulo={`${unidade.unidadeLonga} atual`}
+          valor={capitulo}
+          aoMudar={(t) => {
+            setCapitulo(t);
+            if (recusa?.campo === "capitulo") setRecusa(null);
+          }}
+          erro={recusa?.campo === "capitulo" ? recusa.motivo : null}
+        />
+        <Linha
+          rotulo={unidade.rotuloTotal}
+          valor={total}
+          aoMudar={(t) => {
+            setTotal(t);
+            if (recusa?.campo === "capituloFinal") setRecusa(null);
+          }}
+          dica="—"
+          erro={recusa?.campo === "capituloFinal" ? recusa.motivo : null}
+        />
+      </View>
 
       <TituloDeSecao>Status</TituloDeSecao>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.apertado }}>
         {ORDEM_DOS_STATUS.map((nomeDoStatus) => (
           <Chip
+            grade
             key={nomeDoStatus}
             rotulo={STATUS[nomeDoStatus].label}
             ativo={status === nomeDoStatus}
@@ -315,6 +346,32 @@ export default function NovaObra() {
         dica="ação, fantasia"
         erro={recusa?.campo === "tags" ? recusa.motivo : null}
       />
+      {/* A prévia: o que a vírgula separou, como vai aparecer na obra. */}
+      {previaDasTags(tags).length > 0 ? (
+        <View
+          accessible
+          accessibilityLabel={`Tags: ${previaDasTags(tags).join(", ")}`}
+          style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: -espaco.apertado }}
+        >
+          {previaDasTags(tags).map((t) => (
+            <Text
+              key={t}
+              style={{
+                fontFamily: familias.corpoBold,
+                fontSize: 12,
+                color: cor.ink,
+                backgroundColor: cor.surface2,
+                borderRadius: raio.pequeno,
+                paddingHorizontal: 10,
+                paddingVertical: 4,
+                overflow: "hidden",
+              }}
+            >
+              #{t}
+            </Text>
+          ))}
+        </View>
+      ) : null}
     </Tela>
   );
 }
@@ -325,12 +382,14 @@ function Chip({
   corAtiva,
   aoTocar,
   icone,
+  grade = false,
 }: {
   rotulo: string;
   ativo: boolean;
   corAtiva?: string;
   aoTocar: () => void;
   icone?: (tinta: string) => React.ReactNode;
+  grade?: boolean;
 }) {
   const { cor } = useTema();
   // O `.chip.on` do Steely: aceso, ele se enche da cor do status (ou do
@@ -347,6 +406,9 @@ function Chip({
         minHeight: 44,
         flexDirection: "row",
         alignItems: "center",
+        justifyContent: grade ? "center" : undefined,
+        flexBasis: grade ? "47%" : undefined,
+        flexGrow: grade ? 1 : undefined,
         gap: 6,
         borderWidth: borda.padrao,
         borderColor: ativo ? fundo : cor.ink,
@@ -399,10 +461,10 @@ function Campo({
         accessibilityLabel={rotulo}
         autoFocus={autoFocus}
         style={{
-          minHeight: 48,
+          height: ALTURA_DO_CAMPO,
           borderWidth: erro ? borda.enfase : borda.padrao,
           borderColor: erro ? cor.red : cor.ink,
-          borderRadius: raio.pequeno,
+          borderRadius: raio.medio,
           backgroundColor: cor.surface,
           paddingHorizontal: espaco.padrao,
           fontFamily: familias.corpo,
@@ -438,32 +500,32 @@ function Linha({
   const { cor } = useTema();
 
   return (
-    <View style={{ gap: espaco.respiro }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}>
-        <Text style={{ flex: 1, fontSize: tipografia.meta.tamanho, color: cor.muted }}>
-          {rotulo}
-        </Text>
-        <TextInput
-          value={valor}
-          onChangeText={aoMudar}
-          keyboardType="numeric"
-          placeholder={dica}
-          placeholderTextColor={cor.muted}
-          accessibilityLabel={rotulo}
-          style={{
-            minWidth: 80,
-            minHeight: 44,
-            textAlign: "center",
-            borderWidth: erro ? borda.enfase : borda.padrao,
-            borderColor: erro ? cor.red : cor.ink,
-            borderRadius: raio.pequeno,
-            backgroundColor: cor.surface,
-            fontFamily: familias.contador,
-            fontSize: 16,
-            color: cor.ink,
-          }}
-        />
-      </View>
+    <View style={{ flex: 1, gap: 6 }}>
+      <Text
+        numberOfLines={1}
+        style={{ fontFamily: familias.corpoBold, fontSize: 12, color: cor.muted }}
+      >
+        {rotulo}
+      </Text>
+      <TextInput
+        value={valor}
+        onChangeText={aoMudar}
+        keyboardType="numeric"
+        placeholder={dica}
+        placeholderTextColor={cor.muted}
+        accessibilityLabel={rotulo}
+        style={{
+          height: ALTURA_DO_CAMPO,
+          textAlign: "center",
+          borderWidth: erro ? borda.enfase : borda.padrao,
+          borderColor: erro ? cor.red : cor.ink,
+          borderRadius: raio.medio,
+          backgroundColor: cor.surface,
+          fontFamily: familias.contador,
+          fontSize: 16,
+          color: cor.ink,
+        }}
+      />
       {erro ? (
         <Text
           accessibilityRole="alert"

@@ -180,6 +180,27 @@ se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
 - [ ] **Perguntar ao dono:** a moldura parada no topo fica bem pequena
       assim? E o app pesa ou esquenta com a do Perfil animando?
 
+## 0n. As Configurações do site e o Perfil resumido (ADR 0068)
+
+- [ ] Configurações: as seis categorias fechadas, cada uma com a frase;
+      tocar abre, tocar de novo fecha. Sua conta mostra o e-mail.
+- [ ] Sua conta → Editar nome, @nick e bio: os campos vêm preenchidos;
+      "Salvar" só acende quando algo mudou. Trocar a bio e salvar.
+      **Deve:** "Perfil atualizado." e o site mostrar a bio nova.
+- [ ] Pôr um @nick de 2 letras, ou um que já existe. **Deve:** a frase
+      vermelha, e nada mudar.
+- [ ] Trocar o nome. **Deve:** o Perfil e o site com o nome novo.
+- [ ] Segurança → trocar a senha com a atual errada. **Deve:** "Senha
+      atual incorreta." Com a certa: "Senha trocada", e entrar no site
+      com a nova.
+- [ ] Sair de todos os outros aparelhos (com o site aberto noutro lugar).
+      **Deve:** este aparelho continua dentro; o site cai em até uma hora.
+- [ ] Perfil: o "Leitor desde" dentro do cartão; as insígnias sem nome
+      partido; Diário com dois meses e "Mais N em …"; Favoritas com seis e
+      "Ver todas (N)"; a grade das insígnias atrás de "Escolher insígnias".
+- [ ] Nova obra: "Buscar" da altura do campo; capítulos lado a lado;
+      status em grade; as tags aparecem separadas embaixo do campo.
+
 ## 1. Entrar
 
 - [ ] Criar a conta de teste. **Deve:** dizer "Conta criada. Confira seu

@@ -353,7 +353,11 @@ export function CartaoDeNumeros({
 // botão abre o resto — e some quando não há resto. O título descreve o
 // diário INTEIRO, e não só os meses à mostra. As arquivadas já vêm de fora
 // (quem chama passa a estante sem elas).
-const MESES_DE_INICIO = 3;
+const MESES_DE_INICIO = 2;
+// ---------- o resumo, com "ver mais" (Passo 16n, ADR 0068) ----------
+// Um mês de leitura cheio virava uma tela inteira de linhas. Cada mês
+// mostra as primeiras e abre o resto ali mesmo.
+const LINHAS_POR_MES = 5;
 
 const diaEMes = (iso: string) => {
   const [, m, d] = diaLocal(iso).split("-");
@@ -364,6 +368,7 @@ export function CartaoDoDiario({ obras }: { obras: readonly Obra[] }) {
   const { cor } = useTema();
   const router = useRouter();
   const [tudo, setTudo] = useState(false);
+  const [mesesAbertos, setMesesAbertos] = useState<ReadonlySet<string>>(new Set());
   const todos = diarioPorMes(obras);
   const meses = tudo ? todos : todos.slice(0, MESES_DE_INICIO);
   const escondidos = todos.length - meses.length;
@@ -377,86 +382,102 @@ export function CartaoDoDiario({ obras }: { obras: readonly Obra[] }) {
         </VazioDoPerfil>
       ) : (
         <View style={{ gap: 18 }}>
-          {meses.map((m) => (
-            <View key={m.mes} style={{ gap: espaco.apertado }}>
-              <View
-                style={{
-                  flexDirection: "row",
-                  flexWrap: "wrap",
-                  alignItems: "baseline",
-                  justifyContent: "space-between",
-                  gap: espaco.apertado,
-                  borderBottomWidth: borda.padrao,
-                  borderBottomColor: cor.linha,
-                  paddingBottom: 5,
-                }}
-              >
-                <Text
-                  accessibilityRole="header"
+          {meses.map((m) => {
+            const aberto = mesesAbertos.has(m.mes);
+            const eventos = aberto ? m.eventos : m.eventos.slice(0, LINHAS_POR_MES);
+            const resto = m.eventos.length - eventos.length;
+            return (
+              <View key={m.mes} style={{ gap: espaco.apertado }}>
+                <View
                   style={{
-                    fontFamily: familias.corpoBold,
-                    fontSize: 12,
-                    letterSpacing: 0.8,
-                    color: cor.ink,
+                    flexDirection: "row",
+                    flexWrap: "wrap",
+                    alignItems: "baseline",
+                    justifyContent: "space-between",
+                    gap: espaco.apertado,
+                    borderBottomWidth: borda.padrao,
+                    borderBottomColor: cor.linha,
+                    paddingBottom: 5,
                   }}
                 >
-                  {m.label}
-                </Text>
-                <Text style={{ fontFamily: familias.corpo, fontSize: 11, color: cor.muted }}>
-                  {resumoDoMes(m.eventos)}
-                </Text>
-              </View>
-              {/* As linhas encostam umas nas outras: cada uma já tem os 44 de
+                  <Text
+                    accessibilityRole="header"
+                    style={{
+                      fontFamily: familias.corpoBold,
+                      fontSize: 12,
+                      letterSpacing: 0.8,
+                      color: cor.ink,
+                    }}
+                  >
+                    {m.label}
+                  </Text>
+                  <Text style={{ fontFamily: familias.corpo, fontSize: 11, color: cor.muted }}>
+                    {resumoDoMes(m.eventos)}
+                  </Text>
+                </View>
+                {/* As linhas encostam umas nas outras: cada uma já tem os 44 de
                   toque, e o vão a mais transformava a linha do tempo numa lista solta. */}
-              <View>
-                {m.eventos.map((ev) => {
-                  const dia = `${ev.exato ? "" : "~"}${diaEMes(ev.quando)}`;
-                  const frase = fraseDoEvento(ev);
-                  return (
-                    <Pressable
-                      key={`${ev.obra.id}-${ev.tipo}-${ev.n}`}
-                      onPress={() => router.push(`/obra/${ev.obra.id}`)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${dia}${ev.exato ? "" : ", data aproximada"}: ${frase} ${ev.obra.name}`}
-                      style={{ flexDirection: "row", alignItems: "center", gap: 9, minHeight: 44 }}
-                    >
-                      <Text
+                <View>
+                  {eventos.map((ev) => {
+                    const dia = `${ev.exato ? "" : "~"}${diaEMes(ev.quando)}`;
+                    const frase = fraseDoEvento(ev);
+                    return (
+                      <Pressable
+                        key={`${ev.obra.id}-${ev.tipo}-${ev.n}`}
+                        onPress={() => router.push(`/obra/${ev.obra.id}`)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${dia}${ev.exato ? "" : ", data aproximada"}: ${frase} ${ev.obra.name}`}
                         style={{
-                          width: 44,
-                          textAlign: "right",
-                          fontFamily: familias.corpo,
-                          fontSize: 11,
-                          color: cor.muted,
+                          flexDirection: "row",
+                          alignItems: "center",
+                          gap: 9,
+                          minHeight: 44,
                         }}
                       >
-                        {dia}
-                      </Text>
-                      <Text
-                        testID={`evento-${ev.tipo}`}
-                        style={{
-                          flex: 1,
-                          fontSize: 13,
-                          lineHeight: 18,
-                          color: cor.ink,
-                          borderLeftWidth: 3,
-                          borderLeftColor:
-                            ev.tipo === "terminou"
-                              ? cor.red
-                              : ev.tipo === "recomecou"
-                                ? cor.gold
-                                : cor.linha,
-                          paddingLeft: 10,
-                        }}
-                      >
-                        <Text style={{ color: cor.muted }}>{frase} </Text>
-                        <Text style={{ fontFamily: familias.corpoBold }}>{ev.obra.name}</Text>
-                      </Text>
-                    </Pressable>
-                  );
-                })}
+                        <Text
+                          style={{
+                            width: 44,
+                            textAlign: "right",
+                            fontFamily: familias.corpo,
+                            fontSize: 11,
+                            color: cor.muted,
+                          }}
+                        >
+                          {dia}
+                        </Text>
+                        <Text
+                          testID={`evento-${ev.tipo}`}
+                          style={{
+                            flex: 1,
+                            fontSize: 13,
+                            lineHeight: 18,
+                            color: cor.ink,
+                            borderLeftWidth: 3,
+                            borderLeftColor:
+                              ev.tipo === "terminou"
+                                ? cor.red
+                                : ev.tipo === "recomecou"
+                                  ? cor.gold
+                                  : cor.linha,
+                            paddingLeft: 10,
+                          }}
+                        >
+                          <Text style={{ color: cor.muted }}>{frase} </Text>
+                          <Text style={{ fontFamily: familias.corpoBold }}>{ev.obra.name}</Text>
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                {resto > 0 ? (
+                  <BotaoVerMais
+                    rotulo={`Mais ${resto} em ${m.label.toLowerCase()}`}
+                    aoTocar={() => setMesesAbertos((a) => new Set(a).add(m.mes))}
+                  />
+                ) : null}
               </View>
-            </View>
-          ))}
+            );
+          })}
           {escondidos > 0 ? (
             <Pressable
               onPress={() => setTudo(true)}
@@ -488,7 +509,9 @@ export function CartaoDoDiario({ obras }: { obras: readonly Obra[] }) {
 export function CartaoDasFavoritas({ obras }: { obras: readonly Obra[] }) {
   const { cor } = useTema();
   const router = useRouter();
+  const [todas, setTodas] = useState(false);
   const favoritas = obras.filter((o) => o.favorite);
+  const aMostra = todas ? favoritas : favoritas.slice(0, FAVORITAS_DE_INICIO);
 
   return (
     <CartaoDoPerfil alca="Favoritos" titulo="Obras favoritas">
@@ -497,32 +520,73 @@ export function CartaoDasFavoritas({ obras }: { obras: readonly Obra[] }) {
           Toque na ★ de qualquer obra da sua estante para ela aparecer aqui.
         </VazioDoPerfil>
       ) : (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 14 }}>
-          {favoritas.map((o) => (
-            <Pressable
-              key={o.id}
-              onPress={() => router.push(`/obra/${o.id}`)}
-              accessibilityRole="button"
-              accessibilityLabel={`Abrir ${o.name}`}
-              style={{ width: "33.333%", alignItems: "center", gap: 6, paddingHorizontal: 4 }}
-            >
-              <Capa url={o.coverUrl} nome={o.name} largura={72} altura={100} />
-              <Text
-                numberOfLines={2}
-                style={{
-                  fontFamily: familias.corpoBold,
-                  fontSize: 11,
-                  lineHeight: 13,
-                  textAlign: "center",
-                  color: cor.ink,
-                }}
+        <View style={{ gap: espaco.padrao }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 14 }}>
+            {aMostra.map((o) => (
+              <Pressable
+                key={o.id}
+                onPress={() => router.push(`/obra/${o.id}`)}
+                accessibilityRole="button"
+                accessibilityLabel={`Abrir ${o.name}`}
+                style={{ width: "33.333%", alignItems: "center", gap: 6, paddingHorizontal: 4 }}
               >
-                {o.name}
-              </Text>
-            </Pressable>
-          ))}
+                <Capa url={o.coverUrl} nome={o.name} largura={72} altura={100} />
+                <Text
+                  numberOfLines={2}
+                  style={{
+                    fontFamily: familias.corpoBold,
+                    fontSize: 11,
+                    lineHeight: 13,
+                    textAlign: "center",
+                    color: cor.ink,
+                  }}
+                >
+                  {o.name}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+          {favoritas.length > FAVORITAS_DE_INICIO ? (
+            <BotaoVerMais
+              rotulo={todas ? "Mostrar menos" : `Ver todas (${favoritas.length})`}
+              aoTocar={() => setTodas((t) => !t)}
+            />
+          ) : null}
         </View>
       )}
     </CartaoDoPerfil>
+  );
+}
+
+// Duas fileiras de capas: o resto abre ali mesmo.
+const FAVORITAS_DE_INICIO = 6;
+
+// O "ver mais" dos blocos: uma linha discreta, e não um segundo botão
+// cheio competindo com o do pé do cartão.
+export function BotaoVerMais({ rotulo, aoTocar }: { rotulo: string; aoTocar: () => void }) {
+  const { cor } = useTema();
+  return (
+    <Pressable
+      onPress={aoTocar}
+      accessibilityRole="button"
+      accessibilityLabel={rotulo}
+      style={({ pressed }) => ({
+        minHeight: 44,
+        justifyContent: "center",
+        alignSelf: "flex-start",
+        opacity: pressed ? 0.6 : 1,
+      })}
+    >
+      <Text
+        style={{
+          fontFamily: familias.corpoBold,
+          fontSize: 13,
+          color: cor.red,
+          textDecorationLine: "underline",
+        }}
+      >
+        {rotulo}
+      </Text>
+    </Pressable>
   );
 }

@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
   CabecalhoDoAcervo,
+  BotaoVerMais,
   CartaoDasFavoritas,
   CartaoDaSequencia,
   CartaoDeNumeros,
@@ -117,6 +118,7 @@ function CorpoDoPerfil({ userId }: { userId: string | null }) {
   const [salvando, setSalvando] = useState(false);
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const [folhaAberta, setFolhaAberta] = useState(false);
+  const [gradeEscolhida, setGradeAberta] = useState<boolean | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -173,6 +175,8 @@ function CorpoDoPerfil({ userId }: { userId: string | null }) {
     { titulo: linha?.titulo ?? null, insignias: linha?.insignias ?? null },
     stats
   );
+  // Sem nenhuma escolhida, a grade já vem aberta: é o único jeito de começar.
+  const gradeAberta = gradeEscolhida ?? escolhas.insignias.length === 0;
   const podeTrocar = perfil.origem === "servidor" && linha !== null && servidorRespondeu;
   const travado = !podeTrocar || salvando;
 
@@ -409,12 +413,17 @@ function CorpoDoPerfil({ userId }: { userId: string | null }) {
               const c = conquistaPorId(id);
               if (!c) return null;
               return (
+                // ---------- o nome não se parte (Passo 16n, ADR 0068) ----------
+                // Em tela estreita, os três botões espremiam o nome até
+                // partir a palavra ("Apaixon ado"). A linha agora quebra:
+                // quando o nome não cabe ao lado, os botões descem.
                 <View
                   key={id}
                   style={{
                     flexDirection: "row",
+                    flexWrap: "wrap",
                     alignItems: "center",
-                    gap: espaco.apertado,
+                    columnGap: espaco.apertado,
                     borderWidth: borda.padrao,
                     borderColor: cor.ink,
                     borderRadius: raio.medio,
@@ -422,38 +431,51 @@ function CorpoDoPerfil({ userId }: { userId: string | null }) {
                     backgroundColor: cor.surface,
                   }}
                 >
-                  <IconeDaConquista nome={c.nome} trancada={false} tamanho={22} />
-                  <Text
+                  <View
                     style={{
-                      flex: 1,
-                      fontFamily: familias.corpoBold,
-                      fontSize: 15,
-                      color: cor.ink,
+                      flexGrow: 1,
+                      flexBasis: 140,
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: espaco.apertado,
+                      minHeight: 44,
                     }}
                   >
-                    {`${n + 1}. ${c.nome}`}
-                  </Text>
-                  {/* Dois botões em vez de arrastar: arrastar não existe
+                    <IconeDaConquista nome={c.nome} trancada={false} tamanho={22} />
+                    <Text
+                      style={{
+                        flex: 1,
+                        fontFamily: familias.corpoBold,
+                        fontSize: 15,
+                        color: cor.ink,
+                      }}
+                    >
+                      {`${n + 1}. ${c.nome}`}
+                    </Text>
+                  </View>
+                  <View style={{ flexDirection: "row", marginLeft: "auto" }}>
+                    {/* Dois botões em vez de arrastar: arrastar não existe
                       para quem usa leitor de tela e disputa com a rolagem.
                       O nome acessível diz QUAL insígnia se move. */}
-                  <BotaoPequeno
-                    rotulo="↑"
-                    acessivel={`Subir ${c.nome}`}
-                    desligado={travado || n === 0}
-                    aoTocar={() => gravarInsignias(mover(escolhas.insignias, n, n - 1))}
-                  />
-                  <BotaoPequeno
-                    rotulo="↓"
-                    acessivel={`Descer ${c.nome}`}
-                    desligado={travado || n === escolhas.insignias.length - 1}
-                    aoTocar={() => gravarInsignias(mover(escolhas.insignias, n, n + 1))}
-                  />
-                  <BotaoPequeno
-                    rotulo="✕"
-                    acessivel={`Tirar ${c.nome}`}
-                    desligado={travado}
-                    aoTocar={() => trocarInsignia(id)}
-                  />
+                    <BotaoPequeno
+                      rotulo="↑"
+                      acessivel={`Subir ${c.nome}`}
+                      desligado={travado || n === 0}
+                      aoTocar={() => gravarInsignias(mover(escolhas.insignias, n, n - 1))}
+                    />
+                    <BotaoPequeno
+                      rotulo="↓"
+                      acessivel={`Descer ${c.nome}`}
+                      desligado={travado || n === escolhas.insignias.length - 1}
+                      aoTocar={() => gravarInsignias(mover(escolhas.insignias, n, n + 1))}
+                    />
+                    <BotaoPequeno
+                      rotulo="✕"
+                      acessivel={`Tirar ${c.nome}`}
+                      desligado={travado}
+                      aoTocar={() => trocarInsignia(id)}
+                    />
+                  </View>
                 </View>
               );
             })}
@@ -464,6 +486,13 @@ function CorpoDoPerfil({ userId }: { userId: string | null }) {
             Você ainda não desbloqueou nenhuma conquista. Elas aparecem aqui assim que a primeira
             chegar.
           </Text>
+        ) : !gradeAberta ? (
+          // Resumido: com as escolhidas à mostra, a grade de todas fica
+          // atrás de um toque.
+          <BotaoVerMais
+            rotulo={`Escolher insígnias (${escolhas.disponiveis.length} liberadas)`}
+            aoTocar={() => setGradeAberta(true)}
+          />
         ) : (
           <View
             style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.apertado }}
@@ -486,6 +515,9 @@ function CorpoDoPerfil({ userId }: { userId: string | null }) {
             })}
           </View>
         )}
+        {gradeAberta && escolhas.insignias.length > 0 ? (
+          <BotaoVerMais rotulo="Esconder a lista" aoTocar={() => setGradeAberta(false)} />
+        ) : null}
         {avisoEm("insignias")}
       </CartaoDoPerfil>
 
@@ -530,11 +562,15 @@ function SeloDeMembro({ desde }: { desde: string }) {
     <View
       accessible
       accessibilityLabel={`Leitor desde ${desde}`}
-      style={{ alignSelf: "flex-start" }}
+      style={{ alignSelf: "flex-start", maxWidth: "100%" }}
     >
+      {/* Encolhe com a coluna: ao lado da moldura, a data passava da borda
+          do cartão (Passo 16n). */}
       <View
         style={{
+          flexShrink: 1,
           flexDirection: "row",
+          flexWrap: "wrap",
           alignItems: "center",
           gap: 7,
           borderRadius: raio.pequeno,
@@ -560,7 +596,9 @@ function SeloDeMembro({ desde }: { desde: string }) {
         >
           Leitor
         </Text>
-        <Text style={{ fontFamily: familias.corpoBold, fontSize: 11, color: cor.muted }}>
+        <Text
+          style={{ flexShrink: 1, fontFamily: familias.corpoBold, fontSize: 11, color: cor.muted }}
+        >
           desde {desde}
         </Text>
       </View>

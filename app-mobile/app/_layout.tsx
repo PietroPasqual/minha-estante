@@ -79,6 +79,8 @@ function Raiz() {
           <Stack.Screen name="sobre" />
           <Stack.Screen name="conta" />
           <Stack.Screen name="apagar-conta" />
+          <Stack.Screen name="editar-conta" />
+          <Stack.Screen name="seguranca" />
         </Stack.Protected>
         <Stack.Protected guard={!userId}>
           <Stack.Screen name="entrar" />

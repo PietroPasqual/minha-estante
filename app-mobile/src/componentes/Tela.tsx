@@ -217,6 +217,7 @@ export function Tela({
     <View style={{ flex: 1, backgroundColor: cor.paper }}>
       <Masthead titulo={titulo} naAba={naAba} comMarca={comMarca} />
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingHorizontal: espaco.margem,
           paddingTop: espaco.apertado,

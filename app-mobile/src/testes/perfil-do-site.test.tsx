@@ -330,14 +330,31 @@ describe("o diário", () => {
     expect(screen.getByText(/^O diário se escreve sozinho/)).toBeTruthy();
   });
 
-  it("três meses, e o botão abre o resto — e some", () => {
+  // Resumido no Passo 16n (ADR 0068): dois meses, e não três.
+  it("dois meses, e o botão abre o resto — e some", () => {
     comTema(<CartaoDoDiario obras={MESES} />);
     expect(screen.getByRole("header", { name: "outubro de 2026" })).toBeTruthy();
-    expect(screen.getByRole("header", { name: "agosto de 2026" })).toBeTruthy();
-    expect(screen.queryByRole("header", { name: "julho de 2026" })).toBeNull();
-    fireEvent.press(screen.getByRole("button", { name: "Ver os outros 3 meses" }));
+    expect(screen.getByRole("header", { name: "setembro de 2026" })).toBeTruthy();
+    expect(screen.queryByRole("header", { name: "agosto de 2026" })).toBeNull();
+    fireEvent.press(screen.getByRole("button", { name: "Ver os outros 4 meses" }));
     expect(screen.getByRole("header", { name: "maio de 2026" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Ver os outros/ })).toBeNull();
+  });
+
+  it("um mês cheio mostra cinco linhas, e o resto abre no próprio mês", () => {
+    const cheio = Array.from({ length: 8 }, (_, i) =>
+      obra(i + 1, {
+        name: `Lida ${i + 1}`,
+        status: "lendo",
+        chapter: 2,
+        criadaEm: `2026-10-${String(i + 2).padStart(2, "0")}T12:00:00Z`,
+      })
+    );
+    comTema(<CartaoDoDiario obras={cheio} />);
+    expect(screen.getAllByRole("button", { name: /começou a ler Lida/ })).toHaveLength(5);
+    fireEvent.press(screen.getByRole("button", { name: "Mais 3 em outubro de 2026" }));
+    expect(screen.getAllByRole("button", { name: /começou a ler Lida/ })).toHaveLength(8);
+    expect(screen.queryByRole("button", { name: /^Mais \d/ })).toBeNull();
   });
 
   it("o título descreve o diário inteiro, e cada linha abre a obra", () => {
@@ -414,6 +431,22 @@ describe("as favoritas", () => {
     expect(screen.queryByRole("button", { name: "Abrir Monster" })).toBeNull();
     fireEvent.press(screen.getByRole("button", { name: "Abrir Vagabond" }));
     expect(mockPush).toHaveBeenCalledWith("/obra/o1");
+  });
+
+  // ---------- resumidas (Passo 16n, ADR 0068) ----------
+  it("seis de início, e o resto abre e fecha ali mesmo", () => {
+    const muitas = Array.from({ length: 9 }, (_, i) => obra(i + 1, { favorite: true }));
+    comTema(<CartaoDasFavoritas obras={muitas} />);
+    expect(screen.getAllByRole("button", { name: /^Abrir Obra/ })).toHaveLength(6);
+    fireEvent.press(screen.getByRole("button", { name: "Ver todas (9)" }));
+    expect(screen.getAllByRole("button", { name: /^Abrir Obra/ })).toHaveLength(9);
+    fireEvent.press(screen.getByRole("button", { name: "Mostrar menos" }));
+    expect(screen.getAllByRole("button", { name: /^Abrir Obra/ })).toHaveLength(6);
+  });
+
+  it("com seis ou menos, nenhum botão", () => {
+    comTema(<CartaoDasFavoritas obras={[obra(1, { favorite: true })]} />);
+    expect(screen.queryByRole("button", { name: /^Ver todas/ })).toBeNull();
   });
 
   it("sem nenhuma, a frase da web", () => {

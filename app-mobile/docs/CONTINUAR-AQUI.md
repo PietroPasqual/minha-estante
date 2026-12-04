@@ -51,7 +51,9 @@ a conexão única do banco** (seção 0.41, ADR 0063) e o **Passo 16i, a
 conferência de ponta a ponta** (seção 0.42) e o **Passo 16j, o carimbo
 do site** (seção 0.43, ADR 0064) e o **Passo 16k, os cantos curtos**
 (ADR 0065) e o **Passo 16l, as bordas do site** (ADR 0066) e o
-**Passo 16m, as molduras do site** (seção 0.46, ADR 0067).
+**Passo 16m, as molduras do site** (seção 0.46, ADR 0067) e o
+**Passo 16n, as Configurações do site e o Perfil resumido** (seção 0.47,
+ADR 0068).
 Projeto Supabase de produção: `minhaEstante` (o ref fica no painel do Supabase e nos segredos do GitHub, não aqui)
 
 ---
@@ -985,6 +987,19 @@ orçamento: o próximo passo com tela pede a conta nova do dono.
 gerar" do dono: run 47368628398 do `apk-de-teste.yml`, ~33 minutos de
 runner, artefato `estanty-teste` (35,2 MiB) válido até 18/12. O que
 conferir nele: o ROTEIRO, seções 0h a 0m.
+
+## 0.47 O Passo 16n (04/12): as Configurações do site e o Perfil resumido
+
+Detalhe no ADR 0068. As Configurações viraram o índice de categorias do
+site (fechadas ao abrir, cada uma com a frase do que tem dentro). Duas
+telas novas: "Sua conta" (nome, @nick e bio, com as regras do
+`useSalvarConta` do site) e "Segurança" (trocar a senha com a atual
+conferida antes; sair dos outros aparelhos). O Perfil ficou resumido
+com "ver mais" (Diário, Favoritas, a grade das insígnias), e os dois
+defeitos dos prints (o "Leitor desde" vazando, "Apaixon ado") saíram. A
+Nova obra ganhou o Buscar na altura do campo, o progresso lado a lado e
+os chips em grade. Testes: 3.695. **O teto do orçamento subiu** com o
+aval do dono (o medido + 256 KiB): folga de 256 KiB.
 
 ## 1. O modo de trabalho (não é opcional)
 

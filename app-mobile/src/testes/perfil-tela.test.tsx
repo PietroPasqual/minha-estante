@@ -159,13 +159,17 @@ const TOTAIS = [
   { total_capitulos: 1200, total_episodios: 40, total_paginas: 3000, total_minutos: 600 },
 ];
 
-async function montar() {
+// A grade das insígnias abertas fica atrás de um toque quando já há
+// escolhidas (Passo 16n, ADR 0068); os casos que mexem nela a abrem aqui.
+async function montar({ grade = true } = {}) {
   render(
     <ProvedorDeTema>
       <Perfil />
     </ProvedorDeTema>
   );
   await waitFor(() => sumiu(screen.queryByLabelText("Carregando")));
+  const abrir = screen.queryByRole("button", { name: /^Escolher insígnias/ });
+  if (grade && abrir) fireEvent.press(abrir);
 }
 
 // ---------- o primeiro desenho é o mais caro ----------
@@ -474,6 +478,15 @@ describe("o título", () => {
 });
 
 describe("as insígnias", () => {
+  it("resumidas: com escolhidas, a grade fica atrás de um toque, e fecha de novo", async () => {
+    await montar({ grade: false });
+    expect(screen.queryByRole("button", { name: /, escolhida$/ })).toBeNull();
+    fireEvent.press(screen.getByRole("button", { name: /^Escolher insígnias \(\d+ liberadas\)$/ }));
+    expect(screen.getAllByRole("button", { name: /, escolhida$/ }).length).toBeGreaterThan(0);
+    fireEvent.press(screen.getByRole("button", { name: "Esconder a lista" }));
+    expect(screen.queryByRole("button", { name: /, escolhida$/ })).toBeNull();
+  });
+
   it("as escolhidas em ordem, e as abertas para pôr ou tirar", async () => {
     await montar();
     expect(screen.getByText("1. Colecionador")).toBeTruthy();

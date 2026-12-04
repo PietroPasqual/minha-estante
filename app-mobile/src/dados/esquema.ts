@@ -211,6 +211,8 @@ export const COLUNAS = {
       "moldura_cor",
       "cor_destaque",
     ],
+    // "Editar nome, @nick e bio" (Passo 16n, ADR 0068): o que a tela edita.
+    conta: ["user_id", "display_name", "username", "bio"],
     // A Privacidade (Passo 12d, ADR 0040): os três controles, e nada mais.
     privacidade: ["user_id", "visibilidade", "estante_visivel", "mostrar_nivel"],
   },
@@ -265,7 +267,8 @@ export const COLUNAS = {
   [T in Tabela]: Partial<Record<Escopo, readonly ColunaDe<T>[]>>;
 }>;
 
-export type Escopo = "proprias" | "deAmigo" | "publicas" | "vinculo" | "cabecalho" | "privacidade";
+export type Escopo =
+  "proprias" | "deAmigo" | "publicas" | "vinculo" | "cabecalho" | "privacidade" | "conta";
 
 export type TabelaComColunas = keyof typeof COLUNAS;
 

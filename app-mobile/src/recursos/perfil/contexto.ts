@@ -1,6 +1,7 @@
 import { obterCliente } from "@/dados/supabase";
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import type { LinhaLocal } from "@/recursos/leituras/repositorio";
+import type { ClienteDaConta, RespostaDoBanco } from "@/recursos/perfil/conta";
 import type { FonteDoPerfil, Resposta } from "@/recursos/perfil/servico";
 import { registrar } from "@/seguranca/logger";
 
@@ -87,4 +88,37 @@ export async function leiturasDoPerfil(
     registrar.aviso("não deu para ler as leituras do perfil", erro);
     return [];
   }
+}
+
+// ---------- o cliente da conta (Passo 16n, ADR 0068) ----------
+// Conferir a senha é entrar de novo com ela, como no site
+// (`conferirSenha`): a sessão que volta é a mesma conta.
+export function clienteDaConta(): ClienteDaConta {
+  const cliente = obterCliente();
+  return {
+    lerConta: async (userId, colunas) =>
+      (await cliente
+        .from("perfis")
+        .select(colunas)
+        .eq("user_id", userId)
+        .maybeSingle()) as RespostaDoBanco,
+    gravarConta: async (userId, campos, colunas) =>
+      (await cliente
+        .from("perfis")
+        .update(campos)
+        .eq("user_id", userId)
+        .select(colunas)
+        .maybeSingle()) as RespostaDoBanco,
+    nickDisponivel: async (nick) => {
+      const { data, error } = await cliente.rpc("nick_disponivel", { nick });
+      if (error) throw new Error(error.message);
+      return data !== false;
+    },
+    atualizarLogin: (dados) => cliente.auth.updateUser(dados),
+    conferirSenha: async (email, senha) => {
+      const { error } = await cliente.auth.signInWithPassword({ email, password: senha });
+      return !error;
+    },
+    sairDosOutros: () => cliente.auth.signOut({ scope: "others" }),
+  };
 }
