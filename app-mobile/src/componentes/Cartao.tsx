@@ -34,7 +34,7 @@ export function Cartao({
       style={[
         {
           borderWidth: borda.padrao,
-          borderColor: cor ?? paleta.linha,
+          borderColor: cor ?? paleta.ink,
           borderRadius: arredondamento,
           backgroundColor: pressionado ? paleta.surface2 : paleta.surface,
           overflow: "hidden",

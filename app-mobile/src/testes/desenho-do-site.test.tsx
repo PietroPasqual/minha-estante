@@ -91,15 +91,15 @@ describe("a capa", () => {
     expect(screen.getByText("R", { includeHiddenElements: true })).toBeTruthy();
   });
 
-  it("é chapada: o tamanho pedido, a borda fina e o canto de 8 (ADR 0062)", () => {
+  it("é chapada: o tamanho pedido, a borda do site e o canto curto (ADR 0065, ADR 0066)", () => {
     const { toJSON } = comTema(<Capa url={null} nome="X" largura={58} altura={84} />);
     const raiz = toJSON() as unknown as { props: { style: ViewStyle } };
     expect(StyleSheet.flatten(raiz.props.style)).toMatchObject({
       width: 58,
       height: 84,
-      borderWidth: 1,
-      borderColor: cores.claro.linha,
-      borderRadius: 8,
+      borderWidth: 2,
+      borderColor: cores.claro.ink,
+      borderRadius: 4,
       backgroundColor: cores.claro.coverBg,
     });
   });
@@ -241,12 +241,13 @@ const fundos = (raiz: ReactTestInstance) =>
     .filter(Boolean);
 
 describe("o vermelho com sentido", () => {
-  it("o +1 do cartão é o botão secundário, e não vermelho", () => {
+  it("o +1 do cartão é o botão secundário com o carimbo do site, e não vermelho", () => {
     cartao(obra());
     const botao = screen.getByRole("button", { name: "Avançar um capítulo de Berserk" });
     expect(fundos(botao)).not.toContain(cores.claro.red);
-    // o tom de cima da superfície, sem borda nem sombra
-    expect(fundos(botao)).toEqual([cores.claro.surface2]);
+    // o tom de cima da superfície, sobre a sombra dura na tinta (Passo 16j)
+    expect(fundos(botao)).toEqual([cores.claro.ink, cores.claro.surface2]);
+    expect(within(botao).getByTestId("sombra-do-carimbo")).toBeTruthy();
     const texto = within(botao).getByText("+1");
     expect(StyleSheet.flatten(texto.props.style as TextStyle).color).toBe(cores.claro.ink);
   });
@@ -279,7 +280,7 @@ describe("o vermelho com sentido", () => {
 });
 
 describe("as molduras da Descobrir", () => {
-  it("a linha é o cartão do Steely: superfície, borda fina e canto de 12", () => {
+  it("a linha é o cartão: superfície, borda do site e canto médio (ADR 0065, ADR 0066)", () => {
     comTema(
       <LinhaEmoldurada>
         <Text>Reacher</Text>
@@ -288,9 +289,9 @@ describe("as molduras da Descobrir", () => {
     const caixa = screen.getByText("Reacher").parent?.parent;
     expect(StyleSheet.flatten(caixa?.props.style as ViewStyle)).toMatchObject({
       backgroundColor: cores.claro.surface,
-      borderWidth: 1,
-      borderColor: cores.claro.linha,
-      borderRadius: 12,
+      borderWidth: 2,
+      borderColor: cores.claro.ink,
+      borderRadius: 6,
     });
   });
 
@@ -311,7 +312,7 @@ describe("o cartão chapado (ADR 0062)", () => {
   const caixa = () =>
     StyleSheet.flatten(screen.getByText("Dentro").parent?.parent?.props.style as ViewStyle);
 
-  it("é a superfície com a borda fina, e o canto corta o que está dentro", () => {
+  it("é a superfície com a borda do site (2, na tinta), e o canto corta o que está dentro", () => {
     comTema(
       <Cartao>
         <Text>Dentro</Text>
@@ -319,9 +320,9 @@ describe("o cartão chapado (ADR 0062)", () => {
     );
     expect(caixa()).toMatchObject({
       backgroundColor: cores.claro.surface,
-      borderWidth: 1,
-      borderColor: cores.claro.linha,
-      borderRadius: 12,
+      borderWidth: 2,
+      borderColor: cores.claro.ink,
+      borderRadius: 6,
       overflow: "hidden",
     });
   });

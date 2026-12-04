@@ -42,7 +42,7 @@ function Leque({ membros, largura, altura }: { membros: Obra[]; largura: number;
             backgroundColor: cor.surface2,
             borderWidth: borda.padrao,
             borderColor: cor.surface,
-            borderRadius: raio.pilula,
+            borderRadius: raio.pequeno,
             paddingHorizontal: 6,
             paddingVertical: 1,
           }}

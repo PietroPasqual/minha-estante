@@ -139,7 +139,7 @@ export default function Dados() {
           justifyContent: "center",
           alignItems: "center",
           borderWidth: borda.padrao,
-          borderColor: cor.linha,
+          borderColor: cor.ink,
           borderRadius: raio.medio,
           backgroundColor: exportando ? cor.disabledBg : cor.surface,
         }}
@@ -462,7 +462,7 @@ function BotaoDeBackup({
         justifyContent: "center",
         alignItems: "center",
         borderWidth: borda.padrao,
-        borderColor: cor.linha,
+        borderColor: cor.ink,
         borderRadius: raio.medio,
         backgroundColor: ocupado ? cor.disabledBg : cor.surface,
       }}

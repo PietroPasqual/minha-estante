@@ -101,7 +101,7 @@ export default function Privacidade() {
             justifyContent: "center",
             alignItems: "center",
             borderWidth: borda.padrao,
-            borderColor: cor.linha,
+            borderColor: cor.ink,
             borderRadius: raio.medio,
             backgroundColor: cor.surface,
           }}
@@ -417,7 +417,7 @@ function BotaoDoLote({
         alignItems: "center",
         paddingHorizontal: espaco.padrao,
         borderWidth: borda.padrao,
-        borderColor: cor.linha,
+        borderColor: cor.ink,
         borderRadius: raio.medio,
         backgroundColor: desligado ? cor.disabledBg : cor.surface,
       }}

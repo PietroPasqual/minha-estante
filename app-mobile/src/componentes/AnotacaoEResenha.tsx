@@ -20,7 +20,7 @@ function useEstilos() {
     cor,
     campo: {
       borderWidth: borda.padrao,
-      borderColor: cor.contorno,
+      borderColor: cor.ink,
       borderRadius: raio.medio,
       backgroundColor: cor.surface,
       paddingHorizontal: espaco.folgado,
@@ -62,7 +62,7 @@ function Marca({
           width: 22,
           height: 22,
           borderWidth: borda.padrao,
-          borderColor: marcada ? cor.red : cor.contorno,
+          borderColor: marcada ? cor.red : cor.ink,
           borderRadius: 6,
           backgroundColor: marcada ? cor.red : cor.surface,
           alignItems: "center",
@@ -108,7 +108,7 @@ function BotaoSalvar({
         justifyContent: "center",
         alignItems: "center",
         borderWidth: borda.padrao,
-        borderColor: ligado ? cor.red : cor.linha,
+        borderColor: ligado ? cor.red : cor.ink,
         borderRadius: raio.medio,
         backgroundColor: ligado ? cor.red : cor.disabledBg,
       }}

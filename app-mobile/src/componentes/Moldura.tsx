@@ -25,7 +25,7 @@ export function LinhaEmoldurada({
         gap: espaco.padrao,
         backgroundColor: cor.surface,
         borderWidth: borda.padrao,
-        borderColor: cor.linha,
+        borderColor: cor.ink,
         borderRadius: raio.medio,
         paddingVertical: 9,
         paddingHorizontal: 11,

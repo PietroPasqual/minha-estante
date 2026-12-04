@@ -129,8 +129,8 @@ export default function Importar() {
         justifyContent: "center",
         paddingHorizontal: espaco.folgado,
         borderWidth: principal ? borda.padrao : 0,
-        borderColor: cor.linha,
-        borderRadius: raio.pilula,
+        borderColor: cor.ink,
+        borderRadius: raio.pequeno,
         backgroundColor: principal ? (desligado ? cor.disabledBg : cor.red) : "transparent",
       }}
     >
@@ -171,7 +171,7 @@ export default function Importar() {
               style={{
                 minHeight: 48,
                 borderWidth: erro ? borda.enfase : borda.padrao,
-                borderColor: erro ? cor.red : cor.contorno,
+                borderColor: erro ? cor.red : cor.ink,
                 borderRadius: raio.pequeno,
                 backgroundColor: cor.surface,
                 paddingHorizontal: espaco.padrao,
@@ -267,7 +267,7 @@ export default function Importar() {
                         width: 24,
                         height: 24,
                         borderWidth: borda.padrao,
-                        borderColor: marcada ? cor.red : cor.contorno,
+                        borderColor: marcada ? cor.red : cor.ink,
                         borderRadius: 6,
                         backgroundColor: marcada ? cor.red : cor.surface,
                         alignItems: "center",

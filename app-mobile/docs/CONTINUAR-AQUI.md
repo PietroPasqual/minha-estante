@@ -46,7 +46,15 @@ o vermelho com sentido** (seção 0.36, ADR 0058), o **Passo 16d, os
 ícones do site** (seção 0.37, ADR 0059), o **Passo 16e, o Perfil do
 site** (seção 0.38, ADR 0060) e, em 08/10, o **Passo 16f, o banco depois
 da queda de rede** (seção 0.39, ADR 0061) e, em 03/12, o **Passo 16g, o
-desenho do Steely** (seção 0.40, ADR 0062).
+desenho do Steely** (seção 0.40, ADR 0062) e, em 04/12, o **Passo 16h,
+a conexão única do banco** (seção 0.41, ADR 0063) e o **Passo 16i, a
+conferência de ponta a ponta** (seção 0.42) e o **Passo 16j, o carimbo
+do site** (seção 0.43, ADR 0064) e o **Passo 16k, os cantos curtos**
+(ADR 0065) e o **Passo 16l, as bordas do site** (ADR 0066) e o
+**Passo 16m, as molduras do site** (seção 0.46, ADR 0067) e o
+**Passo 16n, as Configurações do site e o Perfil resumido** (seção 0.47,
+ADR 0068) e o **Passo 16o, Personalizar e os detalhes da obra nova**
+(seção 0.48, ADR 0069).
 Projeto Supabase de produção: `minhaEstante` (o ref fica no painel do Supabase e nos segredos do GitHub, não aqui)
 
 ---
@@ -829,7 +837,8 @@ para deixar as **molduras do avatar** (as 13 do site, `lib/molduras.js` e
 `MolduraArte.jsx`) para depois: o app ainda não tem nenhuma. A proposta
 feita: as 7 simples e as 3 desenhadas sem dependência nova; o fogo da
 Chama e da Sombra animado pede biblioteca de desenho (regra 10, decisão
-dele) ou uma versão parada.
+dele) ou uma versão parada. (Feito no Passo 16m, seção 0.46: as 14, com
+a arte do site numa WebView.)
 
 ## 0.39 O Passo 16f (08/10): o banco depois da queda de rede
 
@@ -882,6 +891,135 @@ Mutações: 25 de 25. Testes: 3.604. Custou **+83,9 KiB** nas duas
 plataformas (a fonte; o bundle diminuiu); a folga é de **121 KiB**.
 **Prévias de antes e depois mandadas ao dono; o APK espera o "pode
 gerar" dele.**
+
+## 0.41 O Passo 16h (04/12): a conexão única do banco
+
+Detalhe no ADR 0063. No APK do Passo 16g, a Estante, o Perfil, a Obra e
+as Recomendadas falharam ao ler o banco do aparelho minutos depois de
+abrir, com os dados da conta limpos e o servidor respondendo.
+
+- **A causa:** `banco.ts` e `local.ts` abriam o banco cada um por si e
+  guardavam a conexão depois do `await`; na abertura, vários pedidos
+  abriam juntos. No Android, cada abertura é um embrulho JS novo da mesma
+  conexão nativa, e o embrulho órfão a **fecha** quando o coletor de lixo
+  o recolhe.
+- **A correção:** `src/dados/conexao.ts` abre o banco uma vez e guarda a
+  promessa; os dois arquivos usam ela. Quem abrir o banco por fora traz
+  a corrida de volta.
+- **As telas:** a Obra que não pôde ser lida diz isso, com "Tentar de
+  novo" (não mais "não está mais na estante"); as Recomendadas sem a
+  estante dizem isso, em vez de carregar para sempre.
+- **O backend (sem mudança, para o dono decidir):** `buscar-trakt` e
+  `avisar-capitulos` não estão publicadas (o importador do Trakt do site
+  recebe 404); a migração `push_nativo` não está aplicada; os avisos do
+  advisor seguem.
+
+Testes: 3.612 (133 suítes), linhas 95,28%. +~1,1 KiB no Android; folga
+de 120 KiB. **A prova é o próximo APK, no aparelho do dono** (roteiro,
+item 0h); ele espera o "pode gerar".
+
+## 0.42 O Passo 16i (04/12): a conferência de ponta a ponta
+
+O dono pediu para validar o app inteiro (desenho coerente, sem bug de
+desenho, tudo funcionando) e trocar "Pilha" por "Home".
+
+- **"Home":** o nome da primeira aba, o título dela e as frases de
+  arquivar da Obra. O código continua chamando a tela de Pilha (nome
+  interno, arquivos e comentários).
+- **Como foi conferido:** a prévia web semeada (no scratchpad, sem
+  servidor) fotografou as 20 telas no escuro e no claro, roladas, com uma
+  varredura automática (coisa fora da tela, texto sobreposto, alvo
+  pequeno, erro da página); e um roteiro tocou 18 fluxos: +1 na Home,
+  abas, busca e filtros da Estante, grade/lombadas, abrir a obra, mudar
+  status, dar nota, editar e cancelar, Início, "+" da barra, criar obra e
+  achá-la na Estante, sessão do Ler, gênero no Descobrir, Perfil e
+  Configurações, Sobre. Os 18 passaram.
+- **O que estava errado e foi corrigido:**
+  - o nome "Adicionar" ficava 8 pt abaixo dos outros nomes da barra; o
+    círculo agora sobe e termina na altura dos ícones;
+  - o Sobre tinha os documentos em pílulas soltas; agora usa as linhas
+    agrupadas das Configurações (`LinhaDeMenu` ganhou `papel="link"`);
+  - a tela acesa do Ler: desligar o que nunca ligou rejeitava, e a
+    rejeição ficava solta; agora vai ao aviso do registro.
+- **Visto e deixado como está:** as meias-estrelas da nota têm 15 pt de
+  largura cada (a estrela inteira, 30); os textos que "sobrepõem" na
+  varredura são conteúdo rolando por baixo do topo e da barra, que são
+  opacos; os interruptores da prévia são os da web, não os do Android.
+
+Testes: 3.615 (133 suítes), linhas 95,28%. Android 6 516 558 bytes,
+folga 120 KiB. **O APK espera o "pode gerar" do dono.**
+
+## 0.43 O Passo 16j (04/12): o carimbo do site
+
+Detalhe no ADR 0064. O dono pediu que o app lembre "minimamente o site e
+o estilo em que tudo começou". Duas marcas do site, e só duas: a sombra
+dura com borda de 2 na tinta (`Carimbo`) no +1 e no "+" da barra — o que
+registra leitura —, e a Anton em caixa alta nos títulos das abas. O resto
+segue o ADR 0062. Testes: 3.620; folga de 119 KiB no Android. **O APK
+espera o "pode gerar" do dono.**
+
+## 0.44 O Passo 16k (04/12): os cantos curtos
+
+Detalhe no ADR 0065. "Deixar tudo meio quadrado": `raio` ficou 4, 6 e 8
+(era 8, 12 e 18), a pílula saiu e `raio.redondo` ficou só para o avatar e
+a estrela da capa. O "+" da barra virou um quadrado carimbado.
+
+## 0.45 O Passo 16l (04/12): as bordas do site e o avatar quadrado
+
+Detalhe no ADR 0066. A borda do site — 2, na tinta — em toda caixa
+(`borda.padrao` 1 → 2; `cor.linha`/`cor.contorno` → `cor.ink` nas
+bordas). Divisórias, gráficos e o que está desligado seguem apagados. O
+avatar do topo e o do Perfil viraram quadradinhos (`raio.medio`). Testes:
+3.620; folga de 119 KiB.
+
+## 0.46 O Passo 16m (04/12): as molduras do site, paradas e vivas
+
+Detalhe no ADR 0067. O avatar do topo (parado) e o do Perfil (vivo)
+mostram a foto (`avatar_url`) e a moldura escolhida no site, com a cor
+dela ou a do perfil. A arte é a do próprio site, gerada por
+`scripts/gerar-molduras.mjs` (rodar de novo quando uma moldura mudar: o
+`molduras-pacote.test` avisa) e desenhada numa WebView
+(`react-native-webview`, regra 10 no ADR); a Chama e a Sombra vivas são o
+fogo em canvas do site. A arte vai em LZMA (72 KB, contra 102 em gzip) e
+um decodificador próprio a abre. Testes: 3.656. **Folga de 3 KiB** no
+orçamento: o próximo passo com tela pede a conta nova do dono.
+
+**O quarto APK de teste saiu em 04/12** (Passos 16g a 16m), com o "pode
+gerar" do dono: run 47368628398 do `apk-de-teste.yml`, ~33 minutos de
+runner, artefato `estanty-teste` (35,2 MiB) válido até 18/12. O que
+conferir nele: o ROTEIRO, seções 0h a 0m.
+
+## 0.47 O Passo 16n (04/12): as Configurações do site e o Perfil resumido
+
+Detalhe no ADR 0068. As Configurações viraram o índice de categorias do
+site (fechadas ao abrir, cada uma com a frase do que tem dentro). Duas
+telas novas: "Sua conta" (nome, @nick e bio, com as regras do
+`useSalvarConta` do site) e "Segurança" (trocar a senha com a atual
+conferida antes; sair dos outros aparelhos). O Perfil ficou resumido
+com "ver mais" (Diário, Favoritas, a grade das insígnias), e os dois
+defeitos dos prints (o "Leitor desde" vazando, "Apaixon ado") saíram. A
+Nova obra ganhou o Buscar na altura do campo, o progresso lado a lado e
+os chips em grade. Testes: 3.695. **O teto do orçamento subiu** com o
+aval do dono (o medido + 256 KiB): folga de 256 KiB.
+
+## 0.48 O Passo 16o (04/12): Personalizar e os detalhes da obra nova
+
+Detalhe no ADR 0069. Tela nova "Personalizar" (Configurações → Aparência,
+ou o botão no Perfil): trocar a moldura (as trancadas dizem como se
+ganham, com o progresso), a cor da moldura, a cor do perfil e o status
+(emoji, frase e prazo), tudo gravado na hora. O catálogo das molduras e
+os nomes das cores vêm do site pelo gerador. A moldura já guardada conta
+como liberada (o aparelho só vê 182 dias de leitura). O Perfil mostra o
+status. A Nova obra ganhou "Mais detalhes": nota, favorito, pasta, link,
+capa, capítulo inicial, temporada e anotação, conferidos antes de a obra
+entrar. Foto, banner e blocos do perfil seguem só no site. Folga do
+orçamento: 224 KiB.
+
+**Passo 16p (04/12):** conferência das molduras, site × app, pixel a
+pixel (atualização no ADR 0067). Catálogo, paleta e a lista do banco
+batem; viva e animação idênticas; a parada passou a ser o SVG parado do
+site (antes faltavam 2 ladrilhos na Grade, e o Vampiro mudava de pose).
+Folga: 183 KiB.
 
 ## 1. O modo de trabalho (não é opcional)
 

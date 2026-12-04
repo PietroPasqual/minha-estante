@@ -15,6 +15,16 @@ import { valorDaChave, type DaChave } from "@/nucleo/daSessao";
 
 const TAG_DA_TELA_ACESA = "sessao-leitura";
 
+// O `deactivateKeepAwake` devolve promessa em umas plataformas e lança na
+// hora em outras: as duas falhas vão para o mesmo lugar.
+function desligarTelaAcesa(aoFalhar: (erro: unknown) => void): void {
+  try {
+    void Promise.resolve(deactivateKeepAwake(TAG_DA_TELA_ACESA)).catch(aoFalhar);
+  } catch (erro) {
+    aoFalhar(erro);
+  }
+}
+
 // ---------- a casca React do controle ----------
 // A regra mora em nucleo/sessaoLeitura.ts e a orquestração em controle.ts;
 // aqui só há o que precisa de React: o tique de 1 s para redesenhar, o
@@ -140,12 +150,14 @@ export function useSessaoLeitura(userId: string | null) {
   // Só com a preferência ligada, a tela em foco e a sessão LENDO: pausada ou
   // em intervalo, a tela pode apagar como sempre.
   const manterAcesa = emFoco && preferencias.telaAcesa && maquina.sessao?.estado === "lendo";
+  // Desligar o que nunca foi ligado REJEITA ("has not activated yet"), e
+  // ligar pode ser negado pelo sistema. Nenhum dos dois é erro da sessão:
+  // a tela só apaga como sempre. Sem o `catch`, era promessa rejeitada solta.
   useEffect(() => {
-    if (manterAcesa) void activateKeepAwakeAsync(TAG_DA_TELA_ACESA);
-    else void deactivateKeepAwake(TAG_DA_TELA_ACESA);
-    return () => {
-      void deactivateKeepAwake(TAG_DA_TELA_ACESA);
-    };
+    const engolir = (erro: unknown) => registrar.aviso("a tela acesa não mudou", erro);
+    if (manterAcesa) activateKeepAwakeAsync(TAG_DA_TELA_ACESA).catch(engolir);
+    else desligarTelaAcesa(engolir);
+    return () => desligarTelaAcesa(engolir);
   }, [manterAcesa]);
 
   const mudarPreferencia = useCallback(async (chave: keyof Preferencias, valor: boolean) => {

@@ -3,6 +3,7 @@ import { Tabs, useRouter } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Carimbo, DESLOCAMENTO_DO_CARIMBO } from "@/componentes/Carimbo";
 import {
   IconeCasa,
   IconeGlobo,
@@ -25,7 +26,7 @@ import {
 } from "@/design/tokens";
 
 const ROTULOS: Record<Destino, string> = {
-  pilha: "Pilha",
+  pilha: "Home",
   estante: "Estante",
   ler: "Ler",
   descobrir: "Descobrir",
@@ -128,7 +129,7 @@ export function BarraDeAbas({ state, navigation }: PropsDaBarra) {
           style={{
             width: 52,
             height: 30,
-            borderRadius: raio.pilula,
+            borderRadius: raio.pequeno,
             alignItems: "center",
             justifyContent: "center",
             backgroundColor: ativo ? tom(cor.red, 0.14) : "transparent",
@@ -147,7 +148,7 @@ export function BarraDeAbas({ state, navigation }: PropsDaBarra) {
         flexDirection: "row",
         alignItems: "flex-start",
         borderTopWidth: borda.padrao,
-        borderTopColor: cor.linha,
+        borderTopColor: cor.ink,
         backgroundColor: cor.paper,
         paddingTop: espaco.apertado,
         paddingBottom: Math.max(inserções.bottom, espaco.apertado),
@@ -163,20 +164,18 @@ export function BarraDeAbas({ state, navigation }: PropsDaBarra) {
       >
         {({ pressed }) => (
           <>
-            <View
-              style={{
-                width: 46,
-                height: 46,
-                marginTop: -6,
-                borderRadius: raio.pilula,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: cor.red,
-                transform: pressed ? [{ scale: 0.94 }] : undefined,
-              }}
+            {/* O carimbo do site (Passo 16j): borda de 2 na tinta e a sombra
+                dura; ao tocar, o círculo desce sobre ela. 46 + 3 da sombra,
+                subindo 17, terminam na altura dos ícones das abas (2 + 30);
+                a margem de 3 à esquerda devolve o centro. */}
+            <Carimbo
+              arredondamento={raio.medio}
+              fundo={cor.red}
+              pressionado={pressed}
+              style={{ width: 46, height: 46, marginTop: -17, marginLeft: DESLOCAMENTO_DO_CARIMBO }}
             >
               <IconeMais tamanho={24} cor={cor.sobreRed} />
-            </View>
+            </Carimbo>
             <Rotulo texto="Adicionar" cor={cor.muted} />
           </>
         )}

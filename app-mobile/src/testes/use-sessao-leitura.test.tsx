@@ -47,8 +47,13 @@ jest.mock("@/recursos/sessao/contexto", () => ({
 const mockEstante = { porId: jest.fn() };
 jest.mock("@/recursos/estante/contexto", () => ({ obterRepositorio: async () => mockEstante }));
 const mockErro = jest.fn();
+const mockAviso = jest.fn();
 jest.mock("@/seguranca/logger", () => ({
-  registrar: { erro: (...a: unknown[]) => mockErro(...a), aviso: jest.fn(), info: jest.fn() },
+  registrar: {
+    erro: (...a: unknown[]) => mockErro(...a),
+    aviso: (...a: unknown[]) => mockAviso(...a),
+    info: jest.fn(),
+  },
 }));
 
 const { useSessaoLeitura } = jest.requireActual<
@@ -325,6 +330,44 @@ describe("a tela acesa", () => {
     mockApagar.mockClear();
     unmount();
     expect(mockApagar).toHaveBeenCalledWith(TAG);
+  });
+
+  // O que o roteiro de ponta a ponta achou (Passo 16i): apagar a tela que
+  // nunca acendeu rejeita, e a rejeição ficava solta.
+  it("apagar o que nunca acendeu não deixa promessa rejeitada solta", async () => {
+    mockApagar.mockRejectedValue(new Error("has not activated yet"));
+    await gravada();
+    const { unmount } = montar();
+    await waitFor(() => expect(mockApagar).toHaveBeenCalledWith(TAG));
+    unmount();
+    await waitFor(() =>
+      expect(mockAviso).toHaveBeenCalledWith("a tela acesa não mudou", expect.any(Error))
+    );
+    expect(mockErro).not.toHaveBeenCalled();
+    mockApagar.mockResolvedValue(undefined);
+  });
+
+  it("apagar que lança na hora também vai ao aviso", async () => {
+    mockApagar.mockImplementation(() => {
+      throw new Error("sem suporte");
+    });
+    await gravada();
+    const { unmount } = montar();
+    await waitFor(() =>
+      expect(mockAviso).toHaveBeenCalledWith("a tela acesa não mudou", expect.any(Error))
+    );
+    unmount();
+    mockApagar.mockImplementation(async () => undefined);
+  });
+
+  it("acender negado pelo sistema vai ao aviso", async () => {
+    mockAcender.mockRejectedValueOnce(new Error("negado"));
+    await mockRepoSessao.mudarPreferencia("telaAcesa", true);
+    await gravada();
+    montar();
+    await waitFor(() =>
+      expect(mockAviso).toHaveBeenCalledWith("a tela acesa não mudou", expect.any(Error))
+    );
   });
 });
 

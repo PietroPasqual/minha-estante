@@ -1,0 +1,141 @@
+# 0067 — As molduras do site no avatar, paradas e vivas
+
+Data: 2026-12-04
+Situação: aceita no código; falta o olho do dono no aparelho (regra 11)
+Contexto do passo: Passo 16m. O dono perguntou se o app "puxa as molduras
+que fiz com as animações" (não puxava: o avatar era só a inicial) e pediu
+as duas etapas: (1) a foto e as molduras paradas, (2) as animadas.
+Muda: a proposta de 07/10 (seção 0.38 do CONTINUAR-AQUI), que deixava o
+fogo da Chama e da Sombra parado ou numa biblioteca de desenho.
+
+## O que o site faz
+
+- 14 molduras (`app-react/src/lib/molduras.js`), desenhadas em SVG por
+  `MolduraArte.jsx` (5 238 linhas): `viewBox="-25 -25 150 150"` numa caixa
+  de 150% da foto, em `inset: -25%`.
+- O desenho usa as variáveis do tema (`--acento-moldura`, `--acento`,
+  `--ink`, `--surface`, `--gold`, `--purple`), `color-mix`, cor relativa
+  (`oklch(from …)`) e 14 primitivas de filtro (`feTurbulence`,
+  `feDisplacementMap`, `feGaussianBlur`…). Nove se mexem por SMIL
+  (`<animate>`); a Chama e a Sombra vivas são fogo redesenhado num
+  `<canvas>` (`lib/molduraViva.js`).
+- Só os avatares grandes animam; quem pediu menos movimento vê parada.
+- A Soneca e o Inverno mostram a Kuromi e a Beatrice para quem **olha** e
+  tem a cortesia (`molduras_cedidas`).
+- A cor é a da moldura (`moldura_cor`) ou a do perfil (`cor_destaque`),
+  ids da paleta (`lib/paletaPerfil.js`), na variação do tema de quem olha.
+
+## A decisão
+
+1. **A arte é a do site, gerada, e não redesenhada.** O
+   `scripts/gerar-molduras.mjs` renderiza o `MolduraArte` do próprio site
+   (o vite do `app-react` + `renderToPipeableStream`), empacota o fogo
+   vivo com o esbuild do site e grava um arquivo por moldura em
+   `assets/molduras/`, mais `src/recursos/molduras/pacote.ts` (os
+   `require` e a paleta). O react-native-svg não desenha os filtros, o
+   `color-mix` nem o SMIL, e uma cópia à mão ficaria para trás na primeira
+   moldura nova. O `molduras-pacote.test` recalcula a impressão digital
+   dos seis fontes do site e reprova quando eles mudam sem o pacote ser
+   gerado de novo.
+2. **Quem desenha é uma WebView** (`react-native-webview`, dependência
+   nova — ver "Regra 10"), uma por avatar com moldura, sem toque, sem foco
+   e sem navegação: a página é montada pelo app, com política de conteúdo
+   `default-src 'none'`, e só `about:blank`/`data:` carregam. Na web (a
+   prévia), um `<iframe sandbox="allow-scripts">` com a mesma página.
+3. **LZMA, e não gzip.** Medido: as 14 molduras e o fogo dão 102 KB em
+   gzip e 72 KB em LZMA (`xz --format=lzma`, `pb=0`). O brotli daria o
+   mesmo, mas não abre em toda WebView. O decodificador (LZMA1, ~120
+   linhas) vai como **texto** dentro da página (`recursos/molduras/lzma.ts`):
+   o Hermes guarda função como bytecode e não devolve o fonte. O teste
+   abre todo arquivo do pacote com ele; abrir o maior (Vampiro, 117 KB)
+   leva ~10 ms no Node.
+4. **Parada é a viva com o relógio no zero** (`pauseAnimations()` +
+   `setCurrentTime(0)`), e não um segundo desenho, que dobraria o pacote.
+   Comparado no Chromium: 6 das 12 molduras em SVG saem idênticas ao
+   desenho parado do site; nas outras 6 (Grade, Cantos, Orelhas, Árvore,
+   Vampiro, Inverno) é o primeiro quadro da animação, com uma peça em
+   outra posição. A Chama e a Sombra paradas são o SVG delas.
+5. **Onde:** o avatar do topo das abas (40, **parado**, como os avatares
+   pequenos do site) e o do Perfil (76, **vivo**). Movimento reduzido no
+   aparelho deixa os dois parados.
+6. **A foto:** `avatar_url`, só `https://` (nada de `file:`, `content:`,
+   `data:`), no quadrado de canto curto (ADR 0066), com o `Image` do React
+   Native (o mesmo da capa; o `expo-image` não entrou no pacote). Foto que
+   não abre volta para a inicial; sem foto, a inicial (o topo mantém a
+   pessoa desenhada).
+7. **Com moldura, o contorno fica transparente** (mesmo tamanho): é o que
+   o site faz, onde a moldura é o contorno.
+8. **As colunas:** o escopo `cabecalho` de `perfis` ganha `avatar_url`,
+   `moldura`, `moldura_cor` e `cor_destaque` (a RLS deixa o dono ler a
+   própria linha). A aparência é lida uma vez por conta e por abertura
+   (`recursos/perfil/aparencia.ts`) e o Perfil, quando lê a linha, avisa
+   o topo.
+9. **A cortesia:** no app, o único avatar com moldura é o do dono da
+   conta, e a Soneca e o Inverno só são escolhidos por quem recebeu a
+   cortesia. O pacote leva só o desenho **com** o presente; o app não lê
+   `molduras_cedidas`.
+
+## Atualização do Passo 16p (04/12): a parada é a do site
+
+A conferência pixel a pixel (o `Avatar` do site no Chromium × a página da
+WebView do app; 14 molduras × 2 temas × 4 cores) achou o item 4 visível:
+na Grade parada, o quadro zero da animação tem 2 dos 4 ladrilhos; no
+Vampiro, o morcego de baixo sai noutra pose; Árvore, Inverno e outras
+mudam pétalas e estrelas de lugar. Com a folga de 224 KiB do 16o, o
+gerador passa a levar o SVG parado do site (`<id>.parada.svg.lzma`,
+`PARADAS` no pacote) nas 9 em que ele difere do vivo: +39 KB. O avatar
+parado (o topo, ou com "menos movimento") usa esse. Medido depois: no
+mesmo quadro, a viva difere em no máximo 0,04% dos pixels (serrilhado);
+a parada, 0,045%; no meio da animação (0,7 s, 1,9 s, 3,3 s), 0,01%.
+
+## Regra 10: as dependências
+
+- **`react-native-webview` 13.16.1** (a versão do SDK 57): sem ela, as
+  molduras teriam de ser redesenhadas sem os filtros e sem a animação,
+  que é o que o dono pediu. O JavaScript do passo inteiro (a WebView, o
+  avatar, a aparência e o decodificador) soma +45 KiB no export; o código
+  nativo dela vai no binário, fora da régua do `orcamento.json`.
+- **`expo-asset`** já estava no pacote (o `expo-font` usa); entra no
+  `package.json` porque o app agora o importa direto. O plugin que o
+  `expo install` pôs no `app.json` foi tirado: os assets já vão pelo
+  Metro.
+- O gerador usa o `vite`/`esbuild`/`react` do `app-react` e o `xz` do
+  sistema; nada disso entra no app.
+
+## Medido nesta execução
+
+- Orçamento (`expo export` + `npm run orcamento`): Android 6 635 471 bytes
+  (bundle 4 731 KiB + assets 1 749 KiB), iOS 5 368 569 (4 437 + 806).
+  **Folga de 3 KiB nas duas**, contra 119 antes: +115 KiB, dos quais
+  70 KiB de arte (71 906 bytes) e 45 KiB de JavaScript (iOS +45 943,
+  Android +46 074 bytes de bundle, medidos contra o commit anterior). O teto não mudou; o próximo passo com tela não
+  cabe sem uma conta nova do dono (a regra dele: o medido + 256 KiB).
+- Com o gzip, o export passava do teto por 19 KiB nas duas; foi o que
+  levou ao LZMA e a levar só a Soneca e o Inverno com presente.
+- `npm run conferir`: 138 suítes, 3 656 testes, linhas 95,34%. Novos:
+  `molduras-pacote` (7), `molduras-desenho` (10), `molduras-arquivos`
+  (4), `avatar` (14); `perfil-servico` e `perfil-tela` seguem as colunas
+  novas.
+- Prévia web, no escuro e no claro: as 8 molduras conferidas no topo e no
+  Perfil (Chama, Anel com Preto, Vampiro, Soneca com a Kuromi, Inverno
+  com a Beatrice, Orelhas com Branco, Sombra, Árvore sem foto); o Perfil
+  anima (Chama em canvas, Tracejada em SMIL), o topo fica parado; os 18
+  fluxos passam, sem erro de página.
+
+## Riscos
+
+- **Memória:** cada avatar com moldura é uma WebView. O topo existe nas
+  quatro abas, que ficam montadas: até cinco WebViews pequenas, só para
+  quem escolheu moldura. Se pesar no aparelho do dono, o topo pode trocar
+  para a imagem parada já renderizada.
+- **Sem emulador** (sem KVM): WebView transparente no Android, a cor
+  relativa `oklch(from …)` do fogo (Chromium 119+, iOS 18) e o SMIL no
+  WKWebView ficam para o APK (regra 11).
+- O primeiro desenho do "menos movimento" começa como "não": o fogo pode
+  ser lido antes de o app saber, e a moldura para em seguida.
+
+## Rollback
+
+Reverter o commit do Passo 16m: some a WebView, o `expo-asset` direto, o
+`metro.config.js`, os assets e as colunas novas do cabeçalho; o avatar
+volta à inicial e à pessoa desenhada.

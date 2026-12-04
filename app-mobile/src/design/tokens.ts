@@ -137,15 +137,15 @@ export const espaco = {
 } as const;
 
 export const borda = {
-  padrao: 1,
-  enfase: 2,
+  padrao: 2,
+  enfase: 3,
 } as const;
 
 export const raio = {
-  pequeno: 8,
-  medio: 12,
-  grande: 18,
-  pilula: 999,
+  pequeno: 4,
+  medio: 6,
+  grande: 8,
+  redondo: 999,
 } as const;
 
 export const ALTURA_DO_CONTROLE = 48;

@@ -215,7 +215,7 @@ export default function Pilha() {
   };
 
   return (
-    <Tela titulo="Pilha" naAba comMarca>
+    <Tela titulo="Home" naAba comMarca>
       {aviso ? (
         <AvisoComDesfazer
           texto={aviso.texto}
@@ -393,8 +393,8 @@ function MetaDaSemana({ resumo, alvo }: { resumo: Resumo; alvo: number }) {
           style={{
             height: 12,
             borderWidth: borda.padrao,
-            borderColor: cor.linha,
-            borderRadius: raio.pilula,
+            borderColor: cor.ink,
+            borderRadius: raio.pequeno,
             backgroundColor: cor.surface2,
             overflow: "hidden",
           }}
@@ -446,8 +446,8 @@ function Sequencia({ atual, hojeLido }: { atual: number; hojeLido: boolean }) {
         alignItems: "center",
         gap: 4,
         borderWidth: borda.padrao,
-        borderColor: cor.linha,
-        borderRadius: raio.pilula,
+        borderColor: cor.ink,
+        borderRadius: raio.pequeno,
         paddingHorizontal: espaco.apertado,
         paddingVertical: 2,
         backgroundColor: hojeLido ? cor.surface : cor.surface2,
@@ -530,7 +530,7 @@ function NaMesa({
                   style={{
                     marginTop: 4,
                     height: 6,
-                    borderRadius: raio.pilula,
+                    borderRadius: raio.pequeno,
                     backgroundColor: cor.surface2,
                     overflow: "hidden",
                   }}
@@ -539,7 +539,7 @@ function NaMesa({
                     style={{
                       width: `${Math.round(parte * 100)}%`,
                       height: "100%",
-                      borderRadius: raio.pilula,
+                      borderRadius: raio.pequeno,
                       backgroundColor: cor.red,
                     }}
                   />

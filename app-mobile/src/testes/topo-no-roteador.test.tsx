@@ -49,7 +49,7 @@ const ROTAS = {
       <Tabs.Screen name="descobrir" />
     </Tabs>
   ),
-  "(abas)/index": () => <Aba titulo="Pilha" />,
+  "(abas)/index": () => <Aba titulo="Home" />,
   "(abas)/estante": () => <Aba titulo="Estante" />,
   "(abas)/ler": () => <Aba titulo="Ler" />,
   "(abas)/descobrir": () => <Aba titulo="Descobrir" />,
@@ -118,7 +118,7 @@ it("o Voltar volta UMA tela", () => {
   expect(app.getPathname()).toBe("/descobrir");
 });
 
-it("o Início desempilha tudo e para na Pilha, de qualquer aba", () => {
+it("o Início desempilha tudo e para na Home, de qualquer aba", () => {
   const app = renderRouter(ROTAS, { initialUrl: "/estante" });
   tocar("Perfil");
   fireEvent.press(screen.getByRole("tab", { name: "Configurações" }));
@@ -126,7 +126,7 @@ it("o Início desempilha tudo e para na Pilha, de qualquer aba", () => {
   expect(app.getPathname()).toBe("/privacidade");
   tocar("Início");
   expect(app.getPathname()).toBe("/");
-  expect(screen.getByText("conteúdo: Pilha")).toBeTruthy();
+  expect(screen.getByText("conteúdo: Home")).toBeTruthy();
   // E não sobrou nada embaixo: o "voltar" da pilha de telas acabou.
   expect(router.canGoBack()).toBe(false);
 });
@@ -146,6 +146,6 @@ it("a barra de abas leva a cada uma das quatro abas", () => {
   expect(app.getPathname()).toBe("/ler");
   tocar("Estante");
   expect(app.getPathname()).toBe("/estante");
-  tocar("Pilha");
+  tocar("Home");
   expect(app.getPathname()).toBe("/");
 });

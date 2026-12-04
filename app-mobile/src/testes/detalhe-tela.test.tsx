@@ -114,3 +114,42 @@ describe("o detalhe", () => {
     await waitFor(() => expect(abrirUrl).not.toHaveBeenCalled());
   });
 });
+
+// ---------- a leitura que falhou não vira "a obra sumiu" (ADR 0063) ----------
+// No APK de 04/12, a conexão do aparelho morreu e a Obra dizia "não está
+// mais na estante" de uma obra que estava lá.
+describe("a obra que não pôde ser lida", () => {
+  const montar = () =>
+    render(
+      <ProvedorDeTema>
+        <Detalhe />
+      </ProvedorDeTema>
+    );
+
+  test("diz que não pôde ler, e não que a obra saiu da estante", async () => {
+    mockRepo.porId.mockRejectedValueOnce(new Error("Access to closed resource"));
+    montar();
+    expect(
+      await screen.findByText("Não foi possível ler esta obra no aparelho agora.")
+    ).toBeTruthy();
+    expect(screen.queryByText("Esta obra não está mais na estante deste aparelho.")).toBeNull();
+  });
+
+  test("o Tentar de novo lê outra vez e mostra a obra", async () => {
+    mockRepo.porId.mockRejectedValueOnce(new Error("Access to closed resource"));
+    montar();
+    await screen.findByText("Não foi possível ler esta obra no aparelho agora.");
+    mockRepo.porId.mockResolvedValueOnce(obra());
+    fireEvent.press(screen.getByRole("button", { name: "Tentar de novo" }));
+    expect(await screen.findByText("Editar a obra")).toBeTruthy();
+    expect(screen.queryByText("Não foi possível ler esta obra no aparelho agora.")).toBeNull();
+  });
+
+  test("a obra que de fato sumiu continua com a frase dela", async () => {
+    mockRepo.porId.mockResolvedValueOnce(null);
+    montar();
+    expect(
+      await screen.findByText("Esta obra não está mais na estante deste aparelho.")
+    ).toBeTruthy();
+  });
+});

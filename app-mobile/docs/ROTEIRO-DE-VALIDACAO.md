@@ -125,6 +125,99 @@ se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
 - [ ] **No Android fraco e no tema claro:** a borda fina dos cartões
       nítida, sem sumir, e os selos "Faltam N" legíveis.
 
+## 0h. A conexão única do banco (ADR 0063)
+
+- [ ] Abrir o app já logado e esperar a sincronização. Usar Estante,
+      Perfil, uma Obra e o Descobrir **por uns 5 minutos**, indo e
+      voltando. **Não deve** aparecer "Não foi possível ler a estante",
+      nem "Esta obra não está mais na estante" numa obra que está lá.
+- [ ] As Recomendadas do Descobrir aparecem, e não ficam em
+      "carregando as sugestões…".
+- [ ] Fechar o app de vez, abrir de novo e repetir rápido: mesma coisa.
+
+## 0i. A conferência de ponta a ponta (Passo 16i)
+
+- [ ] A primeira aba se chama **Home**, e o título dela também.
+- [ ] Na barra, "Adicionar" fica na mesma linha de "Home", "Estante",
+      "Ler" e "Descobrir"; o círculo vermelho sobe um pouco acima da
+      barra sem cobrir o nome.
+- [ ] Sobre: os três documentos em linhas com ícone e seta, como nas
+      Configurações, e cada um abre no navegador.
+
+## 0j. O carimbo do site (ADR 0064)
+
+- [ ] O +1 (Home, Estante, Obra) e o "+" da barra têm a borda e a sombra
+      dura; ao apertar, descem sobre a sombra. **Perguntar ao dono:**
+      lembra o site?
+- [ ] Os títulos ESTANTE, LER e DESCOBRIR na letra da logo.
+- [ ] No escuro, a sombra clara não incomoda.
+
+## 0k. Os cantos curtos (ADR 0065)
+
+- [ ] Cartões, botões, chips e campos com o canto curto; o avatar e a
+      estrela da capa continuam redondos. **Perguntar ao dono:** o "+"
+      quadrado no meio da barra ficou bom?
+
+## 0l. As bordas do site (ADR 0066)
+
+- [ ] Cartões, campos, chips e botões com a borda de 2 na cor do texto,
+      no claro e no escuro. **Perguntar ao dono:** no escuro, a borda
+      clara pesa?
+- [ ] O avatar do topo e o do Perfil são quadradinhos.
+
+## 0m. As molduras do site (ADR 0067)
+
+- [ ] Com foto no site: o topo e o Perfil mostram a foto, quadrada. Sem
+      foto: a pessoa desenhada no topo, a inicial no Perfil.
+- [ ] Com moldura no site: ela aparece em volta da foto, com a cor
+      escolhida, **parada no topo** e **mexendo no Perfil** (a Chama e a
+      Sombra com o fogo vivo). Fundo transparente, sem caixa branca.
+- [ ] Trocar a moldura ou a cor no site, fechar e abrir o app. **Deve:**
+      o topo e o Perfil com a nova.
+- [ ] Ligar "Reduzir movimento" no aparelho. **Deve:** a do Perfil para.
+- [ ] Tocar o avatar do topo. **Deve:** abrir o Perfil (a moldura não
+      rouba o toque).
+- [ ] **Perguntar ao dono:** a moldura parada no topo fica bem pequena
+      assim? E o app pesa ou esquenta com a do Perfil animando?
+
+## 0n. As Configurações do site e o Perfil resumido (ADR 0068)
+
+- [ ] Configurações: as seis categorias fechadas, cada uma com a frase;
+      tocar abre, tocar de novo fecha. Sua conta mostra o e-mail.
+- [ ] Sua conta → Editar nome, @nick e bio: os campos vêm preenchidos;
+      "Salvar" só acende quando algo mudou. Trocar a bio e salvar.
+      **Deve:** "Perfil atualizado." e o site mostrar a bio nova.
+- [ ] Pôr um @nick de 2 letras, ou um que já existe. **Deve:** a frase
+      vermelha, e nada mudar.
+- [ ] Trocar o nome. **Deve:** o Perfil e o site com o nome novo.
+- [ ] Segurança → trocar a senha com a atual errada. **Deve:** "Senha
+      atual incorreta." Com a certa: "Senha trocada", e entrar no site
+      com a nova.
+- [ ] Sair de todos os outros aparelhos (com o site aberto noutro lugar).
+      **Deve:** este aparelho continua dentro; o site cai em até uma hora.
+- [ ] Perfil: o "Leitor desde" dentro do cartão; as insígnias sem nome
+      partido; Diário com dois meses e "Mais N em …"; Favoritas com seis e
+      "Ver todas (N)"; a grade das insígnias atrás de "Escolher insígnias".
+- [ ] Nova obra: "Buscar" da altura do campo; capítulos lado a lado;
+      status em grade; as tags aparecem separadas embaixo do campo.
+
+## 0o. Personalizar e os detalhes da obra nova (ADR 0069)
+
+- [ ] Perfil → "Personalizar" (e Configurações → Aparência → "Moldura,
+      cores e status"): a prévia com a sua moldura e o status.
+- [ ] Tocar numa moldura liberada. **Deve:** a prévia, o topo e o Perfil
+      trocarem, e o site mostrar a mesma.
+- [ ] As trancadas: o cadeado, como se ganha e o progresso; tocar não faz
+      nada. A Soneca/Inverno só para quem ganhou.
+- [ ] Cor da moldura e cor do perfil. **Deve:** a moldura mudar de cor; o
+      site com a mesma cor.
+- [ ] Status: tocar na sugestão "📖 lendo …", escolher "4 horas",
+      Publicar. **Deve:** o status ao lado do nome no Perfil e no site;
+      depois do prazo, some. "Tirar o status" limpa.
+- [ ] Nova obra → "Mais detalhes": nota, favorito, pasta e anotação;
+      Adicionar. **Deve:** a obra com tudo isso no detalhe e no site.
+- [ ] Capa com `http://`. **Deve:** a frase vermelha, e a obra não entra.
+
 ## 1. Entrar
 
 - [ ] Criar a conta de teste. **Deve:** dizer "Conta criada. Confira seu

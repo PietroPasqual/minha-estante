@@ -2,7 +2,12 @@ import { Children, Fragment, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { Cartao } from "@/componentes/Cartao";
-import { IconeChevronDir, type PropsDeIcone } from "@/componentes/Icones";
+import {
+  IconeChevronBaixo,
+  IconeChevronCima,
+  IconeChevronDir,
+  type PropsDeIcone,
+} from "@/componentes/Icones";
 import { useTema } from "@/design/tema";
 import { tom } from "@/design/tom";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
@@ -28,7 +33,7 @@ export function GrupoDeLinhas({ children }: { children: ReactNode }) {
   );
 }
 
-// O quadro do ícone: o canto de 12 e o tom da cor por trás do traço. O
+// O quadro do ícone: o canto médio (ADR 0065) e o tom da cor por trás do traço. O
 // ícone é desenho (3:1): as cores de status, cheias sobre o próprio tom,
 // passam disso; o dourado não passa no claro, e quem quer dourado usa a
 // `badgeRatingInk` (o contraste.test confere as duas).
@@ -70,6 +75,7 @@ export function LinhaDeMenu({
   icone,
   corDoIcone,
   aoTocar,
+  papel = "button",
 }: {
   rotulo: string;
   detalhe?: string;
@@ -77,12 +83,15 @@ export function LinhaDeMenu({
   icone: (props: PropsDeIcone) => React.ReactElement;
   corDoIcone?: string;
   aoTocar: () => void;
+  // "link" quando a linha sai do app (os documentos do Sobre abrem no
+  // navegador): o leitor de tela avisa que é um endereço, não uma tela.
+  papel?: "button" | "link";
 }) {
   const { cor } = useTema();
   return (
     <Pressable
       onPress={aoTocar}
-      accessibilityRole="button"
+      accessibilityRole={papel}
       accessibilityLabel={rotulo}
       accessibilityHint={dica}
       style={({ pressed }) => ({
@@ -115,5 +124,87 @@ export function LinhaDeMenu({
       </View>
       <IconeChevronDir tamanho={18} cor={cor.muted} />
     </Pressable>
+  );
+}
+
+// ---------- a categoria que abre (Passo 16n, ADR 0068) ----------
+// As Configurações do site são um índice: cada categoria diz em uma linha
+// o que tem dentro, e só abre quando tocada. Aqui é o mesmo, no cartão da
+// lista agrupada: fechada, a tela inteira cabe numa olhada.
+export function CategoriaDeConfig({
+  titulo,
+  resumo,
+  icone,
+  corDoIcone,
+  aberta,
+  aoAlternar,
+  children,
+}: {
+  titulo: string;
+  resumo: string;
+  icone: (props: PropsDeIcone) => React.ReactElement;
+  corDoIcone?: string;
+  aberta: boolean;
+  aoAlternar: () => void;
+  children: ReactNode;
+}) {
+  const { cor } = useTema();
+  const linhas = Children.toArray(children).filter(Boolean);
+  return (
+    <Cartao arredondamento={raio.grande}>
+      <Pressable
+        onPress={aoAlternar}
+        accessibilityRole="button"
+        accessibilityLabel={titulo}
+        accessibilityHint={resumo}
+        accessibilityState={{ expanded: aberta }}
+        style={({ pressed }) => ({
+          minHeight: 68,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 14,
+          paddingVertical: espaco.padrao,
+          paddingHorizontal: 14,
+          backgroundColor: pressed ? cor.surface2 : "transparent",
+        })}
+      >
+        <QuadroDeIcone icone={icone} cor={corDoIcone} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={{ fontFamily: familias.corpoBold, fontSize: 16, color: cor.ink }}>
+            {titulo}
+          </Text>
+          <Text
+            numberOfLines={aberta ? undefined : 2}
+            style={{
+              fontFamily: familias.corpo,
+              fontSize: tipografia.meta.tamanho,
+              lineHeight: tipografia.meta.entrelinha,
+              color: cor.muted,
+            }}
+          >
+            {resumo}
+          </Text>
+        </View>
+        {aberta ? (
+          <IconeChevronCima tamanho={18} cor={cor.muted} />
+        ) : (
+          <IconeChevronBaixo tamanho={18} cor={cor.muted} />
+        )}
+      </Pressable>
+      {aberta ? (
+        <View style={{ borderTopWidth: borda.padrao, borderTopColor: cor.linha }}>
+          {linhas.map((linha, i) => (
+            <Fragment key={i}>
+              {i > 0 ? (
+                <View
+                  style={{ height: borda.padrao, backgroundColor: cor.linha, marginLeft: 68 }}
+                />
+              ) : null}
+              {linha}
+            </Fragment>
+          ))}
+        </View>
+      ) : null}
+    </Cartao>
   );
 }

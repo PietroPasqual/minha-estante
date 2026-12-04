@@ -9,6 +9,7 @@ import {
   nomeDaConta,
   perfilDaConta,
   perfilDaLinha,
+  salvarAparencia,
   salvarEscolha,
   totaisDaResposta,
   type FonteDoPerfil,
@@ -48,6 +49,13 @@ const LINHA = {
   titulo: "Colecionador",
   insignias: ["colecionador", "sociavel"],
   mostrar_nivel: true,
+  avatar_url: "https://fotos.exemplo/ana.png",
+  moldura: "chama",
+  moldura_cor: null,
+  cor_destaque: "oceano",
+  status_emoji: "📖",
+  status_texto: "lendo Berserk",
+  status_expira_em: null,
 };
 
 const PERFIL = {
@@ -56,6 +64,24 @@ const PERFIL = {
   titulo: "Colecionador",
   insignias: ["colecionador", "sociavel"],
   mostrarNivel: true,
+  foto: "https://fotos.exemplo/ana.png",
+  moldura: "chama",
+  corDaMoldura: null,
+  corDestaque: "oceano",
+  statusEmoji: "📖",
+  statusTexto: "lendo Berserk",
+  statusExpiraEm: null,
+};
+
+// Sem a aparência escolhida no site (Passo 16m, ADR 0067).
+const SEM_APARENCIA = {
+  foto: null,
+  moldura: null,
+  corDaMoldura: null,
+  corDestaque: null,
+  statusEmoji: null,
+  statusTexto: null,
+  statusExpiraEm: null,
 };
 
 const TOTAIS = {
@@ -84,7 +110,8 @@ function fonte(campos: Partial<FonteDoPerfil> = {}) {
 }
 
 const AGORA = () => Date.parse("2026-10-02T12:00:00Z");
-const COLUNAS = "user_id,display_name,username,titulo,insignias,mostrar_nivel";
+const COLUNAS =
+  "user_id,display_name,username,titulo,insignias,mostrar_nivel,avatar_url,moldura,moldura_cor,cor_destaque,status_emoji,status_texto,status_expira_em";
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -99,6 +126,7 @@ describe("a linha vira o que a tela mostra", () => {
       titulo: null,
       insignias: ["a"],
       mostrarNivel: true,
+      ...SEM_APARENCIA,
     });
     expect(perfilDaLinha({ insignias: "colecionador", mostrar_nivel: false })).toEqual({
       displayName: null,
@@ -106,9 +134,26 @@ describe("a linha vira o que a tela mostra", () => {
       titulo: null,
       insignias: [],
       mostrarNivel: false,
+      ...SEM_APARENCIA,
     });
     expect(perfilDaLinha(null)).toBeNull();
     expect(perfilDaLinha("linha")).toBeNull();
+  });
+
+  it("a foto só vale por https; a moldura e as cores são ids, como vieram", () => {
+    for (const avatar_url of [
+      "http://x/a.png",
+      "file:///a.png",
+      "data:image/png;base64,AA",
+      "https://a b",
+      7,
+    ]) {
+      expect(perfilDaLinha({ ...LINHA, avatar_url })?.foto).toBeNull();
+    }
+    expect(perfilDaLinha({ ...LINHA, moldura: " ", moldura_cor: "preto" })).toMatchObject({
+      moldura: null,
+      corDaMoldura: "preto",
+    });
   });
 
   it("o nome: o do login, o apelido, ou Leitor — como no cabeçalho da web", () => {
@@ -277,6 +322,62 @@ describe("gravar o título e as insígnias", () => {
     )) as FalhaDoPerfil;
     expect(falha.codigo).toBe("");
     expect(falha.message).toBe("");
+  });
+});
+
+// ---------- a moldura, as cores e o status (Passo 16o, ADR 0069) ----------
+describe("gravar a aparência", () => {
+  it("grava só o pedido, confere o que voltou e guarda no aparelho", async () => {
+    const f = fonte();
+    const a = armazem();
+    const p = await salvarAparencia(f, "ana", { moldura: "anel", cor_destaque: "rubi" }, a, AGORA);
+    expect(f.gravar).toHaveBeenCalledWith(
+      "ana",
+      { moldura: "anel", cor_destaque: "rubi" },
+      COLUNAS
+    );
+    expect(p.moldura).toBe("anel");
+    expect(p.corDestaque).toBe("rubi");
+    expect(JSON.parse(a.dados.get(chaveDoPerfil("ana")) as string)).toMatchObject({
+      moldura: "anel",
+      em: "2026-10-02T12:00:00.000Z",
+    });
+  });
+
+  it("o prazo volta no formato do banco e vale o mesmo instante", async () => {
+    const f = fonte({
+      gravar: jest.fn(async () =>
+        ok({ ...LINHA, status_texto: "oi", status_expira_em: "2026-10-02T15:00:00+00:00" })
+      ),
+    });
+    const p = await salvarAparencia(
+      f,
+      "ana",
+      { status_texto: "oi", status_expira_em: "2026-10-02T15:00:00.000Z" },
+      armazem(),
+      AGORA
+    );
+    expect(p.statusTexto).toBe("oi");
+  });
+
+  it("o servidor que devolve outra coisa não é sucesso", async () => {
+    const velha = fonte({ gravar: jest.fn(async () => ok(LINHA)) });
+    await expect(salvarAparencia(velha, "ana", { moldura: "anel" }, armazem())).rejects.toThrow(
+      "o servidor não confirmou"
+    );
+  });
+
+  it("sem linha, SEM_PERFIL; com erro, a falha do banco", async () => {
+    await expect(
+      salvarAparencia(fonte({ gravar: jest.fn(async () => ok(null)) }), "ana", { moldura: null })
+    ).rejects.toMatchObject({ codigo: SEM_PERFIL });
+    await expect(
+      salvarAparencia(
+        fonte({ gravar: jest.fn(async () => erro("23514", "violates check constraint")) }),
+        "ana",
+        { status_texto: "x" }
+      )
+    ).rejects.toBeInstanceOf(FalhaDoPerfil);
   });
 });
 

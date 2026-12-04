@@ -1,7 +1,7 @@
 import * as Haptics from "expo-haptics";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, Text } from "react-native";
 
 import { AbasDoPerfil } from "@/componentes/CartoesDoPerfil";
 import {
@@ -11,13 +11,14 @@ import {
   IconeCaixa,
   IconeCompartilhar,
   IconeGuia,
+  IconeLapis,
   IconeLixeira,
   IconeOlho,
+  IconePessoa,
   IconeSair,
 } from "@/componentes/Icones";
-import { Cartao } from "@/componentes/Cartao";
-import { GrupoDeLinhas, LinhaDeMenu } from "@/componentes/Lista";
-import { Tela, TituloDeSecao } from "@/componentes/Tela";
+import { CategoriaDeConfig, LinhaDeMenu } from "@/componentes/Lista";
+import { Tela } from "@/componentes/Tela";
 import { useSessao } from "@/dados/useSessao";
 import { useTema } from "@/design/tema";
 import { tom } from "@/design/tom";
@@ -36,6 +37,15 @@ export default function Conta() {
   // A trava é uma referência (ADR 0041 e 0050): o "Sair" do alerta guarda
   // o `saindo` de quando o alerta abriu.
   const emCurso = useRef(false);
+  // Todas fechadas ao abrir: o índice cabe numa olhada.
+  const [abertas, setAbertas] = useState<ReadonlySet<string>>(new Set());
+  const alternar = (id: string) =>
+    setAbertas((a) => {
+      const nova = new Set(a);
+      if (nova.has(id)) nova.delete(id);
+      else nova.add(id);
+      return nova;
+    });
 
   useFocusEffect(
     useCallback(() => {
@@ -91,25 +101,6 @@ export default function Conta() {
     // no Perfil, que a pessoa do topo abre.
     <Tela titulo="Configurações">
       <AbasDoPerfil ativa="config" />
-      <Cartao>
-        <View style={{ padding: espaco.padrao, gap: espaco.respiro }}>
-          <Text
-            style={{
-              fontFamily: familias.corpoBold,
-              fontSize: tipografia.rotulo.tamanho,
-              letterSpacing: 1.1,
-              textTransform: "uppercase",
-              color: cor.muted,
-            }}
-          >
-            Entrou como
-          </Text>
-          <Text style={{ fontFamily: familias.corpoBold, fontSize: 15, color: cor.ink }} selectable>
-            {email ?? "—"}
-          </Text>
-        </View>
-      </Cartao>
-
       {pendencia ? (
         <Pressable
           onPress={() => router.push("/sincronizacao")}
@@ -130,9 +121,61 @@ export default function Conta() {
         </Pressable>
       ) : null}
 
-      {/* ---------- a privacidade (Passo 12d, ADR 0040) ---------- */}
-      <TituloDeSecao>Privacidade</TituloDeSecao>
-      <GrupoDeLinhas>
+      {/* ---------- as categorias do site (Passo 16n, ADR 0068) ----------
+          As Configurações do site são um índice de categorias, cada uma
+          com a frase do que tem dentro; aqui elas abrem no lugar. A
+          Privacidade é o 12d (ADR 0040), a estante pública o 9j (ADR
+          0036), importar o 9i (ADR 0035), a Aparência o 12i (ADR 0045) e o
+          Sobre o 12k (ADR 0047). Notificações não entrou: o app ainda não
+          manda aviso nenhum. */}
+      <CategoriaDeConfig
+        titulo="Sua conta"
+        resumo={email ? `Entrou como ${email}` : "Nome, @nick e bio. Apagar a conta."}
+        icone={IconePessoa}
+        corDoIcone={cor.red}
+        aberta={abertas.has("conta")}
+        aoAlternar={() => alternar("conta")}
+      >
+        <LinhaDeMenu
+          rotulo="Editar nome, @nick e bio"
+          detalhe="Como você aparece para os outros"
+          dica="Abre o nome, o @nick e a bio para editar"
+          icone={IconeLapis}
+          aoTocar={() => router.push("/editar-conta")}
+        />
+        <LinhaDeMenu
+          rotulo="Apagar a minha conta"
+          detalhe="A conta e tudo nela, sem volta"
+          dica="Mostra o que vai embora e pede a senha antes de apagar"
+          icone={IconeLixeira}
+          aoTocar={() => router.push("/apagar-conta")}
+        />
+      </CategoriaDeConfig>
+
+      <CategoriaDeConfig
+        titulo="Segurança"
+        resumo="Troque sua senha e saia dos outros aparelhos."
+        icone={IconeCadeado}
+        aberta={abertas.has("seguranca")}
+        aoAlternar={() => alternar("seguranca")}
+      >
+        <LinhaDeMenu
+          rotulo="Senha e aparelhos"
+          detalhe="Trocar a senha, sair dos outros aparelhos"
+          dica="Troca a senha e tira a conta dos outros aparelhos"
+          icone={IconeCadeado}
+          aoTocar={() => router.push("/seguranca")}
+        />
+      </CategoriaDeConfig>
+
+      <CategoriaDeConfig
+        titulo="Privacidade"
+        resumo="Quem vê seu perfil e sua estante, bloqueados e o link público."
+        icone={IconeOlho}
+        corDoIcone={cor.blue}
+        aberta={abertas.has("privacidade")}
+        aoAlternar={() => alternar("privacidade")}
+      >
         <LinhaDeMenu
           rotulo="Quem vê o seu perfil e a sua estante"
           detalhe="Perfil, estante e nível"
@@ -148,12 +191,6 @@ export default function Conta() {
           icone={IconeCadeado}
           aoTocar={() => router.push("/bloqueados")}
         />
-      </GrupoDeLinhas>
-
-      {/* ---------- a estante pública (Passo 9j, ADR 0036) ----------
-          Na web, o cartão mora em Configurações → Privacidade. */}
-      <TituloDeSecao>Compartilhar</TituloDeSecao>
-      <GrupoDeLinhas>
         <LinhaDeMenu
           rotulo="Estante pública (link só de leitura)"
           detalhe="Liga, desliga e manda o link"
@@ -162,12 +199,47 @@ export default function Conta() {
           corDoIcone={cor.social}
           aoTocar={() => router.push("/compartilhar")}
         />
-      </GrupoDeLinhas>
+      </CategoriaDeConfig>
 
-      {/* ---------- importar (Passo 9i, ADR 0035) ----------
-          O lugar da web é "Seus dados", no perfil; aqui, a Conta. */}
-      <TituloDeSecao>Seus dados</TituloDeSecao>
-      <GrupoDeLinhas>
+      {/* Preferência do aparelho, e não da conta (ADR 0045). */}
+      <CategoriaDeConfig
+        titulo="Aparência"
+        resumo="Tema deste aparelho, a moldura, as cores do perfil e o status."
+        icone={IconeBrilho}
+        // O dourado cheio não passa 3:1 sobre o próprio tom no claro; a
+        // tinta dourada da nota, sim.
+        corDoIcone={cor.badgeRatingInk}
+        aberta={abertas.has("aparencia")}
+        aoAlternar={() => alternar("aparencia")}
+      >
+        <LinhaDeMenu
+          rotulo="Tema"
+          detalhe="Do sistema, claro ou escuro"
+          dica="Escolhe o tema: do sistema, claro ou escuro"
+          icone={IconeBrilho}
+          corDoIcone={cor.badgeRatingInk}
+          aoTocar={() => router.push("/aparencia")}
+        />
+        {/* A moldura, as cores e o status são da conta, e não do aparelho:
+            vão para o servidor (Passo 16o, ADR 0069). */}
+        <LinhaDeMenu
+          rotulo="Moldura, cores e status"
+          detalhe="Como os outros veem você"
+          dica="Troca a moldura, a cor do perfil e o status"
+          icone={IconeBrilho}
+          corDoIcone={cor.badgeRatingInk}
+          aoTocar={() => router.push("/personalizar")}
+        />
+      </CategoriaDeConfig>
+
+      <CategoriaDeConfig
+        titulo="Seus dados"
+        resumo="Backup, exportar e importar do AniList."
+        icone={IconeCaixa}
+        corDoIcone={cor.purple}
+        aberta={abertas.has("dados")}
+        aoAlternar={() => alternar("dados")}
+      >
         <LinhaDeMenu
           rotulo="Importar lista do AniList"
           detalhe="Com prévia antes de salvar"
@@ -183,42 +255,26 @@ export default function Conta() {
           icone={IconeCaixa}
           aoTocar={() => router.push("/dados")}
         />
-      </GrupoDeLinhas>
+      </CategoriaDeConfig>
 
-      {/* ---------- a Aparência (Passo 12i, ADR 0045) ----------
-          Preferência do aparelho, e não da conta: fica separada das
-          seções acima, que vão para o servidor. */}
-      <TituloDeSecao>Este aparelho</TituloDeSecao>
-      <GrupoDeLinhas>
-        <LinhaDeMenu
-          rotulo="Aparência"
-          detalhe="Do sistema, claro ou escuro"
-          dica="Escolhe o tema: do sistema, claro ou escuro"
-          icone={IconeBrilho}
-          // O dourado cheio não passa 3:1 sobre o próprio tom no claro; a
-          // tinta dourada da nota, sim.
-          corDoIcone={cor.badgeRatingInk}
-          aoTocar={() => router.push("/aparencia")}
-        />
-      </GrupoDeLinhas>
-
-      {/* ---------- o "Sobre" (Passo 12k, ADR 0047) ---------- */}
-      <TituloDeSecao>Sobre</TituloDeSecao>
-      <GrupoDeLinhas>
+      <CategoriaDeConfig
+        titulo="Sobre"
+        resumo="Versão, termos, privacidade e suporte."
+        icone={IconeGuia}
+        aberta={abertas.has("sobre")}
+        aoAlternar={() => alternar("sobre")}
+      >
         <LinhaDeMenu
           rotulo="Versão, termos, privacidade e suporte"
           dica="Mostra a versão, os Termos, a Política de privacidade e o suporte"
           icone={IconeGuia}
           aoTocar={() => router.push("/sobre")}
         />
-      </GrupoDeLinhas>
+      </CategoriaDeConfig>
 
-      <TituloDeSecao>Sair</TituloDeSecao>
       <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted, lineHeight: 20 }}>
-        Sair apaga a sessão deste aparelho. A sua estante, o histórico de leitura e o que ainda não
-        subiu continuam aqui, e voltam quando você entrar de novo nesta conta.
+        Sair apaga só a sessão deste aparelho: a estante e o que ainda não subiu continuam aqui.
       </Text>
-
       <Pressable
         onPress={confirmarSaida}
         disabled={saindo}
@@ -248,31 +304,6 @@ export default function Conta() {
             </Text>
           </>
         )}
-      </Pressable>
-
-      <TituloDeSecao>Apagar conta</TituloDeSecao>
-      <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted, lineHeight: 20 }}>
-        Apagar é diferente de sair: a conta e tudo que está nela vão embora do servidor, e não há
-        como recuperar depois — nem por suporte.
-      </Text>
-      <Pressable
-        onPress={() => router.push("/apagar-conta")}
-        accessibilityRole="button"
-        style={{
-          minHeight: 48,
-          flexDirection: "row",
-          justifyContent: "center",
-          alignItems: "center",
-          gap: 8,
-          borderWidth: borda.padrao,
-          borderColor: cor.linha,
-          borderRadius: raio.pequeno,
-        }}
-      >
-        <IconeLixeira tamanho={16} cor={cor.muted} />
-        <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.muted }}>
-          Apagar a minha conta
-        </Text>
       </Pressable>
     </Tela>
   );

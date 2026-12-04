@@ -111,6 +111,7 @@ export const COLUNAS_DO_BANCO = {
     "mostrar_nivel",
   ],
   perfis_share: ["user_id", "share_id", "share_enabled"],
+  molduras_cedidas: ["user_id", "moldura", "cedida_em"],
   push_inscricoes: ["id", "user_id", "endpoint", "p256dh", "auth", "created_at"],
   push_nativo: [
     "id",
@@ -197,7 +198,26 @@ export const COLUNAS = {
     // A tela de Perfil (Passo 12c, ADR 0039): o nome, o que se escolhe e se
     // o nível aparece. A linha inteira traria bio, avatar, status e as
     // escolhas da vitrine, que esta tela não mostra.
-    cabecalho: ["user_id", "display_name", "username", "titulo", "insignias", "mostrar_nivel"],
+    // A foto, a cor e a moldura entram no Passo 16m (ADR 0067): o avatar do
+    // topo e o do Perfil desenham a moldura escolhida no site.
+    cabecalho: [
+      "user_id",
+      "display_name",
+      "username",
+      "titulo",
+      "insignias",
+      "mostrar_nivel",
+      "avatar_url",
+      "moldura",
+      "moldura_cor",
+      "cor_destaque",
+      // O status ao lado do nome (Passo 16o, ADR 0069).
+      "status_emoji",
+      "status_texto",
+      "status_expira_em",
+    ],
+    // "Editar nome, @nick e bio" (Passo 16n, ADR 0068): o que a tela edita.
+    conta: ["user_id", "display_name", "username", "bio"],
     // A Privacidade (Passo 12d, ADR 0040): os três controles, e nada mais.
     privacidade: ["user_id", "visibilidade", "estante_visivel", "mostrar_nivel"],
   },
@@ -229,6 +249,11 @@ export const COLUNAS = {
   perfis_share: {
     proprias: COLUNAS_DO_BANCO.perfis_share,
   },
+  // As molduras de presente (Passo 16o, ADR 0069): a RLS entrega só as da
+  // própria conta, e o app só precisa do id.
+  molduras_cedidas: {
+    proprias: ["moldura"],
+  },
   push_nativo: {
     proprias: [
       "id",
@@ -252,7 +277,8 @@ export const COLUNAS = {
   [T in Tabela]: Partial<Record<Escopo, readonly ColunaDe<T>[]>>;
 }>;
 
-export type Escopo = "proprias" | "deAmigo" | "publicas" | "vinculo" | "cabecalho" | "privacidade";
+export type Escopo =
+  "proprias" | "deAmigo" | "publicas" | "vinculo" | "cabecalho" | "privacidade" | "conta";
 
 export type TabelaComColunas = keyof typeof COLUNAS;
 

@@ -74,7 +74,7 @@ export function FiltrosDaEstante({
             maxHeight: "85%",
             backgroundColor: cor.paper,
             borderTopWidth: borda.enfase,
-            borderColor: cor.linha,
+            borderColor: cor.ink,
             borderTopLeftRadius: raio.grande,
             borderTopRightRadius: raio.grande,
             paddingBottom: insercoes.bottom + espaco.padrao,
@@ -247,8 +247,8 @@ export function Chip({
         alignItems: "center",
         gap: 6,
         borderWidth: borda.padrao,
-        borderColor: ativo ? cor.red : cor.linha,
-        borderRadius: raio.pilula,
+        borderColor: ativo ? cor.red : cor.ink,
+        borderRadius: raio.pequeno,
         paddingHorizontal: 14,
         backgroundColor: ativo ? cor.red : cor.surface,
       }}
@@ -279,7 +279,7 @@ function Botao({
         justifyContent: "center",
         alignItems: "center",
         borderWidth: borda.padrao,
-        borderColor: cor.linha,
+        borderColor: cor.ink,
         borderRadius: raio.medio,
         backgroundColor: principal ? cor.red : cor.surface,
       }}

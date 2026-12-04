@@ -13,6 +13,7 @@ const mockPush = jest.fn();
 const mockReplace = jest.fn();
 jest.mock("expo-router", () => ({
   useRouter: () => ({ back: jest.fn(), push: mockPush, replace: mockReplace }),
+  router: { push: (...a: unknown[]) => mockPush(...a) },
   useFocusEffect: (efeito: () => void | (() => void)) =>
     jest.requireActual<typeof import("react")>("react").useEffect(efeito, [efeito]),
   Stack: { Screen: () => null },
@@ -159,13 +160,17 @@ const TOTAIS = [
   { total_capitulos: 1200, total_episodios: 40, total_paginas: 3000, total_minutos: 600 },
 ];
 
-async function montar() {
+// A grade das insígnias abertas fica atrás de um toque quando já há
+// escolhidas (Passo 16n, ADR 0068); os casos que mexem nela a abrem aqui.
+async function montar({ grade = true } = {}) {
   render(
     <ProvedorDeTema>
       <Perfil />
     </ProvedorDeTema>
   );
   await waitFor(() => sumiu(screen.queryByLabelText("Carregando")));
+  const abrir = screen.queryByRole("button", { name: /^Escolher insígnias/ });
+  if (grade && abrir) fireEvent.press(abrir);
 }
 
 // ---------- o primeiro desenho é o mais caro ----------
@@ -234,6 +239,41 @@ describe("como os outros veem", () => {
     expect(screen.getByLabelText("Título: Lendário")).toBeTruthy();
     // e a escolha, que é recalculada, volta ao padrão
     expect(botaoDoTitulo().props.accessibilityLabel).toBe("Título da conta: Leitor. Trocar");
+  });
+});
+
+// ---------- o status e o Personalizar (Passo 16o, ADR 0069) ----------
+describe("o status e o Personalizar", () => {
+  it("o status que vale aparece ao lado do nome; o vencido, não", async () => {
+    mockLinha = {
+      ...LINHA,
+      status_emoji: "📖",
+      status_texto: "lendo Berserk",
+      status_expira_em: null,
+    };
+    await montar();
+    expect(screen.getByLabelText("Status: 📖 lendo Berserk")).toBeTruthy();
+    screen.unmount();
+    mockLinha = {
+      ...LINHA,
+      status_emoji: "📖",
+      status_texto: "lendo Berserk",
+      status_expira_em: "2020-01-01T00:00:00Z",
+    };
+    await montar();
+    expect(screen.queryByLabelText(/^Status: /)).toBeNull();
+  });
+
+  it("o botão Personalizar leva à tela da moldura, das cores e do status", async () => {
+    await montar();
+    fireEvent.press(screen.getByRole("button", { name: "Personalizar" }));
+    expect(mockPush).toHaveBeenCalledWith("/personalizar");
+  });
+
+  it("sem linha no servidor, não há o que personalizar", async () => {
+    mockLinha = null;
+    await montar();
+    expect(screen.queryByRole("button", { name: "Personalizar" })).toBeNull();
   });
 });
 
@@ -387,7 +427,7 @@ describe("o título", () => {
     expect(mockGravar).toHaveBeenCalledWith(
       "ana",
       { titulo: "Centenário" },
-      "user_id,display_name,username,titulo,insignias,mostrar_nivel"
+      "user_id,display_name,username,titulo,insignias,mostrar_nivel,avatar_url,moldura,moldura_cor,cor_destaque,status_emoji,status_texto,status_expira_em"
     );
     await waitFor(() =>
       expect(screen.getByText('Título alterado para "Centenário".')).toBeTruthy()
@@ -474,6 +514,15 @@ describe("o título", () => {
 });
 
 describe("as insígnias", () => {
+  it("resumidas: com escolhidas, a grade fica atrás de um toque, e fecha de novo", async () => {
+    await montar({ grade: false });
+    expect(screen.queryByRole("button", { name: /, escolhida$/ })).toBeNull();
+    fireEvent.press(screen.getByRole("button", { name: /^Escolher insígnias \(\d+ liberadas\)$/ }));
+    expect(screen.getAllByRole("button", { name: /, escolhida$/ }).length).toBeGreaterThan(0);
+    fireEvent.press(screen.getByRole("button", { name: "Esconder a lista" }));
+    expect(screen.queryByRole("button", { name: /, escolhida$/ })).toBeNull();
+  });
+
   it("as escolhidas em ordem, e as abertas para pôr ou tirar", async () => {
     await montar();
     expect(screen.getByText("1. Colecionador")).toBeTruthy();

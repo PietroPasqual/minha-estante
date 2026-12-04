@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { Alert, type AlertButton } from "react-native";
 
 import {
@@ -9,6 +9,8 @@ import {
   IconeChevronDir,
   IconeCompartilhar,
   IconeGuia,
+  IconeLapis,
+  IconeLixeira,
   IconeOlho,
 } from "@/componentes/Icones";
 import { ProvedorDeTema } from "@/design/tema";
@@ -57,48 +59,76 @@ const Conta = (jest.requireActual("../../app/conta") as { default: () => React.R
 
 beforeEach(() => jest.clearAllMocks());
 
-// O ícone de cada linha é o da linha das Configurações do site (Passo
-// 16d, ADR 0059); o nome acessível é só o rótulo.
+// ---------- as categorias do site (Passo 16n, ADR 0068) ----------
+// Fechadas ao abrir; cada uma diz o que tem dentro e abre no lugar. O
+// ícone de cada linha é o da linha das Configurações do site (Passo 16d,
+// ADR 0059); o nome acessível é só o rótulo.
 it.each([
-  ["Quem vê o seu perfil e a sua estante", "/privacidade", IconeOlho],
-  ["Bloqueados", "/bloqueados", IconeCadeado],
-  ["Estante pública (link só de leitura)", "/compartilhar", IconeCompartilhar],
-  ["Importar lista do AniList", "/importar", IconeBaixar],
-  ["Dados e backup", "/dados", IconeCaixa],
-  ["Aparência", "/aparencia", IconeBrilho],
-  ["Versão, termos, privacidade e suporte", "/sobre", IconeGuia],
-] as const)("%s abre %s", async (rotulo, rota, Icone) => {
+  ["Sua conta", "Editar nome, @nick e bio", "/editar-conta", IconeLapis],
+  ["Sua conta", "Apagar a minha conta", "/apagar-conta", IconeLixeira],
+  ["Segurança", "Senha e aparelhos", "/seguranca", IconeCadeado],
+  ["Privacidade", "Quem vê o seu perfil e a sua estante", "/privacidade", IconeOlho],
+  ["Privacidade", "Bloqueados", "/bloqueados", IconeCadeado],
+  ["Privacidade", "Estante pública (link só de leitura)", "/compartilhar", IconeCompartilhar],
+  ["Seus dados", "Importar lista do AniList", "/importar", IconeBaixar],
+  ["Seus dados", "Dados e backup", "/dados", IconeCaixa],
+  ["Aparência", "Tema", "/aparencia", IconeBrilho],
+  ["Aparência", "Moldura, cores e status", "/personalizar", IconeBrilho],
+  ["Sobre", "Versão, termos, privacidade e suporte", "/sobre", IconeGuia],
+] as const)("%s → %s abre %s", async (categoria, rotulo, rota, Icone) => {
   render(
     <ProvedorDeTema>
       <Conta />
     </ProvedorDeTema>
   );
-  await waitFor(() => expect(screen.getByText(rotulo)).toBeTruthy());
+  const cabeca = await screen.findByRole("button", { name: categoria });
+  expect(cabeca.props.accessibilityState).toMatchObject({ expanded: false });
+  expect(screen.queryByText(rotulo)).toBeNull();
+  fireEvent.press(cabeca);
+  expect(screen.getByRole("button", { name: categoria }).props.accessibilityState).toMatchObject({
+    expanded: true,
+  });
   const linha = screen.getByRole("button", { name: rotulo });
   expect(linha.props.accessibilityLabel).toBe(rotulo);
   expect(within(linha).UNSAFE_getAllByType(Icone)).toHaveLength(1);
   expect(within(linha).UNSAFE_getAllByType(IconeChevronDir)).toHaveLength(1);
-  fireEvent.press(screen.getByText(rotulo));
+  fireEvent.press(linha);
   expect(mockPush).toHaveBeenCalledWith(rota);
+});
+
+it("a categoria diz o que tem dentro, e tocar de novo fecha", async () => {
+  render(
+    <ProvedorDeTema>
+      <Conta />
+    </ProvedorDeTema>
+  );
+  // A conta mostra com que e-mail a pessoa entrou, sem abrir nada.
+  expect(await screen.findByText("Entrou como ana@exemplo.invalid")).toBeTruthy();
+  const privacidade = screen.getByRole("button", { name: "Privacidade" });
+  expect(privacidade.props.accessibilityHint).toMatch(/^Quem vê seu perfil/);
+  fireEvent.press(privacidade);
+  expect(screen.getByText("Bloqueados")).toBeTruthy();
+  fireEvent.press(screen.getByRole("button", { name: "Privacidade" }));
+  expect(screen.queryByText("Bloqueados")).toBeNull();
+  // Notificações não entrou: o app ainda não manda aviso nenhum.
+  expect(screen.queryByRole("button", { name: "Notificações" })).toBeNull();
 });
 
 // ---------- a lista agrupada do Steely (ADR 0062) ----------
 // Cada linha diz embaixo do nome o que tem lá dentro; o nome acessível
-// continua só o rótulo, e a frase vai na dica. O ícone mora num quadro da
-// cor do assunto — e o dourado cheio não passa 3:1 sobre o próprio tom no
-// claro, então a Aparência usa a tinta dourada da nota.
+// continua só o rótulo, e a frase vai na dica. O dourado cheio não passa
+// 3:1 sobre o próprio tom no claro, então o Tema usa a tinta dourada da nota.
 it("a linha diz o que tem dentro, e o ícone dourado é a tinta da nota", async () => {
   render(
     <ProvedorDeTema>
       <Conta />
     </ProvedorDeTema>
   );
-  const aparencia = await screen.findByRole("button", { name: "Aparência" });
-  expect(within(aparencia).getByText("Do sistema, claro ou escuro")).toBeTruthy();
-  expect(aparencia.props.accessibilityHint).toBe("Escolhe o tema: do sistema, claro ou escuro");
-  expect(within(aparencia).UNSAFE_getByType(IconeBrilho).props.cor).toBe(
-    cores.claro.badgeRatingInk
-  );
+  fireEvent.press(await screen.findByRole("button", { name: "Aparência" }));
+  const tema = screen.getByRole("button", { name: "Tema" });
+  expect(within(tema).getByText("Do sistema, claro ou escuro")).toBeTruthy();
+  expect(tema.props.accessibilityHint).toBe("Escolhe o tema: do sistema, claro ou escuro");
+  expect(within(tema).UNSAFE_getByType(IconeBrilho).props.cor).toBe(cores.claro.badgeRatingInk);
 });
 
 // ---------- as Configurações são a outra aba do Perfil (Passo 16e, ADR 0060) ----------

@@ -298,6 +298,36 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   e o botão preso nos formulários, com a marca do Estanty. +83,9 KiB (a
   fonte); sobram 121 KiB. Prévias mandadas ao dono; **o APK espera o
   "pode gerar" dele**, e a pergunta do "+" vermelho no meio da barra.
+- **Passo 16h — feito em 04/12** (ADR 0063): a conexão única do banco.
+  Os erros de leitura do APK do 16g vinham de abrir o banco várias vezes
+  ao mesmo tempo; no Android o embrulho órfão fecha a conexão. Agora
+  `src/dados/conexao.ts` abre uma vez só. A Obra e as Recomendadas dizem
+  quando não conseguiram ler. **O APK espera o "pode gerar" do dono.**
+- **Passo 16i — feito em 04/12** (CONTINUAR 0.42): a conferência de ponta
+  a ponta na prévia (20 telas, escuro e claro; 18 fluxos tocados) e
+  "Pilha" virou "Home" na barra. Corrigidos: o nome "Adicionar" fora da
+  linha, o Sobre fora do estilo das listas e a tela acesa do Ler com
+  promessa rejeitada solta.
+- **Passo 16j — feito em 04/12** (ADR 0064): o carimbo do site — a
+  sombra dura no +1 e no "+" da barra, e a Anton nos títulos das abas,
+  para o app lembrar o site e o primeiro desenho.
+- **Passo 16k — feito em 04/12** (ADR 0065): os cantos curtos — `raio`
+  4/6/8, sem pílula; redondo só o avatar e a estrela da capa.
+- **Passo 16l — feito em 04/12** (ADR 0066): as bordas do site (2, na
+  tinta) em toda caixa e o avatar quadradinho.
+- **Passo 16m — feito em 04/12** (ADR 0067): a foto e as molduras do
+  site no avatar — paradas no topo, vivas no Perfil —, com a arte gerada
+  do `app-react` numa WebView. Folga do orçamento: 3 KiB.
+- **Passo 16n — feito em 04/12** (ADR 0068): as Configurações por
+  categorias do site, "Sua conta" (nome, @nick, bio) e "Segurança" (senha,
+  outros aparelhos), o Perfil resumido com "ver mais" e a Nova obra
+  arrumada. Teto do orçamento subiu com o aval do dono: folga de 256 KiB.
+- **Passo 16o — feito em 04/12** (ADR 0069): a tela Personalizar
+  (moldura, cor da moldura, cor do perfil e status, gravados na hora), o
+  status no Perfil e o "Mais detalhes" da Nova obra. Folga: 224 KiB.
+- **Passo 16p — feito em 04/12** (ADR 0067, atualização): molduras
+  conferidas site × app pixel a pixel; a parada agora é o SVG parado do
+  site. Folga: 183 KiB.
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.

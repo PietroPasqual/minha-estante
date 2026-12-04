@@ -35,8 +35,8 @@ function Acao({
         justifyContent: "center",
         paddingHorizontal: espaco.padrao,
         borderWidth: borda.padrao,
-        borderColor: cor.linha,
-        borderRadius: raio.pilula,
+        borderColor: cor.ink,
+        borderRadius: raio.pequeno,
         backgroundColor: desligada ? cor.disabledBg : cor.surface,
       }}
     >
@@ -72,7 +72,7 @@ export function BarraDeSelecao({
     <View
       style={{
         borderTopWidth: borda.padrao,
-        borderTopColor: cor.linha,
+        borderTopColor: cor.ink,
         backgroundColor: cor.surface,
         paddingTop: espaco.apertado,
         paddingBottom: espaco.apertado,
@@ -183,9 +183,9 @@ export function Marcavel({
           left: 4,
           width: 22,
           height: 22,
-          borderRadius: 11,
+          borderRadius: raio.pequeno,
           borderWidth: borda.padrao,
-          borderColor: cor.linha,
+          borderColor: cor.ink,
           backgroundColor: marcada ? cor.red : cor.surface,
           alignItems: "center",
           justifyContent: "center",

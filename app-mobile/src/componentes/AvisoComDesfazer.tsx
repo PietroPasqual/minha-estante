@@ -26,7 +26,7 @@ export function AvisoComDesfazer({
         alignItems: "center",
         gap: espaco.apertado,
         borderWidth: borda.padrao,
-        borderColor: cor.linha,
+        borderColor: cor.ink,
         borderRadius: raio.pequeno,
         backgroundColor: cor.surface,
         paddingLeft: espaco.padrao,

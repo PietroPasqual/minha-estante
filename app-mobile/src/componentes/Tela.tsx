@@ -2,10 +2,10 @@ import { Pressable, ScrollView, Text, View, type ViewStyle } from "react-native"
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { IconeCasa, IconePessoa, IconeVoltar } from "@/componentes/Icones";
+import { AvatarDoTopo } from "@/componentes/AvatarDoTopo";
+import { IconeCasa, IconeVoltar } from "@/componentes/Icones";
 import { Marca } from "@/componentes/Marca";
 import { useTema } from "@/design/tema";
-import { tom } from "@/design/tom";
 import { ALVO_MINIMO, borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 
 type Props = {
@@ -67,11 +67,16 @@ export function Masthead({
           <Text
             accessibilityRole="header"
             numberOfLines={1}
+            // O título da aba na Anton, a letra da marca e dos títulos do
+            // site (Passo 16j): é onde o app lembra o Estanty da web logo de
+            // cara. As telas abertas por cima seguem na Space Grotesk.
             style={{
               flexShrink: 1,
-              fontFamily: tipografia.display.familia,
-              fontSize: tipografia.display.tamanho,
-              lineHeight: tipografia.display.entrelinha,
+              fontFamily: familias.marca,
+              fontSize: 30,
+              lineHeight: 38,
+              letterSpacing: 0.6,
+              textTransform: "uppercase",
               color: cor.ink,
             }}
           >
@@ -94,19 +99,9 @@ export function Masthead({
           }}
         >
           {({ pressed }) => (
-            <View
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: raio.pilula,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: pressed ? cor.surface2 : cor.surface,
-                borderWidth: 1.5,
-                borderColor: tom(cor.red, 0.6),
-              }}
-            >
-              <IconePessoa tamanho={20} cor={cor.ink} />
+            // A foto quadrada da conta, com a moldura do site (ADR 0067).
+            <View style={{ opacity: pressed ? 0.7 : 1 }}>
+              <AvatarDoTopo tamanho={40} />
             </View>
           )}
         </Pressable>
@@ -150,7 +145,7 @@ export function Masthead({
   );
 }
 
-// O botão quadrado do Steely: canto de 12, borda fina, a superfície de
+// O botão quadrado do Steely: canto médio (ADR 0065), borda fina, a superfície de
 // fundo. O alvo do toque é de 48; o quadrado desenhado, de 40.
 function BotaoDoTopo({
   rotulo,
@@ -182,7 +177,7 @@ function BotaoDoTopo({
             alignItems: "center",
             justifyContent: "center",
             borderWidth: borda.padrao,
-            borderColor: cor.linha,
+            borderColor: cor.ink,
             borderRadius: raio.medio,
             backgroundColor: pressed ? cor.surface2 : cor.surface,
           }}
@@ -222,6 +217,7 @@ export function Tela({
     <View style={{ flex: 1, backgroundColor: cor.paper }}>
       <Masthead titulo={titulo} naAba={naAba} comMarca={comMarca} />
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingHorizontal: espaco.margem,
           paddingTop: espaco.apertado,
