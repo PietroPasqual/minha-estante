@@ -1,6 +1,6 @@
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
 
 import { Capa } from "@/componentes/Capa";
@@ -22,7 +22,9 @@ import { interpretarTotal } from "@/nucleo/historico";
 import { conferirCapa, lerTags, type Recusa } from "@/nucleo/limites";
 import {
   DETALHES_VAZIOS,
+  acrescentarTag,
   lerDetalhes,
+  tagsDaEstante,
   quantosDetalhes,
   type DetalhesDaNovaObra,
 } from "@/nucleo/novaObra";
@@ -72,6 +74,8 @@ export default function NovaObra() {
   const [total, setTotal] = useState("");
   const [status, setStatus] = useState<NomeDeStatus>("lendo");
   const [tags, setTags] = useState("");
+  // As tags das outras obras, para oferecer as que já existem (Passo 16r).
+  const [daEstante, setDaEstante] = useState<{ tags: string[] }[]>([]);
   // A capa é um dos detalhes: a sugestão do catálogo a preenche, e quem
   // tem o endereço o cola lá (Passo 16o).
   const [detalhes, setDetalhes] = useState<DetalhesDaNovaObra>(DETALHES_VAZIOS);
@@ -89,6 +93,21 @@ export default function NovaObra() {
   const [buscando, setBuscando] = useState(false);
   // Uma busca por vez, com trava por referência (ADR 0041 e 0050).
   const emBusca = useRef(false);
+
+  useEffect(() => {
+    if (!userId) return;
+    let vivo = true;
+    void obterRepositorio()
+      .then((repo) => repo.todas(userId))
+      .then((obras) => {
+        if (vivo) setDaEstante(obras);
+      })
+      .catch((erro: unknown) => registrar.aviso("as tags da estante não vieram", erro));
+    return () => {
+      vivo = false;
+    };
+  }, [userId]);
+  const oferecidas = tagsDaEstante(daEstante, tags);
 
   const unidade = TIPOS[tipo];
   const capa = detalhes.capa.trim() && !conferirCapa(detalhes.capa) ? detalhes.capa.trim() : null;
@@ -383,6 +402,27 @@ export default function NovaObra() {
         dica="ação, fantasia"
         erro={recusa?.campo === "tags" ? recusa.motivo : null}
       />
+      {oferecidas.length > 0 ? (
+        <View style={{ gap: espaco.respiro, marginTop: -espaco.apertado }}>
+          <Text style={{ fontFamily: familias.corpoBold, fontSize: 12, color: cor.muted }}>
+            Suas tags
+          </Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+            {oferecidas.map((t) => (
+              <Chip
+                key={t}
+                rotulo={`+ ${t}`}
+                ativo={false}
+                aoTocar={() => {
+                  void Haptics.selectionAsync();
+                  setTags((atual) => acrescentarTag(atual, t));
+                  if (recusa?.campo === "tags") setRecusa(null);
+                }}
+              />
+            ))}
+          </View>
+        </View>
+      ) : null}
       {/* A prévia: o que a vírgula separou, como vai aparecer na obra. */}
       {previaDasTags(tags).length > 0 ? (
         <View

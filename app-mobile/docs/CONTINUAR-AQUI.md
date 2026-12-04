@@ -1030,8 +1030,23 @@ Falta conferir num APK novo.
 **O APK dos Passos 16h a 16p saiu em 04/12**, do `main` b46fd89 (PR
 #372): run 47390354933, artefato `estanty-teste`, 37,0 MB (36 992 444
 bytes), válido até 18/12. É anterior ao 16q: nele, a Soneca vem sem a
-Kuromi e as Orelhas falham, como o dono viu. **O APK com o 16q espera o
-"pode gerar" do dono.**
+Kuromi e as Orelhas falham, como o dono viu.
+
+**O APK com o 16q saiu em 04/12**, com o "pode gerar" do dono, do `main`
+e307d79 (PR #373): run 47398718540, artefato `estanty-teste`, 37,0 MB
+(36 992 285 bytes), válido até 18/12. Falta o dono conferir as molduras
+no aparelho (roteiro, seção 0p).
+
+**Passo 16r (04/12):** no APK do 16q, a Soneca voltou, mas a Orelhas
+animada ainda perdia partes. A viva passa a andar em passos (12 por
+segundo com `feTurbulence`, 30 nas outras), em vez de 60 quadros que
+refazem os filtros (ADR 0067, atualização). A Nova obra oferece as tags
+que já existem nas outras obras ("Suas tags"), das mais usadas para as
+menos, filtradas pelo pedaço digitado. Folga: 179 KiB. Falta o APK.
+No APK do 16q a Soneca seguia sem a Kuromi: some o que está num
+`animateTransform`, e só na viva (a parada sai inteira). O 16r usa o
+mesmo caminho da parada; as animações foram conferidas app × site no
+Chromium (no máximo 0,02% de diferença). Confirmação no próximo APK.
 
 ## 1. O modo de trabalho (não é opcional)
 

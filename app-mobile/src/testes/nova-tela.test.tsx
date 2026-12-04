@@ -25,7 +25,12 @@ jest.mock(
     ).default
 );
 jest.mock("@/dados/useUserId", () => ({ useUserId: () => "ana" }));
-const mockRepo = { adicionar: jest.fn(), mudarCampos: jest.fn(), mudarNota: jest.fn() };
+const mockRepo = {
+  adicionar: jest.fn(),
+  mudarCampos: jest.fn(),
+  mudarNota: jest.fn(),
+  todas: jest.fn(),
+};
 jest.mock("@/recursos/estante/contexto", () => ({ obterRepositorio: async () => mockRepo }));
 const mockBuscar = jest.fn();
 jest.mock("@/recursos/catalogo/buscar", () => ({
@@ -68,6 +73,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockBuscar.mockResolvedValue([sugestao]);
   mockRepo.adicionar.mockResolvedValue({});
+  mockRepo.todas.mockResolvedValue([]);
 });
 
 // ---------- o "Buscar", ocupado (Passo 14c, ADR 0050) ----------
@@ -231,5 +237,41 @@ describe("os detalhes na Nova obra", () => {
       fireEvent.press(screen.getAllByText("Adicionar à estante").at(-1) as never);
     });
     expect(mockVoltar).toHaveBeenCalled();
+  });
+});
+
+// ---------- as tags que já existem (Passo 16r) ----------
+describe("as tags da estante", () => {
+  it("oferece as tags das outras obras, e tocar põe no campo", async () => {
+    mockRepo.todas.mockResolvedValue([
+      { tags: ["ação", "seinen"] },
+      { tags: ["Ação", "_arquivada"] },
+    ]);
+    render(
+      <ProvedorDeTema>
+        <NovaObra />
+      </ProvedorDeTema>
+    );
+    expect(await screen.findByText("+ ação")).toBeTruthy();
+    expect(screen.getByText("+ seinen")).toBeTruthy();
+    expect(screen.queryByText("+ _arquivada")).toBeNull();
+    fireEvent.press(screen.getByText("+ ação"));
+    expect(screen.getByLabelText("Tags, separadas por vírgula").props.value).toBe("ação, ");
+    expect(screen.queryByText("+ ação")).toBeNull();
+  });
+
+  it("filtra pelo pedaço digitado", async () => {
+    mockRepo.todas.mockResolvedValue([{ tags: ["ação", "seinen", "drama"] }]);
+    render(
+      <ProvedorDeTema>
+        <NovaObra />
+      </ProvedorDeTema>
+    );
+    await screen.findByText("+ ação");
+    fireEvent.changeText(screen.getByLabelText("Tags, separadas por vírgula"), "ação, se");
+    expect(screen.getByText("+ seinen")).toBeTruthy();
+    expect(screen.queryByText("+ drama")).toBeNull();
+    fireEvent.press(screen.getByText("+ seinen"));
+    expect(screen.getByLabelText("Tags, separadas por vírgula").props.value).toBe("ação, seinen, ");
   });
 });
