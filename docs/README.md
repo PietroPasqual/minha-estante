@@ -24,6 +24,7 @@ está parado; o [CONTRIBUTING](../CONTRIBUTING.md) e o
 | [`AUDITORIA-REDESENHO.md`](AUDITORIA-REDESENHO.md) | o que foi olhado antes do redesenho responsivo |
 | [`ENTREGA-REDESENHO.md`](ENTREGA-REDESENHO.md) | o que o redesenho mudou e por quê |
 | [`ENTREGA-ENTRADA.md`](ENTREGA-ENTRADA.md) | a porta de entrada (login, cadastro, apresentação) — E1 a E11 |
+| [`VALIDACAO-UX-UI.md`](VALIDACAO-UX-UI.md) | as oito melhorias de UX/UI propostas em 12/2026, conferidas contra o código: o que já existia, o que foi feito (faixa Para retomar, card mais limpo, vista Capas da pública) e o que ficou de fora, com o motivo |
 | [`BUGS-VISUAIS.md`](BUGS-VISUAIS.md) | levantamento de bugs visuais em sete larguras, e a situação de cada um |
 | [`telas/`](telas/README.md) | capturas antes/depois e os harnesses do Playwright (`varredura.mjs`, `e2e-fila.mjs`, `capturar*.mjs`) que o CI também roda |
 
