@@ -298,6 +298,11 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   e o botão preso nos formulários, com a marca do Estanty. +83,9 KiB (a
   fonte); sobram 121 KiB. Prévias mandadas ao dono; **o APK espera o
   "pode gerar" dele**, e a pergunta do "+" vermelho no meio da barra.
+- **Passo 16h — feito em 04/12** (ADR 0063): a conexão única do banco.
+  Os erros de leitura do APK do 16g vinham de abrir o banco várias vezes
+  ao mesmo tempo; no Android o embrulho órfão fecha a conexão. Agora
+  `src/dados/conexao.ts` abre uma vez só. A Obra e as Recomendadas dizem
+  quando não conseguiram ler. **O APK espera o "pode gerar" do dono.**
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.

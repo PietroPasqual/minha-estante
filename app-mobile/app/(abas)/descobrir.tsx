@@ -110,6 +110,9 @@ export default function Descobrir() {
   const [obras, setObras] = useState<Obra[]>([]);
   // A estante ainda não lida não é estante vazia (ver `useParaVoce`).
   const [estanteLida, setEstanteLida] = useState(false);
+  // E a que FALHOU também não é estante "chegando": sem isto, as
+  // Recomendadas ficavam em "carregando" para sempre (ADR 0063).
+  const [estanteFalhou, setEstanteFalhou] = useState(false);
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const [aberta, setAberta] = useState<Aberta | null>(null);
   const fontes = useMemo(() => fontesDoParaVoce(), []);
@@ -127,10 +130,14 @@ export default function Descobrir() {
     const todas = await (await obterRepositorio()).todas(userId);
     setObras(todas);
     setEstanteLida(true);
+    setEstanteFalhou(false);
     return todas;
   }, [userId]);
   const releitura = useCallback(() => {
-    lerEstante().catch((erro: unknown) => registrar.erro("não foi possível ler a estante", erro));
+    lerEstante().catch((erro: unknown) => {
+      registrar.erro("não foi possível ler a estante", erro);
+      setEstanteFalhou(true);
+    });
   }, [lerEstante]);
   useFocusEffect(releitura);
   // A descida da estante grava em segundo plano: quem acabou de entrar vê as
@@ -344,6 +351,8 @@ export default function Descobrir() {
           userId={userId}
           obras={obras}
           esperandoEstante={!estanteLida}
+          estanteFalhou={estanteFalhou}
+          aoTentarDeNovo={releitura}
           fontes={fontes}
           aoAdicionar={(item) => adicionar(daSugestao(item))}
           aoAbrirFicha={abrirFichaDaSugestao}

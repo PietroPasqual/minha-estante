@@ -1,16 +1,11 @@
-import * as SQLite from "expo-sqlite";
+import type * as SQLite from "expo-sqlite";
 
-import { NOME_DO_BANCO } from "@/dados/local";
+import { abrirConexao, esquecerAbertura } from "@/dados/conexao";
 import { registrar } from "@/seguranca/logger";
 import type { BancoLocal } from "@/sync/fila";
 
-let aberto: SQLite.SQLiteDatabase | null = null;
-
-async function db(): Promise<SQLite.SQLiteDatabase> {
-  if (aberto) return aberto;
-  aberto = await SQLite.openDatabaseAsync(NOME_DO_BANCO);
-  return aberto;
-}
+// A abertura mora em `conexao.ts`, dividida com `local.ts` (ADR 0063).
+const db = (): Promise<SQLite.SQLiteDatabase> => abrirConexao();
 
 // ---------- por que a transação não aninha ----------
 // O `enfileirar` chama `pendentesDe`, que também poderia abrir transação.
@@ -101,6 +96,6 @@ export const banco: BancoLocal = {
 };
 
 export function esquecerConexao(): void {
-  aberto = null;
+  esquecerAbertura();
   profundidade = 0;
 }

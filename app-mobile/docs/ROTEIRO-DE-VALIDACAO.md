@@ -125,6 +125,16 @@ se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
 - [ ] **No Android fraco e no tema claro:** a borda fina dos cartões
       nítida, sem sumir, e os selos "Faltam N" legíveis.
 
+## 0h. A conexão única do banco (ADR 0063)
+
+- [ ] Abrir o app já logado e esperar a sincronização. Usar Estante,
+      Perfil, uma Obra e o Descobrir **por uns 5 minutos**, indo e
+      voltando. **Não deve** aparecer "Não foi possível ler a estante",
+      nem "Esta obra não está mais na estante" numa obra que está lá.
+- [ ] As Recomendadas do Descobrir aparecem, e não ficam em
+      "carregando as sugestões…".
+- [ ] Fechar o app de vez, abrir de novo e repetir rápido: mesma coisa.
+
 ## 1. Entrar
 
 - [ ] Criar a conta de teste. **Deve:** dizer "Conta criada. Confira seu

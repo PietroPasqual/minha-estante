@@ -431,3 +431,26 @@ describe("sem base: o convite", () => {
     );
   });
 });
+
+// ---------- a estante que não pôde ser lida (ADR 0063) ----------
+// No APK de 04/12 a seção ficou em "carregando as sugestões…" para sempre:
+// a estante lida com erro nunca virava "lida".
+describe("a estante que não pôde ser lida", () => {
+  it("diz que não leu, em vez de carregar para sempre, e o Tentar de novo lê outra vez", async () => {
+    mockFontes = fontes({ "manga:Fantasy": [sug("1", "Claymore")] }).f;
+    mockRepo.todas.mockRejectedValueOnce(new Error("Access to closed resource"));
+    montar();
+    expect(
+      await screen.findByText(/Não foi possível ler a sua estante neste aparelho, e sem ela/)
+    ).toBeTruthy();
+    expect(screen.queryByText("carregando as sugestões…")).toBeNull();
+
+    await act(async () => {
+      fireEvent.press(screen.getByRole("button", { name: "Tentar de novo" }));
+    });
+    await waitFor(() =>
+      expect(screen.queryByText(/Não foi possível ler a sua estante neste aparelho/)).toBeNull()
+    );
+    expect(mockRepo.todas).toHaveBeenCalledTimes(2);
+  });
+});

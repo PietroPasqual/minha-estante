@@ -3,6 +3,7 @@ import { Pressable, Text, View } from "react-native";
 
 import { BotaoQueroComecar } from "@/componentes/BotaoQueroComecar";
 import { Capa } from "@/componentes/Capa";
+import { BotaoDoCartao } from "@/componentes/CartoesDoPerfil";
 import { IconeTipo } from "@/componentes/Icones";
 import { LinhaEmoldurada } from "@/componentes/Moldura";
 import { TituloDeSecao } from "@/componentes/Tela";
@@ -31,6 +32,8 @@ export function ParaVoce({
   userId,
   obras,
   esperandoEstante,
+  estanteFalhou = false,
+  aoTentarDeNovo,
   fontes,
   aoAdicionar,
   aoAbrirFicha,
@@ -39,6 +42,10 @@ export function ParaVoce({
   userId: string;
   obras: readonly ObraDoGosto[];
   esperandoEstante: boolean;
+  // A leitura da estante falhou: a seção diz isso, em vez de "carregando"
+  // para sempre (ADR 0063).
+  estanteFalhou?: boolean;
+  aoTentarDeNovo?: () => void;
   fontes: FontesDoParaVoce;
   aoAdicionar: (item: Item) => Promise<void>;
   aoAbrirFicha: (item: Item) => void;
@@ -132,6 +139,22 @@ export function ParaVoce({
       ))}
     </View>
   );
+
+  // ---------- a estante não pôde ser lida ----------
+  // Sem a estante, as sugestões repetiriam o que a pessoa já tem. A seção
+  // diz o que houve e deixa tentar de novo (ADR 0063).
+  if (estanteFalhou) {
+    return (
+      <View style={{ gap: espaco.apertado }}>
+        <TituloDeSecao>Recomendadas</TituloDeSecao>
+        <Text accessibilityRole="alert" style={textoMenor}>
+          Não foi possível ler a sua estante neste aparelho, e sem ela as sugestões repetiriam o que
+          você já tem.
+        </Text>
+        {aoTentarDeNovo ? <BotaoDoCartao rotulo="Tentar de novo" aoTocar={aoTentarDeNovo} /> : null}
+      </View>
+    );
+  }
 
   // ---------- a estante (ou a gaveta) ainda não chegou ----------
   if (esperandoEstante || prefs === null) {

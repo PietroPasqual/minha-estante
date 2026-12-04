@@ -12,6 +12,7 @@ import { BotaoReler, VezesQueLeu } from "@/componentes/FimDaLeitura";
 import { Capa } from "@/componentes/Capa";
 import { IconeLapis, IconePasta, IconeTipo } from "@/componentes/Icones";
 import { Cartao } from "@/componentes/Cartao";
+import { BotaoDoCartao } from "@/componentes/CartoesDoPerfil";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
 import { ESCALA_MAXIMA_DO_SIMBOLO } from "@/design/acessibilidade";
@@ -55,6 +56,11 @@ export default function DetalheDaObra() {
   const [dias, setDias] = useState<DiaDeLeitura[]>([]);
   const [leituras, setLeituras] = useState<LeituraComData[]>([]);
   const [carregando, setCarregando] = useState(true);
+  // ---------- a leitura que falhou não é "a obra sumiu" (ADR 0063) ----------
+  // O erro ia só para o registro, e a tela dizia "não está mais na estante"
+  // — de uma obra que estava lá. Agora a falha tem a sua frase e o seu
+  // "Tentar de novo".
+  const [falhou, setFalhou] = useState(false);
   const [aviso, setAviso] = useState<Aviso | null>(null);
 
   const recarregar = useCallback(async () => {
@@ -68,8 +74,10 @@ export default function DetalheDaObra() {
       const linhas = await repo.leituras.todasDaObra(userId, id);
       setLeituras(linhas);
       setDias(agruparPorDia(linhas));
+      setFalhou(false);
     } catch (erro) {
       registrar.erro("não foi possível abrir a obra", erro);
+      setFalhou(true);
     } finally {
       setCarregando(false);
     }
@@ -177,6 +185,28 @@ export default function DetalheDaObra() {
   };
 
   if (carregando) return <Tela titulo="Obra" />;
+
+  if (falhou && !obra) {
+    return (
+      <Tela titulo="Obra">
+        <View style={{ gap: espaco.padrao }}>
+          <Text
+            accessibilityRole="alert"
+            style={{ fontSize: tipografia.corpo.tamanho, color: cor.ink, lineHeight: 24 }}
+          >
+            Não foi possível ler esta obra no aparelho agora.
+          </Text>
+          <BotaoDoCartao
+            rotulo="Tentar de novo"
+            aoTocar={() => {
+              setCarregando(true);
+              void recarregar();
+            }}
+          />
+        </View>
+      </Tela>
+    );
+  }
 
   if (!obra) {
     return (

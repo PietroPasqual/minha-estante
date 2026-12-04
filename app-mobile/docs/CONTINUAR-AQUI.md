@@ -46,7 +46,8 @@ o vermelho com sentido** (seção 0.36, ADR 0058), o **Passo 16d, os
 ícones do site** (seção 0.37, ADR 0059), o **Passo 16e, o Perfil do
 site** (seção 0.38, ADR 0060) e, em 08/10, o **Passo 16f, o banco depois
 da queda de rede** (seção 0.39, ADR 0061) e, em 03/12, o **Passo 16g, o
-desenho do Steely** (seção 0.40, ADR 0062).
+desenho do Steely** (seção 0.40, ADR 0062) e, em 04/12, o **Passo 16h,
+a conexão única do banco** (seção 0.41, ADR 0063).
 Projeto Supabase de produção: `minhaEstante` (o ref fica no painel do Supabase e nos segredos do GitHub, não aqui)
 
 ---
@@ -882,6 +883,32 @@ Mutações: 25 de 25. Testes: 3.604. Custou **+83,9 KiB** nas duas
 plataformas (a fonte; o bundle diminuiu); a folga é de **121 KiB**.
 **Prévias de antes e depois mandadas ao dono; o APK espera o "pode
 gerar" dele.**
+
+## 0.41 O Passo 16h (04/12): a conexão única do banco
+
+Detalhe no ADR 0063. No APK do Passo 16g, a Estante, o Perfil, a Obra e
+as Recomendadas falharam ao ler o banco do aparelho minutos depois de
+abrir, com os dados da conta limpos e o servidor respondendo.
+
+- **A causa:** `banco.ts` e `local.ts` abriam o banco cada um por si e
+  guardavam a conexão depois do `await`; na abertura, vários pedidos
+  abriam juntos. No Android, cada abertura é um embrulho JS novo da mesma
+  conexão nativa, e o embrulho órfão a **fecha** quando o coletor de lixo
+  o recolhe.
+- **A correção:** `src/dados/conexao.ts` abre o banco uma vez e guarda a
+  promessa; os dois arquivos usam ela. Quem abrir o banco por fora traz
+  a corrida de volta.
+- **As telas:** a Obra que não pôde ser lida diz isso, com "Tentar de
+  novo" (não mais "não está mais na estante"); as Recomendadas sem a
+  estante dizem isso, em vez de carregar para sempre.
+- **O backend (sem mudança, para o dono decidir):** `buscar-trakt` e
+  `avisar-capitulos` não estão publicadas (o importador do Trakt do site
+  recebe 404); a migração `push_nativo` não está aplicada; os avisos do
+  advisor seguem.
+
+Testes: 3.612 (133 suítes), linhas 95,28%. +~1,1 KiB no Android; folga
+de 120 KiB. **A prova é o próximo APK, no aparelho do dono** (roteiro,
+item 0h); ele espera o "pode gerar".
 
 ## 1. O modo de trabalho (não é opcional)
 

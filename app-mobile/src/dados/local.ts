@@ -1,6 +1,8 @@
-import * as SQLite from "expo-sqlite";
+import type * as SQLite from "expo-sqlite";
 
-export const NOME_DO_BANCO = "estanty.db";
+import { abrirConexao, esquecerAbertura } from "@/dados/conexao";
+
+export { NOME_DO_BANCO } from "@/dados/conexao";
 
 export type Local = {
   ler(chave: string): Promise<string | null>;
@@ -8,15 +10,28 @@ export type Local = {
   apagar(chave: string): Promise<void>;
 };
 
-let banco: SQLite.SQLiteDatabase | null = null;
+// ---------- a mesma conexão do `banco.ts`, e a tabela criada uma vez ----------
+// Antes, este arquivo abria o banco por conta própria, com a mesma corrida
+// do `banco.ts` (ADR 0063). Agora a conexão é a de `conexao.ts`, e a
+// criação da tabela também é guardada como promessa: duas leituras ao mesmo
+// tempo esperam a mesma criação.
+let pronta: Promise<SQLite.SQLiteDatabase> | null = null;
 
-async function abrir(): Promise<SQLite.SQLiteDatabase> {
-  if (banco) return banco;
-  banco = await SQLite.openDatabaseAsync(NOME_DO_BANCO);
-  await banco.execAsync(
-    "create table if not exists marcas (chave text primary key not null, valor text not null)"
-  );
-  return banco;
+function abrir(): Promise<SQLite.SQLiteDatabase> {
+  if (!pronta) {
+    pronta = abrirConexao()
+      .then(async (db) => {
+        await db.execAsync(
+          "create table if not exists marcas (chave text primary key not null, valor text not null)"
+        );
+        return db;
+      })
+      .catch((erro: unknown) => {
+        pronta = null;
+        throw erro;
+      });
+  }
+  return pronta;
 }
 
 export const local: Local = {
@@ -45,5 +60,6 @@ export const local: Local = {
 };
 
 export function esquecerBanco(): void {
-  banco = null;
+  pronta = null;
+  esquecerAbertura();
 }
