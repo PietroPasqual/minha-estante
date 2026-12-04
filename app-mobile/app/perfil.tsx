@@ -25,6 +25,7 @@ import {
   CaixaDeAtividade,
   CartaoDoPerfil,
 } from "@/componentes/CartoesDoPerfil";
+import { Avatar } from "@/componentes/Avatar";
 import { Chip } from "@/componentes/FiltrosDaEstante";
 import { IconeDaConquista } from "@/componentes/IconesConquista";
 import { Tela } from "@/componentes/Tela";
@@ -69,6 +70,7 @@ import {
   type LeituraDoNivel,
   type LeituraDoPerfil,
 } from "@/recursos/perfil/servico";
+import { guardarAparencia } from "@/recursos/perfil/aparencia";
 import { registrar } from "@/seguranca/logger";
 
 // ---------- o Perfil é o Perfil do site (Passo 16e, ADR 0060) ----------
@@ -122,6 +124,8 @@ function CorpoDoPerfil({ userId }: { userId: string | null }) {
       let viva = true;
       const fonte = fonteDoPerfil();
       void perfilDaConta(fonte, userId).then((r) => {
+        // O topo das abas desenha a mesma foto e moldura (ADR 0067).
+        guardarAparencia(userId, r);
         if (viva) setPerfil(r);
       });
       void nivelDaConta(fonte, userId, fusoDoAparelho()).then((r) => {
@@ -242,25 +246,12 @@ function CorpoDoPerfil({ userId }: { userId: string | null }) {
           a ele. Sem título escolhido, não sai selo. */}
       <CartaoDoPerfil alca="Leitor" identidade recolhivel={false}>
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: espaco.padrao }}>
-          {/* A inicial no círculo com o anel do destaque, o avatar do Steely
-              (ADR 0062). A letra é enfeite: o nome vem logo ao lado. */}
-          <View
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            style={{
-              width: 76,
-              height: 76,
-              borderRadius: raio.medio,
-              borderWidth: borda.enfase,
-              borderColor: tom(cor.red, 0.6),
-              backgroundColor: cor.surface2,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Text style={{ fontFamily: familias.display, fontSize: 32, color: cor.ink }}>
-              {nome.trim().slice(0, 1).toUpperCase() || "?"}
-            </Text>
+          {/* A foto quadradinha com a moldura escolhida no site, viva
+              (ADR 0067). Sem foto, a inicial; a letra é enfeite: o nome vem
+              logo ao lado. A moldura passa 25% da foto para cada lado, e a
+              margem guarda esse espaço dentro do cartão. */}
+          <View style={{ margin: linha?.moldura ? 19 : 0 }}>
+            <Avatar tamanho={76} nome={nome} aparencia={linha} animar espessura={borda.enfase} />
           </View>
           <View style={{ flex: 1, gap: 6 }}>
             <Text

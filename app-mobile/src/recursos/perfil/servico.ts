@@ -39,6 +39,12 @@ export type PerfilDaTela = {
   titulo: string | null;
   insignias: string[];
   mostrarNivel: boolean;
+  // A aparência escolhida no site (Passo 16m, ADR 0067): a foto, a
+  // moldura e as duas cores — ids da paleta do site, nunca hex.
+  foto: string | null;
+  moldura: string | null;
+  corDaMoldura: string | null;
+  corDestaque: string | null;
 };
 
 // ---------- o erro sai sem o `details` ----------
@@ -66,6 +72,13 @@ const COLUNAS = selecao("perfis", "cabecalho");
 
 const texto = (v: unknown) => (typeof v === "string" && v.trim() ? v : null);
 
+// A foto é um endereço que a tela vai buscar: só https, e nada que o
+// aparelho abra por conta própria (file:, content:, data:).
+const endereco = (v: unknown) => {
+  const t = texto(v);
+  return t && /^https:\/\/[^\s]+$/i.test(t) ? t : null;
+};
+
 // O que veio do banco (ou do aparelho) é dado, e não promessa.
 export function perfilDaLinha(linha: unknown): PerfilDaTela | null {
   if (!linha || typeof linha !== "object") return null;
@@ -79,6 +92,10 @@ export function perfilDaLinha(linha: unknown): PerfilDaTela | null {
       : [],
     // A coluna é `not null default true`: só um `false` explícito esconde.
     mostrarNivel: l.mostrar_nivel !== false,
+    foto: endereco(l.avatar_url),
+    moldura: texto(l.moldura),
+    corDaMoldura: texto(l.moldura_cor),
+    corDestaque: texto(l.cor_destaque),
   };
 }
 
@@ -164,6 +181,10 @@ export async function perfilDaConta(
         titulo: g.titulo,
         insignias: g.insignias,
         mostrar_nivel: g.mostrarNivel,
+        avatar_url: g.foto,
+        moldura: g.moldura,
+        moldura_cor: g.corDaMoldura,
+        cor_destaque: g.corDestaque,
       }) as PerfilDaTela,
       em: g.em,
     };

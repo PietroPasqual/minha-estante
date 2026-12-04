@@ -48,6 +48,10 @@ const LINHA = {
   titulo: "Colecionador",
   insignias: ["colecionador", "sociavel"],
   mostrar_nivel: true,
+  avatar_url: "https://fotos.exemplo/ana.png",
+  moldura: "chama",
+  moldura_cor: null,
+  cor_destaque: "oceano",
 };
 
 const PERFIL = {
@@ -56,7 +60,14 @@ const PERFIL = {
   titulo: "Colecionador",
   insignias: ["colecionador", "sociavel"],
   mostrarNivel: true,
+  foto: "https://fotos.exemplo/ana.png",
+  moldura: "chama",
+  corDaMoldura: null,
+  corDestaque: "oceano",
 };
+
+// Sem a aparência escolhida no site (Passo 16m, ADR 0067).
+const SEM_APARENCIA = { foto: null, moldura: null, corDaMoldura: null, corDestaque: null };
 
 const TOTAIS = {
   total_capitulos: 1200,
@@ -84,7 +95,8 @@ function fonte(campos: Partial<FonteDoPerfil> = {}) {
 }
 
 const AGORA = () => Date.parse("2026-10-02T12:00:00Z");
-const COLUNAS = "user_id,display_name,username,titulo,insignias,mostrar_nivel";
+const COLUNAS =
+  "user_id,display_name,username,titulo,insignias,mostrar_nivel,avatar_url,moldura,moldura_cor,cor_destaque";
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -99,6 +111,7 @@ describe("a linha vira o que a tela mostra", () => {
       titulo: null,
       insignias: ["a"],
       mostrarNivel: true,
+      ...SEM_APARENCIA,
     });
     expect(perfilDaLinha({ insignias: "colecionador", mostrar_nivel: false })).toEqual({
       displayName: null,
@@ -106,9 +119,26 @@ describe("a linha vira o que a tela mostra", () => {
       titulo: null,
       insignias: [],
       mostrarNivel: false,
+      ...SEM_APARENCIA,
     });
     expect(perfilDaLinha(null)).toBeNull();
     expect(perfilDaLinha("linha")).toBeNull();
+  });
+
+  it("a foto só vale por https; a moldura e as cores são ids, como vieram", () => {
+    for (const avatar_url of [
+      "http://x/a.png",
+      "file:///a.png",
+      "data:image/png;base64,AA",
+      "https://a b",
+      7,
+    ]) {
+      expect(perfilDaLinha({ ...LINHA, avatar_url })?.foto).toBeNull();
+    }
+    expect(perfilDaLinha({ ...LINHA, moldura: " ", moldura_cor: "preto" })).toMatchObject({
+      moldura: null,
+      corDaMoldura: "preto",
+    });
   });
 
   it("o nome: o do login, o apelido, ou Leitor — como no cabeçalho da web", () => {

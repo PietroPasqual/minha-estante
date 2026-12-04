@@ -165,6 +165,21 @@ se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
       clara pesa?
 - [ ] O avatar do topo e o do Perfil são quadradinhos.
 
+## 0m. As molduras do site (ADR 0067)
+
+- [ ] Com foto no site: o topo e o Perfil mostram a foto, quadrada. Sem
+      foto: a pessoa desenhada no topo, a inicial no Perfil.
+- [ ] Com moldura no site: ela aparece em volta da foto, com a cor
+      escolhida, **parada no topo** e **mexendo no Perfil** (a Chama e a
+      Sombra com o fogo vivo). Fundo transparente, sem caixa branca.
+- [ ] Trocar a moldura ou a cor no site, fechar e abrir o app. **Deve:**
+      o topo e o Perfil com a nova.
+- [ ] Ligar "Reduzir movimento" no aparelho. **Deve:** a do Perfil para.
+- [ ] Tocar o avatar do topo. **Deve:** abrir o Perfil (a moldura não
+      rouba o toque).
+- [ ] **Perguntar ao dono:** a moldura parada no topo fica bem pequena
+      assim? E o app pesa ou esquenta com a do Perfil animando?
+
 ## 1. Entrar
 
 - [ ] Criar a conta de teste. **Deve:** dizer "Conta criada. Confira seu

@@ -387,7 +387,7 @@ describe("o título", () => {
     expect(mockGravar).toHaveBeenCalledWith(
       "ana",
       { titulo: "Centenário" },
-      "user_id,display_name,username,titulo,insignias,mostrar_nivel"
+      "user_id,display_name,username,titulo,insignias,mostrar_nivel,avatar_url,moldura,moldura_cor,cor_destaque"
     );
     await waitFor(() =>
       expect(screen.getByText('Título alterado para "Centenário".')).toBeTruthy()

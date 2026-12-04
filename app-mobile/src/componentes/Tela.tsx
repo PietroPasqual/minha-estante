@@ -2,10 +2,10 @@ import { Pressable, ScrollView, Text, View, type ViewStyle } from "react-native"
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { IconeCasa, IconePessoa, IconeVoltar } from "@/componentes/Icones";
+import { AvatarDoTopo } from "@/componentes/AvatarDoTopo";
+import { IconeCasa, IconeVoltar } from "@/componentes/Icones";
 import { Marca } from "@/componentes/Marca";
 import { useTema } from "@/design/tema";
-import { tom } from "@/design/tom";
 import { ALVO_MINIMO, borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 
 type Props = {
@@ -99,19 +99,9 @@ export function Masthead({
           }}
         >
           {({ pressed }) => (
-            <View
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: raio.medio,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: pressed ? cor.surface2 : cor.surface,
-                borderWidth: borda.padrao,
-                borderColor: tom(cor.red, 0.6),
-              }}
-            >
-              <IconePessoa tamanho={20} cor={cor.ink} />
+            // A foto quadrada da conta, com a moldura do site (ADR 0067).
+            <View style={{ opacity: pressed ? 0.7 : 1 }}>
+              <AvatarDoTopo tamanho={40} />
             </View>
           )}
         </Pressable>

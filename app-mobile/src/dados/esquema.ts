@@ -197,7 +197,20 @@ export const COLUNAS = {
     // A tela de Perfil (Passo 12c, ADR 0039): o nome, o que se escolhe e se
     // o nível aparece. A linha inteira traria bio, avatar, status e as
     // escolhas da vitrine, que esta tela não mostra.
-    cabecalho: ["user_id", "display_name", "username", "titulo", "insignias", "mostrar_nivel"],
+    // A foto, a cor e a moldura entram no Passo 16m (ADR 0067): o avatar do
+    // topo e o do Perfil desenham a moldura escolhida no site.
+    cabecalho: [
+      "user_id",
+      "display_name",
+      "username",
+      "titulo",
+      "insignias",
+      "mostrar_nivel",
+      "avatar_url",
+      "moldura",
+      "moldura_cor",
+      "cor_destaque",
+    ],
     // A Privacidade (Passo 12d, ADR 0040): os três controles, e nada mais.
     privacidade: ["user_id", "visibilidade", "estante_visivel", "mostrar_nivel"],
   },

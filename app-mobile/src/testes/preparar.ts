@@ -26,3 +26,15 @@ afterEach(() => {
     throw new Error(`Sem nome para o leitor de tela: ${achados.join("; ")}`);
   }
 });
+
+// ---------- a WebView da moldura (Passo 16m, ADR 0067) ----------
+// Não há WebView sem aparelho: no teste ela é uma caixa que guarda o que
+// recebeu, e o HTML da moldura é testado à parte (molduras-desenho.test).
+jest.mock("react-native-webview", () => {
+  const { View } = jest.requireActual<typeof import("react-native")>("react-native");
+  const { createElement } = jest.requireActual<typeof import("react")>("react");
+  return {
+    WebView: (props: Record<string, unknown>) =>
+      createElement(View, { testID: "webview", ...props }),
+  };
+});

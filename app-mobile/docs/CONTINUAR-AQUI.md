@@ -50,7 +50,8 @@ desenho do Steely** (seção 0.40, ADR 0062) e, em 04/12, o **Passo 16h,
 a conexão única do banco** (seção 0.41, ADR 0063) e o **Passo 16i, a
 conferência de ponta a ponta** (seção 0.42) e o **Passo 16j, o carimbo
 do site** (seção 0.43, ADR 0064) e o **Passo 16k, os cantos curtos**
-(ADR 0065) e o **Passo 16l, as bordas do site** (ADR 0066).
+(ADR 0065) e o **Passo 16l, as bordas do site** (ADR 0066) e o
+**Passo 16m, as molduras do site** (seção 0.46, ADR 0067).
 Projeto Supabase de produção: `minhaEstante` (o ref fica no painel do Supabase e nos segredos do GitHub, não aqui)
 
 ---
@@ -833,7 +834,8 @@ para deixar as **molduras do avatar** (as 13 do site, `lib/molduras.js` e
 `MolduraArte.jsx`) para depois: o app ainda não tem nenhuma. A proposta
 feita: as 7 simples e as 3 desenhadas sem dependência nova; o fogo da
 Chama e da Sombra animado pede biblioteca de desenho (regra 10, decisão
-dele) ou uma versão parada.
+dele) ou uma versão parada. (Feito no Passo 16m, seção 0.46: as 14, com
+a arte do site numa WebView.)
 
 ## 0.39 O Passo 16f (08/10): o banco depois da queda de rede
 
@@ -966,6 +968,18 @@ Detalhe no ADR 0066. A borda do site — 2, na tinta — em toda caixa
 bordas). Divisórias, gráficos e o que está desligado seguem apagados. O
 avatar do topo e o do Perfil viraram quadradinhos (`raio.medio`). Testes:
 3.620; folga de 119 KiB.
+
+## 0.46 O Passo 16m (04/12): as molduras do site, paradas e vivas
+
+Detalhe no ADR 0067. O avatar do topo (parado) e o do Perfil (vivo)
+mostram a foto (`avatar_url`) e a moldura escolhida no site, com a cor
+dela ou a do perfil. A arte é a do próprio site, gerada por
+`scripts/gerar-molduras.mjs` (rodar de novo quando uma moldura mudar: o
+`molduras-pacote.test` avisa) e desenhada numa WebView
+(`react-native-webview`, regra 10 no ADR); a Chama e a Sombra vivas são o
+fogo em canvas do site. A arte vai em LZMA (72 KB, contra 102 em gzip) e
+um decodificador próprio a abre. Testes: 3.656. **Folga de 3 KiB** no
+orçamento: o próximo passo com tela pede a conta nova do dono.
 
 ## 1. O modo de trabalho (não é opcional)
 

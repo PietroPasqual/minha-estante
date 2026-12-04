@@ -16,6 +16,10 @@
     }
   },
   "por_que_subir_aparece_aqui": "o teto é uma linha visível no diff, e o motivo medido vai junto, como no app-react/orcamento.json",
+  "depois_do_passo_16m": [
+    "O Passo 16m (ADR 0067: as molduras do site no avatar) custou +115 KiB por plataforma, medidos contra o commit anterior: 70 KiB de arte (71.906 bytes, as 14 molduras e o fogo vivo em LZMA) e 45 KiB de JavaScript (a WebView, o avatar e o decodificador; iOS +45.943, Android +46.074). iOS 5.368.569 bytes, Android 6.635.471. Folga de 3 KiB nas duas: o próximo passo com tela pede a conta nova do dono.",
+    "Em gzip a arte passava o teto por 19 KiB; o LZMA e levar só a Soneca e o Inverno com o presente fizeram caber sem mexer no teto."
+  ],
   "por_que_subiu_em_07_10": [
     "O dono decidiu em 07/10, depois do Passo 16b (ADR 0057: o desenho do site no app), repetir a regra de 02/10: o medido mais 256 KiB, arredondado para baixo. iOS 5.110.515 + 262.144 → 5.372.000; Android 6.377.249 + 262.144 → 6.639.000.",
     "O que levou a folga a zero: o resto do Passo 12 e o Passo 14 (12b a 14g, de 02/10 a 06/10) e as duas rodadas do que o dono viu no aparelho — 16a (+2,2 KiB: o topo, a margem e a barra) e 16b (+12,8 KiB: o cartão do site, a capa, a Estante, o topo, o pontilhado). Só JavaScript; os assets não mudaram.",

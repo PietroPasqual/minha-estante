@@ -32,6 +32,10 @@ on:
       - supabase/**
       - app-react/src/lib/**
       - app-react/src/store/**
+      # a arte das molduras do app é gerada destes (ADR 0067 do app)
+      - app-react/src/components/MolduraArte.jsx
+      - app-react/src/components/CabecaDePresente.jsx
+      - app-react/src/components/PresenteDoInverno.jsx
       - .github/workflows/mobile.yml
   pull_request:
     branches:
@@ -46,6 +50,10 @@ on:
       - supabase/**
       - app-react/src/lib/**
       - app-react/src/store/**
+      # a arte das molduras do app é gerada destes (ADR 0067 do app)
+      - app-react/src/components/MolduraArte.jsx
+      - app-react/src/components/CabecaDePresente.jsx
+      - app-react/src/components/PresenteDoInverno.jsx
       - .github/workflows/mobile.yml
   schedule:
     # segunda, 07:23 em São Paulo — junto do Dependabot da web

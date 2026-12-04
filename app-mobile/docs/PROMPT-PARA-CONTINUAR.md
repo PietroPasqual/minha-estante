@@ -315,6 +315,9 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
   4/6/8, sem pílula; redondo só o avatar e a estrela da capa.
 - **Passo 16l — feito em 04/12** (ADR 0066): as bordas do site (2, na
   tinta) em toda caixa e o avatar quadradinho.
+- **Passo 16m — feito em 04/12** (ADR 0067): a foto e as molduras do
+  site no avatar — paradas no topo, vivas no Perfil —, com a arte gerada
+  do `app-react` numa WebView. Folga do orçamento: 3 KiB.
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.
