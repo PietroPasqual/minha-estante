@@ -52,7 +52,8 @@ const SEM = {
   statusTexto: null,
   statusExpiraEm: null,
 };
-const webview = () => screen.getByTestId("webview").props as { source: { html: string } };
+const webview = () =>
+  screen.getByTestId("webview").props as { source: { html: string; baseUrl?: string } };
 
 let reduzido = false;
 beforeEach(() => {
@@ -106,6 +107,8 @@ describe("o avatar", () => {
     expect([caixa.left, caixa.top, caixa.width, caixa.height]).toEqual([-10, -10, 60, 60]);
     expect(webview().source.html).toContain("pauseAnimations");
     expect(webview().source.html).toContain(`--acento:${cores.claro.red}`);
+    // com endereço, o Android resolve os url(#…) da arte (Passo 16q)
+    expect(webview().source.baseUrl).toBe("about:blank");
     // parada, o desenho parado do site, e não o quadro zero da viva (Passo 16p)
     expect(mockLerArte).toHaveBeenCalledWith("assets/molduras/cantos.parada.svg.lzma");
     // a moldura não recebe toque: o avatar é que é o botão

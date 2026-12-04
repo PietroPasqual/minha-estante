@@ -12,6 +12,14 @@ import { registrar } from "@/seguranca/logger";
 // Ela não navega: só a página que o app montou carrega.
 const SO_A_PAGINA = (r: { url: string }) => r.url === "about:blank" || r.url.startsWith("data:");
 
+// ---------- endereço da página (Passo 16q, ADR 0067) ----------
+// Sem `baseUrl`, o Android carrega o HTML com endereço vazio, e as
+// referências `url(#…)` da arte (filtro do adesivo, recorte da fronha,
+// máscaras do spray) não acham o próprio documento: o que tem filtro some
+// (a Kuromi da Soneca) e o recorte é ignorado. Com `about:blank`, `#id`
+// volta a apontar para a própria página. O iOS e o Chromium não mudam.
+const ENDERECO = "about:blank";
+
 const aoReceber = (e: WebViewMessageEvent) => {
   if (e.nativeEvent.data === "falhou") registrar.aviso("a moldura não abriu na WebView");
 };
@@ -36,7 +44,7 @@ export function MolduraDoAvatar(props: PropsDaMoldura) {
       }}
     >
       <WebView
-        source={{ html }}
+        source={{ html, baseUrl: ENDERECO }}
         originWhitelist={["about:*", "data:*"]}
         onShouldStartLoadWithRequest={SO_A_PAGINA}
         onMessage={aoReceber}

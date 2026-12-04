@@ -218,6 +218,14 @@ se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
       Adicionar. **Deve:** a obra com tudo isso no detalhe e no site.
 - [ ] Capa com `http://`. **Deve:** a frase vermelha, e a obra não entra.
 
+## 0p. As molduras no Android (Passo 16q, ADR 0067)
+
+- [ ] Personalizar → Soneca. **Deve:** a Kuromi dormindo na cama, com o
+      contorno branco, e a fronha recortada, como no site.
+- [ ] Orelhas, no Perfil (animada). **Deve:** o spray correr sem piscar.
+- [ ] Passar por Vampiro, Árvore, Inverno, Pontilhada, Tracejada, Chama e
+      Sombra. **Deve:** igual ao site, nada faltando.
+
 ## 1. Entrar
 
 - [ ] Criar a conta de teste. **Deve:** dizer "Conta criada. Confira seu

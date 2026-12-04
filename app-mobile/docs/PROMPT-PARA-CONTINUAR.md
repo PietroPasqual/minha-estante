@@ -328,6 +328,9 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
 - **Passo 16p — feito em 04/12** (ADR 0067, atualização): molduras
   conferidas site × app pixel a pixel; a parada agora é o SVG parado do
   site. Folga: 183 KiB.
+- **Passo 16q — feito em 04/12** (ADR 0067, atualização): a WebView da
+  moldura ganha `baseUrl: "about:blank"`; sem ele, o Android não resolvia
+  os `url(#…)` da arte (Soneca sem a Kuromi, Orelhas falhando). Falta o APK.
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.

@@ -88,6 +88,21 @@ parado (o topo, ou com "menos movimento") usa esse. Medido depois: no
 mesmo quadro, a viva difere em no máximo 0,04% dos pixels (serrilhado);
 a parada, 0,045%; no meio da animação (0,7 s, 1,9 s, 3,3 s), 0,01%.
 
+## Atualização do Passo 16q (04/12): o endereço da página no Android
+
+No APK, a Soneca saiu sem a Kuromi e a cama, com a fronha sem recorte, e a
+animação das Orelhas falhava. O Chromium desenha tudo certo. A WebView do
+Android recebe o HTML por `loadDataWithBaseURL`, e o `react-native-webview`
+passa endereço vazio quando a `source` não tem `baseUrl`: as referências
+`url(#…)` da arte (o filtro do adesivo, o recorte da fronha, as máscaras do
+spray) não acham o próprio documento. Pela especificação, o que aponta para
+um filtro que não existe não é desenhado, e o recorte que não existe é
+ignorado, que é o que o print mostra. A `source` passa a levar
+`baseUrl: "about:blank"` (já aceito pelo `SO_A_PAGINA`). Atinge as
+molduras com `url(#…)`: Soneca, Orelhas, Vampiro, Árvore, Inverno,
+Pontilhada, Tracejada, Serrilha, Cantos, Brilho, Chama e Sombra. No
+Chromium o desenho não muda; a confirmação fica para o APK (regra 11).
+
 ## Regra 10: as dependências
 
 - **`react-native-webview` 13.16.1** (a versão do SDK 57): sem ela, as
