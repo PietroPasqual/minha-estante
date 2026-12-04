@@ -1043,6 +1043,10 @@ segundo com `feTurbulence`, 30 nas outras), em vez de 60 quadros que
 refazem os filtros (ADR 0067, atualização). A Nova obra oferece as tags
 que já existem nas outras obras ("Suas tags"), das mais usadas para as
 menos, filtradas pelo pedaço digitado. Folga: 179 KiB. Falta o APK.
+No APK do 16q a Soneca seguia sem a Kuromi: some o que está num
+`animateTransform`, e só na viva (a parada sai inteira). O 16r usa o
+mesmo caminho da parada; as animações foram conferidas app × site no
+Chromium (no máximo 0,02% de diferença). Confirmação no próximo APK.
 
 ## 1. O modo de trabalho (não é opcional)
 

@@ -118,6 +118,19 @@ Medido no Chromium: 13 a 14 passos por segundo na Orelhas e na Tracejada,
 31 no Vampiro e na Soneca, sem erro de página. A confirmação é no APK
 (regra 11).
 
+Depois, com o APK do 16q, o dono mandou a Soneca no Personalizar ainda sem
+a Kuromi e sem a cama, mas com a fronha. Pelos prints, o que some é o que
+está dentro de um `animateTransform` (a Kuromi balança, a cama respira, as
+orelhas tremem), e só na viva: a parada do topo, com o relógio parado e
+posto no zero, sai inteira. O relógio contido do 16r é esse mesmo caminho
+(relógio parado, posto pelo script), agora em passos; a expectativa é que
+a Kuromi volte junto. Conferido no Chromium, passo a passo, app × site no
+mesmo instante: as 12 molduras em SVG, nos dois temas, em 0,9 s, 2,3 s e
+4,1 s, diferem em no máximo 0,02% dos pixels; Orelhas e Tracejada,
+conferidas em 18 instantes cada, em no máximo 0,021%; 120 passos seguidos
+da Orelhas mostram sempre o quadro certo do "chacoalhar". Chama e Sombra
+(canvas) não passam por esse relógio.
+
 ## Regra 10: as dependências
 
 - **`react-native-webview` 13.16.1** (a versão do SDK 57): sem ela, as
