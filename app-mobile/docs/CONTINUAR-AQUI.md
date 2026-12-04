@@ -49,7 +49,8 @@ da queda de rede** (seção 0.39, ADR 0061) e, em 03/12, o **Passo 16g, o
 desenho do Steely** (seção 0.40, ADR 0062) e, em 04/12, o **Passo 16h,
 a conexão única do banco** (seção 0.41, ADR 0063) e o **Passo 16i, a
 conferência de ponta a ponta** (seção 0.42) e o **Passo 16j, o carimbo
-do site** (seção 0.43, ADR 0064).
+do site** (seção 0.43, ADR 0064) e o **Passo 16k, os cantos curtos**
+(ADR 0065).
 Projeto Supabase de produção: `minhaEstante` (o ref fica no painel do Supabase e nos segredos do GitHub, não aqui)
 
 ---
@@ -951,6 +952,12 @@ dura com borda de 2 na tinta (`Carimbo`) no +1 e no "+" da barra — o que
 registra leitura —, e a Anton em caixa alta nos títulos das abas. O resto
 segue o ADR 0062. Testes: 3.620; folga de 119 KiB no Android. **O APK
 espera o "pode gerar" do dono.**
+
+## 0.44 O Passo 16k (04/12): os cantos curtos
+
+Detalhe no ADR 0065. "Deixar tudo meio quadrado": `raio` ficou 4, 6 e 8
+(era 8, 12 e 18), a pílula saiu e `raio.redondo` ficou só para o avatar e
+a estrela da capa. O "+" da barra virou um quadrado carimbado.
 
 ## 1. O modo de trabalho (não é opcional)
 

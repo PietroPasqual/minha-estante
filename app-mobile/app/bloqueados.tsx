@@ -163,7 +163,7 @@ export default function Bloqueados() {
                     paddingHorizontal: espaco.padrao,
                     borderWidth: borda.padrao,
                     borderColor: cor.linha,
-                    borderRadius: raio.pilula,
+                    borderRadius: raio.pequeno,
                     backgroundColor: ocupado ? cor.disabledBg : cor.paper,
                   }}
                 >

@@ -130,7 +130,7 @@ export default function Importar() {
         paddingHorizontal: espaco.folgado,
         borderWidth: principal ? borda.padrao : 0,
         borderColor: cor.linha,
-        borderRadius: raio.pilula,
+        borderRadius: raio.pequeno,
         backgroundColor: principal ? (desligado ? cor.disabledBg : cor.red) : "transparent",
       }}
     >

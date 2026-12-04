@@ -28,7 +28,7 @@ export function GrupoDeLinhas({ children }: { children: ReactNode }) {
   );
 }
 
-// O quadro do ícone: o canto de 12 e o tom da cor por trás do traço. O
+// O quadro do ícone: o canto médio (ADR 0065) e o tom da cor por trás do traço. O
 // ícone é desenho (3:1): as cores de status, cheias sobre o próprio tom,
 // passam disso; o dourado não passa no claro, e quem quer dourado usa a
 // `badgeRatingInk` (o contraste.test confere as duas).

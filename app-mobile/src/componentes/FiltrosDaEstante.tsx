@@ -248,7 +248,7 @@ export function Chip({
         gap: 6,
         borderWidth: borda.padrao,
         borderColor: ativo ? cor.red : cor.linha,
-        borderRadius: raio.pilula,
+        borderRadius: raio.pequeno,
         paddingHorizontal: 14,
         backgroundColor: ativo ? cor.red : cor.surface,
       }}

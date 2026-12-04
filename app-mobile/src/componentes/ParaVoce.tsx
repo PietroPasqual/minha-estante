@@ -288,7 +288,7 @@ export function ParaVoce({
               paddingHorizontal: espaco.padrao,
               borderWidth: 1.5,
               borderColor: cor.muted,
-              borderRadius: raio.pilula,
+              borderRadius: raio.pequeno,
               backgroundColor: cor.surface,
               opacity: r.carregando ? 0.5 : 1,
             }}
@@ -448,7 +448,7 @@ function ChipLeve({
         paddingHorizontal: 14,
         borderWidth: borda.padrao,
         borderColor: ativo ? cor.red : cor.linha,
-        borderRadius: raio.pilula,
+        borderRadius: raio.pequeno,
         backgroundColor: ativo ? cor.red : cor.surface,
       }}
     >

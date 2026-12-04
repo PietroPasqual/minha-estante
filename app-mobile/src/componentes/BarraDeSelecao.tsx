@@ -36,7 +36,7 @@ function Acao({
         paddingHorizontal: espaco.padrao,
         borderWidth: borda.padrao,
         borderColor: cor.linha,
-        borderRadius: raio.pilula,
+        borderRadius: raio.pequeno,
         backgroundColor: desligada ? cor.disabledBg : cor.surface,
       }}
     >
@@ -183,7 +183,7 @@ export function Marcavel({
           left: 4,
           width: 22,
           height: 22,
-          borderRadius: 11,
+          borderRadius: raio.pequeno,
           borderWidth: borda.padrao,
           borderColor: cor.linha,
           backgroundColor: marcada ? cor.red : cor.surface,

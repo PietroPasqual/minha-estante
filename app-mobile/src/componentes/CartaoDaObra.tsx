@@ -38,7 +38,7 @@ function Selo({ texto, ponto, tipo }: { texto: string; ponto?: string; tipo?: st
         alignItems: "center",
         gap: 5,
         paddingHorizontal: 9,
-        borderRadius: raio.pilula,
+        borderRadius: raio.pequeno,
         backgroundColor: ponto ? tom(ponto, 0.14) : cor.surface2,
       }}
     >
@@ -68,7 +68,7 @@ function SeloDeStatus({ obra }: { obra: Obra }) {
         height: 24,
         justifyContent: "center",
         backgroundColor: cor[tokensDeStatus[obra.status].cor],
-        borderRadius: raio.pilula,
+        borderRadius: raio.pequeno,
         paddingHorizontal: 10,
       }}
     >
@@ -92,7 +92,7 @@ function BarraDeProgresso({ obra }: { obra: Obra }) {
       importantForAccessibility="no-hide-descendants"
       style={{
         height: 8,
-        borderRadius: raio.pilula,
+        borderRadius: raio.pequeno,
         backgroundColor: cor.surface2,
         overflow: "hidden",
       }}
@@ -102,7 +102,7 @@ function BarraDeProgresso({ obra }: { obra: Obra }) {
         style={{
           width: `${Math.round(parte * 100)}%`,
           height: "100%",
-          borderRadius: raio.pilula,
+          borderRadius: raio.pequeno,
           backgroundColor: acabou ? cor.green : cor.red,
         }}
       />
@@ -316,7 +316,7 @@ export function CartaoDeGrade({
         <View
           style={{
             margin: 2,
-            borderRadius: raio.pilula,
+            borderRadius: raio.redondo,
             backgroundColor: cor.veu,
           }}
         >

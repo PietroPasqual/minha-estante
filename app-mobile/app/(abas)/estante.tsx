@@ -567,7 +567,7 @@ function ChipDeAba({
         alignItems: "center",
         gap: 7,
         paddingHorizontal: 14,
-        borderRadius: raio.pilula,
+        borderRadius: raio.pequeno,
         borderWidth: borda.padrao,
         borderColor: ativo ? fundo : cor.linha,
         backgroundColor: fundo,
@@ -580,7 +580,7 @@ function ChipDeAba({
         style={{
           minWidth: 22,
           paddingHorizontal: 6,
-          borderRadius: raio.pilula,
+          borderRadius: raio.pequeno,
           backgroundColor: ativo ? cor.paper : cor.surface2,
         }}
       >

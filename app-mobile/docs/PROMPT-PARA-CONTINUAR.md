@@ -311,6 +311,8 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
 - **Passo 16j — feito em 04/12** (ADR 0064): o carimbo do site — a
   sombra dura no +1 e no "+" da barra, e a Anton nos títulos das abas,
   para o app lembrar o site e o primeiro desenho.
+- **Passo 16k — feito em 04/12** (ADR 0065): os cantos curtos — `raio`
+  4/6/8, sem pílula; redondo só o avatar e a estrela da capa.
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.

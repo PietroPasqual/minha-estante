@@ -129,7 +129,7 @@ export function BarraDeAbas({ state, navigation }: PropsDaBarra) {
           style={{
             width: 52,
             height: 30,
-            borderRadius: raio.pilula,
+            borderRadius: raio.pequeno,
             alignItems: "center",
             justifyContent: "center",
             backgroundColor: ativo ? tom(cor.red, 0.14) : "transparent",
@@ -169,7 +169,7 @@ export function BarraDeAbas({ state, navigation }: PropsDaBarra) {
                 subindo 17, terminam na altura dos ícones das abas (2 + 30);
                 a margem de 3 à esquerda devolve o centro. */}
             <Carimbo
-              arredondamento={raio.pilula}
+              arredondamento={raio.medio}
               fundo={cor.red}
               pressionado={pressed}
               style={{ width: 46, height: 46, marginTop: -17, marginLeft: DESLOCAMENTO_DO_CARIMBO }}

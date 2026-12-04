@@ -152,6 +152,12 @@ se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
 - [ ] Os títulos ESTANTE, LER e DESCOBRIR na letra da logo.
 - [ ] No escuro, a sombra clara não incomoda.
 
+## 0k. Os cantos curtos (ADR 0065)
+
+- [ ] Cartões, botões, chips e campos com o canto curto; o avatar e a
+      estrela da capa continuam redondos. **Perguntar ao dono:** o "+"
+      quadrado no meio da barra ficou bom?
+
 ## 1. Entrar
 
 - [ ] Criar a conta de teste. **Deve:** dizer "Conta criada. Confira seu

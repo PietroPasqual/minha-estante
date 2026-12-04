@@ -89,7 +89,7 @@ export function Conquistas({
                           height: 6,
                           borderWidth: borda.padrao,
                           borderColor: cor.linha,
-                          borderRadius: raio.pilula,
+                          borderRadius: raio.pequeno,
                           backgroundColor: cor.surface2,
                           overflow: "hidden",
                         }}

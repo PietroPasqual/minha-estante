@@ -330,7 +330,7 @@ export default function DetalheDaObra() {
             gap: 8,
             borderWidth: borda.padrao,
             borderColor: cor.linha,
-            borderRadius: raio.pilula,
+            borderRadius: raio.pequeno,
             backgroundColor: cor.surface,
           }}
         >
@@ -637,7 +637,7 @@ function ChipDeStatus({
         justifyContent: "center",
         borderWidth: borda.padrao,
         borderColor: cor.linha,
-        borderRadius: raio.pilula,
+        borderRadius: raio.pequeno,
         paddingHorizontal: espaco.folgado,
         backgroundColor: ativo ? corDoStatus : cor.surface,
       }}

@@ -168,7 +168,7 @@ export function FichaDaMidia({
                       fontSize: 12,
                       color: cor.ink,
                       backgroundColor: cor.surface2,
-                      borderRadius: raio.pilula,
+                      borderRadius: raio.pequeno,
                       paddingHorizontal: espaco.apertado,
                       paddingVertical: 2,
                     }}

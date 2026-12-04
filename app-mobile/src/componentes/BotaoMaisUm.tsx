@@ -9,7 +9,7 @@ import { espaco, familias, raio } from "@/design/tokens";
 // Era um quadrado vermelho em cada cartão: na Estante, cinco ou seis na
 // mesma tela, junto do selo "Lendo", do "Faltam", da barra — o vermelho
 // deixava de dizer qualquer coisa. Ele continua neutro, agora no botão
-// secundário do Steely: o tom de cima da superfície, canto de 12, sem
+// secundário do Steely: o tom de cima da superfície, canto médio (ADR 0065), sem
 // borda — e com o carimbo do site por baixo (Passo 16j). É o mesmo nos três lugares que avançam um capítulo (o cartão da
 // Estante, a mesa da Pilha e o detalhe da obra).
 export function BotaoMaisUm({

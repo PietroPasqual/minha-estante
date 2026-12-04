@@ -103,7 +103,7 @@ export function Masthead({
               style={{
                 width: 40,
                 height: 40,
-                borderRadius: raio.pilula,
+                borderRadius: raio.redondo,
                 alignItems: "center",
                 justifyContent: "center",
                 backgroundColor: pressed ? cor.surface2 : cor.surface,
@@ -155,7 +155,7 @@ export function Masthead({
   );
 }
 
-// O botão quadrado do Steely: canto de 12, borda fina, a superfície de
+// O botão quadrado do Steely: canto médio (ADR 0065), borda fina, a superfície de
 // fundo. O alvo do toque é de 48; o quadrado desenhado, de 40.
 function BotaoDoTopo({
   rotulo,

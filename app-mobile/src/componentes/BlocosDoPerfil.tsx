@@ -247,7 +247,7 @@ export function CartaoDeNumeros({
               height: 12,
               borderWidth: 1.5,
               borderColor: cor.linha,
-              borderRadius: raio.pilula,
+              borderRadius: raio.pequeno,
               backgroundColor: cor.surface2,
               overflow: "hidden",
             }}

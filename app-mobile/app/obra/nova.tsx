@@ -350,7 +350,7 @@ function Chip({
         gap: 6,
         borderWidth: borda.padrao,
         borderColor: ativo ? fundo : cor.linha,
-        borderRadius: raio.pilula,
+        borderRadius: raio.pequeno,
         paddingHorizontal: espaco.folgado,
         backgroundColor: fundo,
       }}

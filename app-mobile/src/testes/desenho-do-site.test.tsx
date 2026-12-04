@@ -91,7 +91,7 @@ describe("a capa", () => {
     expect(screen.getByText("R", { includeHiddenElements: true })).toBeTruthy();
   });
 
-  it("é chapada: o tamanho pedido, a borda fina e o canto de 8 (ADR 0062)", () => {
+  it("é chapada: o tamanho pedido, a borda fina e o canto curto (ADR 0062, ADR 0065)", () => {
     const { toJSON } = comTema(<Capa url={null} nome="X" largura={58} altura={84} />);
     const raiz = toJSON() as unknown as { props: { style: ViewStyle } };
     expect(StyleSheet.flatten(raiz.props.style)).toMatchObject({
@@ -99,7 +99,7 @@ describe("a capa", () => {
       height: 84,
       borderWidth: 1,
       borderColor: cores.claro.linha,
-      borderRadius: 8,
+      borderRadius: 4,
       backgroundColor: cores.claro.coverBg,
     });
   });
@@ -280,7 +280,7 @@ describe("o vermelho com sentido", () => {
 });
 
 describe("as molduras da Descobrir", () => {
-  it("a linha é o cartão do Steely: superfície, borda fina e canto de 12", () => {
+  it("a linha é o cartão do Steely: superfície, borda fina e canto médio (ADR 0065)", () => {
     comTema(
       <LinhaEmoldurada>
         <Text>Reacher</Text>
@@ -291,7 +291,7 @@ describe("as molduras da Descobrir", () => {
       backgroundColor: cores.claro.surface,
       borderWidth: 1,
       borderColor: cores.claro.linha,
-      borderRadius: 12,
+      borderRadius: 6,
     });
   });
 
@@ -322,7 +322,7 @@ describe("o cartão chapado (ADR 0062)", () => {
       backgroundColor: cores.claro.surface,
       borderWidth: 1,
       borderColor: cores.claro.linha,
-      borderRadius: 12,
+      borderRadius: 6,
       overflow: "hidden",
     });
   });
