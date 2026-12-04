@@ -10,8 +10,9 @@
 // estava.
 //
 // Agora: aba escondida por mais de `ESPERA_ESCONDIDA_MS` fecha os canais
-// (e o `supabase-js` fecha o websocket sozinho quando o último canal
-// sai). Quando a aba volta, os canais reabrem e cada um RECUPERA o que
+// (e o `supabase-js` fecha o websocket sozinho 50 s depois que o último
+// canal sai — `disconnectOnEmptyChannelsAfterMs`, o dobro do batimento).
+// Medido no navegador: a vaga é liberada ~170 s depois de esconder. Quando a aba volta, os canais reabrem e cada um RECUPERA o que
 // passou enquanto estava fechado — é o `recuperar` de `acompanharCanal`,
 // em services/tempoRealService.js. Sem a recuperação, desligar seria perder evento.
 //

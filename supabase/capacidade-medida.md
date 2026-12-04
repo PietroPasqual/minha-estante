@@ -125,9 +125,11 @@ de outras ou bloqueava o celular ocupava vaga o tempo todo.
 O que mudou no app:
 
 - **Aba escondida há mais de 2 min fecha todos os canais**, e o
-  `supabase-js` fecha o websocket quando o último canal sai
-  (`lib/tempoReal.js`). A espera existe para trocar de app e voltar não
-  custar reconexão.
+  `supabase-js` fecha o websocket 50 s depois que o último canal sai
+  (o dobro do batimento — `disconnectOnEmptyChannelsAfterMs`, na versão
+  2.112 do `realtime-js`). Medido num navegador: canais saem aos 120 s,
+  **a vaga é liberada aos ~170 s** (`lib/tempoReal.js`). A espera existe
+  para trocar de app e voltar não custar reconexão.
 - **Ao voltar, cada canal recupera o que perdeu** perguntando ao banco:
   a estante aplica a diferença (`aplicarRetrato` em `lib/obras.js`, com
   as mesmas regras do evento ao vivo), as não lidas são recontadas e a
