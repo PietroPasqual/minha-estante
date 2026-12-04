@@ -1,3 +1,4 @@
+import { chaveDeGenero } from "@/nucleo/generos";
 import {
   conferirCapa,
   conferirCapitulo,
@@ -93,4 +94,46 @@ export function quantosDetalhes(d: DetalhesDaNovaObra, anotacao: string): number
     d.temporada.trim(),
     anotacao.trim(),
   ].filter(Boolean).length;
+}
+
+// ---------- as tags que a pessoa já usa (Passo 16r) ----------
+// Digitar "acao" numa obra e "ação" na outra parte a estante em duas. A
+// Nova obra oferece as tags que já existem nas outras obras, das mais
+// usadas para as menos, e filtra pelo pedaço que está sendo digitado
+// (o que vem depois da última vírgula). As de sistema ("_arquivada") e
+// as que já estão no campo ficam de fora.
+const pedacos = (texto: string) => texto.split(",").map((t) => t.trim());
+
+export function tagsDaEstante(
+  obras: readonly { tags: readonly string[] }[],
+  digitado: string,
+  limite = 12
+): string[] {
+  const contagem = new Map<string, { nome: string; vezes: number }>();
+  for (const obra of obras) {
+    for (const bruta of obra.tags) {
+      const nome = bruta.trim();
+      if (!nome || nome.startsWith("_")) continue;
+      const chave = chaveDeGenero(nome);
+      const atual = contagem.get(chave);
+      if (atual) atual.vezes += 1;
+      else contagem.set(chave, { nome, vezes: 1 });
+    }
+  }
+  const partes = pedacos(digitado);
+  const fragmento = chaveDeGenero(partes[partes.length - 1]);
+  const jaTem = new Set(partes.slice(0, -1).map(chaveDeGenero));
+  return [...contagem.entries()]
+    .filter(([chave]) => !jaTem.has(chave) && chave !== fragmento)
+    .filter(([chave]) => !fragmento || chave.includes(fragmento))
+    .sort(([, a], [, b]) => b.vezes - a.vezes || a.nome.localeCompare(b.nome, "pt-BR"))
+    .slice(0, limite)
+    .map(([, v]) => v.nome);
+}
+
+// Tocar numa tag oferecida completa o pedaço que está sendo digitado, ou
+// acrescenta no fim, e deixa a vírgula pronta para a próxima.
+export function acrescentarTag(digitado: string, tag: string): string {
+  const prontas = pedacos(digitado).slice(0, -1).filter(Boolean);
+  return [...prontas, tag].join(", ") + ", ";
 }

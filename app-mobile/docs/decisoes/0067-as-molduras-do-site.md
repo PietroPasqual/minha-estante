@@ -103,6 +103,21 @@ molduras com `url(#…)`: Soneca, Orelhas, Vampiro, Árvore, Inverno,
 Pontilhada, Tracejada, Serrilha, Cantos, Brilho, Chama e Sombra. No
 Chromium o desenho não muda; a confirmação fica para o APK (regra 11).
 
+## Atualização do Passo 16r (04/12): o relógio contido da viva
+
+Com o APK do 16q, a Soneca voltou, mas a Orelhas animada no Perfil ainda
+perdia partes (a fumaça preta, pedaços das orelhas), enquanto a parada do
+topo, com os mesmos filtros, saía inteira. A diferença é o redesenho: o
+SMIL solto pede 60 quadros por segundo, e cada quadro refaz os filtros
+`feTurbulence` da arte (32 na Orelhas, 16 na Tracejada); a WebView do
+Android não dá conta e mostra o quadro pela metade. A viva agora fica com o
+relógio do SVG parado, e o script o adianta em passos: 12 por segundo nas
+que têm `feTurbulence`, 30 nas outras. A linha do tempo é a do site, só
+amostrada (o "chacoalhar" da Orelhas já é de 4 quadros por segundo).
+Medido no Chromium: 13 a 14 passos por segundo na Orelhas e na Tracejada,
+31 no Vampiro e na Soneca, sem erro de página. A confirmação é no APK
+(regra 11).
+
 ## Regra 10: as dependências
 
 - **`react-native-webview` 13.16.1** (a versão do SDK 57): sem ela, as

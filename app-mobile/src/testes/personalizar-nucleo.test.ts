@@ -1,5 +1,11 @@
 import type { Stats } from "@/nucleo/conquistas";
-import { DETALHES_VAZIOS, lerDetalhes, quantosDetalhes } from "@/nucleo/novaObra";
+import {
+  DETALHES_VAZIOS,
+  acrescentarTag,
+  lerDetalhes,
+  quantosDetalhes,
+  tagsDaEstante,
+} from "@/nucleo/novaObra";
 import {
   EMOJIS_SUGERIDOS,
   PRAZOS,
@@ -183,5 +189,27 @@ describe("os detalhes da obra nova", () => {
     expect(campo({ pasta: "p".repeat(201) })).toBe("pasta");
     expect(campo({ link: "l".repeat(2001) })).toBe("link");
     expect(campo({ nota: 11 })).toBe("nota");
+  });
+});
+
+describe("as tags da estante (Passo 16r)", () => {
+  const obras = [
+    { tags: ["Ação", "seinen", "_arquivada"] },
+    { tags: ["acao", "drama"] },
+    { tags: ["drama", "ação", " "] },
+  ];
+  it("das mais usadas para as menos, sem as de sistema, uma grafia só", () => {
+    expect(tagsDaEstante(obras, "")).toEqual(["Ação", "drama", "seinen"]);
+  });
+  it("tira as que já estão no campo e filtra pelo pedaço", () => {
+    expect(tagsDaEstante(obras, "drama, ")).toEqual(["Ação", "seinen"]);
+    expect(tagsDaEstante(obras, "drama, se")).toEqual(["seinen"]);
+    expect(tagsDaEstante(obras, "ACA")).toEqual(["Ação"]);
+    expect(tagsDaEstante(obras, "", 1)).toEqual(["Ação"]);
+  });
+  it("acrescentar completa o pedaço e deixa a vírgula pronta", () => {
+    expect(acrescentarTag("", "drama")).toBe("drama, ");
+    expect(acrescentarTag("ação, se", "seinen")).toBe("ação, seinen, ");
+    expect(acrescentarTag("ação, ", "drama")).toBe("ação, drama, ");
   });
 });

@@ -225,6 +225,10 @@ se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
 - [ ] Orelhas, no Perfil (animada). **Deve:** o spray correr sem piscar.
 - [ ] Passar por Vampiro, Árvore, Inverno, Pontilhada, Tracejada, Chama e
       Sombra. **Deve:** igual ao site, nada faltando.
+- [ ] Orelhas e Tracejada no Perfil, olhando uns 10 segundos. **Deve:**
+      nenhuma parte some (a fumaça preta e as orelhas inteiras).
+- [ ] Nova obra → Tags: aparecem "Suas tags" (as das outras obras); digitar
+      "se" mostra só as que têm "se"; tocar põe no campo com a vírgula.
 
 ## 1. Entrar
 

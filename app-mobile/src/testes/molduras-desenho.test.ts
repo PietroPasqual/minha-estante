@@ -99,9 +99,14 @@ describe("o HTML da WebView", () => {
     expect(html).not.toMatch(/https?:\/\//);
   });
 
-  it("parada, o relógio do SVG fica no zero; viva, ele anda", () => {
-    expect(htmlDaMoldura({ ...base, animar: false })).toContain("svg.pauseAnimations()");
-    expect(htmlDaMoldura({ ...base, animar: true })).not.toContain("pauseAnimations");
+  it("parada, o relógio do SVG fica no zero; viva, ele anda em passos", () => {
+    expect(htmlDaMoldura({ ...base, animar: false })).toContain("svg.setCurrentTime(0)");
+    // viva: o script adianta o relógio, 12 passos por segundo com
+    // feTurbulence e 30 sem (Passo 16r)
+    const viva = htmlDaMoldura({ ...base, animar: true });
+    expect(viva).not.toContain("svg.setCurrentTime(0)");
+    expect(viva).toContain('svg.querySelector("feTurbulence") ? 1000 / 12 : 1000 / 30');
+    expect(viva).toContain("requestAnimationFrame(andar)");
   });
 
   it("a Chama viva é o fogo em canvas; sem o fogo lido, o SVG dela", () => {

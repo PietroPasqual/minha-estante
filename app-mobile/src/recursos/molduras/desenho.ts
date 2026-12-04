@@ -75,6 +75,25 @@ export function variaveisDaMoldura({
   return vars;
 }
 
+// ---------- o relógio contido da viva (Passo 16r, ADR 0067) ----------
+// Solto, o SMIL redesenha a 60 quadros por segundo, e cada quadro refaz os
+// filtros da arte inteira. No Android a WebView não dá conta das que têm
+// feTurbulence (Orelhas, Tracejada): partes somem no meio da animação.
+// O relógio do SVG fica parado e o script o adianta em passos: 12 por
+// segundo nessas, 30 nas outras. A linha do tempo é a mesma do site, só
+// amostrada; o "chacoalhar" das Orelhas já é de 4 quadros por segundo.
+const RELOGIO_CONTIDO = `if (svg && svg.pauseAnimations) {
+      var passo = svg.querySelector("feTurbulence") ? 1000 / 12 : 1000 / 30;
+      var inicio = performance.now(), ultimo = -1;
+      svg.pauseAnimations();
+      var andar = function (agora) {
+        var q = Math.floor((agora - inicio) / passo);
+        if (q !== ultimo) { ultimo = q; svg.setCurrentTime((q * passo) / 1000); }
+        requestAnimationFrame(andar);
+      };
+      requestAnimationFrame(andar);
+    }`;
+
 const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
 
 // ---------- o HTML da WebView ----------
@@ -135,7 +154,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:transparent}
     window.molduraViva(c, ${JSON.stringify(id)});`
         : `m.innerHTML = await abrir(${JSON.stringify(arte)});
     var svg = m.querySelector("svg");
-    ${animar ? "" : `if (svg && svg.pauseAnimations) { svg.pauseAnimations(); svg.setCurrentTime(0); }`}`
+    ${animar ? RELOGIO_CONTIDO : `if (svg && svg.pauseAnimations) { svg.pauseAnimations(); svg.setCurrentTime(0); }`}`
     }
     avisar("pronta");
   } catch (e) {

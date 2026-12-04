@@ -1037,6 +1037,13 @@ e307d79 (PR #373): run 47398718540, artefato `estanty-teste`, 37,0 MB
 (36 992 285 bytes), válido até 18/12. Falta o dono conferir as molduras
 no aparelho (roteiro, seção 0p).
 
+**Passo 16r (04/12):** no APK do 16q, a Soneca voltou, mas a Orelhas
+animada ainda perdia partes. A viva passa a andar em passos (12 por
+segundo com `feTurbulence`, 30 nas outras), em vez de 60 quadros que
+refazem os filtros (ADR 0067, atualização). A Nova obra oferece as tags
+que já existem nas outras obras ("Suas tags"), das mais usadas para as
+menos, filtradas pelo pedaço digitado. Folga: 179 KiB. Falta o APK.
+
 ## 1. O modo de trabalho (não é opcional)
 
 O prompt mestre do dono estabelece regras que valeram em todos os passos e
