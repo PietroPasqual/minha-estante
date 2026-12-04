@@ -101,7 +101,11 @@ create trigger leituras_data_no_limite
 --  de uma leitura que nunca aconteceu. Ajustar 2099 para hoje poria 5
 --  capítulos inventados nesta semana.
 --
---  Em 04/12/2026 eram 3 linhas, todas da mesma conta.
+--  RODADO em 04/12/2026: 61 linhas, todas da mesma conta de teste e da
+--  mesma obra — as 3 em 1900/2099 e 58 de antes de a conta existir (29
+--  dias seguidos, 16/07 a 13/08, com 1.000 e 5 capítulos por dia; 29.170
+--  ao todo). Guardadas no `leituras_invalidas_backup` com o `guardado_em`
+--  daquela execução.
 -- ============================================================
 --
 -- -- 1. olhar (não muda nada)

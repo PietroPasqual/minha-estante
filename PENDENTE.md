@@ -33,7 +33,6 @@ trinta e três seções para descobrir o que sobrou.
 | **React 18: a fixação é deliberada?** | você (escrever o motivo) | [16](#16-react-1831--nada-bloqueia-o-19-e-a-decisão-não-está-escrita) |
 | **A resenha da "Obra da vez" desce para quem visita?** | você (decisão de produto) | [32](#32-a-obra-da-vez-mostra-a-resenha-só-para-o-dono-e-isso-é-uma-pergunta) |
 | **Publicar o app com o status Dropado e o ranking de mangás** | você (deploy) | [42](#42-o-status-dropado-e-o-ranking-mangásmanhwas-esperam-o-status-dropadosql--rodado-em-30092026-falta-publicar-o-app) — o `status-dropado.sql` já rodou em 30/09 e a conferência bateu; o app deste branch pode subir |
-| **Leituras com data inventada** | você (aprovar e rodar) | [45](#45-a-data-de-uma-leitura-podia-ser-inventada) — achado em produção em 04/12: o gatilho do `leituras-data-no-limite.sql` e a faxina de 3 linhas |
 
 
 E dois que **não** são para fazer agora, com o gatilho escrito em cada
@@ -3556,6 +3555,12 @@ que a fila manda de propósito. Testado pela API num Supabase local
 instalação limpa, com uma prova nova no `provas.sql` que acusa se o
 gatilho faltar.
 
-**O que falta:** rodar o arquivo em produção e, uma vez, a faxina
-comentada no fim dele (as 3 linhas vão para `leituras_invalidas_backup`).
+**RODADO em 04/12/2026, com aprovação do dono.** O gatilho está ligado
+em produção (sem execução direta para `anon` nem `authenticated`). A
+faxina achou 61 linhas, não as 3 do começo: além de 2099 e 1900, a
+mesma conta tinha 58 leituras de antes de existir — 29 dias seguidos de
+1.000 e 5 capítulos, 29.170 no total, na mesma obra "VULN". As 61 foram
+para o `leituras_invalidas_backup` (85 → 146 linhas) e saíram; a conta
+ficou com as 2 leituras de data válida. Conferido: nenhuma leitura fora
+do limite restante.
 
