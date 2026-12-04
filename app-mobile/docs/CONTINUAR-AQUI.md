@@ -1030,8 +1030,12 @@ Falta conferir num APK novo.
 **O APK dos Passos 16h a 16p saiu em 04/12**, do `main` b46fd89 (PR
 #372): run 47390354933, artefato `estanty-teste`, 37,0 MB (36 992 444
 bytes), válido até 18/12. É anterior ao 16q: nele, a Soneca vem sem a
-Kuromi e as Orelhas falham, como o dono viu. **O APK com o 16q espera o
-"pode gerar" do dono.**
+Kuromi e as Orelhas falham, como o dono viu.
+
+**O APK com o 16q saiu em 04/12**, com o "pode gerar" do dono, do `main`
+e307d79 (PR #373): run 47398718540, artefato `estanty-teste`, 37,0 MB
+(36 992 285 bytes), válido até 18/12. Falta o dono conferir as molduras
+no aparelho (roteiro, seção 0p).
 
 ## 1. O modo de trabalho (não é opcional)
 
