@@ -33,6 +33,7 @@ trinta e três seções para descobrir o que sobrou.
 | **React 18: a fixação é deliberada?** | você (escrever o motivo) | [16](#16-react-1831--nada-bloqueia-o-19-e-a-decisão-não-está-escrita) |
 | **A resenha da "Obra da vez" desce para quem visita?** | você (decisão de produto) | [32](#32-a-obra-da-vez-mostra-a-resenha-só-para-o-dono-e-isso-é-uma-pergunta) |
 | **Publicar o app com o status Dropado e o ranking de mangás** | você (deploy) | [42](#42-o-status-dropado-e-o-ranking-mangásmanhwas-esperam-o-status-dropadosql--rodado-em-30092026-falta-publicar-o-app) — o `status-dropado.sql` já rodou em 30/09 e a conferência bateu; o app deste branch pode subir |
+| **Leituras com data inventada** | você (aprovar e rodar) | [45](#45-a-data-de-uma-leitura-podia-ser-inventada) — achado em produção em 04/12: o gatilho do `leituras-data-no-limite.sql` e a faxina de 3 linhas |
 
 
 E dois que **não** são para fazer agora, com o gatilho escrito em cada
@@ -3528,4 +3529,33 @@ ausentes, e cada um liga a sua parte sozinho.
   (`lib/vinculoCatalogo.js`).
 - **O spoiler do clube é marcado por quem escreve** ("[cap. 45] …"), e
   não adivinhado pelo texto: adivinhar erraria para os dois lados.
+
+## 45. A data de uma leitura podia ser inventada
+
+**Achado em produção em 04/12/2026**, investigando uma leitura datada de
+31/12/2099. A política de INSERT de `leituras` só confere o dono
+(`auth.uid() = user_id`); o `created_at` vinha do cliente sem limite.
+Uma conta criada em 14/08/2026 tinha três leituras fora do possível
+(31/12/2099 e duas em 01/01/1900), numa obra chamada "VULN - FALTA
+SANITIZAÇÃO DO BACK" — alguém testando, e o teste passou. Não é o
+relatório externo de 15–16/09 (item 8 do checklist): aquele não tocou
+em `leituras`, e esta conta é de um mês antes.
+
+**Por que atinge outras pessoas:** o `ranking_semanal_dos_amigos` soma
+`created_at >= início da semana` sem teto, então uma leitura em 2099
+conta em toda semana, para sempre, no ranking que os amigos veem (com
+`delta` de até 999.999). E a "maior maratona" das `estatisticas_publicas`
+aceita um dia inventado.
+
+**A correção é `supabase/leituras-data-no-limite.sql`:** um gatilho que
+AJUSTA a data (futuro → agora; antes da conta → criação da conta) em vez
+de recusá-la. Recusar mandaria leitura offline para a quarentena da fila
+por causa de um relógio adiantado, e ignorar apagaria o instante real
+que a fila manda de propósito. Testado pela API num Supabase local
+(2099 → agora, 1900 → criação da conta, 1 h atrás → intacta) e pela
+instalação limpa, com uma prova nova no `provas.sql` que acusa se o
+gatilho faltar.
+
+**O que falta:** rodar o arquivo em produção e, uma vez, a faxina
+comentada no fim dele (as 3 linhas vão para `leituras_invalidas_backup`).
 

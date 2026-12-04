@@ -322,7 +322,12 @@ rls-uma-vez-por-consulta.sql
 # Não depende de nada acima além do `auth.users`, que o Supabase já traz.
 push-nativo.sql
 
-# ---------- 9. o que o tempo real entrega ----------
+# ---------- 11. a data de uma leitura não é inventada ----------
+# Um gatilho em `leituras` que puxa o `created_at` para entre a criação
+# da conta e agora. Depende só de `leituras` e `auth.users`.
+leituras-data-no-limite.sql
+
+# ---------- 12. o que o tempo real entrega ----------
 # Por último: só adiciona tabelas a uma publicação, e as tabelas já
 # existem. Sem isto o Realtime confirma o canal e nunca entrega nada.
 realtime-publicacao.sql
