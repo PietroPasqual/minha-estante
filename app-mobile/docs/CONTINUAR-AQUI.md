@@ -981,6 +981,11 @@ fogo em canvas do site. A arte vai em LZMA (72 KB, contra 102 em gzip) e
 um decodificador próprio a abre. Testes: 3.656. **Folga de 3 KiB** no
 orçamento: o próximo passo com tela pede a conta nova do dono.
 
+**O quarto APK de teste saiu em 04/12** (Passos 16g a 16m), com o "pode
+gerar" do dono: run 47368628398 do `apk-de-teste.yml`, ~33 minutos de
+runner, artefato `estanty-teste` (35,2 MiB) válido até 18/12. O que
+conferir nele: o ROTEIRO, seções 0h a 0m.
+
 ## 1. O modo de trabalho (não é opcional)
 
 O prompt mestre do dono estabelece regras que valeram em todos os passos e
