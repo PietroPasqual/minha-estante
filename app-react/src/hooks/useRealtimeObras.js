@@ -1,10 +1,19 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { sb } from "../lib/supabase";
 import { useStore } from "../store/useStore";
 import { filaAplicar } from "../lib/fila";
 import { guardaDeConta } from "../lib/conta";
-import { inserirObra } from "../lib/obras";
+import { aplicarRetrato, inserirObra } from "../lib/obras";
 import { capDoEventoVale } from "../lib/capitulo-em-voo";
+import { acompanharCanal } from "../services/tempoRealService";
+import { useTempoRealLigado } from "./useTempoRealLigado";
+import * as estanteService from "../services/estanteService";
+
+// Fora do ar, de quanto em quanto tempo puxar a estante. Bem mais
+// espaçado que o das mensagens: aqui a recuperação traz a estante
+// inteira, e o que ela cobre é a sincronização entre os SEUS aparelhos
+// — que também acontece sozinha quando a aba volta a ficar visível.
+export const RESERVA_OBRAS_MS = 5 * 60 * 1000;
 
 // ---------- Sincronização entre dispositivos ----------
 // Se você marca um capítulo no celular, o PC atualiza sozinho.
@@ -15,9 +24,17 @@ export function useRealtimeObras() {
   // efeito lê a lista atual com getState() na hora do evento.
   const user = useStore((s) => s.user);
   const setObras = useStore((s) => s.setObras);
+  // Aba escondida há mais de 2 min: o canal fecha e libera a vaga de
+  // conexão. Ver lib/tempoReal.js.
+  const ligado = useTempoRealLigado();
+  // Abrir de novo para a MESMA pessoa é a aba voltando: recupera o que
+  // mudou nos outros aparelhos enquanto o canal estava fechado.
+  const ultimoDono = useRef(null);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !ligado) return;
+    const retomando = ultimoDono.current === user.id;
+    ultimoDono.current = user.id;
 
     const minha = guardaDeConta(useStore.getState);
     const aplicar = (obras) => setObras(filaAplicar(obras, user.id));
@@ -68,10 +85,22 @@ export function useRealtimeObras() {
             aplicar(atuais.filter((o) => o.id !== payload.old.id));
           }
         }
-      )
-      .subscribe();
+      );
 
-    return () => sb.removeChannel(canal);
+    const recuperar = async () => {
+      const antes = useStore.getState().obras;
+      const recebidas = await estanteService.listarObras(user.id);
+      if (!minha()) return;
+      const atuais = useStore.getState().obras;
+      const novas = aplicarRetrato({ antes, atuais, recebidas, manterCap: capDoEventoVale });
+      if (novas !== atuais) aplicar(novas);
+    };
+
+    return acompanharCanal(canal, {
+      recuperar,
+      reservaMs: RESERVA_OBRAS_MS,
+      recuperarJa: retomando,
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id]);
+  }, [user?.id, ligado]);
 }

@@ -127,7 +127,16 @@ export const criarSocialSlice = (set, get) => ({
 
       const quantas = {};
       const ids = [];
+      // ---------- a conversa aberta não está "não lida" ----------
+      // Esta busca agora também roda com o app em uso: quando o tempo
+      // real volta depois de ficar fora do ar (lib/tempoReal.js). A
+      // conversa que está na tela já mostra o que chegou — o tempo real
+      // não marca pontinho para ela (`useMensagens`), e a recuperação
+      // também não pode.
+      const aberto = get().chatAberto;
+      const naTela = aberto && aberto.id ? `${aberto.tipo}:${aberto.id}` : null;
       for (const l of linhas) {
+        if (`${l.tipo}:${l.alvo_id}` === naTela) continue;
         quantas[`${l.tipo}:${l.alvo_id}`] = l.quantas;
         // A lista antiga é só de amigos, e é dela que o pontinho da
         // aba vive hoje. O grupo entra pelo mapa novo.

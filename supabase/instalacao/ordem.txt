@@ -321,3 +321,8 @@ rls-uma-vez-por-consulta.sql
 #
 # Não depende de nada acima além do `auth.users`, que o Supabase já traz.
 push-nativo.sql
+
+# ---------- 9. o que o tempo real entrega ----------
+# Por último: só adiciona tabelas a uma publicação, e as tabelas já
+# existem. Sem isto o Realtime confirma o canal e nunca entrega nada.
+realtime-publicacao.sql

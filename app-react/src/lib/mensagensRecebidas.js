@@ -56,8 +56,38 @@ export function publicarMensagem(msg) {
   }
 }
 
+// ---------- "pergunte ao banco o que você perdeu" ----------
+// O canal de sempre pode ficar fora do ar: a aba escondida fecha os
+// canais (lib/tempoReal.js), o servidor pode recusar a conexão quando o
+// projeto passa do limite, a rede pode cair. Nesse intervalo, mensagem
+// que chega não passa por `publicarMensagem` — ela se perde para quem
+// está com a conversa aberta.
+//
+// Quando o canal volta (ou, fora do ar, de tempos em tempos), o
+// `useMensagens` avisa aqui, e a conversa aberta recarrega o histórico.
+// Mesma lógica do carteiro de cima: o chat 1:1 não tem canal próprio,
+// então é por aqui que ele fica sabendo.
+const recuperadores = new Set();
+
+export function ouvirRecuperacao(fn) {
+  if (typeof fn !== "function") return () => {};
+  recuperadores.add(fn);
+  return () => recuperadores.delete(fn);
+}
+
+export function pedirRecuperacao() {
+  for (const fn of [...recuperadores]) {
+    try {
+      fn();
+    } catch (e) {
+      /* segue para o próximo */
+    }
+  }
+}
+
 // Só para os testes: sem isto, um ouvinte esquecido por um teste recebe
 // as mensagens do seguinte.
 export function limparOuvintes() {
   ouvintes.clear();
+  recuperadores.clear();
 }

@@ -150,3 +150,79 @@ export function semObra(obras, id) {
   const lista = Array.isArray(obras) ? obras : [];
   return lista.some((o) => o && o.id === id) ? lista.filter((o) => o && o.id !== id) : lista;
 }
+
+// ---------- O retrato do banco, aplicado como se fossem eventos ----------
+// Quando o canal de `obras` volta depois de ficar fora do ar (aba
+// escondida, servidor recusando conexão, rede caída — ver
+// lib/tempoReal.js), os eventos desse intervalo não vêm mais. O que se
+// faz é pedir a estante inteira e aplicar a DIFERENÇA, com as mesmas
+// regras do evento ao vivo em `useRealtimeObras`.
+//
+// Não é o `carregarObras`, de propósito: aquele é "começo de tudo" — ele
+// solta a ordem congelada da tela e esquece os capítulos em voo, o que no
+// meio do uso faria a lista pular e um clique no + voltar atrás.
+//
+// `antes` é a lista no instante em que a busca saiu; `atuais`, quando ela
+// voltou. O que mudou AQUI no meio do caminho é mais novo que o retrato e
+// fica como está. `manterCap(id, cap)` diz se o capítulo do retrato pode
+// entrar — é o `capDoEventoVale`, passado por quem chama.
+//
+// Devolve a MESMA lista quando nada mudou: sem isso, cada recuperação
+// redesenharia a estante inteira à toa.
+export function aplicarRetrato({ antes, atuais, recebidas, manterCap = () => true }) {
+  const listaAntes = Array.isArray(antes) ? antes : [];
+  const lista = Array.isArray(atuais) ? atuais : [];
+  if (!Array.isArray(recebidas)) return lista;
+
+  const antesPorId = new Map(listaAntes.map((o) => [o && o.id, o]));
+  const doBanco = new Map(recebidas.map((o) => [o && o.id, o]));
+  let mudou = false;
+
+  const resultado = [];
+  for (const atual of lista) {
+    if (!atual) continue;
+    const vindo = doBanco.get(atual.id);
+    if (!vindo) {
+      // Sumiu do banco. Só sai se já estava aqui quando a busca saiu e
+      // não é uma obra criada sem rede (id `tmp_`, que o banco ainda não
+      // conhece): aí foi apagada em outro aparelho.
+      const apagada = antesPorId.get(atual.id) === atual && !String(atual.id).startsWith("tmp_");
+      if (apagada) {
+        mudou = true;
+        continue;
+      }
+      resultado.push(atual);
+      continue;
+    }
+    // mexida aqui durante a busca: a versão local é a mais nova
+    if (antesPorId.get(atual.id) !== atual) {
+      resultado.push(atual);
+      continue;
+    }
+    // Funde, e não substitui — o mesmo motivo do UPDATE ao vivo: a linha
+    // pode não trazer tudo que a memória tem.
+    const mudanca = { ...vindo };
+    if (!manterCap(mudanca.id, mudanca.chapter)) delete mudanca.chapter;
+    if (mudaAlgo(atual, mudanca)) {
+      mudou = true;
+      resultado.push({ ...atual, ...mudanca });
+    } else {
+      resultado.push(atual);
+    }
+  }
+
+  // As que o banco tem e a tela não: criadas em outro aparelho. Uma que
+  // estava aqui quando a busca saiu e não está mais foi apagada AQUI no
+  // meio do caminho — essa não volta.
+  let final = resultado;
+  const naTela = new Set(lista.map((o) => o && o.id));
+  for (const vindo of recebidas) {
+    if (!vindo || naTela.has(vindo.id) || antesPorId.has(vindo.id)) continue;
+    // `inserirObra` reconhece a cópia `tmp_` da mesma obra (criada sem
+    // rede e já confirmada pelo banco) em vez de duplicar
+    final = inserirObra(final, vindo);
+    mudou = true;
+  }
+
+  return mudou ? final : lista;
+}

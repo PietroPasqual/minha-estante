@@ -822,6 +822,7 @@ Nem tudo cabe aqui, e o que não cabe tem endereço:
 | `docs/PRIVACIDADE-RASCUNHO.md`, `docs/TERMOS-RASCUNHO.md` | os rascunhos de privacidade e de termos de uso, de 07/10/2026 — nenhum aprovado nem publicado |
 | `docs/revisao-codigo-2026-09-13.md` | a revisão técnica de 13/09/2026: o que foi corrigido, área por área |
 | `supabase/capacidade-medida.md` | quanto o banco aguenta, medido num PostgreSQL 16 — e o que fazer no dia em que apertar |
+| `supabase/auto-hospedado/README.md` | sair do Supabase gerenciado: a instalação preparada, o teste de carga de até 5.000 pessoas logando e o roteiro da troca — nada disso em produção |
 | `supabase/instalacao/README.md` | montar este banco do zero, e a prova de que dá |
 | `docs/telas/README.md` | as capturas antes/depois, e o harness que as tira num navegador de verdade |
 | `docs/AUDITORIA-REDESENHO.md`, `docs/ENTREGA-REDESENHO.md`, `docs/ENTREGA-ENTRADA.md` | o redesenho e a tela de entrada: o que foi olhado, o que mudou e por quê |

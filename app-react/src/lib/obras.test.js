@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { inserirObra, trocarObra, porObra, trocarVarias, semObra } from "./obras";
+import { aplicarRetrato, inserirObra, trocarObra, porObra, trocarVarias, semObra } from "./obras";
 
 const lista = () => [
   { id: "1", name: "A", chapter: 1, status: "lendo", tags: [] },
@@ -183,4 +183,75 @@ it("reconcilia Realtime antes e depois do fallback temporário sem perder ediç�
   const local = { id: `tmp_${id}`, name: "Synthetic work", chapter: 4 };
   expect(inserirObra([remota], local)).toEqual([local]);
   expect(inserirObra([local], remota)).toEqual([local]);
+});
+
+// ---------- o retrato do banco depois de o canal ficar fora do ar ----------
+describe("aplicarRetrato", () => {
+  const a = { id: "a", name: "A", chapter: 1, notes: "anotação" };
+  const b = { id: "b", name: "B", chapter: 5 };
+
+  it("nada mudou: devolve a MESMA lista (nada redesenha)", () => {
+    const tela = [a, b];
+    const r = aplicarRetrato({ antes: tela, atuais: tela, recebidas: [{ ...a }, { ...b }] });
+    expect(r).toBe(tela);
+  });
+
+  it("mudou em outro aparelho: funde, e não perde o que a linha não traz", () => {
+    const tela = [a, b];
+    const semNota = { id: "a", name: "A", chapter: 7 };
+    const r = aplicarRetrato({ antes: tela, atuais: tela, recebidas: [semNota, b] });
+    expect(r[0].chapter).toBe(7);
+    expect(r[0].notes, "a anotação sumiu com a recuperação").toBe("anotação");
+    expect(r[1], "a obra que não mudou virou objeto novo").toBe(b);
+  });
+
+  it("criada em outro aparelho: entra", () => {
+    const tela = [a];
+    const c = { id: "c", name: "C", chapter: 0 };
+    const r = aplicarRetrato({ antes: tela, atuais: tela, recebidas: [a, c] });
+    expect(r.map((o) => o.id).sort()).toEqual(["a", "c"]);
+  });
+
+  it("apagada em outro aparelho: sai", () => {
+    const tela = [a, b];
+    const r = aplicarRetrato({ antes: tela, atuais: tela, recebidas: [a] });
+    expect(r.map((o) => o.id)).toEqual(["a"]);
+  });
+
+  it("criada SEM rede (tmp_) não é apagada só porque o banco ainda não a conhece", () => {
+    const offline = { id: "tmp_123", name: "Offline" };
+    const tela = [a, offline];
+    const r = aplicarRetrato({ antes: tela, atuais: tela, recebidas: [a] });
+    expect(r.map((o) => o.id)).toEqual(["a", "tmp_123"]);
+  });
+
+  it("mexida aqui enquanto a busca viajava: a versão local vence", () => {
+    const antes = [a];
+    const mexida = { ...a, chapter: 2 };
+    const r = aplicarRetrato({ antes, atuais: [mexida], recebidas: [{ ...a, chapter: 1 }] });
+    expect(r[0].chapter).toBe(2);
+  });
+
+  it("criada aqui enquanto a busca viajava: fica", () => {
+    const nova = { id: "n", name: "Nova" };
+    const r = aplicarRetrato({ antes: [a], atuais: [nova, a], recebidas: [a] });
+    expect(r.map((o) => o.id)).toEqual(["n", "a"]);
+  });
+
+  it("apagada aqui enquanto a busca viajava: não volta", () => {
+    const r = aplicarRetrato({ antes: [a, b], atuais: [a], recebidas: [a, b] });
+    expect(r.map((o) => o.id)).toEqual(["a"]);
+  });
+
+  it("capítulo em voo neste aparelho: o do retrato não entra, o resto sim", () => {
+    const tela = [a];
+    const r = aplicarRetrato({
+      antes: tela,
+      atuais: tela,
+      recebidas: [{ ...a, chapter: 0, name: "A renomeada" }],
+      manterCap: () => false,
+    });
+    expect(r[0].chapter, "o retrato puxou o capítulo de volta").toBe(1);
+    expect(r[0].name).toBe("A renomeada");
+  });
 });

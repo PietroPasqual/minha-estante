@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "../../store/useStore";
 import * as chatService from "../../services/chatService";
 import * as socialService from "../../services/socialService";
-import { reconciliarMensagem } from "../../lib/chatMsgs";
+import { mesclarHistorico, reconciliarMensagem } from "../../lib/chatMsgs";
+import { useTempoRealLigado } from "../../hooks/useTempoRealLigado";
 import { rolarAteVer } from "../../lib/navegador";
 import { encontrarPalavrao, censurar } from "../../lib/moderacao";
 import { ehTemporario, idTemporario } from "../../lib/fila";
@@ -123,7 +124,7 @@ export default function Conversa() {
         // de tempo real (efeito abaixo) pode entregar uma mensagem nova
         // ANTES de este histórico responder, e sobrescrever tudo aqui
         // apagaria essa mensagem até o próximo evento chegar.
-        setMsgs((atuais) => atuais.reduce((acc, msg) => reconciliarMensagem(acc, msg, user.id), m));
+        setMsgs((atuais) => mesclarHistorico(atuais, m, user.id));
       })
       .catch(() => mostrarToast("Erro ao carregar o chat."))
       .finally(() => vivo && setCarregando(false));
@@ -133,12 +134,44 @@ export default function Conversa() {
   }, [tipo, alvoId, user?.id, mostrarToast, setMsgs]);
 
   // tempo real: assina ao abrir e CANCELA ao trocar de conversa
+  //
+  // ---------- e recupera o que chegou com o canal fora do ar ----------
+  // Aba escondida por mais de 2 min fecha os canais (lib/tempoReal.js), e
+  // o servidor pode recusar o canal quando o projeto passa do limite de
+  // conexões. Nos dois casos mensagem chega sem passar pelo tempo real:
+  // `aoRecuperar` pede o histórico de novo e mescla com o que está na
+  // tela. Só o GRUPO tem canal próprio para fechar — o 1:1 escuta o
+  // canal do `useMensagens`, que cuida da própria aba escondida.
+  const tempoRealLigado = useTempoRealLigado();
+  const canalLigado = tipo !== "grupo" || tempoRealLigado;
+  const ultimaAssinatura = useRef(null);
   useEffect(() => {
-    if (!alvoId) return;
-    return chatService.assinarChat({ tipo, alvoId }, (nova) =>
-      setMsgs((atuais) => reconciliarMensagem(atuais, nova, user.id))
+    if (!alvoId || !canalLigado) return;
+    // assinar de novo a MESMA conversa é a aba voltando
+    const retomando = ultimaAssinatura.current === chave;
+    ultimaAssinatura.current = chave;
+    let vivo = true;
+    const aoRecuperar = () =>
+      (tipo === "grupo"
+        ? chatService.listarMensagensGrupo(alvoId)
+        : chatService.listarMensagens(user.id, alvoId)
+      )
+        .then((m) => {
+          if (vivo) setMsgs((atuais) => mesclarHistorico(atuais, m, user.id));
+        })
+        // sem toast: a pessoa não pediu esta busca, e a próxima tentativa
+        // (a reserva, ou a volta do canal) pergunta de novo
+        .catch(() => {});
+    const parar = chatService.assinarChat(
+      { tipo, alvoId },
+      (nova) => setMsgs((atuais) => reconciliarMensagem(atuais, nova, user.id)),
+      { aoRecuperar, retomando }
     );
-  }, [tipo, alvoId, user?.id, setMsgs]);
+    return () => {
+      vivo = false;
+      parar();
+    };
+  }, [tipo, alvoId, chave, user?.id, setMsgs, canalLigado]);
 
   useEffect(() => {
     rolarAteVer(fimRef.current);

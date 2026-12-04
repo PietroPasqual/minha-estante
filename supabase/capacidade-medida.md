@@ -100,35 +100,62 @@ Os três primeiros filtram no SERVIDOR (`filter:`), que é o certo: o
 Realtime descarta antes de mandar pela rede, em vez de despejar tudo e o
 app peneirar.
 
-### O desperdício: a conversa aberta assina o que já estava assinado
+### O desperdício que existia: a conversa aberta assinava o que já estava assinado
 
-`msgs-<eu>` e `chat-<eu>-<alvo>` têm o filtro **idêntico** —
-`mensagens` INSERT com `para=eq.<eu>`. O canal do chat só acrescenta uma
-peneira no CLIENTE (`if (payload.new.de === alvoId)`).
-
-Ou seja: com uma conversa aberta, cada mensagem que chega para você é
-entregue **duas vezes** pelo servidor. Não dá defeito visível — quem
-recebe são dois ouvintes diferentes, cada um faz a sua coisa — mas dobra
-a contagem de *mensagens de Realtime*, que é justamente a métrica que o
-Supabase limita e cobra. E é a mais frequente do app.
-
-O conserto é contido, e o contrato de quem chama não precisa mudar: o
-`useMensagens` já recebe TODA mensagem que chega: basta ele repassar
-internamente, e o `assinarChat` (só o caso `amigo`) passar a ouvir esse
-repasse em vez de abrir um segundo canal. O grupo continua com canal
-próprio, porque é outra tabela e o `useMensagens` não a escuta.
-
-Não foi feito junto porque não há defeito hoje: é economia, e mexer no
-caminho de mensagem ao vivo merece ser um passo próprio. A parte
-delicada — a corrida entre o histórico e o tempo real — já tem teste
-(`conversa-corrida.test.jsx`), o que torna a troca mais segura quando for
-a hora.
+Com uma conversa 1:1 aberta, `msgs-<eu>` e `chat-<eu>-<alvo>` tinham o
+filtro idêntico, e cada mensagem era entregue duas vezes. **Já corrigido**:
+o `chat-<eu>-<alvo>` não existe mais, e a conversa ouve o canal de
+sempre por `lib/mensagensRecebidas.js`. A tabela acima ainda o lista para
+mostrar de onde se partiu.
 
 ### Vazamento de canal
 
 Os quatro cancelam no desmonte (`removeChannel` no retorno do efeito, e
 `assinarChat` devolve a função de cancelamento). Trocar de conversa
 fecha o canal anterior — não achei caminho que deixe canal órfão.
+
+## Aba escondida não ocupa vaga — 2026-12-03
+
+O limite que aperta primeiro não é o banco, é o de **conexões de
+Realtime simultâneas**: 200 no Free, 500 no Pro com teto de gasto,
+10.000 no Pro sem teto (tabela "Realtime Limits" da documentação do
+Supabase, conferida em 03/12/2026). Até aqui, quem deixava a aba atrás
+de outras ou bloqueava o celular ocupava vaga o tempo todo.
+
+O que mudou no app:
+
+- **Aba escondida há mais de 2 min fecha todos os canais**, e o
+  `supabase-js` fecha o websocket 50 s depois que o último canal sai
+  (o dobro do batimento — `disconnectOnEmptyChannelsAfterMs`, na versão
+  2.112 do `realtime-js`). Medido num navegador: canais saem aos 120 s,
+  **a vaga é liberada aos ~170 s** (`lib/tempoReal.js`). A espera existe
+  para trocar de app e voltar não custar reconexão.
+- **Ao voltar, cada canal recupera o que perdeu** perguntando ao banco:
+  a estante aplica a diferença (`aplicarRetrato` em `lib/obras.js`, com
+  as mesmas regras do evento ao vivo), as não lidas são recontadas e a
+  conversa aberta recarrega (`services/tempoRealService.js`).
+- **Canal recusado pelo servidor deixou de ser silencioso.** O
+  `.subscribe()` era chamado sem callback: a pessoa 201 nunca recebia
+  nada, e nada dizia isso. Agora, fora do ar, o app pergunta ao banco:
+  mensagens e grupo a cada 60 s, estante a cada 5 min. Mais lento, mas
+  funcionando. O toast "Mensagem de fulano" não volta nesse modo; o
+  pontinho de não lida sim.
+
+O que isto NÃO faz: **não aumenta o limite**. Ele passa a contar "pessoas
+com o app visível agora" em vez de "pessoas com o app aberto em algum
+lugar", e quem passar dele continua usando o app pelo caminho lento.
+Quanto isso ganha depende de quanto tempo as abas ficam escondidas — não
+foi medido. O número de verdade sai do relatório de uso do Realtime no
+painel, comparado antes e depois.
+
+## Com carga de verdade — 2026-12-03
+
+O que este arquivo deduzia, o Supabase auto-hospedado mediu: até 5.000
+pessoas logando e abrindo o app, com o tráfego gravado do app real. O
+banco ficou em ~56% de um núcleo do começo ao fim; quem apertou foi o
+**login** (a CPU do bcrypt, ~30–35 logins/s numa máquina de 4 núcleos)
+e, antes do ajuste, o **limite de arquivos abertos do gateway**. Números
+e roteiro em [auto-hospedado/README.md](auto-hospedado/README.md).
 
 ## O que este arquivo NÃO responde
 
