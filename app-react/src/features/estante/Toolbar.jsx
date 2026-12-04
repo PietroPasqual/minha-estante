@@ -227,6 +227,10 @@ export default function Toolbar() {
         aoBuscar={setBusca}
         aoAdicionar={() => abrirForm(null)}
         resumo={`${lista.length === total ? `${lista.length} obras` : `${lista.length} de ${total} obras`}${mostrarArquivadas ? " · vendo o arquivo" : ""}`}
+        // Sem busca, filtro nem arquivo, o número é o mesmo do selo da
+        // aba escolhida, e no celular ele custava uma linha inteira acima
+        // da primeira obra. Ver `.contagem-na-aba` no estante.css.
+        contagemNaAba={!quantosFiltros && !mostrarArquivadas}
       >
         {/* ---------- "pendente" não dizia pendente de quê ----------
             Esta caixa mora numa fileira de FILTROS. "1 pendente", ali,

@@ -14,6 +14,10 @@ vi.mock("../../../services/socialService", () => ({ registrarVisitaShare: vi.fn(
 import { useStore } from "../../../store/useStore";
 import ListaPublica from "../ListaPublica";
 
+// A capa tipográfica escreve o nome da obra (com `aria-hidden`), e o
+// `getByText` também a encontra. O que se procura aqui é o nome no texto.
+const semCapa = { ignore: ".capa-titulo, script, style" };
+
 // ---------- a lista vira recomendação que se leva ----------
 const linha = (id, name) => ({
   id,
@@ -37,7 +41,7 @@ const montar = async (estado) => {
   });
   listaPublica.mockResolvedValue([linha("1", "Berserk"), linha("2", "Monster")]);
   render(<ListaPublica shareId="tok" />);
-  await waitFor(() => expect(screen.getByText("Monster")).toBeTruthy());
+  await waitFor(() => expect(screen.getByText("Monster", semCapa)).toBeTruthy());
 };
 
 beforeEach(() => vi.clearAllMocks());

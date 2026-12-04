@@ -390,7 +390,7 @@ export default function RetrospectivaModal({ ano }) {
                 <ul className="retro-capas">
                   {tela.capas.map((o) => (
                     <li key={o.id}>
-                      <Capa url={o.cover_url} nome={o.name} />
+                      <Capa url={o.cover_url} nome={o.name} tipo={o.tipo} />
                     </li>
                   ))}
                 </ul>

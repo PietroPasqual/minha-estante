@@ -100,7 +100,7 @@ export default function Trilha() {
           return (
             <article className={`card st-${obra.status}`} key={obra.id}>
               <div className="trilha-head">
-                <Capa url={obra.cover_url} nome={obra.name} />
+                <Capa url={obra.cover_url} nome={obra.name} tipo={obra.tipo} />
                 <div style={{ minWidth: 0 }}>
                   <h3 className="card-title display">{obra.name}</h3>
                   <div className="pasta-meta mono">

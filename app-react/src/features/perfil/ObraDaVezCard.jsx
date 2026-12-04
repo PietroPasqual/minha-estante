@@ -58,7 +58,7 @@ export default function ObraDaVezCard({ obras, escolhida, ordem, aoAbrir, acao =
             ? { type: "button", onClick: () => aoAbrir(obra), title: `Editar ${obra.name}` }
             : {})}
         >
-          <Capa url={obra.cover_url} nome={obra.name} />
+          <Capa url={obra.cover_url} nome={obra.name} tipo={obra.tipo} />
         </Alvo>
 
         <div className="davez-txt">

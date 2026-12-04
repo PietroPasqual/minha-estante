@@ -223,7 +223,7 @@ export default function EstanteAmigo() {
                   </MenuAcoes>
                 </div>
                 <div className="card-main">
-                  <Capa url={o.cover_url} nome={o.name} />
+                  <Capa url={o.cover_url} nome={o.name} tipo={o.tipo} />
                   <div className="card-content">
                     <h3 className="card-title display">{o.name}</h3>
                     <div className="badges">

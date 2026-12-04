@@ -12,6 +12,10 @@ vi.mock("../../../services/socialService", () => ({
 
 import EstantePublica from "../EstantePublica";
 
+// A capa tipográfica escreve o nome da obra (com `aria-hidden`), e o
+// `getByText` também a encontra. O que se procura aqui é o nome no texto.
+const semCapa = { ignore: ".capa-titulo, script, style" };
+
 // ---------- a obra dropada continua no link público ----------
 // Dropado não é arquivar: a `estante_publica` deixa de fora só a
 // `_arquivada`, e a dropada aparece com o rótulo e a cor dela — a
@@ -38,7 +42,7 @@ describe("estante pública", () => {
       obra("Vagabond", { status: "comecar", chapter: 0 }),
     ]);
     const { container } = render(<EstantePublica shareId="s1" />);
-    await waitFor(() => expect(screen.getByText("Berserk")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Berserk", semCapa)).toBeTruthy());
 
     const pilula = container.querySelector(".card.st-dropado .status-static.dropado");
     expect(pilula).toBeTruthy();

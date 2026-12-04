@@ -79,6 +79,9 @@ const CAPAS_QUE_ESTICAM = [
   // O modo Grade da estante pública: a mesma pintura do `.tile`, numa
   // folha própria porque a pública não pode usar classe do estante.css.
   { capa: ".pub-tile-cover", grade: ".pub-grade", onde: "a Grade da estante pública" },
+  // A vista Capas da estante pública: só os pôsteres, três por linha no
+  // celular e quantos couberem de 140px para cima no PC.
+  { capa: ".pub-poster-capa", grade: ".pub-capas", onde: "a vista Capas da estante pública" },
   // A grade de populares do primeiro passo do onboarding: começar sem
   // digitar, tocando nas capas.
   {

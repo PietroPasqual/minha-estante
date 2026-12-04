@@ -2,7 +2,15 @@ import { IconEtiqueta, IconPasta } from "../../components/Icons";
 import "./estante.css";
 
 // A mesma estrutura de busca, contagem e controles na estante e na demo.
-export default function BarraEstante({ busca, aoBuscar, aoAdicionar, campo, resumo, children }) {
+export default function BarraEstante({
+  busca,
+  aoBuscar,
+  aoAdicionar,
+  campo,
+  resumo,
+  contagemNaAba = false,
+  children,
+}) {
   return (
     <div className="barra-trabalho">
       <div className="toolbar">
@@ -21,7 +29,7 @@ export default function BarraEstante({ busca, aoBuscar, aoAdicionar, campo, resu
         </button>
       </div>
       <div className="subbar">
-        <span className="mono">{resumo}</span>
+        <span className={`mono${contagemNaAba ? " contagem-na-aba" : ""}`}>{resumo}</span>
         {children}
       </div>
     </div>

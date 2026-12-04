@@ -1,0 +1,118 @@
+/* ---------- Para retomar (ParaRetomar.jsx) ----------
+   Uma fileira só, e baixa: o ponto da faixa é poupar rolagem, então ela
+   não pode custar a altura de um card. No celular ela rola de lado (as
+   quatro não cabem em 360px, e empilhar daria quatro linhas); a partir de
+   700px as quatro dividem a largura.
+
+   O idioma é o do resto da estante: borda de 2px na tinta, sombra dura,
+   raio de 10px. A obra com capítulo novo ganha a borda verde, a mesma
+   cor do selo "novos" do card — é a mesma notícia. */
+.retomar { margin-top: 14px; }
+.retomar-titulo {
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.retomar-lista {
+  list-style: none;
+  margin: 0;
+  /* respiro para a sombra dura não ser cortada pela rolagem */
+  padding: 0 2px 4px 0;
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.retomar-lista::-webkit-scrollbar { display: none; }
+.retomar-item {
+  /* 78% deixa a próxima à mostra: é a pista de que dá para arrastar,
+     que uma barra de rolagem escondida não dá. */
+  flex: 0 0 78%;
+  max-width: 300px;
+  scroll-snap-align: start;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 2px 2px 0 var(--ink);
+  min-width: 0;
+}
+.retomar-item.tem-novos { border-color: var(--green); box-shadow: 2px 2px 0 var(--green); }
+.retomar-abrir {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.retomar-capa {
+  flex: none;
+  width: 36px;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border: 2px solid var(--ink);
+  border-radius: 5px;
+  background: var(--cover-bg);
+  display: block;
+}
+.retomar-capa-ph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  color: var(--ink);
+}
+.retomar-capa-ph.capa-tipografica { align-items: stretch; }
+.retomar-capa-ph.capa-tipografica .capa-tarja { height: 6px; }
+/* Numa capa de 36px o título vira ruído; o rótulo do tipo basta. */
+.retomar-capa-ph.capa-tipografica .capa-titulo { display: none; }
+.retomar-texto { display: grid; gap: 1px; min-width: 0; }
+.retomar-nome {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.retomar-cap { font-size: 11px; color: var(--muted); }
+.retomar-novos {
+  font-size: 11px;
+  font-weight: 800;
+  color: color-mix(in srgb, var(--green) 65%, var(--ink));
+}
+.retomar-mais {
+  flex: none;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 8px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 800;
+  font-size: 13px;
+  box-shadow: 2px 2px 0 var(--ink);
+  cursor: pointer;
+}
+.retomar-mais:active { transform: translate(2px, 2px); box-shadow: none; }
+.retomar-abrir:hover .retomar-nome { text-decoration: underline; text-underline-offset: 3px; }
+@media (min-width: 700px) {
+  .retomar-lista { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; }
+  .retomar-item { max-width: none; }
+}

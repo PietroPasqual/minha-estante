@@ -49,7 +49,7 @@ export default function AfinidadeCard({ obrasDele, nome }) {
       <div className="perfil-destaques-grid" aria-label={`Obras em comum com ${nome}`}>
         {destaque.map(({ dele }) => (
           <div className="perfil-destaque-item somente-ver" key={dele.id}>
-            <Capa url={dele.cover_url} nome={dele.name} />
+            <Capa url={dele.cover_url} nome={dele.name} tipo={dele.tipo} />
             <span className="perfil-destaque-nome">{dele.name}</span>
           </div>
         ))}

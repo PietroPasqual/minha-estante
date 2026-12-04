@@ -79,7 +79,7 @@ export default function ListaDestaqueCard({ share, ordem, meu = false, acao = nu
       <div className="lista-destaque-grade">
         {mostrar.map((o) => (
           <div className="lista-destaque-item" key={o.id}>
-            <Capa url={o.cover_url} nome={o.name} />
+            <Capa url={o.cover_url} nome={o.name} tipo={o.tipo} />
             <span className="lista-destaque-nome">{o.name}</span>
           </div>
         ))}

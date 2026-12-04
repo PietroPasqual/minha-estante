@@ -30,8 +30,8 @@ import { linkDeCompra } from "../lib/afiliado";
 import Capa from "./Capa";
 import { focarAbaAposMudanca } from "../lib/foco-estante";
 
-// ---------- Selos do card (tipo, nota, atraso, tags) ----------
-function Badges({ obra, alternarTag, nota, abrirHistorico }) {
+// ---------- Selos do card (tipo, nota e o que destoa) ----------
+function Badges({ obra, nota }) {
   const t = tipoDe(obra);
   const partes = [];
 
@@ -79,19 +79,6 @@ function Badges({ obra, alternarTag, nota, abrirHistorico }) {
       </span>
     );
   }
-  // Fica aqui, e não na linha do capítulo, porque lá não cabe: no
-  // celular o rótulo era cortado pelos botões de menu. Esta fileira
-  // quebra linha sozinha, e é onde a temporada já mora (o "· T2" acima).
-  // Suprimido quando a obra já tem `temporada` preenchida: ali a entrada
-  // JÁ é uma temporada só, e mostrar as duas coisas se contradiria.
-  const vol = obra.temporada ? null : volumeDe(obra.volumes, obra.chapter);
-  if (vol !== null) {
-    partes.push(
-      <span className="badge volume" key="vol">
-        {rotuloDe(obra.tipo).selo(vol)}
-      </span>
-    );
-  }
   if (obra.novos > 0) {
     partes.push(
       <span className="badge novos" key="novos">
@@ -99,6 +86,37 @@ function Badges({ obra, alternarTag, nota, abrirHistorico }) {
       </span>
     );
   }
+  if (obra.pub_status === "pausada") {
+    partes.push(
+      <span className="badge pausada" key="pausada">
+        ⏸ Pausada
+      </span>
+    );
+  }
+
+  if (!partes.length) return null;
+  return <div className="badges">{partes}</div>;
+}
+
+// ---------- o que é contexto, e não manchete ----------
+// O card chegou a ter nove sinais disputando o olho ao mesmo tempo:
+// status, estrela, título, nota, "Faltam 326", duas ou três tags, a hora
+// e o capítulo. Cada um em pílula própria, todos com o mesmo peso — e
+// quando tudo grita, nada é lido. A validação de UX/UI de 12/2026
+// (`docs/VALIDACAO-UX-UI.md`, item UI 01) mediu isso nas capturas.
+//
+// A face fica com quatro coisas de primeira leitura: capa, título, nota
+// e progresso (o número e a barra). Os selos que DESTOAM continuam
+// pílulas — tipo, capítulo novo, pausada, releitura —, porque são
+// exceção e precisam ser vistos. O resto vira texto miúdo na linha da
+// hora: quanto falta (que o "374 / 700" e a barra já dizem), o volume,
+// as tags e a resenha.
+//
+// As classes `badge behind` e `badge uptodate` ficam: é por elas que o
+// vermelho e o verde de status são travados (`vermelho-semantico.test.js`)
+// e que o acento neutro os repinta. O `.card-sinais` só tira a pílula.
+function Sinais({ obra, alternarTag, abrirHistorico }) {
+  const partes = [];
   if (obra.last_chapter !== null && obra.last_chapter !== undefined) {
     const faltam = Number(obra.last_chapter) - Number(obra.chapter || 0);
     partes.push(
@@ -113,11 +131,22 @@ function Badges({ obra, alternarTag, nota, abrirHistorico }) {
       )
     );
   }
-  // a mesma tag em duas grafias na obra ("Drama" e "drama") vira um chip
+  // Suprimido quando a obra já tem `temporada`: ali a entrada JÁ é uma
+  // temporada só, e mostrar as duas coisas se contradiria.
+  const vol = obra.temporada ? null : volumeDe(obra.volumes, obra.chapter);
+  if (vol !== null) {
+    partes.push(
+      <span className="badge volume" key="vol">
+        {rotuloDe(obra.tipo).selo(vol)}
+      </span>
+    );
+  }
+  // a mesma tag em duas grafias na obra ("Drama" e "drama") vira uma só
   semRepetir(tagsVisiveis(obra)).forEach((tag) => {
     partes.push(
       <button
-        className="tagchip"
+        type="button"
+        className="card-tag"
         key={"t" + tag}
         onClick={() => alternarTag(tag)}
         title="Filtrar por esta tag"
@@ -128,12 +157,13 @@ function Badges({ obra, alternarTag, nota, abrirHistorico }) {
   });
   // ---------- a resenha aparece no card ----------
   // Ela só existia dentro de ⋯ → Histórico: quem escreveu esquecia que
-  // tinha escrito, e quem visitava nem sabia que havia. O selo abre o
+  // tinha escrito, e quem visitava nem sabia que havia. O sinal abre o
   // mesmo histórico, onde ela se lê e se edita.
   if (obra.resenha && abrirHistorico) {
     partes.push(
       <button
-        className="tagchip"
+        type="button"
+        className="card-tag"
         key="resenha"
         onClick={() => abrirHistorico(obra)}
         title="Ler a resenha"
@@ -142,16 +172,8 @@ function Badges({ obra, alternarTag, nota, abrirHistorico }) {
       </button>
     );
   }
-  if (obra.pub_status === "pausada") {
-    partes.push(
-      <span className="badge pausada" key="pausada">
-        ⏸ Pausada
-      </span>
-    );
-  }
-
   if (!partes.length) return null;
-  return <div className="badges">{partes}</div>;
+  return <span className="card-sinais">{partes}</span>;
 }
 
 // ---------- Card da obra ----------
@@ -672,12 +694,7 @@ export function CardConteudo({
           <h3 className="card-title display" id={`card-titulo-${obra.id}`}>
             {obra.name}
           </h3>
-          <Badges
-            obra={{ ...obra, novos }}
-            alternarTag={alternarTag}
-            nota={notaComunidade}
-            abrirHistorico={abrirHistorico}
-          />
+          <Badges obra={{ ...obra, novos }} nota={notaComunidade} />
           <div className="card-meta">
             {obra.link && (
               <a className="card-link" href={obra.link} target="_blank" rel="noopener noreferrer">
@@ -702,6 +719,7 @@ export function CardConteudo({
                 Comprar ↗
               </a>
             )}
+            <Sinais obra={obra} alternarTag={alternarTag} abrirHistorico={abrirHistorico} />
             <span className="card-updated mono">{atualizacao ?? tempoRel(obra.updated_at)}</span>
           </div>
         </div>

@@ -4,6 +4,10 @@ import LendoAgoraCard from "../LendoAgoraCard";
 import { OCULTOS } from "../modulos";
 import { TAG_ARQUIVO } from "../../../lib/arquivo";
 
+// A capa tipográfica escreve o nome da obra (com `aria-hidden`), e o
+// `getByText` também a encontra. O que se procura aqui é o nome no texto.
+const semCapa = { ignore: ".capa-titulo, script, style" };
+
 // ---------- o módulo "Lendo agora" ----------
 // O mesmo componente desenha o perfil do dono e o de quem visita, e a
 // única diferença é o `aoAbrir`: com ele a obra é um botão que abre o
@@ -36,7 +40,7 @@ describe("o que o bloco mostra", () => {
     montar({ obras: [o] });
 
     expect(screen.getByRole("heading", { name: "Lendo agora" })).toBeTruthy();
-    expect(screen.getByText("Berserk")).toBeTruthy();
+    expect(screen.getByText("Berserk", semCapa)).toBeTruthy();
     expect(screen.getByText("Mangá/Manhwa")).toBeTruthy();
     expect(screen.getByText("Capítulo 12 de 48")).toBeTruthy();
     expect(screen.getByRole("img", { name: "Capa de Berserk" })).toBeTruthy();
@@ -106,20 +110,20 @@ describe("a escolha manual", () => {
     const a = obra("Vagabond", { updated_at: "2026-09-10T00:00:00Z" });
     const b = obra("Berserk", { updated_at: "2026-01-01T00:00:00Z" });
     montar({ obras: [a, b], escolhida: "Berserk" });
-    expect(screen.getByText("Berserk")).toBeTruthy();
-    expect(screen.queryByText("Vagabond")).toBe(null);
+    expect(screen.getByText("Berserk", semCapa)).toBeTruthy();
+    expect(screen.queryByText("Vagabond", semCapa)).toBe(null);
   });
 
   it("obra apagada cai na automática em vez de sumir", () => {
     montar({ obras: [obra("Vagabond")], escolhida: "sumiu" });
-    expect(screen.getByText("Vagabond")).toBeTruthy();
+    expect(screen.getByText("Vagabond", semCapa)).toBeTruthy();
   });
 
   it("obra arquivada cai na automática", () => {
     const a = obra("Vagabond");
     const b = obra("Berserk", { tags: [TAG_ARQUIVO] });
     montar({ obras: [a, b], escolhida: "Berserk" });
-    expect(screen.getByText("Vagabond")).toBeTruthy();
+    expect(screen.getByText("Vagabond", semCapa)).toBeTruthy();
   });
 });
 

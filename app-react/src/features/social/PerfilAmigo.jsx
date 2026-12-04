@@ -478,7 +478,7 @@ export default function PerfilAmigo() {
                   <div className="perfil-fav-grid">
                     {favoritas.map((o) => (
                       <div className="perfil-fav-item somente-ver" key={o.id}>
-                        <Capa url={o.cover_url} nome={o.name} />
+                        <Capa url={o.cover_url} nome={o.name} tipo={o.tipo} />
                         <span className="perfil-fav-nome">{o.name}</span>
                         {/* A anotação que o dono marcou. Chega junto das obras
                         (`obrasDoAmigo`), já filtrada pela
@@ -565,7 +565,7 @@ export default function PerfilAmigo() {
                         ) : (
                           obrasDaLista.itens.map((o) => (
                             <div className="perfil-fav-item somente-ver" key={o.id}>
-                              <Capa url={o.cover_url} nome={o.name} />
+                              <Capa url={o.cover_url} nome={o.name} tipo={o.tipo} />
                               <span className="perfil-fav-nome">{o.name}</span>
                             </div>
                           ))

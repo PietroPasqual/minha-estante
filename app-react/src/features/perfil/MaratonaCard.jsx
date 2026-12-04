@@ -82,7 +82,7 @@ export default function MaratonaCard({ dono, obras, leituras, ordem, acao = null
         <ul className="maratona-obras">
           {mostrar.map(({ obra, total: n }) => (
             <li key={obra.id}>
-              <Capa url={obra.cover_url} nome={obra.name} />
+              <Capa url={obra.cover_url} nome={obra.name} tipo={obra.tipo} />
               <span className="maratona-obra-nome">{obra.name}</span>
               <span className="maratona-obra-total mono">{n}</span>
             </li>

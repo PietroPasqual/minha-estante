@@ -1210,6 +1210,18 @@
        seria uma caixa vazia com margem. */
     .toolbar { display: none; }
     .subbar { row-gap: 6px; }
+
+    /* ---------- a contagem que a aba já dizia ----------
+       Sem busca, filtro nem arquivo, "16 obras" é o mesmo número do selo
+       da aba escolhida ("Todos 16"), logo abaixo — e era uma linha
+       inteira (21px, medidos a 360px) antes da primeira obra. Ela sai da
+       VISTA, não do DOM: quem usa leitor de tela continua ouvindo a
+       contagem onde sempre ouviu. Com filtro ela volta, porque aí "3 de
+       16" é notícia. Item UI 03 de `docs/VALIDACAO-UX-UI.md`. */
+    .subbar > .mono.contagem-na-aba {
+      position: absolute; width: 1px; height: 1px; margin: -1px;
+      overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+    }
     .subbar .btn-txt { display: none; }
 
     /* ---------- o aviso da fila cometia a MESMA falta da contagem ----------

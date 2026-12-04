@@ -2162,6 +2162,51 @@
      O ↺ na frente já distingue à primeira vista. */
   .badge.releitura { background: var(--badge-shared-bg); color: var(--social); }
   .card-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 9px; }
+  /* ---------- o contexto do card, sem pílula ----------
+     Quanto falta, volume, tags e resenha eram pílulas do mesmo peso da
+     nota, e o card tinha nove sinais disputando o olho (ver `Sinais` no
+     Card.jsx). Aqui eles viram texto miúdo na linha da hora: continuam
+     lá para quem procura, e param de competir com título, nota e
+     progresso.
+
+     Os seletores levam o `.card` na frente para ganhar do
+     `.acento-neutro .badge.behind`, que pinta contorno — fora da
+     pílula, contorno não tem o que contornar. As cores continuam as de
+     status (vermelho atrasado, verde em dia), misturadas à tinta para o
+     texto de 12px passar de 4.5 nos dois temas. */
+  .card-sinais { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+  .card .card-sinais .badge {
+    height: auto;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    border-radius: 0;
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .card .card-sinais .badge.behind { color: color-mix(in srgb, var(--red) 70%, var(--ink)); }
+  .card .card-sinais .badge.uptodate { color: color-mix(in srgb, var(--green) 65%, var(--ink)); }
+  .acento-neutro .card .card-sinais .badge.behind,
+  .acento-neutro .card .card-sinais .badge.uptodate { color: var(--ink); }
+  /* A tag continua um botão (filtra a estante), só sem a caixa. 24px de
+     altura é o alvo mínimo do WCAG 2.2; a caixa visível é o texto. */
+  .card-tag {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .card-tag:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
   .card-link {
     display: inline-flex;
     align-items: center;

@@ -36,12 +36,12 @@ export default function DestaquesCard({ ids, obras, aoAbrir, acao = null }) {
               onClick={() => aoAbrir(o)}
               title={`Editar ${o.name}`}
             >
-              <Capa url={o.cover_url} nome={o.name} />
+              <Capa url={o.cover_url} nome={o.name} tipo={o.tipo} />
               <span className="perfil-destaque-nome">{o.name}</span>
             </button>
           ) : (
             <div className="perfil-destaque-item somente-ver" key={o.id}>
-              <Capa url={o.cover_url} nome={o.name} />
+              <Capa url={o.cover_url} nome={o.name} tipo={o.tipo} />
               <span className="perfil-destaque-nome">{o.name}</span>
             </div>
           )

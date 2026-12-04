@@ -26,9 +26,16 @@ import "./publica.css";
 
 // As visualizações da estante pública. Compacto fica de fora: é a tabela
 // de quem MEXE na própria estante (−/+ por linha), e aqui ninguém mexe.
+//
+// "Capas" é a vitrine: só os pôsteres 2:3, com a nota num canto e o nome
+// no passar do mouse (no toque ele fica sempre à vista, numa tarja fina,
+// porque não há mouse para passar). É o jeito de quem RECEBE o link ver
+// a estante como coleção, e não como planilha de capítulos — item UI 04
+// de `docs/VALIDACAO-UX-UI.md`.
 const VISTAS = [
   { id: "lista", rotulo: "Lista" },
   { id: "grade", rotulo: "Grade" },
+  { id: "capas", rotulo: "Capas" },
 ];
 
 const passaNaAba = (o, aba) =>
@@ -249,7 +256,13 @@ export default function EstantePublica({ shareId }) {
               </div>
             )}
 
-            {vista === "grade" ? (
+            {vista === "capas" ? (
+              <ul className="pub-capas">
+                {mostradas.map((o) => (
+                  <PosterDaPublica key={o.id} obra={o} />
+                ))}
+              </ul>
+            ) : vista === "grade" ? (
               <div className="pub-grade">
                 {mostradas.map((o) => (
                   <TileDaPublica
@@ -274,7 +287,7 @@ export default function EstantePublica({ shareId }) {
                       )}
                     </div>
                     <div className="card-main">
-                      <Capa url={o.cover_url} nome={o.name} />
+                      <Capa url={o.cover_url} nome={o.name} tipo={o.tipo} />
                       <div className="card-content">
                         <h3 className="card-title display">{o.name}</h3>
                         <div className="badges">
@@ -331,6 +344,7 @@ function TileDaPublica({ obra, minha }) {
         <Capa
           url={obra.cover_url}
           nome={obra.name}
+          tipo={obra.tipo}
           alt=""
           baseClass="pub-tile-cover"
           placeholderClassName="pub-tile-ph display"
@@ -360,6 +374,36 @@ function TileDaPublica({ obra, minha }) {
         )}
       </div>
     </div>
+  );
+}
+
+// ---------- a capa, sozinha ----------
+// Nada de capítulo, status ou barra: quem quer isso tem a Lista e a
+// Grade ao lado. O nome está sempre no DOM (o `figcaption`), e só a
+// VISTA dele depende do mouse — leitor de tela ouve o nome de toda capa.
+function PosterDaPublica({ obra }) {
+  return (
+    <li className="pub-poster">
+      <figure>
+        <Capa
+          url={obra.cover_url}
+          nome={obra.name}
+          tipo={obra.tipo}
+          alt=""
+          baseClass="pub-poster-capa"
+          placeholderClassName="pub-poster-ph display"
+        />
+        {obra.rating != null && (
+          <span className="pub-poster-nota mono">
+            {/* A ★ é pontuação dentro do número, como na `.badge.rating`
+                ("★ 10/10"), e não o marcador de favorito. */}
+            <span className="sr-only">Nota </span>★ {fmtChap(obra.rating)}
+            <span className="sr-only"> de 10</span>
+          </span>
+        )}
+        <figcaption className="pub-poster-nome">{obra.name}</figcaption>
+      </figure>
+    </li>
   );
 }
 

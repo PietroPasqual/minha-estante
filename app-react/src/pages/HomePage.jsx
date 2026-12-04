@@ -48,6 +48,10 @@ const EstanteAmigo = lazy(() => adiar(() => import("../features/social/EstanteAm
 // abertura do app.
 const AvisoCapas = lazy(() => adiar(() => import("../components/AvisoCapas")));
 const AvisoPresas = lazy(() => adiar(() => import("../components/AvisoPresas")));
+// A faixa "Para retomar" fica fora da entrada, como os avisos: ela só
+// desenha alguma coisa na aba Lendo (ou com capítulo novo), e o
+// orçamento do bundle não tem folga para o que não aparece de cara.
+const ParaRetomar = lazy(() => adiar(() => import("../features/estante/ParaRetomar")));
 const PerfilAmigo = lazy(() => adiar(() => import("../features/social/PerfilAmigo")));
 const Perfil = lazy(() => adiar(() => import("../features/perfil/Perfil")));
 
@@ -311,6 +315,11 @@ export default function HomePage() {
               {temObras && <MetaBar />}
               {temObras && <FiltroMidia />}
               <Tagbar />
+              {temObras && (
+                <Suspense fallback={null}>
+                  <ParaRetomar />
+                </Suspense>
+              )}
               {/* `display: contents` na base: abaixo de 1600px este
                   invólucro não existe para o layout, e a estante
                   continua sendo filha direta do container como sempre

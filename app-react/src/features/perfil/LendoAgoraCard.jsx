@@ -55,7 +55,7 @@ export default function LendoAgoraCard({
           ? { type: "button", onClick: () => aoAbrir(obra), title: `Editar ${obra.name}` }
           : {})}
       >
-        <Capa url={obra.cover_url} nome={obra.name} />
+        <Capa url={obra.cover_url} nome={obra.name} tipo={obra.tipo} />
         <span className="lendo-txt">
           <span className="lendo-nome">{obra.name}</span>
           <span className="lendo-tipo">

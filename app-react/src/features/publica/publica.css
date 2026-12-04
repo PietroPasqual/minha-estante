@@ -105,3 +105,76 @@
 }
 .pub-tile-prog div { height: 100%; background: var(--acento); }
 .pub-tile-prog div.done { background: var(--green); }
+
+/* ---------- a capa tipográfica também na grade pública ----------
+   O `.pub-tile-ph` pede 2.4rem e `align-items: center`, pensados para a
+   inicial solta. A capa tipográfica precisa do corpo que o próprio
+   `.capa-tipografica` mede pela largura (`cqi`) e da tarja esticada — a
+   mesma correção que o `.tile-ph.capa-tipografica` da estante já faz. */
+.pub-tile-ph.capa-tipografica { font-size: 0.66rem; align-items: stretch; }
+.pub-tile-ph.capa-tipografica .capa-tarja { height: 12px; }
+
+/* ---------- a vista "Capas" (PosterDaPublica) ----------
+   Só os pôsteres 2:3. Sem caixa, sem borda grossa em volta de cada um:
+   a capa É o cartão. A nota fica num canto, pequena; o nome aparece no
+   passar do mouse ou no foco do teclado. Em tela de toque (`hover:
+   none`) não há mouse para passar, e esconder o nome ali seria esconder
+   a estante — então ele fica à vista numa tarja fina no pé da capa. */
+.pub-capas {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (min-width: 560px) {
+  .pub-capas { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px; }
+}
+.pub-poster figure { position: relative; margin: 0; }
+.pub-poster-capa {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--cover-bg);
+  display: block;
+}
+.pub-poster-ph { display: flex; align-items: center; justify-content: center; font-size: 2rem; color: var(--ink); }
+.pub-poster-ph.capa-tipografica { font-size: 0.66rem; align-items: stretch; }
+.pub-poster-ph.capa-tipografica .capa-tarja { height: 10px; }
+.pub-poster-nota {
+  position: absolute;
+  top: 6px; right: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+}
+.pub-poster-nome {
+  position: absolute;
+  left: 2px; right: 2px; bottom: 2px;
+  padding: 14px 7px 6px;
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.82));
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.15;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+@media (hover: hover) {
+  .pub-poster-nome { opacity: 0; transition: opacity var(--dur-curta, 0.15s); }
+  .pub-poster:hover .pub-poster-nome { opacity: 1; }
+}
+/* No toque, uma linha só: a tarja é para identificar, não para ler. */
+@media (hover: none) {
+  .pub-poster-nome { -webkit-line-clamp: 1; line-clamp: 1; padding-top: 10px; font-size: 11px; }
+}

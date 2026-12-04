@@ -28,6 +28,7 @@ export default function FavoritosCard({ obras }) {
               <Capa
                 url={o.cover_url}
                 nome={o.name}
+                tipo={o.tipo}
                 onFalha={(url) => registrarCapaQuebrada(o.id, url)}
                 onCarregou={(url) => confirmarCapaFuncionando(o.id, url)}
               />
