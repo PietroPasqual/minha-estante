@@ -16,6 +16,7 @@ import { AvisoComDesfazer } from "@/componentes/AvisoComDesfazer";
 import { BarraDeSelecao, Marcavel } from "@/componentes/BarraDeSelecao";
 import { CartaoDaObra, CartaoDeGrade } from "@/componentes/CartaoDaObra";
 import { CartaoDePasta, PastaDeGrade } from "@/componentes/CartaoDePasta";
+import { Deslizavel } from "@/componentes/Deslizavel";
 import { Chip, FiltrosDaEstante, type MudancaDeFiltro } from "@/componentes/FiltrosDaEstante";
 import {
   IconeBusca,
@@ -47,9 +48,19 @@ import {
   tagsVisiveis,
   type Criterios,
 } from "@/nucleo/filtros";
+import { avancaPelaDireita, destinoPelaEsquerda } from "@/nucleo/deslize";
 import { agruparEmPastas, membrosDaPasta, type EntradaDaEstante } from "@/nucleo/pastas";
-import { ABAS, TIPOS, type NomeDeAba, type NomeDeStatus, type NomeDeTipo } from "@/nucleo/tipos";
 import {
+  ABAS,
+  STATUS,
+  TIPOS,
+  tipoDe,
+  type NomeDeAba,
+  type NomeDeStatus,
+  type NomeDeTipo,
+} from "@/nucleo/tipos";
+import {
+  avisoDaMudanca,
   avisoDoArquivo,
   avisoDoAvanco,
   avisoDoLote,
@@ -294,6 +305,21 @@ export default function Estante() {
     });
   };
 
+  // ---------- o deslize para a esquerda (Passo 16w, ADR 0072) ----------
+  // A mesma gravação da barra da seleção, para uma obra só — com as
+  // mesmas regras (a obra que acabou os capítulos não troca de status) —,
+  // e com o "Desfazer" que o lote não tem.
+  const mover = (obra: Obra, destino: NomeDeStatus) => {
+    void Haptics.selectionAsync();
+    void comRepo("o status", async (repo) =>
+      avisoDaMudanca(
+        obra,
+        STATUS[destino].label,
+        await repo.mudarEmLote(userId as string, [obra.id], { status: destino })
+      )
+    );
+  };
+
   const favoritar = (obra: Obra) => {
     void Haptics.selectionAsync();
     void comRepo("o favorito", async (repo) => {
@@ -407,7 +433,6 @@ export default function Estante() {
             carregando={carregando}
             naoLida={naoLida}
             filtrosAtivos={filtrosAtivos}
-            aviso={aviso}
             vazio={vazio}
             aoMudar={mudar}
             aoLimpar={limpar}
@@ -415,8 +440,6 @@ export default function Estante() {
             aoAbrirFiltros={() => setFiltrosAbertos(true)}
             aoSelecionar={() => setSelecionando(true)}
             aoFecharPasta={() => setPasta(null)}
-            aoFecharAviso={() => setAviso(null)}
-            aoDesfazer={aviso?.voltas ? () => desfazer(aviso.voltas ?? []) : undefined}
           />
         }
         renderItem={({ item: entrada }) => {
@@ -434,6 +457,50 @@ export default function Estante() {
             );
           }
           const item = entrada.it;
+          if (modo === "lista" && !selecionando) {
+            const destino = destinoPelaEsquerda(item);
+            const paraODestino = destino ? `Mover para ${STATUS[destino].label}` : null;
+            return (
+              <Deslizavel
+                testID={`deslize-${item.id}`}
+                direita={
+                  avancaPelaDireita(item)
+                    ? {
+                        rotulo: `+1 ${tipoDe(item).unidade}`,
+                        fundo: cor.ink,
+                        tinta: cor.paper,
+                        aoSoltar: () => avancar(item),
+                      }
+                    : null
+                }
+                esquerda={
+                  destino
+                    ? {
+                        rotulo: STATUS[destino].label,
+                        fundo: cor[tokensDeStatus[destino].cor],
+                        tinta: cor.sobreStatus,
+                        aoSoltar: () => mover(item, destino),
+                      }
+                    : null
+                }
+              >
+                <CartaoDaObra
+                  obra={item}
+                  aoAbrir={() => abrir(item)}
+                  aoAvancar={() => avancar(item)}
+                  aoReler={() => reler(item)}
+                  aoFavoritar={() => favoritar(item)}
+                  aoSegurar={() => segurar(item)}
+                  novos={novidades[item.id]}
+                  acaoAcessivel={
+                    destino && paraODestino
+                      ? { rotulo: paraODestino, aoAcionar: () => mover(item, destino) }
+                      : undefined
+                  }
+                />
+              </Deslizavel>
+            );
+          }
           const cartao =
             modo === "lista" ? (
               <CartaoDaObra
@@ -469,6 +536,21 @@ export default function Estante() {
           );
         }}
       />
+      {/* ---------- o aviso fica embaixo, perto do dedo (Passo 16w, ADR 0072) ----------
+          Ele morava no cabeçalho da lista. Com o deslize, o que gera aviso
+          acontece em qualquer cartão, e o "Desfazer" lá em cima ficava fora
+          da tela de quem estava no meio da estante. Aqui ele fica preso acima
+          da barra de abas, e a lista encolhe para ele em vez de ficar por
+          baixo. */}
+      {aviso ? (
+        <View style={{ paddingHorizontal: espaco.margem, paddingVertical: espaco.apertado }}>
+          <AvisoComDesfazer
+            texto={aviso.texto}
+            aoDesfazer={aviso.voltas ? () => desfazer(aviso.voltas ?? []) : undefined}
+            aoFechar={() => setAviso(null)}
+          />
+        </View>
+      ) : null}
       {selecionando ? (
         <BarraDeSelecao
           marcadas={marcadas.length}
@@ -610,7 +692,6 @@ function CabecalhoDaEstante({
   carregando,
   naoLida,
   filtrosAtivos,
-  aviso,
   vazio,
   aoMudar,
   aoLimpar,
@@ -618,8 +699,6 @@ function CabecalhoDaEstante({
   aoAbrirFiltros,
   aoSelecionar,
   aoFecharPasta,
-  aoFecharAviso,
-  aoDesfazer,
 }: {
   criterios: Criterios;
   modo: Modo;
@@ -630,7 +709,6 @@ function CabecalhoDaEstante({
   carregando: boolean;
   naoLida: boolean;
   filtrosAtivos: number;
-  aviso: AvisoDoLote | null;
   vazio: string | null;
   aoMudar: (mudanca: MudancaDeFiltro & { aba?: NomeDeAba; busca?: string }) => void;
   aoLimpar: () => void;
@@ -638,18 +716,12 @@ function CabecalhoDaEstante({
   aoAbrirFiltros: () => void;
   aoSelecionar: () => void;
   aoFecharPasta: () => void;
-  aoFecharAviso: () => void;
-  aoDesfazer?: () => void;
 }) {
   const { cor } = useTema();
   const aba = criterios.aba ?? "todos";
   const tipo = criterios.tipo ?? "";
   const tagsAtivas = criterios.tags ?? [];
   const notaMin = criterios.notaMin ?? 0;
-
-  const avisoNaTela = aviso ? (
-    <AvisoComDesfazer texto={aviso.texto} aoDesfazer={aoDesfazer} aoFechar={aoFecharAviso} />
-  ) : null;
 
   // ---------- os três modos, num controle só (o `.segmentado` da web) ----------
   const segmentado = (
@@ -715,7 +787,6 @@ function CabecalhoDaEstante({
   if (pasta !== null) {
     return (
       <View style={{ gap: espaco.padrao }}>
-        {avisoNaTela}
         <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}>
           <Chip
             rotulo="← Voltar"
@@ -747,8 +818,6 @@ function CabecalhoDaEstante({
 
   return (
     <View style={{ gap: espaco.padrao }}>
-      {avisoNaTela}
-
       <View
         style={{
           flexDirection: "row",

@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
+import { FlatList, StyleSheet } from "react-native";
 
 import { IconeClaquete } from "@/componentes/Icones";
 import { ProvedorDeTema } from "@/design/tema";
@@ -465,6 +465,153 @@ describe("tocar numa obra", () => {
       fireEvent.press(screen.getByLabelText("Remover Monster dos favoritos"));
     });
     expect(mockRepo.mudarCampos).toHaveBeenCalledWith("ana", "o3", { favorite: false });
+  });
+});
+
+// ---------- deslizar o cartão (Passo 16w, ADR 0072) ----------
+// O dedo é simulado pelos eventos de toque que o React Native entrega ao
+// cartão: onde começou, por onde andou, onde soltou e em que milissegundo.
+// Sem medir a largura (não há layout aqui), o limiar é o mínimo, 72.
+describe("deslizar o cartão", () => {
+  const toque = (x: number, y: number, t: number) => ({
+    nativeEvent: { pageX: x, pageY: y, timestamp: t },
+  });
+  const deslize = (id: string) => screen.getByTestId(`deslize-${id}`);
+  const haptico = () =>
+    (jest.requireMock("expo-haptics") as { selectionAsync: jest.Mock }).selectionAsync;
+
+  // Começa em (200, 300), passa pela metade e solta em `dx`, `dy`.
+  async function deslizar(id: string, dx: number, { dy = 0, ms = 300, soltarEm = dx } = {}) {
+    const el = deslize(id);
+    fireEvent(el, "touchStart", toque(200, 300, 0));
+    const pegou = el.props.onMoveShouldSetResponderCapture(toque(200 + dx / 2, 300, ms / 2));
+    if (!pegou) return false;
+    fireEvent(el, "responderMove", toque(200 + dx / 2, 300 + dy / 2, ms / 2));
+    fireEvent(el, "responderMove", toque(200 + dx, 300 + dy, ms));
+    if (soltarEm !== dx) fireEvent(el, "responderMove", toque(200 + soltarEm, 300, ms + 100));
+    await act(async () => {
+      fireEvent(el, "responderRelease", toque(200 + soltarEm, 300, ms + 100));
+    });
+    return true;
+  }
+
+  beforeEach(() => {
+    mockRepo.mudarEmLote.mockResolvedValue({ feitas: 1, barradas: 0, voltas: [] });
+  });
+
+  it("para a direita, além do limiar, avança um capítulo", async () => {
+    await abrir();
+    expect(await deslizar("o1", 150)).toBe(true);
+    expect(mockRepo.avancar).toHaveBeenCalledWith("ana", "o1");
+    expect(mockRepo.mudarEmLote).not.toHaveBeenCalled();
+  });
+
+  it("um deslize curto volta sem gravar nada", async () => {
+    await abrir();
+    await deslizar("o1", 40);
+    expect(mockRepo.avancar).not.toHaveBeenCalled();
+  });
+
+  it("o peteleco rápido vale antes do limiar", async () => {
+    await abrir();
+    await deslizar("o1", 60, { ms: 40 });
+    expect(mockRepo.avancar).toHaveBeenCalledWith("ana", "o1");
+  });
+
+  it("o dedo que volta antes de soltar desiste", async () => {
+    await abrir();
+    await deslizar("o1", 150, { soltarEm: 20 });
+    expect(mockRepo.avancar).not.toHaveBeenCalled();
+  });
+
+  // O toque leve diz "soltando aqui, vale" — e de novo quando o dedo volta.
+  it("cruzar o limiar dá o toque leve, na ida e na volta", async () => {
+    await abrir();
+    const el = deslize("o1");
+    fireEvent(el, "touchStart", toque(200, 300, 0));
+    fireEvent(el, "responderMove", toque(250, 300, 50));
+    expect(haptico()).not.toHaveBeenCalled();
+    fireEvent(el, "responderMove", toque(290, 300, 100));
+    expect(haptico()).toHaveBeenCalledTimes(1);
+    fireEvent(el, "responderMove", toque(220, 300, 150));
+    expect(haptico()).toHaveBeenCalledTimes(2);
+  });
+
+  it("para a esquerda, a obra lendo vai para Em pausa, e o Desfazer devolve", async () => {
+    await abrir();
+    await deslizar("o1", -150);
+    expect(mockRepo.mudarEmLote).toHaveBeenCalledWith("ana", ["o1"], { status: "em_pausa" });
+    expect(screen.getByText('"Berserk" foi para Em pausa.')).toBeTruthy();
+    expect(mockRepo.avancar).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("Desfazer"));
+    });
+    expect(mockRepo.desfazerTodas).toHaveBeenCalledWith("ana", [
+      { id: "o1", volta: { status: "lendo" } },
+    ]);
+  });
+
+  it("a obra da Fila vai para Lendo pela esquerda", async () => {
+    await abrir();
+    await deslizar("o3", -150);
+    expect(mockRepo.mudarEmLote).toHaveBeenCalledWith("ana", ["o3"], { status: "lendo" });
+    expect(screen.getByText('"Monster" foi para Lendo.')).toBeTruthy();
+  });
+
+  // Recomeçar a contagem não pode sair de um gesto feito sem querer.
+  it("a finalizada não desliza para lado nenhum", async () => {
+    await abrir();
+    expect(await deslizar("o2", 150)).toBe(false);
+    expect(await deslizar("o2", -150)).toBe(false);
+    expect(mockRepo.avancar).not.toHaveBeenCalled();
+    expect(mockRepo.reler).not.toHaveBeenCalled();
+    expect(mockRepo.mudarEmLote).not.toHaveBeenCalled();
+  });
+
+  it("rolar a lista não vira deslize", async () => {
+    await abrir();
+    const el = deslize("o1");
+    fireEvent(el, "touchStart", toque(200, 300, 0));
+    expect(el.props.onMoveShouldSetResponderCapture(toque(220, 340, 50))).toBe(false);
+    expect(el.props.onMoveShouldSetResponder(toque(208, 300, 50))).toBe(false);
+  });
+
+  it("na seleção, o cartão não desliza", async () => {
+    await abrir();
+    fireEvent.press(screen.getByLabelText("Selecionar várias obras"));
+    sumiu(screen.queryByTestId("deslize-o1"));
+  });
+
+  it("na grade e nas lombadas não há deslize", async () => {
+    await abrir();
+    fireEvent.press(screen.getByRole("button", { name: "Grade" }));
+    sumiu(screen.queryByTestId("deslize-o1"));
+    fireEvent.press(screen.getByRole("button", { name: "Lombadas" }));
+    sumiu(screen.queryByTestId("deslize-o1"));
+  });
+
+  it("quem não arrasta tem a mesma ação no cartão", async () => {
+    await abrir();
+    expect(cartao("Berserk").props.accessibilityActions).toEqual([
+      { name: "mover", label: "Mover para Em pausa" },
+    ]);
+    expect(cartao("Vagabond").props.accessibilityActions).toBeUndefined();
+    await act(async () => {
+      fireEvent(cartao("Berserk"), "accessibilityAction", {
+        nativeEvent: { actionName: "mover" },
+      });
+    });
+    expect(mockRepo.mudarEmLote).toHaveBeenCalledWith("ana", ["o1"], { status: "em_pausa" });
+  });
+
+  // O "Desfazer" no cabeçalho ficava fora da tela de quem deslizou um
+  // cartão no meio da estante.
+  it("o aviso fica embaixo da lista, e não dentro dela", async () => {
+    await abrir();
+    await deslizar("o1", -150);
+    const texto = '"Berserk" foi para Em pausa.';
+    expect(screen.getByText(texto)).toBeTruthy();
+    expect(within(screen.UNSAFE_getByType(FlatList)).queryByText(texto)).toBeNull();
   });
 });
 

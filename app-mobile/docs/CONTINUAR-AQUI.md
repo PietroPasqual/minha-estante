@@ -1094,6 +1094,14 @@ grupo já na posição, e o script só troca qual aparece (ADR 0067). No
 Chromium, o desenho é o mesmo do 16s, quadro a quadro. 145 suítes,
 3.765 testes. Folga: 168 KiB. Falta o APK.
 
+**Passo 16w (05/12):** o dono escolheu, de uma lista de ideias de
+usabilidade, deslizar o cartão da Estante (ADR 0072). Para a direita,
++1 capítulo; para a esquerda, Lendo ↔ Em pausa (a Fila e o Dropado
+voltam a Lendo), com Desfazer. A finalizada não desliza. Sem biblioteca
+nova: o sistema de toque do React Native e o `Animated`. O aviso com
+Desfazer desceu do cabeçalho para baixo da lista, perto do dedo.
+146 suítes, 3.798 testes; 14 de 14 mutantes pegos. Folga: 159 KiB. Falta o APK.
+
 ## 1. O modo de trabalho (não é opcional)
 
 O prompt mestre do dono estabelece regras que valeram em todos os passos e

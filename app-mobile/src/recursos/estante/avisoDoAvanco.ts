@@ -69,6 +69,23 @@ export function avisoDoLote(r: {
   return r.voltas.length ? { texto, voltas: r.voltas } : { texto };
 }
 
+// ---------- o deslize para a esquerda (Passo 16w, ADR 0072) ----------
+// Um gesto pode sair sem querer, e a obra pode sumir da aba em que está
+// (pausar na aba "Lendo"). Por isso este é o único aviso de status com
+// "Desfazer": ele devolve o status de antes. Se a mudança trouxe uma volta
+// própria (o salto de quem vai a "Finalizado"), é ela que vale.
+export function avisoDaMudanca(
+  obra: Pick<Obra, "id" | "name" | "status">,
+  rotuloDoDestino: string,
+  r: { feitas: number; barradas: number; voltas: VoltaDeObra[] }
+): AvisoDoLote | null {
+  if (!r.feitas) return avisoDoLote(r);
+  return {
+    texto: `"${obra.name}" foi para ${rotuloDoDestino}.`,
+    voltas: r.voltas.length ? r.voltas : [{ id: obra.id, volta: { status: obra.status } }],
+  };
+}
+
 // As frases do `arquivarSelecionadas`, e a de quem não coube: a obra que
 // já tem as 30 tags do teto não ganha a do arquivo (ver `arquivarEmLote`).
 export function avisoDoArquivo(r: { arquivadas: number; semEspaco: number }): string {

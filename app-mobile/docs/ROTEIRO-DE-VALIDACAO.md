@@ -255,6 +255,27 @@ se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
 - [ ] Num celular pequeno (360 de largura, se houver): a Estante mostra
       "17 obras" inteiro (em duas linhas, se precisar).
 
+## 0r. Deslizar o cartão (Passo 16w, ADR 0072)
+
+- [ ] Estante, modo Lista: puxar um cartão em Lendo para a direita, até
+      a metade. **Deve:** aparecer "+1 cap." atrás, o celular dar um
+      toque leve ao passar do ponto, e ao soltar o capítulo subir um.
+- [ ] Puxar só um pouco e soltar. **Deve:** o cartão voltar, sem gravar.
+- [ ] Um peteleco rápido e curto para a direita. **Deve:** valer.
+- [ ] Puxar para a esquerda. **Deve:** aparecer "Em pausa" na cor roxa,
+      a obra ir para Em pausa e o aviso embaixo ter Desfazer, que a
+      devolve a Lendo. Na aba "Lendo", a obra sai da aba.
+- [ ] Puxar uma obra em pausa para a esquerda. **Deve:** voltar a Lendo.
+- [ ] Uma obra finalizada. **Deve:** não sair do lugar para lado nenhum.
+- [ ] Rolar a lista depressa, com o dedo torto. **Deve:** rolar, sem
+      cartão deslizando sozinho.
+- [ ] Tocar para abrir, tocar a estrela, tocar o +1 e segurar o cartão.
+      **Deve:** tudo como antes.
+- [ ] Com o TalkBack: no cartão, as ações. **Deve:** oferecer "Mover
+      para Em pausa".
+- [ ] Com "Remover animações" ligado: o cartão segue o dedo e volta de
+      uma vez, sem a mola.
+
 ## 1. Entrar
 
 - [ ] Criar a conta de teste. **Deve:** dizer "Conta criada. Confira seu
