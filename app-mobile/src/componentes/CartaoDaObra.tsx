@@ -58,7 +58,10 @@ function Selo({ texto, ponto, tipo }: { texto: string; ponto?: string; tipo?: st
   );
 }
 
-// O status é o `.chip.on` do Steely: a pílula cheia na cor dele.
+// O status é o `.status-static` do site (Passo 16x, ADR 0073): a pílula
+// cheia na cor dele, com a borda na tinta e o nome em caixa alta. A caixa
+// alta é só desenho — o texto continua "Em pausa", e é ele que o leitor de
+// tela e os testes leem.
 function SeloDeStatus({ obra }: { obra: Obra }) {
   const { cor } = useTema();
   return (
@@ -68,11 +71,21 @@ function SeloDeStatus({ obra }: { obra: Obra }) {
         height: 24,
         justifyContent: "center",
         backgroundColor: cor[tokensDeStatus[obra.status].cor],
+        borderWidth: borda.padrao,
+        borderColor: cor.ink,
         borderRadius: raio.pequeno,
-        paddingHorizontal: 10,
+        paddingHorizontal: 8,
       }}
     >
-      <Text style={{ fontFamily: familias.corpoBold, fontSize: 12, color: cor.sobreStatus }}>
+      <Text
+        style={{
+          fontFamily: familias.corpoExtrabold,
+          fontSize: 11,
+          letterSpacing: 0.6,
+          textTransform: "uppercase",
+          color: cor.sobreStatus,
+        }}
+      >
         {tokensDeStatus[obra.status].rotulo}
       </Text>
     </View>
@@ -120,12 +133,18 @@ function BarraDeProgresso({ obra }: { obra: Obra }) {
 // web no celular. Segurar a estrela ou o +1 não seleciona: são outros
 // alvos, como lá.
 //
-// O desenho veio do `.card` da web (Passo 16b, ADR 0057) e foi para o
-// cartão do Steely (ADR 0062): o selo do status e a estrela no alto, a
-// capa, o nome em Space Grotesk, os selos, e depois da linha fina o
-// capítulo em número grande, com a barra do quanto falta. A faixa colorida
-// da borda esquerda saiu: o selo cheio já diz o status, e a faixa brigava
-// com o canto redondo.
+// O desenho veio do `.card` da web (Passo 16b, ADR 0057), passou pelo
+// cartão do Steely (ADR 0062) e voltou ao site (Passo 16x, ADR 0073): a
+// faixa do status na borda esquerda, o selo do status e a estrela no alto,
+// a capa, o nome em Anton e caixa alta (o `.card-title display`), os
+// selos, e depois da linha fina o capítulo em Anton (o `.cap-num`), com a
+// barra do quanto falta. A faixa tinha saído porque brigava com o canto
+// redondo do Steely; com o canto curto (ADR 0065) ela cabe, como no site,
+// e numa lista longa o olho acha o status pela borda antes de ler o selo.
+//
+// A sombra dura do `.card` do site NÃO veio: no app ela é a marca do que
+// registra leitura (o +1 e o "+", ADR 0064), e no cartão inteiro deixaria
+// de dizer "aperte aqui".
 export function CartaoDaObra({
   obra,
   aoAbrir,
@@ -164,8 +183,22 @@ export function CartaoDaObra({
 
   return (
     <Cartao arredondamento={raio.grande}>
-      <View>
-        <View style={{ padding: espaco.folgado, gap: espaco.padrao }}>
+      <View style={{ flexDirection: "row" }}>
+        {/* O `.card::before` do site: 8 de cor, com a tinta separando a
+            faixa do cartão. É desenho; o status já está no selo e no nome
+            do botão de abrir. */}
+        <View
+          testID="faixa-do-status"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{
+            width: 8,
+            backgroundColor: cor[tokensDeStatus[obra.status].cor],
+            borderRightWidth: borda.padrao,
+            borderRightColor: cor.ink,
+          }}
+        />
+        <View style={{ flex: 1, padding: espaco.folgado, gap: espaco.padrao }}>
           <View
             style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
           >
@@ -189,12 +222,17 @@ export function CartaoDaObra({
           >
             <Capa url={obra.coverUrl} nome={obra.name} largura={58} altura={84} />
             <View style={{ flex: 1, gap: espaco.apertado }}>
+              {/* Duas linhas, como no site: o Anton é estreito, e cabem
+                  bem mais letras que no Space Grotesk na mesma largura. O
+                  nome inteiro está no rótulo do botão e na tela da obra. */}
               <Text
-                numberOfLines={3}
+                numberOfLines={2}
                 style={{
-                  fontFamily: familias.display,
-                  fontSize: 19,
+                  fontFamily: familias.marca,
+                  fontSize: 20,
                   lineHeight: 24,
+                  letterSpacing: 0.5,
+                  textTransform: "uppercase",
                   color: cor.ink,
                 }}
               >
@@ -233,11 +271,12 @@ export function CartaoDaObra({
             </Text>
             <Text
               style={{
-                fontFamily: familias.display,
-                fontSize: 27,
-                lineHeight: 32,
+                fontFamily: familias.marca,
+                fontSize: 28,
+                lineHeight: 34,
+                letterSpacing: 0.5,
                 color: cor.ink,
-                borderBottomWidth: capTravado(obra) ? 0 : 2,
+                borderBottomWidth: capTravado(obra) ? 0 : 3,
                 borderBottomColor: cor.red,
                 minWidth: 30,
                 textAlign: "center",

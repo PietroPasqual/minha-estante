@@ -616,7 +616,13 @@ function BotaoQuadrado({
 }
 
 // A aba com a contagem dentro (o `.tab` com `.count` da web). Ativa, ela
-// ganha a cor do status (Todos e Favoritos ficam na tinta) e a sombra.
+// ganha a cor do status; Todos e Favoritos ficam na tinta, com a letra no
+// papel, como no site — o vermelho ali não dizia nada (ADR 0058). O nome
+// vai em caixa alta, peso 800, como o `.tab` do site (Passo 16x, ADR
+// 0073); a caixa alta é só desenho, e o leitor de tela lê o nome como foi
+// escrito. A sombra dura do `.tab.active` não veio: no app ela marca o que
+// registra leitura (ADR 0064). A borda na tinta fica nos dois estados
+// (ADR 0066, ADR 0070): sem ela, a aba apagada seria só um texto solto.
 // O nome continua sendo só o da aba; a contagem vai no valor, que o
 // leitor de tela lê depois do nome.
 function ChipDeAba({
@@ -633,8 +639,8 @@ function ChipDeAba({
   aoTocar: () => void;
 }) {
   const { cor } = useTema();
-  const fundo = ativo ? (corAtiva ?? cor.red) : cor.surface;
-  const tinta = ativo ? (corAtiva ? cor.sobreStatus : cor.sobreRed) : cor.muted;
+  const fundo = ativo ? (corAtiva ?? cor.ink) : cor.surface;
+  const tinta = ativo ? (corAtiva ? cor.sobreStatus : cor.paper) : cor.ink;
   return (
     <Pressable
       onPress={aoTocar}
@@ -651,19 +657,30 @@ function ChipDeAba({
         paddingHorizontal: 14,
         borderRadius: raio.pequeno,
         borderWidth: borda.padrao,
-        borderColor: ativo ? fundo : cor.ink,
+        borderColor: cor.ink,
         backgroundColor: fundo,
       }}
     >
-      <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: tinta }}>{rotulo}</Text>
-      {/* A contagem é o `.count` do chip do Steely: a pílula do papel,
-          com a cor do chip aceso dentro. */}
+      <Text
+        style={{
+          fontFamily: familias.corpoExtrabold,
+          fontSize: 12.5,
+          letterSpacing: 0.4,
+          textTransform: "uppercase",
+          color: tinta,
+        }}
+      >
+        {rotulo}
+      </Text>
+      {/* A contagem é o `.count` do site: apagada, um tom acima do
+          cartão; acesa, a superfície com a tinta, que se lê sobre
+          qualquer uma das cores do status. */}
       <View
         style={{
           minWidth: 22,
           paddingHorizontal: 6,
           borderRadius: raio.pequeno,
-          backgroundColor: ativo ? cor.paper : cor.surface2,
+          backgroundColor: ativo ? cor.surface : cor.surface2,
         }}
       >
         <Text
@@ -672,7 +689,7 @@ function ChipDeAba({
             fontSize: 11,
             lineHeight: 18,
             textAlign: "center",
-            color: ativo ? fundo : cor.ink,
+            color: cor.ink,
           }}
         >
           {contagem}
