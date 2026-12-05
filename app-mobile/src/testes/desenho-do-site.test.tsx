@@ -91,6 +91,21 @@ describe("a capa", () => {
     expect(screen.getByText("R", { includeHiddenElements: true })).toBeTruthy();
   });
 
+  it("trocada a URL depois de uma falha, a capa nova tenta carregar", () => {
+    const capa = (url: string) => (
+      <ProvedorDeTema>
+        <Capa url={url} nome="Reacher" largura={58} altura={84} />
+      </ProvedorDeTema>
+    );
+    const { rerender } = render(capa("https://capas.exemplo/quebrada.jpg"));
+    fireEvent(screen.UNSAFE_getByType(Image), "error");
+    expect(screen.UNSAFE_queryAllByType(Image)).toHaveLength(0);
+    rerender(capa("https://capas.exemplo/nova.jpg"));
+    expect(screen.UNSAFE_getByType(Image).props.source).toEqual({
+      uri: "https://capas.exemplo/nova.jpg",
+    });
+  });
+
   it("é chapada: o tamanho pedido, a borda do site e o canto curto (ADR 0065, ADR 0066)", () => {
     const { toJSON } = comTema(<Capa url={null} nome="X" largura={58} altura={84} />);
     const raiz = toJSON() as unknown as { props: { style: ViewStyle } };

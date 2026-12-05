@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
-import { Linking, StyleSheet } from "react-native";
+import { Alert, Linking, StyleSheet, type AlertButton } from "react-native";
 
 import { IconeLapis } from "@/componentes/Icones";
 import { ProvedorDeTema } from "@/design/tema";
@@ -8,8 +8,9 @@ import type { Obra } from "@/recursos/estante/repositorio";
 
 // ---------- o detalhe leva à edição e abre o link (ADR 0034) ----------
 const mockEmpurrar = jest.fn();
+const mockVoltar = jest.fn();
 jest.mock("expo-router", () => ({
-  useRouter: () => ({ push: mockEmpurrar, back: jest.fn() }),
+  useRouter: () => ({ push: mockEmpurrar, back: mockVoltar }),
   useLocalSearchParams: () => ({ id: "o1" }),
   useFocusEffect: (efeito: () => void) => {
     (jest.requireActual("react") as typeof import("react")).useEffect(efeito, []);
@@ -33,6 +34,7 @@ jest.mock(
 jest.mock("@/dados/useUserId", () => ({ useUserId: () => "ana" }));
 const mockRepo = {
   porId: jest.fn(),
+  apagar: jest.fn(),
   leituras: { todasDaObra: jest.fn(async () => []) },
 };
 jest.mock("@/recursos/estante/contexto", () => ({ obterRepositorio: async () => mockRepo }));
@@ -162,5 +164,35 @@ describe("a obra que não pôde ser lida", () => {
     expect(
       await screen.findByText("Esta obra não está mais na estante deste aparelho.")
     ).toBeTruthy();
+  });
+});
+
+// ---------- apagar só volta quando apagou ----------
+// Antes a tela voltava mesmo com a exclusão recusada: o aviso do erro
+// sumia junto, e a obra que continuava lá parecia apagada.
+describe("apagar a obra", () => {
+  const confirmar = () => {
+    const alerta = jest.spyOn(Alert, "alert");
+    fireEvent.press(screen.getByText("Apagar obra"));
+    const botoes = alerta.mock.calls[0]?.[2] as AlertButton[];
+    botoes.find((b) => b.text === "Apagar")?.onPress?.();
+  };
+
+  test("apagou: volta", async () => {
+    await abrir();
+    mockRepo.apagar.mockResolvedValueOnce(undefined);
+    mockRepo.porId.mockResolvedValue(null);
+    confirmar();
+    await waitFor(() => expect(mockVoltar).toHaveBeenCalledTimes(1));
+  });
+
+  test("não apagou: fica na tela, com o erro à vista", async () => {
+    await abrir();
+    mockRepo.apagar.mockRejectedValueOnce(new Error("disco cheio"));
+    confirmar();
+    expect(
+      await screen.findByText("Não foi possível salvar a alteração. Tente de novo.")
+    ).toBeTruthy();
+    expect(mockVoltar).not.toHaveBeenCalled();
   });
 });

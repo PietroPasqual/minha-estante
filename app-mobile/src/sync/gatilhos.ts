@@ -75,3 +75,16 @@ export function deveSincronizar(
   if (!porteiro.permite(gatilho)) return { sim: false, porque: "muito-junto" };
   return { sim: true };
 }
+
+// ---------- a troca de estado do app vira gatilho ----------
+// Voltar à frente sincroniza (o que mudou noutro aparelho desce). Ir para
+// trás também: o `segundo-plano` estava na lista e no `valeTentar`, mas
+// ninguém o disparava. Sem ele, o que a pessoa mudou no app só subia na
+// próxima vez que ela o abrisse — editar, fechar e ir ao site mostrava a
+// estante velha. O "inactive" (a central de notificações por cima, a troca
+// de app no iOS) não é nem um nem outro.
+export function gatilhoDoEstado(estado: string): Gatilho | null {
+  if (estado === "active") return "primeiro-plano";
+  if (estado === "background") return "segundo-plano";
+  return null;
+}

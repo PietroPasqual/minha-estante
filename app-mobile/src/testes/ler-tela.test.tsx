@@ -147,6 +147,11 @@ describe("sem sessão", () => {
     expect(mockEstante.listar).toHaveBeenCalledWith(ANA, { aba: "lendo" });
     expect(screen.getAllByLabelText(/^Ler /)).toHaveLength(12);
     expect(screen.queryByLabelText("Ler Obra 13, cap. 10")).toBeNull();
+    // As outras ficam a um toque: a 13ª também pode ser lida numa sessão.
+    fireEvent.press(screen.getByLabelText("Mostrar mais 2 obras"));
+    expect(screen.getAllByLabelText(/^Ler /)).toHaveLength(14);
+    expect(screen.getByLabelText("Ler Obra 13, cap. 10")).toBeTruthy();
+    expect(screen.queryByLabelText("Mostrar mais 2 obras")).toBeNull();
   });
 
   it("sem obra em 'Lendo', diz isso", async () => {
