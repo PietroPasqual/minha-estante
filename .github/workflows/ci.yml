@@ -310,7 +310,7 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Juntar as fatias
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           pattern: vitest-fatia-*
           path: app-react/.vitest-reports
