@@ -1,7 +1,7 @@
 -- ============================================================
 --  Instantâneo de produção ANTES da revisão de segurança de 23/09/2026
 --
---  Rode uma vez, antes da fase 1 do docs/SECURITY-PRODUCTION-CHECKLIST.md.
+--  Rode uma vez, antes da fase 1 do docs/seguranca/SECURITY-PRODUCTION-CHECKLIST.md.
 --  Copia para `interno.instantaneo_antes_da_revisao`, DENTRO do banco,
 --  o que as migrações vão mudar: a definição exata de cada função de
 --  `public` com seus grants, as políticas de `public` e `storage`, os

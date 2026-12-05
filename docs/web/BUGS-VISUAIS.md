@@ -102,7 +102,7 @@ tiveram transbordo, texto cortado nem erro de JS.
 
 ## Sobre o harness do repositório
 
-`docs/telas/varredura.mjs` está desatualizado: não grava `estante:ja-entrou`
+`docs/web/telas/varredura.mjs` está desatualizado: não grava `estante:ja-entrou`
 (cai na Apresentação) e o mock de obras não pagina (a estante dá "Erro ao
 carregar", abre o onboarding e todos os cliques estouram o tempo). Rodei com
 um ajuste temporário e já o desfiz; `git status` não mostra alteração no código.

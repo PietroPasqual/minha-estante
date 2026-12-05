@@ -168,7 +168,7 @@ jobs:
           echo "A catalogo-verificado precisa do catalogo-verificado.sql rodado ANTES"
           echo "(sem ele, toda escolha responde 503 e a obra salva sem vínculo) e do"
           echo "segredo TMDB_KEY no painel. O catalogo-corte.sql vem só DEPOIS dela"
-          echo "e do app novo no ar — ver docs/SECURITY-PRODUCTION-CHECKLIST.md."
+          echo "e do app novo no ar — ver docs/seguranca/SECURITY-PRODUCTION-CHECKLIST.md."
           echo
           echo "A buscar-trakt precisa do segredo TRAKT_CLIENT_ID no painel; sem ele"
           echo "responde {\"semChave\":true} e a importação diz que a fonte não está"

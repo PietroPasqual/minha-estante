@@ -48,7 +48,7 @@ histórico, em todo clone e em todo fork.
 
 ## Onde está o resto
 
-- [`docs/SECURITY-PRODUCTION-CHECKLIST.md`](docs/SECURITY-PRODUCTION-CHECKLIST.md)
+- [`docs/seguranca/SECURITY-PRODUCTION-CHECKLIST.md`](docs/seguranca/SECURITY-PRODUCTION-CHECKLIST.md)
   — o checklist de produção e o registro de cada revisão.
 - [`supabase/sonda-local/README.md`](supabase/sonda-local/README.md) —
   rodar a sonda de RLS sem tocar em produção.

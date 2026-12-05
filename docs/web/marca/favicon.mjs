@@ -18,7 +18,7 @@
 // 32 são os da aba e dos favoritos.
 //
 // ---------- como rodar ----------
-//   node docs/marca/favicon.mjs
+//   node docs/web/marca/favicon.mjs
 //
 // Precisa só do Chromium do Playwright, como o `previa.mjs`.
 const { chromium } = await import("playwright").catch(() =>
@@ -33,8 +33,8 @@ import { fileURLToPath } from "node:url";
 
 const CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
 const AQUI = dirname(fileURLToPath(import.meta.url));
-const SVG = resolve(AQUI, "../../app-react/public/icone.svg");
-const SAIDA = process.env.SAIDA || resolve(AQUI, "../../app-react/public/favicon.ico");
+const SVG = resolve(AQUI, "../../../app-react/public/icone.svg");
+const SAIDA = process.env.SAIDA || resolve(AQUI, "../../../app-react/public/favicon.ico");
 export const TAMANHOS = [16, 32, 48];
 
 const nav = await chromium.launch(existsSync(CHROME) ? { executablePath: CHROME } : {});

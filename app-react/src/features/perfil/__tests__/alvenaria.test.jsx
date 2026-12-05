@@ -11,7 +11,7 @@ import { fileiras, ligarAlvenaria, useAlvenaria } from "../alvenaria";
 // O jsdom não mede nada (todo `offsetHeight` é 0) e não tem
 // `ResizeObserver` nem `matchMedia`. Então a janela é de mentira, e cada
 // peça diz quanto mede — o que interessa aqui é a conta e quem é item,
-// não o leiaute, que as fotos do `docs/telas` conferem.
+// não o leiaute, que as fotos do `docs/web/telas` conferem.
 
 afterEach(() => {
   cleanup();

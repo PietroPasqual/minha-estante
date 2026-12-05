@@ -19,11 +19,11 @@
 // que é o que faltava.
 //
 // ---------- como rodar ----------
-//   node docs/marca/previa.mjs
+//   node docs/web/marca/previa.mjs
 //
 // Precisa de rede (as duas fontes vêm do Google Fonts, como no
 // `index.html`) e do Chromium do Playwright, como os harnesses de
-// `docs/telas/`. Se uma fonte não chegar, ele PARA em vez de gravar uma
+// `docs/web/telas/`. Se uma fonte não chegar, ele PARA em vez de gravar uma
 // imagem com a fonte de reserva — uma prévia errada é pior que nenhuma,
 // porque as redes guardam a que leram primeiro, por URL, e demoram dias
 // para reler.
@@ -51,7 +51,7 @@ import { fileURLToPath } from "node:url";
 
 const CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
 const AQUI = dirname(fileURLToPath(import.meta.url));
-const SAIDA = process.env.SAIDA || resolve(AQUI, "../../app-react/public/previa.png");
+const SAIDA = process.env.SAIDA || resolve(AQUI, "../../../app-react/public/previa.png");
 
 // 1200×630 é o tamanho declarado no `og:image:width`/`height` do
 // index.html, e o teste `src/lib/icones-app.test.js` confere que o

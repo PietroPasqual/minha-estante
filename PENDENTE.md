@@ -28,8 +28,8 @@ trinta e três seções para descobrir o que sobrou.
 |---|---|---|
 | **Seis segredos da sonda de RLS** | você (painel + GitHub) | [13](#13-a-sonda-de-rls-está-ligada-no-ci-e-espera-seis-segredos) — conferido em 07/10: os seis continuam faltando |
 | **Proteção contra senha vazada** | você (decisão de plano) | [7](#7-ligar-a-proteção-contra-senha-vazada) — um botão, mas só do plano Pro em diante; em 24/09 a organização está no Free |
-| **Versionar os depoimentos no repositório** | quem escreveu a funcionalidade | existem em produção (tabela `depoimentos`, 4 gatilhos, `depoimentos_ocultar_entre`, `pode_ver_perfil`, 5 políticas) e em nenhuma branch — achado do pré-voo de 24/09 ([checklist, seção 1](docs/SECURITY-PRODUCTION-CHECKLIST.md)) |
-| **Apagar a conta de teste do relatório externo de 15–16/09** | você (painel → Authentication → Users) | [checklist, seção 8](docs/SECURITY-PRODUCTION-CHECKLIST.md) — e NÃO aplicar a seção 7.1 daquele relatório (`user_id` + `truncate` em `buscas`) |
+| **Versionar os depoimentos no repositório** | quem escreveu a funcionalidade | existem em produção (tabela `depoimentos`, 4 gatilhos, `depoimentos_ocultar_entre`, `pode_ver_perfil`, 5 políticas) e em nenhuma branch — achado do pré-voo de 24/09 ([checklist, seção 1](docs/seguranca/SECURITY-PRODUCTION-CHECKLIST.md)) |
+| **Apagar a conta de teste do relatório externo de 15–16/09** | você (painel → Authentication → Users) | [checklist, seção 8](docs/seguranca/SECURITY-PRODUCTION-CHECKLIST.md) — e NÃO aplicar a seção 7.1 daquele relatório (`user_id` + `truncate` em `buscas`) |
 | **React 18: a fixação é deliberada?** | você (escrever o motivo) | [16](#16-react-1831--nada-bloqueia-o-19-e-a-decisão-não-está-escrita) |
 | **Rodar o `erros-retencao.sql`** | você (editor do painel) | [19](#19-a-retenção-da-tabela-erros-está-escrita-e-espera-uma-execução) — a seção 0 mede, a 1 agenda a faxina |
 | **Rodar o `finalizadas-no-fim.sql`** | você (editor do painel) | [21](#21-as-obras-já-marcadas-como-finalizado-que-ficaram-no-meio) — o passo 1 mostra a amostra antes de gravar |
@@ -2906,7 +2906,7 @@ Dois alvos novos no `capturar-aparencia.mjs`: `depoimentos` (o perfil de
 Ana visto por quem é amigo, com um aprovado e o do próprio visitante
 pendente) e `moderar` (o dono na aba Pendentes). Sem erro de console e
 sem rolagem horizontal em 320, 360 e 1440, nos dois temas. As oito fotos
-estão em `docs/telas/aparencia-*-depoimentos-*.jpg` e
+estão em `docs/web/telas/aparencia-*-depoimentos-*.jpg` e
 `aparencia-*-moderar-*.jpg`.
 
 **Custo:** a entrada do bundle foi de 242,3 kB para 242,5 kB (gzip -9;

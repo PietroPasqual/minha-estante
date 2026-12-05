@@ -1058,7 +1058,7 @@
      `clip` corta sem criar caixa de rolagem.
 
      Isto ESCONDE o transbordo, não o conserta: o `scrollWidth` da raiz
-     passa a vir cortado. Por isso o `docs/telas/varredura.mjs` solta a
+     passa a vir cortado. Por isso o `docs/web/telas/varredura.mjs` solta a
      trava enquanto mede — sem isso ele ficaria cego para o defeito que
      existe para achar. */
   html { overflow-x: hidden; }
@@ -1089,7 +1089,7 @@
 
      Consolas vem em todo Windows desde o Vista. Liberation Mono é a do
      Linux, e já era nela que a Courier New caía lá (o fontconfig troca
-     uma pela outra): as fotos do `docs/telas` não mudam. Mac e iPhone
+     uma pela outra): as fotos do `docs/web/telas` não mudam. Mac e iPhone
      continuam na SF Mono, pela primeira da lista. */
   :root {
     --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;

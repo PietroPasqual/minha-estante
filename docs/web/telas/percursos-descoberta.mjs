@@ -15,7 +15,7 @@
 //   VITE_SUPABASE_URL=https://estanty-demo.supabase.co \
 //     VITE_SUPABASE_ANON_KEY=demo npx vite build
 //   npx vite preview --port 4173 --host 127.0.0.1 &
-//   node ../docs/telas/percursos-descoberta.mjs
+//   node ../docs/web/telas/percursos-descoberta.mjs
 //
 // Sai 0 com tudo verde e 1 na primeira falha de percurso. As fotos vão
 // para /tmp — elas são prova de uma execução, não arquivo do projeto.

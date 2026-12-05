@@ -99,7 +99,7 @@ describe("todo ícone do manifest existe em public/", () => {
 // com o "E" de retângulos, aparecendo no resultado de busca.
 //
 // Nenhum teste sabe se o DESENHO está velho (para isso existe o
-// `docs/marca/previa.mjs`, que gera a imagem a partir da assinatura do
+// `docs/web/marca/previa.mjs`, que gera a imagem a partir da assinatura do
 // cabeçalho). O que dá para segurar é o resto: o arquivo existe, e as
 // medidas anunciadas são as do arquivo — uma prévia com tamanho
 // declarado errado é recortada pelo WhatsApp e pelas redes.
@@ -131,7 +131,7 @@ describe("a prévia do link existe e mede o que o HTML diz", () => {
 // É o endereço que muitos leitores de ícone pedem sem ler o HTML. Sem o
 // arquivo, o curinga do `_redirects` devolvia o próprio app (200,
 // text/html) — e em 25/09 o resultado de busca aparecia com o globo
-// genérico. Quem gera é o `docs/marca/favicon.mjs`, a partir do
+// genérico. Quem gera é o `docs/web/marca/favicon.mjs`, a partir do
 // `icone.svg`.
 describe("a raiz tem um favicon.ico de verdade", () => {
   const ico = existe("public/favicon.ico") ? readFileSync(caminho("public/favicon.ico")) : null;

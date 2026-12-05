@@ -184,8 +184,8 @@ Arquivos novos de produção: `CabecalhoSecao`, `Segmentado`,
 `useFocoPreso`, `FiltrosCamada`, `Modulo`. Nenhum arquivo de produção
 removido.
 
-Fora do `app-react/`: `docs/AUDITORIA-REDESENHO.md`, este documento,
-`docs/telas/` (23 imagens, três harness e um README) e um passo novo no
+Fora do `app-react/`: `docs/web/AUDITORIA-REDESENHO.md`, este documento,
+`docs/web/telas/` (23 imagens, três harness e um README) e um passo novo no
 `.github/workflows/ci.yml`.
 
 **As quatro linhas que não se cruzou:** `legacy/` intocado, nenhum
@@ -197,11 +197,11 @@ arquivo de `supabase/` alterado, nenhuma dependência acrescentada ao
 
 ## 5. Antes e depois, nos viewports principais
 
-**As capturas existem, e estão em `docs/telas/`.** O "antes" é o commit
+**As capturas existem, e estão em `docs/web/telas/`.** O "antes" é o commit
 `fab0b7a` construído e fotografado com os mesmos dados, num worktree —
 não é reconstrução de memória. O app roda de verdade: sessão semeada no
 `localStorage`, chamadas ao Supabase interceptadas, e a navegação feita
-pelos botões da própria interface. O harness é o `docs/telas/capturar.mjs`
+pelos botões da própria interface. O harness é o `docs/web/telas/capturar.mjs`
 e não entra no `package.json`.
 
 Seis pares (celular, tablet e PC × dois temas) mais quatro telas que só
@@ -587,7 +587,7 @@ escrever do chat fica acima da barra de baixo; o Modo Foco tem as duas
 saídas no rodapé; o cabeçalho deitado cabe numa linha de 58px; a coluna
 "Continuar" aparece a 1920 e a pasta na mesma largura já não quebra.
 
-Sete telas entraram em `docs/telas/`, e o harness delas
+Sete telas entraram em `docs/web/telas/`, e o harness delas
 (`capturar-extras.mjs`) foi junto.
 
 ### As pendências que sobravam, e duas coisas vistas na tela (D23)
@@ -696,7 +696,7 @@ Conferido revertendo cada uma das duas correções.
 
 Três fotos encontraram três defeitos que 4.400 testes não viam. **Dois
 deles tinham causa procurável**, e procurar é barato — o que faltava era
-alguém rodar. Agora roda: `docs/telas/varredura.mjs` abre o app de
+alguém rodar. Agora roda: `docs/web/telas/varredura.mjs` abre o app de
 verdade e faz duas perguntas que nenhum teste de unidade alcança.
 
 | | o que procura | veio de |
@@ -720,7 +720,7 @@ mesmo motivo: **o harness procurava do jeito errado**.
   `button` — `getByRole("button")` não os acha. Duas rodadas puladas por
   causa disso.
 
-Os três harness de `docs/telas/` também deixaram de depender desta
+Os três harness de `docs/web/telas/` também deixaram de depender desta
 máquina: o caminho absoluto do Playwright e o do Chromium viraram
 tentativa-com-recuo, então eles rodam em qualquer lugar que tenha o
 pacote — antes, só aqui.

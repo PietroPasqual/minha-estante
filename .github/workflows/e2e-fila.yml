@@ -116,7 +116,7 @@ jobs:
           PLAYWRIGHT_MODULE: ${{ github.workspace }}/app-react/node_modules/playwright/index.mjs
         run: |
           set -o pipefail
-          node docs/telas/e2e-fila.mjs | tee e2e-fila.txt
+          node docs/web/telas/e2e-fila.mjs | tee e2e-fila.txt
 
       # `always()`: o resumo vale mais quando o passo acima falhou. A
       # lista de passos diz QUAL parte do caminho quebrou sem abrir o log.

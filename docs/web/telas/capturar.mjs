@@ -27,7 +27,7 @@
 //   VITE_SUPABASE_URL=https://estanty-demo.supabase.co \
 //   VITE_SUPABASE_ANON_KEY=chave-de-demonstracao npx vite build
 //   npx http-server dist -p 4173 -s &
-//   node ../docs/telas/capturar.mjs
+//   node ../docs/web/telas/capturar.mjs
 //
 // Variáveis: BASE (endereço), SAIDA (pasta), SO (um alvo só),
 // SO_TELAS (lista de tamanhos separados por vírgula).

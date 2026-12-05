@@ -253,7 +253,7 @@
    `min-width: auto` — ou seja, recusa encolher abaixo do conteúdo. Com o
    status da Etapa 4 no nome, o conteúdo passou a ser uma frase inteira,
    e a 320px a coluna empurrava 55px de rolagem horizontal para FORA da
-   tela. Medido no harness (`docs/telas/capturar-aparencia.mjs`), e some
+   tela. Medido no harness (`docs/web/telas/capturar-aparencia.mjs`), e some
    ao tirar o status.
 
    O par desta linha é o `display: flex` do `.nome-com-selo.empilhado`,

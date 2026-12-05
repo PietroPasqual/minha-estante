@@ -8,7 +8,7 @@
 --    3. o app novo publicado — o que chama a Edge Function e não chama
 --       mais essas duas funções;
 --    4. um teste de verdade: escolher uma sugestão no formulário e ver a
---       obra vinculada (docs/SECURITY-PRODUCTION-CHECKLIST.md, seção 1).
+--       obra vinculada (docs/seguranca/SECURITY-PRODUCTION-CHECKLIST.md, seção 1).
 --
 --  Rodar antes disso não quebra o app antigo — o `midiasService` trata
 --  qualquer erro como "sem vínculo" e a obra salva do mesmo jeito —, mas

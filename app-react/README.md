@@ -1,5 +1,13 @@
 # Estanty — versão React + Vite
 
+> 🌐 **Web — o site que está no ar em estanty.com.br.** Esta pasta é o
+> *diretório raiz* do projeto no Cloudflare Pages: cada push na `main`
+> constrói daqui e publica. Não renomeie nem mova a pasta sem trocar o
+> campo no painel da Cloudflare no mesmo momento. O app nativo fica em
+> [`../app-mobile/`](../app-mobile/README.md), o banco em
+> [`../supabase/`](../supabase/README.md), e os documentos do site em
+> [`../docs/web/`](../docs/README.md).
+
 Migração do app (antes um `index.html` único) para arquitetura modular:
 React + Vite + Zustand + camada de serviços + testes com Vitest.
 
@@ -396,7 +404,7 @@ Parte do que a lista abaixo chama de tarefa futura andou depois: o
 `App.jsx` é montado por `App-conta.test.jsx`, `App-form-adiado.test.jsx` e
 `App-form-erro.test.jsx`, a `EstantePublica.jsx` ganhou testes em
 `features/publica/__tests__/`, e há um E2E de verdade para a fila offline
-(`.github/workflows/e2e-fila.yml`, com `docs/telas/e2e-fila.mjs`).
+(`.github/workflows/e2e-fila.yml`, com `docs/web/telas/e2e-fila.mjs`).
 
 `src/tipos/tabelas.js` ficou de fora da conta, junto com o `main.jsx`. São
 230 linhas de `@typedef` e **uma** de código (`export {}`) — o cabeçalho dele

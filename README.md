@@ -12,6 +12,54 @@ você quiser.
 
 Site no ar em **https://estanty.com.br**.
 
+## Mapa do repositório
+
+O repositório guarda **três apps** e o banco que dois deles dividem. Cada
+um mora na própria pasta, com README próprio, e nenhum importa código do
+outro.
+
+| | pasta | o que é | como chega às pessoas |
+|---|---|---|---|
+| 🌐 **Web** | [`app-react/`](app-react/README.md) | o site — React + Vite. **É o que está no ar** | Cloudflare Pages publica a `main` sozinho, construindo esta pasta |
+| 📱 **Mobile** | [`app-mobile/`](app-mobile/README.md) | o app nativo iOS/Android — Expo + TypeScript | ainda não publicado; APK de teste sob pedido no Actions |
+| 🗄️ **Banco** | [`supabase/`](supabase/README.md) | SQL, Storage e Edge Functions — o **mesmo banco serve web e mobile** | `.sql` colado à mão no painel; funções pelo botão do Actions |
+| 🧊 **Legado** | [`legacy/`](legacy/README.md) | a primeira versão (HTML + CSS + JS puro), congelada | não é publicada nem usada |
+
+E o que é de todos:
+
+```
+docs/             documentos por área (o índice está em docs/README.md)
+├── web/          redesenho, entrada, bugs visuais, capturas de tela (telas/) e marca
+├── seguranca/    checklist de produção, auditorias e revisões de código
+└── legal/        rascunhos de privacidade e termos de uso
+.github/          os fluxos do Actions e o Dependabot — qual cuida de quê
+                  está em .github/FLUXOS.md
+PENDENTE.md       o que está parado e esperando o quê (segredo, deploy, decisão)
+CONTRIBUTING.md   como trabalhar aqui: branches, PRs, commits e a faxina
+SECURITY.md       como avisar de uma falha, e o que nunca entra no repositório
+```
+
+Os documentos do app nativo ficam junto dele, em `app-mobile/docs/`
+(as decisões numeradas e o roteiro de validação).
+
+> **Por que a pasta do site se chama `app-react` e não `web`.** O nome
+> está gravado no painel da Cloudflare como *diretório raiz* do projeto
+> no Pages. Renomear a pasta sem trocar o painel no mesmo minuto deixa o
+> deploy automático sem nada para construir. Pelo mesmo motivo de
+> estabilidade, `app-mobile/` e `supabase/` também mantêm o nome: os
+> fluxos do Actions e os testes os leem pelo caminho.
+
+### Onde mexer para…
+
+| quero… | vá em |
+|---|---|
+| mudar uma tela do site | `app-react/src/` (estrutura no [README do site](app-react/README.md)) |
+| mudar uma tela do app | `app-mobile/app/` e `app-mobile/src/` (ver o [README do app](app-mobile/README.md)) |
+| mudar o banco | um `.sql` novo em `supabase/` — ver [o índice do banco](supabase/README.md#arquivo-novo) |
+| publicar uma Edge Function | Actions → "Publicar Edge Function" |
+| entender por que o CI ficou vermelho | [`.github/FLUXOS.md`](.github/FLUXOS.md) |
+| ver o que está parado esperando alguém | [`PENDENTE.md`](PENDENTE.md) |
+
 O **`estanty.com`** também é do Estanty, mas não serve mais o app: ele
 responde **301** para `https://estanty.com.br/` — e o mesmo fazem
 `www.estanty.com.br`, `www.estanty.com` e o `http://` sem cadeado (medido
@@ -57,22 +105,6 @@ painel, e se o redirecionamento um dia sair, o canônico continua escrito
 no repositório.
 
 ---
-
-## O que tem neste repositório
-
-```
-app-react/        o app  ← é isto que está no ar
-app-mobile/       o app nativo (iOS/Android, Expo) — separado, ainda não publicado
-supabase/         SQL do banco e do storage, Edge Functions e a instalação do zero
-docs/             auditorias, entregas, rascunhos legais e as capturas de tela
-                  (o índice está em docs/README.md)
-legacy/           a primeira versão, congelada (não é usada)
-.github/          os fluxos do Actions (CI, varredura, E2E, publicar função,
-                  faxina de branches) e o Dependabot
-PENDENTE.md       o que está parado e esperando o quê (segredo, deploy, decisão)
-CONTRIBUTING.md   como trabalhar aqui: branches, PRs, commits e a faxina
-SECURITY.md       como avisar de uma falha, e o que nunca entra no repositório
-```
 
 ## O que o app faz hoje
 
@@ -306,7 +338,7 @@ não monta, sem deixar rastro no log de rede).
 > `https://cloudflareinsights.com` ao `connect-src` do
 > `app-react/public/_headers`. Ninguém mexeu ainda. É ferramenta de
 > medição presente em produção, e entra no inventário que o
-> `docs/PRIVACIDADE-RASCUNHO.md` pede.
+> `docs/legal/PRIVACIDADE-RASCUNHO.md` pede.
 
 ### A Function da borda
 
@@ -682,7 +714,7 @@ nada de ninguém. Publicar com a flag desfaz isso.
   respondeu, com a chave do servidor. Usa o mesmo `TMDB_KEY` da
   `buscar-tmdb`. Antes de publicar, rode `supabase/catalogo-verificado.sql`;
   o `supabase/catalogo-corte.sql` vem só depois dela e do app novo no ar
-  (a ordem inteira está em `docs/SECURITY-PRODUCTION-CHECKLIST.md`).
+  (a ordem inteira está em `docs/seguranca/SECURITY-PRODUCTION-CHECKLIST.md`).
   **Feito:** a função está no ar, e o corte rodou em 24/09/2026 — o marco
   `catalogo_so_servidor` está em `interno.marcos`, e a `vincular_midia` e a
   `registrar_total` não executam para `anon` nem `authenticated`
@@ -817,18 +849,21 @@ Nem tudo cabe aqui, e o que não cabe tem endereço:
 | `supabase/README-backup.md` | **leia este.** O painel diz "No backups": neste plano não há cópia automática nem *point-in-time*. O arquivo explica como fazer a cópia à mão e o que o `esquema-atual.sql` **não** salva (nenhuma linha de dado) |
 | `supabase/README-push.md` | o push de capítulo novo, o `pg_cron` e o `x-cron-secret` |
 | `supabase/EXCLUSAO-DE-CONTA.md` | o que some e o que fica quando alguém apaga a conta, decidido item a item |
-| `docs/SECURITY-PRODUCTION-CHECKLIST.md` | a revisão de segurança de 23/09/2026: o que já está no código e o que só existe como ação manual no painel |
+| `docs/seguranca/SECURITY-PRODUCTION-CHECKLIST.md` | a revisão de segurança de 23/09/2026: o que já está no código e o que só existe como ação manual no painel |
 | `supabase/CONSENTIMENTO-E-AUTORIA.md` | as correções DB-1 e DB-2 da revisão de 08/10/2026: consentimento da amizade e autoria das anotações |
-| `docs/PRIVACIDADE-RASCUNHO.md`, `docs/TERMOS-RASCUNHO.md` | os rascunhos de privacidade e de termos de uso, de 07/10/2026 — nenhum aprovado nem publicado |
-| `docs/revisao-codigo-2026-09-13.md` | a revisão técnica de 13/09/2026: o que foi corrigido, área por área |
+| `docs/legal/PRIVACIDADE-RASCUNHO.md`, `docs/legal/TERMOS-RASCUNHO.md` | os rascunhos de privacidade e de termos de uso, de 07/10/2026 — nenhum aprovado nem publicado |
+| `docs/seguranca/revisao-codigo-2026-09-13.md` | a revisão técnica de 13/09/2026: o que foi corrigido, área por área |
 | `supabase/capacidade-medida.md` | quanto o banco aguenta, medido num PostgreSQL 16 — e o que fazer no dia em que apertar |
 | `supabase/auto-hospedado/README.md` | sair do Supabase gerenciado: a instalação preparada, o teste de carga de até 5.000 pessoas logando e o roteiro da troca — nada disso em produção |
 | `supabase/instalacao/README.md` | montar este banco do zero, e a prova de que dá |
-| `docs/telas/README.md` | as capturas antes/depois, e o harness que as tira num navegador de verdade |
-| `docs/AUDITORIA-REDESENHO.md`, `docs/ENTREGA-REDESENHO.md`, `docs/ENTREGA-ENTRADA.md` | o redesenho e a tela de entrada: o que foi olhado, o que mudou e por quê |
+| `docs/web/telas/README.md` | as capturas antes/depois, e o harness que as tira num navegador de verdade |
+| `docs/web/AUDITORIA-REDESENHO.md`, `docs/web/ENTREGA-REDESENHO.md`, `docs/web/ENTREGA-ENTRADA.md` | o redesenho e a tela de entrada: o que foi olhado, o que mudou e por quê |
 | `app-react/README.md` | a estrutura de pastas do app e o histórico da migração |
 | `app-react/orcamento.json` | o teto de peso do bundle, e o motivo escrito de cada vez que ele subiu |
 | `app-mobile/README.md` | o app nativo: o que já tem, o que falta para publicar e onde retomar |
 | `docs/README.md` | o índice de tudo que mora em `docs/` |
+| `supabase/README.md` | o índice do banco: cada `.sql` agrupado por assunto, as Edge Functions e as subpastas |
+| `.github/FLUXOS.md` | cada fluxo do Actions: o que faz, quando roda e de qual parte (web, mobile, banco) ele cuida |
+| `legacy/README.md` | a primeira versão, congelada: o que é e como abrir se precisar |
 | `CONTRIBUTING.md` | branches, PRs, mensagens de commit, Dependabot e como apagar branch velha sem perder nada |
 | `SECURITY.md` | o canal para avisar de falha de segurança e a lista do que nunca é versionado |

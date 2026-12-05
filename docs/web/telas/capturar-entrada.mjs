@@ -26,9 +26,9 @@
 //   VITE_SUPABASE_URL=https://estanty-demo.supabase.co \
 //     VITE_SUPABASE_ANON_KEY=demo npx vite build
 //   npx vite preview --port 4173 --host 127.0.0.1 &
-//   node ../docs/telas/capturar-entrada.mjs [pasta] [prefixo]
+//   node ../docs/web/telas/capturar-entrada.mjs [pasta] [prefixo]
 //
-// Sem argumentos ele grava o conjunto curado em `docs/telas/`. Com pasta e
+// Sem argumentos ele grava o conjunto curado em `docs/web/telas/`. Com pasta e
 // prefixo (`node ... /tmp/fotos antes`) ele grava as 44 fotos, que é o que
 // a comparação antes/depois usa sem inchar o repositório.
 //

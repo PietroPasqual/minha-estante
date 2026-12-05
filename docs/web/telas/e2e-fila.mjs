@@ -1,7 +1,7 @@
 // ---------- Um caminho E2E: a fila offline, no navegador de verdade ----------
 //
 //     cd app-react && npx vite build && npx vite preview --port 4173 &
-//     node ../docs/telas/e2e-fila.mjs
+//     node ../docs/web/telas/e2e-fila.mjs
 //
 // Sai 0 se o caminho inteiro funcionou, 1 se qualquer passo falhou.
 //
