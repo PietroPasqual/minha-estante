@@ -8,6 +8,8 @@ import { useNovidades } from "./hooks/useNovidades";
 import { useObrasDaDemonstracao } from "./hooks/useObrasDaDemonstracao";
 import { useDepoimentosPendentes } from "./hooks/useDepoimentosPendentes";
 import { useRota } from "./hooks/useRota";
+import { usePerfilPorEndereco } from "./hooks/usePerfilPorEndereco";
+import { ehPublica } from "./lib/rota";
 import { useIdiomaDoDocumento } from "./hooks/useIdiomaDoDocumento";
 import { useAtualizacao } from "./hooks/useAtualizacao";
 import { useStore } from "./store/useStore";
@@ -84,6 +86,10 @@ export default function App() {
   // Voltar do aparelho passa a fechar o modal em vez de fechar o app. Só
   // vale com sessão: ver o `ativo` em hooks/useRota.js.
   useRota(Boolean(user));
+  // estanty.com.br/<nick> abre o perfil dessa pessoa. Depois do `useRota`
+  // de propósito: os efeitos rodam na ordem, e a rota precisa ter lido o
+  // endereço antes de o perfil abrir por cima (ver o hook).
+  usePerfilPorEndereco(Boolean(user) && !ehPublica(location.search), user?.id);
 
   // Sem sessão de propósito: a versão nova importa igual para quem está
   // na tela de entrada, e o aviso não depende de estar logado.

@@ -5,6 +5,7 @@ import AjudaPublica from "./AjudaPublica";
 import { jaEntrouNesteAparelho } from "../../lib/apresentacao";
 import { erroDoLink } from "../../lib/erroAuth";
 import { adiar } from "../../lib/adiado";
+import { nickDoCaminho } from "../../lib/perfilPorEndereco";
 
 const Demonstracao = lazy(() => adiar(() => import("./Demonstracao")));
 
@@ -47,6 +48,11 @@ export default function PortaDeEntrada() {
   const [porta, setPorta] = useState(
     () => inicio || (erroDoLink(window.location.hash, window.location.search) ? "login" : null)
   );
+  // ---------- quem chegou por estanty.com.br/<nick> ----------
+  // Perfil só se vê com conta. A porta diz de quem é o perfil que o link
+  // pediu, e o caminho fica na barra: depois de entrar, o perfil abre
+  // sozinho (ver hooks/usePerfilPorEndereco.js).
+  const [nickNoEndereco] = useState(() => nickDoCaminho(window.location.pathname));
   const [carregandoDemo, iniciarDemo] = useTransition();
   const botaoDemo = useRef(null);
   const devolverFocoDemo = useRef(false);
@@ -80,6 +86,11 @@ export default function PortaDeEntrada() {
       {/* A ajuda abre por cima: os campos e a demonstração permanecem
           montados, preservando o que a pessoa estava preenchendo. */}
       <div inert={ajuda ? "" : undefined} aria-hidden={ajuda ? true : undefined}>
+        {nickNoEndereco && porta !== "demo" && (
+          <p className="porta-aviso-perfil">
+            Entre ou crie sua conta para ver o perfil de <strong>@{nickNoEndereco}</strong>.
+          </p>
+        )}
         {/* A transição mantém a apresentação disponível até a demo chegar.
             Cancelar, abrir a ajuda ou escolher o cadastro interrompe a espera. */}
         <Suspense fallback={null}>

@@ -29,6 +29,8 @@ import { modulosVisiveis } from "../perfil/modulos";
 import { useAlvenaria } from "../perfil/alvenaria";
 import NivelBarra from "../perfil/NivelBarra";
 import { useEstatisticas } from "../../hooks/useEstatisticas";
+import { enderecoDoPerfil } from "../../lib/perfilPorEndereco";
+import { compartilhar } from "../../lib/navegador";
 
 const TIPOS_ANIME = ["anime", "serie", "dorama", "filme"];
 const TIPOS_MANGA = ["manga", "livro"];
@@ -105,6 +107,20 @@ export default function PerfilAmigo() {
   const info = nomes[amigoPerfilAberto.id] || {};
   const { numeros } = useEstatisticas(amigoPerfilAberto.id);
   const nome = info.nome || amigoPerfilAberto.nome || "Leitor";
+  // O link curto deste perfil (estanty.com.br/<nick>). Só com o @nick à
+  // vista: perfil que não mostra o @ a quem visita não ganha link dele.
+  const linkDoPerfil = enderecoDoPerfil(info.nick);
+  const compartilharPerfil = async () => {
+    const r = await compartilhar({
+      titulo: "Estanty",
+      texto: `${nome} no Estanty`,
+      url: linkDoPerfil,
+    });
+    if (r === "compartilhado" || r === "cancelado") return;
+    mostrarToast(
+      r === "copiado" ? "Link do perfil copiado!" : `Não consegui copiar. O link é ${linkDoPerfil}`
+    );
+  };
 
   // ---------- a aparência é de quem é dono desta estante ----------
   // Lida pela CHAVE da pessoa, e não de um "perfil aberto agora": é isso
@@ -297,6 +313,13 @@ export default function PerfilAmigo() {
             "Seguir": denunciar é raro e não deve dividir vizinhança com
             o que se toca todo dia. */}
         <MenuAcoes rotulo="Mais ações neste perfil">
+          {/* O link curto (estanty.com.br/<nick>) primeiro: é o que se
+              usa de verdade, e não é ação perigosa como as de baixo. */}
+          {linkDoPerfil && (
+            <button role="menuitem" onClick={compartilharPerfil}>
+              Compartilhar perfil
+            </button>
+          )}
           <button
             role="menuitem"
             className="danger"

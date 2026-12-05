@@ -2768,6 +2768,20 @@
      morta — foi exatamente o que aconteceu com a irmã dela na mensagem
      do formulário, e o `!` apareceu com o campo limpo. */
   .auth-aviso:empty::before { content: none; }
+  /* ---------- estanty.com.br/<nick>, sem sessão ----------
+     A faixa que diz de quem é o perfil que o link pediu. Perfil só se vê
+     com conta, então a porta de entrada é a resposta — e a faixa explica
+     por que ela apareceu no lugar do perfil. */
+  .porta-aviso-perfil {
+    margin: 0;
+    padding: 10px 16px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    background: var(--ink);
+    color: var(--paper);
+  }
   .pass-wrap { position: relative; }
   .pass-wrap input { width: 100%; padding-right: 46px; }
   .pass-eye {
