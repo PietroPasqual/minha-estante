@@ -146,11 +146,18 @@ describe("a leitura", () => {
     for (const nome of ["Berserk", "Vagabond", "Monster"]) expect(cartao(nome)).toBeTruthy();
   });
 
-  it("a estante vazia de verdade ensina a adicionar", async () => {
+  // O `.empty` do site (ADR 0074): a caixa tracejada, com o título e a
+  // frase. O "+" está no meio da barra desde o ADR 0062, e não "no canto".
+  it("a estante vazia de verdade ensina a adicionar, na caixa tracejada", async () => {
     await abrir([]);
+    const caixa = screen.getByTestId("caixa-vazia");
+    expect(within(caixa).getByRole("header", { name: "Estante vazia" })).toBeTruthy();
     expect(
-      screen.getByText("Estante vazia. Toque no + vermelho, no canto, para pôr a primeira obra.")
+      within(caixa).getByText(
+        "Toque no + vermelho, no meio da barra de baixo, para pôr a primeira obra."
+      )
     ).toBeTruthy();
+    expect(StyleSheet.flatten(caixa.props.style as ViewStyle).borderStyle).toBe("dashed");
     expect(screen.getByText("0 obras")).toBeTruthy();
   });
 
@@ -280,7 +287,11 @@ describe("buscar e filtrar", () => {
   it("a busca sem resultado diz que é o filtro", async () => {
     await abrir();
     fireEvent.changeText(screen.getByLabelText("Buscar na estante"), "nada disso");
-    expect(screen.getByText("Nada encontrado com esses filtros.")).toBeTruthy();
+    expect(screen.getByRole("header", { name: "Nada encontrado" })).toBeTruthy();
+    expect(screen.getByText("Nenhuma obra com essa busca ou esses filtros.")).toBeTruthy();
+    // o rostinho de quem procurou e não achou, como no site — fora do leitor de tela
+    expect(screen.queryByText("(・_・?)")).toBeNull();
+    expect(screen.getByText("(・_・?)", { includeHiddenElements: true })).toBeTruthy();
   });
 
   it("as abas separam por status, e a Fila é o 'comecar'", async () => {
@@ -331,9 +342,8 @@ describe("buscar e filtrar", () => {
   it("os favoritos sem nenhum ensinam a marcar", async () => {
     await abrir([BERSERK]);
     fireEvent.press(screen.getByRole("button", { name: "★ Favoritos" }));
-    expect(
-      screen.getByText("Nenhum favorito ainda. Toque na estrela de uma obra para marcá-la.")
-    ).toBeTruthy();
+    expect(screen.getByRole("header", { name: "Nenhum favorito" })).toBeTruthy();
+    expect(screen.getByText("Toque na estrela de uma obra para marcá-la.")).toBeTruthy();
   });
 });
 

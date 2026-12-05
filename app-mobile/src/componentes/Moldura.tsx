@@ -1,6 +1,7 @@
 import { Text, View, type ViewStyle } from "react-native";
 
 import { useTema } from "@/design/tema";
+import { tom } from "@/design/tom";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 
 // ---------- a linha da Descobrir tem moldura (Passo 16c, ADR 0058) ----------
@@ -40,42 +41,61 @@ export function LinhaEmoldurada({
 // O `.empty` do site: o rostinho, o título e a frase,
 // numa caixa de borda tracejada. A borda tracejada é inteira (os quatro
 // lados): a de um lado só é que o Android não desenha (ADR 0057).
-export function CaixaVazia({ titulo, texto }: { titulo: string; texto: string }) {
+//
+// O título é o `.big display` de lá (Passo 16y, ADR 0074): Anton em caixa
+// alta, e não mais o Space Grotesk. A borda é a tinta a 40%, como no site:
+// é moldura, e não controle, e não pede os 3:1 de um botão. O rostinho
+// muda com o caso, como lá — o "(・_・?)" de quem procurou e não achou.
+export function CaixaVazia({
+  titulo,
+  texto,
+  rosto = "( ・_・)",
+}: {
+  titulo: string;
+  texto: string;
+  rosto?: string;
+}) {
   const { cor } = useTema();
   return (
     <View
+      testID="caixa-vazia"
       style={{
         alignItems: "center",
         gap: espaco.apertado,
         borderWidth: borda.padrao,
         borderStyle: "dashed",
-        borderColor: cor.muted,
-        borderRadius: raio.medio,
-        paddingVertical: espaco.secao,
-        paddingHorizontal: espaco.folgado,
+        borderColor: tom(cor.ink, 0.4),
+        borderRadius: raio.grande,
+        paddingVertical: espaco.bloco,
+        paddingHorizontal: espaco.secao,
       }}
     >
       <Text
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        style={{ fontFamily: familias.corpoBold, fontSize: 24, color: cor.muted }}
+        style={{ fontFamily: familias.corpoBold, fontSize: 26, color: tom(cor.ink, 0.65) }}
       >
-        ( ・_・)
+        {rosto}
       </Text>
       <Text
         accessibilityRole="header"
         style={{
-          fontFamily: familias.display,
+          fontFamily: familias.marca,
           fontSize: 22,
-          lineHeight: 26,
+          lineHeight: 28,
+          letterSpacing: 0.5,
+          textTransform: "uppercase",
           textAlign: "center",
           color: cor.ink,
         }}
       >
         {titulo}
       </Text>
+      {/* A frase no Archivo do resto do app: sem a família, ela saía na
+          letra do sistema, a única da caixa. */}
       <Text
         style={{
+          fontFamily: tipografia.corpo.familia,
           fontSize: tipografia.corpo.tamanho,
           lineHeight: tipografia.corpo.entrelinha,
           textAlign: "center",

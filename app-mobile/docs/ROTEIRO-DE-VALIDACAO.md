@@ -292,6 +292,21 @@ se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
 - [ ] Comparar a Estante com a do site, lado a lado. **Deve:** parecer o
       mesmo produto.
 
+## 0t. O topo, a barra de abas e a tela vazia do site (Passo 16y, ADR 0074)
+
+- [ ] Abrir cada aba e uma tela por cima (uma obra, o Sobre). **Deve:**
+      o topo terminar numa borda vermelha, e a lista rolar por baixo dela
+      sem a borda sumir.
+- [ ] A barra de abas, trocando de aba. **Deve:** um risco vermelho curto
+      colado na borda de cima, em cima da aba aberta, com o ícone e o
+      nome dela na tinta; o "+" do meio continua vermelho e nunca marcado.
+- [ ] Com a fonte do sistema no maior tamanho. **Deve:** "Descobrir"
+      numa linha só.
+- [ ] Estante: buscar um nome que não existe. **Deve:** a caixa
+      tracejada com "(・_・?)", "NADA ENCONTRADO" e a frase.
+- [ ] A aba Favoritos sem favorito, e uma conta sem obra. **Deve:** a
+      caixa; na conta vazia, a frase manda tocar no "+" do meio da barra.
+
 ## 1. Entrar
 
 - [ ] Criar a conta de teste. **Deve:** dizer "Conta criada. Confira seu

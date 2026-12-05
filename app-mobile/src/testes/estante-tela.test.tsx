@@ -218,17 +218,31 @@ describe("o que a Estante diz quando não há o que mostrar", () => {
   const caso = (criterios: Criterios, todas = uma) =>
     mensagemDeVazio({ carregando: false, visiveis: [], todas, criterios });
 
-  it("estante vazia de verdade ensina a adicionar", () => {
-    expect(caso({}, [])).toMatch(/Toque no \+ vermelho/);
+  it("estante vazia de verdade ensina a adicionar, no + do meio da barra", () => {
+    expect(caso({}, [])).toEqual({
+      titulo: "Estante vazia",
+      texto: "Toque no + vermelho, no meio da barra de baixo, para pôr a primeira obra.",
+    });
   });
-  it("filtro que não acha nada diz que é o filtro", () => {
-    expect(caso({ tipo: "anime" })).toBe("Nada encontrado com esses filtros.");
+  it("filtro que não acha nada diz que é o filtro, com o rostinho de quem procurou", () => {
+    expect(caso({ tipo: "anime" })).toEqual({
+      titulo: "Nada encontrado",
+      texto: "Nenhuma obra com essa busca ou esses filtros.",
+      rosto: "(・_・?)",
+    });
   });
   it("o arquivo vazio fala do arquivo", () => {
-    expect(caso({ mostrarArquivadas: true })).toMatch(/arquivada/);
+    expect(caso({ mostrarArquivadas: true })?.texto).toMatch(/arquivada/);
   });
   it("a aba Favoritos ensina a marcar", () => {
-    expect(caso({ aba: "favoritos" })).toMatch(/estrela/);
+    expect(caso({ aba: "favoritos" })).toMatchObject({ titulo: "Nenhum favorito" });
+    expect(caso({ aba: "favoritos" })?.texto).toMatch(/estrela/);
+  });
+  it("a aba sem nada diz que a aba está vazia", () => {
+    expect(caso({ aba: "em_pausa" })).toEqual({
+      titulo: "Nada por aqui",
+      texto: "Nenhuma obra nesta aba ainda.",
+    });
   });
   it("carregando, ou com obra na tela, não diz nada", () => {
     expect(
