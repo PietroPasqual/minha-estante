@@ -1,7 +1,9 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { StyleSheet, type TextStyle, type ViewStyle } from "react-native";
 
 import { IconeBusca } from "@/componentes/Icones";
 import { ProvedorDeTema } from "@/design/tema";
+import { cores } from "@/design/tokens";
 import type { SugestaoComNota } from "@/nucleo/catalogo/mesclar";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { uuidDeTeste } from "@/testes/uuid-de-teste";
@@ -423,5 +425,54 @@ describe("a obra que sumiu", () => {
       </ProvedorDeTema>
     );
     expect(await screen.findByText("Esta obra não está mais neste aparelho.")).toBeTruthy();
+  });
+});
+
+// ---------- os botões de apoio são os do formulário do site (ADR 0075) ----------
+// Eram só a letra em negrito, e "Vincular ao catálogo" se lia como o
+// título de uma seção. Agora cada um é o botão que o site usa no mesmo
+// lugar.
+describe("os botões de apoio", () => {
+  const caixa = (nome: string | RegExp) =>
+    StyleSheet.flatten(screen.getByRole("button", { name: nome }).props.style as ViewStyle);
+  const letra = (texto: string | RegExp) =>
+    StyleSheet.flatten(screen.getByText(texto).props.style as TextStyle);
+
+  it("vincular é o `.btn-more`: tracejado, na largura toda, na cor do contorno", async () => {
+    await abrir();
+    expect(caixa("Vincular ao catálogo")).toMatchObject({
+      borderStyle: "dashed",
+      borderColor: cores.claro.contorno,
+      alignSelf: "stretch",
+      minHeight: 44,
+    });
+    expect(letra("Vincular ao catálogo")).toMatchObject({
+      color: cores.claro.muted,
+      textTransform: "uppercase",
+    });
+  });
+
+  it("buscar é o `.btn-fetch`: a borda cheia na tinta, com a lupa", async () => {
+    await abrir();
+    const nome = /^Buscar .* e capa$/;
+    expect(caixa(nome)).toMatchObject({
+      borderStyle: "solid",
+      borderColor: cores.claro.ink,
+      backgroundColor: cores.claro.surface,
+      minHeight: 44,
+    });
+    expect(
+      within(screen.getByRole("button", { name: nome })).UNSAFE_getAllByType(IconeBusca)
+    ).toHaveLength(1);
+    expect(letra(nome)).toMatchObject({ color: cores.claro.ink, textTransform: "uppercase" });
+  });
+
+  it("tirar a capa é o `.btn-capa-limpar`: a borda e a letra no vermelho", async () => {
+    await abrir({ coverUrl: "https://capas.exemplo/dark.jpg" });
+    expect(caixa("✕ Tirar a capa")).toMatchObject({
+      borderColor: cores.claro.red,
+      backgroundColor: cores.claro.surface,
+    });
+    expect(letra("✕ Tirar a capa").color).toBe(cores.claro.red);
   });
 });

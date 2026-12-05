@@ -220,21 +220,41 @@ function Secao({ titulo, children }: { titulo: string; children: React.ReactNode
 // anuncia, e a cor invertida é o que os olhos veem. 44 pt de altura mínima.
 // O ícone (o do tipo, como no site) vem antes do texto, na mesma tinta
 // dele (Passo 16d, ADR 0059). Para o leitor de tela, só o nome.
+//
+// As cores são as do `.chip` e do `.tagchip` do site (ADR 0075): a borda
+// e a letra na tinta; escolhido, ele se enche da tinta com a letra no
+// papel (`.chip.on`, `.tagchip.on`). A letra não foi para a caixa alta do
+// `.chip`: o filtro do site usa o `.tagchip`, que não tem, e as tags são
+// texto da pessoa. O vermelho só entra onde o
+// site também o põe — o "Mapa | Colunas" das Estatísticas
+// (`.chart-vista.on`) —, e a cor do status, no status (`.chip.on.c-lendo`
+// e os outros): os dois chegam por `corAtiva`. A Nova obra usa este mesmo
+// chip; antes havia uma cópia lá, com o vermelho de fundo.
 export function Chip({
   rotulo,
   rotuloAcessivel,
   ativo,
   aoTocar,
   icone,
+  corAtiva,
+  tintaAtiva,
+  grade = false,
 }: {
   rotulo: string;
   rotuloAcessivel?: string;
   ativo: boolean;
   aoTocar: () => void;
   icone?: (tinta: string) => React.ReactNode;
+  /** O fundo do chip escolhido, quando ele quer dizer algo (status, vermelho). */
+  corAtiva?: string;
+  /** A letra sobre `corAtiva`; o padrão é a `sobreStatus`. O dourado pede a `sobreGold`. */
+  tintaAtiva?: string;
+  /** Duas colunas, com o texto no meio (a Nova obra). */
+  grade?: boolean;
 }) {
   const { cor } = useTema();
-  const tinta = ativo ? cor.sobreRed : cor.muted;
+  const fundo = ativo ? (corAtiva ?? cor.ink) : cor.surface;
+  const tinta = ativo ? (corAtiva ? (tintaAtiva ?? cor.sobreStatus) : cor.paper) : cor.ink;
   return (
     <Pressable
       onPress={aoTocar}
@@ -245,12 +265,15 @@ export function Chip({
         minHeight: 44,
         flexDirection: "row",
         alignItems: "center",
+        justifyContent: grade ? "center" : undefined,
+        flexBasis: grade ? "47%" : undefined,
+        flexGrow: grade ? 1 : undefined,
         gap: 6,
         borderWidth: borda.padrao,
-        borderColor: ativo ? cor.red : cor.ink,
+        borderColor: cor.ink,
         borderRadius: raio.pequeno,
         paddingHorizontal: 14,
-        backgroundColor: ativo ? cor.red : cor.surface,
+        backgroundColor: fundo,
       }}
     >
       {icone ? icone(tinta) : null}

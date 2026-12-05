@@ -1121,6 +1121,19 @@ ainda mandava tocar no "+" "no canto" (ele está no meio da barra desde o
 ADR 0062). 146 suítes, 3.807 testes. Folga: 158 KiB no iOS, 159 no
 Android. Falta o APK.
 
+**Passo 16z (05/12):** depois de uma rodada de validação das telas que
+faltavam, o dono respondeu "pode fazer o que entende ser melhor". Foram
+as duas diferenças que mais aparecem (ADR 0075): a escolha acesa deixou o
+vermelho e foi para a tinta, como o `.chip.on` do site — nos filtros, na
+Privacidade, no tipo de mídia, no Importar, no Perfil, nos gêneros e na
+Nova obra, que agora usa o mesmo `Chip` da Estante. O vermelho ficou no
+"Mapa | Colunas" (o `.chart-vista` do site) e no status. De quebra, o
+"★ Favorita" da Nova obra tinha a letra creme sobre o dourado no claro
+(1,94:1); agora é a `sobreGold`. E os botões de apoio do Editar obra, que
+eram só a letra, viraram os do formulário do site: `.btn-fetch` (buscar),
+`.btn-more` (vincular, tracejado) e `.btn-capa-limpar` (tirar a capa).
+146 suítes, 3.817 testes. Folga: 158 KiB nas duas. Falta o APK.
+
 ## 1. O modo de trabalho (não é opcional)
 
 O prompt mestre do dono estabelece regras que valeram em todos os passos e

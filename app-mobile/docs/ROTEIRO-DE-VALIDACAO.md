@@ -307,6 +307,24 @@ se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
 - [ ] A aba Favoritos sem favorito, e uma conta sem obra. **Deve:** a
       caixa; na conta vazia, a frase manda tocar no "+" do meio da barra.
 
+## 0u. As escolhas na tinta e os botões de apoio (Passo 16z, ADR 0075)
+
+- [ ] Estante, abrir os filtros, no claro e no escuro. **Deve:** as
+      escolhas acesas na tinta (no escuro, o creme com a letra escura); o
+      único vermelho da folha é o "Ver N obras".
+- [ ] Privacidade, Importar e as insígnias do Perfil. **Deve:** a opção
+      escolhida na tinta, e não no vermelho.
+- [ ] Estatísticas, "Mapa | Colunas". **Deve:** a vista escolhida
+      continua no vermelho, como no site.
+- [ ] Nova obra, no claro: tocar em "☆ Favoritar". **Deve:** o dourado
+      com a letra escura, legível; o status escolhido na cor dele; o tipo
+      escolhido na tinta.
+- [ ] Editar uma obra sem vínculo. **Deve:** "VINCULAR AO CATÁLOGO" numa
+      caixa tracejada da largura da tela; "BUSCAR … E CAPA" com borda e a
+      lupa; com capa, "✕ TIRAR A CAPA" com a borda vermelha.
+- [ ] Com a fonte do sistema no maior tamanho. **Deve:** o texto dos
+      botões de apoio quebrar dentro da caixa, sem vazar.
+
 ## 1. Entrar
 
 - [ ] Criar a conta de teste. **Deve:** dizer "Conta criada. Confira seu

@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { StyleSheet, type ViewStyle } from "react-native";
 
 import { ProvedorDeTema } from "@/design/tema";
+import { cores } from "@/design/tokens";
 import type { Leitura } from "@/nucleo/streak";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { sumiu } from "@/testes/esperar";
@@ -247,6 +249,18 @@ describe("as semanas e os meses", () => {
     expect(screen.queryByLabelText(/^Mapa dos últimos/)).toBeNull();
     await act(async () => fireEvent.press(screen.getByLabelText(/^Mapa:/)));
     expect(mockMarcas.get("streak:vista")).toBe("mapa");
+  });
+
+  // O "Mapa | Colunas" é o `.chart-vista` do site, que acende no vermelho
+  // — o único chip escolhido vermelho fora do status (ADR 0075).
+  it("a vista escolhida acende no vermelho, como no site", async () => {
+    await montar();
+    const mapa = screen.getByLabelText(/^Mapa:/);
+    expect(StyleSheet.flatten(mapa.props.style as ViewStyle).backgroundColor).toBe(cores.claro.red);
+    expect(
+      StyleSheet.flatten(screen.getByLabelText(/^Colunas:/).props.style as ViewStyle)
+        .backgroundColor
+    ).toBe(cores.claro.surface);
   });
 
   it("quem escolheu colunas abre em colunas", async () => {

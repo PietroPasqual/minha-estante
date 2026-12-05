@@ -413,9 +413,11 @@ function Sugestao({
 
 // ---------- o chip do gênero, leve (Passo 16c, ADR 0058; ADR 0062) ----------
 // O `.chip` do Steely: a superfície com a linha fina e a letra apagada até
-// ser escolhido; escolhido, cheio de vermelho. O tracejado do site saiu
-// com o resto do desenho antigo — a letra apagada já deixa os sete chips
-// mais leves que as sugestões.
+// ser escolhido; escolhido, cheio da tinta com a letra no papel, como o
+// `.chip.on` do site e o `Chip` da Estante (ADR 0075). Era vermelho, e o
+// vermelho ali não dizia nada (ADR 0058). O tracejado do site saiu com o
+// resto do desenho antigo — a letra apagada já deixa os sete chips mais
+// leves que as sugestões.
 // O desenho tem 34 de altura; o toque, 44 (o `hitSlop`), e a fileira de
 // baixo fica a 10 para os toques não se cruzarem.
 function ChipLeve({
@@ -432,7 +434,7 @@ function ChipLeve({
   icone?: (tinta: string) => React.ReactNode;
 }) {
   const { cor } = useTema();
-  const tinta = ativo ? cor.sobreRed : cor.muted;
+  const tinta = ativo ? cor.paper : cor.muted;
   return (
     <Pressable
       onPress={aoTocar}
@@ -447,9 +449,9 @@ function ChipLeve({
         gap: 6,
         paddingHorizontal: 14,
         borderWidth: borda.padrao,
-        borderColor: ativo ? cor.red : cor.ink,
+        borderColor: cor.ink,
         borderRadius: raio.pequeno,
-        backgroundColor: ativo ? cor.red : cor.surface,
+        backgroundColor: ativo ? cor.ink : cor.surface,
       }}
     >
       {icone ? icone(tinta) : null}

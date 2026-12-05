@@ -368,18 +368,19 @@ export default function EditarObra() {
             aoFechar={() => setSugestoes(null)}
           />
         ) : (
-          <BotaoDeTexto
+          <BotaoDeApoio
+            jeito="mais"
             rotulo={buscando === "sugestoes" ? "Procurando…" : "Vincular ao catálogo"}
             dica="O vínculo liga a obra à ficha do catálogo e à nota da comunidade"
             desligado={buscando !== null || f.nome.trim().length < MINIMO_DE_LETRAS}
             aoTocar={() => void procurarNoCatalogo()}
           />
         )}
-        <BotaoDeTexto
+        <BotaoDeApoio
+          jeito="busca"
           rotulo={
             buscando === "total" ? "Buscando…" : `Buscar ${tipo.rotuloTotal.toLowerCase()} e capa`
           }
-          comLupa
           desligado={buscando !== null}
           aoTocar={() => void buscarTotalECapa()}
         />
@@ -497,9 +498,9 @@ export default function EditarObra() {
               </>
             ) : null}
             {familia === "volume" ? (
-              <BotaoDeTexto
+              <BotaoDeApoio
+                jeito="busca"
                 rotulo={buscando === "volumes" ? "Procurando…" : "Buscar volumes no MangaDex"}
-                comLupa
                 desligado={buscando !== null}
                 aoTocar={() => void buscarMapa()}
               />
@@ -520,7 +521,11 @@ export default function EditarObra() {
               semMaiuscula
             />
             {f.capa ? (
-              <BotaoDeTexto rotulo="✕ Tirar a capa" aoTocar={() => mudar({ capa: "" })} />
+              <BotaoDeApoio
+                jeito="limpar"
+                rotulo="✕ Tirar a capa"
+                aoTocar={() => mudar({ capa: "" })}
+              />
             ) : null}
           </View>
         </View>
@@ -673,22 +678,38 @@ function Numero({
   );
 }
 
-// A lupa da busca é a do site (`IconBusca` ao lado de "Buscar…" no
-// formulário da web), e não o 🔎 do sistema (Passo 16d, ADR 0059).
-function BotaoDeTexto({
+// ---------- os botões de apoio do formulário (ADR 0075) ----------
+// Eram só a letra em negrito, sem borda: "Vincular ao catálogo" se lia
+// como o título de uma seção. Agora são os três botões que o formulário
+// do site usa, todos com a letra em caixa alta, peso 800, 12:
+//   - "busca": o `.btn-fetch` — a borda cheia na tinta, a superfície e a
+//     lupa do site (`IconBusca`, Passo 16d, ADR 0059). Buscar o total e a
+//     capa, buscar os volumes.
+//   - "mais": o `.btn-more` — tracejado, na largura toda, a letra apagada.
+//     É conversa sobre o formulário, e não um campo dele: vincular ao
+//     catálogo, fechar as sugestões. O tracejado do site é a tinta a 40%;
+//     aqui é a `contorno`, que passa dos 3:1 de um controle (ADR 0070) nos
+//     dois temas e fica no mesmo cinza.
+//   - "limpar": o `.btn-capa-limpar` — a borda e a letra no vermelho, que
+//     ali quer dizer "tirar" (ADR 0058).
+// Desligado, fica a 45%, como o `BotaoDeAcao`.
+type JeitoDoBotao = "busca" | "mais" | "limpar";
+
+function BotaoDeApoio({
   rotulo,
+  jeito,
   dica,
   desligado,
   aoTocar,
-  comLupa = false,
 }: {
   rotulo: string;
+  jeito: JeitoDoBotao;
   dica?: string;
   desligado?: boolean;
   aoTocar: () => void;
-  comLupa?: boolean;
 }) {
   const { cor } = useTema();
+  const tinta = jeito === "mais" ? cor.muted : jeito === "limpar" ? cor.red : cor.ink;
   return (
     <Pressable
       onPress={aoTocar}
@@ -696,20 +717,34 @@ function BotaoDeTexto({
       accessibilityRole="button"
       accessibilityHint={dica}
       accessibilityState={{ disabled: Boolean(desligado) }}
-      style={{
+      style={({ pressed }) => ({
         minHeight: 44,
         flexDirection: "row",
         alignItems: "center",
+        justifyContent: "center",
         gap: 6,
-        alignSelf: "flex-start",
-      }}
+        alignSelf: jeito === "mais" ? "stretch" : "flex-start",
+        paddingHorizontal: 14,
+        borderWidth: borda.padrao,
+        borderStyle: jeito === "mais" ? "dashed" : "solid",
+        borderColor: jeito === "mais" ? cor.contorno : jeito === "limpar" ? cor.red : cor.ink,
+        borderRadius: raio.medio,
+        backgroundColor: jeito === "mais" ? "transparent" : cor.surface,
+        opacity: desligado ? 0.45 : pressed ? 0.85 : 1,
+      })}
     >
-      {comLupa ? <IconeBusca tamanho={16} cor={desligado ? cor.muted : cor.ink} /> : null}
+      {jeito === "busca" ? <IconeBusca tamanho={14} cor={tinta} /> : null}
       <Text
         style={{
-          fontFamily: familias.corpoBold,
-          fontSize: 14,
-          color: desligado ? cor.muted : cor.ink,
+          fontFamily: familias.corpoExtrabold,
+          fontSize: 12,
+          letterSpacing: 0.4,
+          textTransform: "uppercase",
+          color: tinta,
+          // Na fonte grande do sistema, o texto quebra dentro da caixa em
+          // vez de empurrar a lupa ou passar da borda.
+          flexShrink: 1,
+          textAlign: "center",
         }}
       >
         {rotulo}
@@ -774,7 +809,7 @@ function Sugestoes({
           </Pressable>
         </Cartao>
       ))}
-      <BotaoDeTexto rotulo="Fechar sugestões" aoTocar={aoFechar} />
+      <BotaoDeApoio jeito="mais" rotulo="Fechar sugestões" aoTocar={aoFechar} />
     </View>
   );
 }
