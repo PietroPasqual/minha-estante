@@ -1085,6 +1085,15 @@ Android. A janela nasce na cor da abertura (`backgroundColor` no
 (ADR 0071). 144 suítes, 3.762 testes. Folga: 171 KiB. Falta o APK, e a
 prévia precisa ser montada de novo.
 
+**Passo 16v (05/12):** com o APK do merge, o dono viu a Kuromi e a
+Orelhas ainda quebradas. O 16s já tinha tirado o SMIL dos movimentos, e
+o defeito ficou: no Android, o que falha é o `transform` de um grupo já
+desenhado mudar, com filtro em volta ou dentro. Agora, nos movimentos
+discretos (a Soneca e a Orelhas inteiras), cada pose é uma cópia do
+grupo já na posição, e o script só troca qual aparece (ADR 0067). No
+Chromium, o desenho é o mesmo do 16s, quadro a quadro. 145 suítes,
+3.765 testes. Folga: 168 KiB. Falta o APK.
+
 ## 1. O modo de trabalho (não é opcional)
 
 O prompt mestre do dono estabelece regras que valeram em todos os passos e

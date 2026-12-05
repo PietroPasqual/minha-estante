@@ -227,6 +227,12 @@ se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
       Sombra. **Deve:** igual ao site, nada faltando.
 - [ ] Orelhas e Tracejada no Perfil, olhando uns 10 segundos. **Deve:**
       nenhuma parte some (a fumaça preta e as orelhas inteiras).
+- [ ] (Passo 16v) Personalizar → Soneca, olhando uns 10 segundos.
+      **Deve:** a Kuromi e a cama sempre lá; a cada 1,2 s a Kuromi
+      levanta a cabeça, a cama estufa e o "Zzz" troca.
+- [ ] (Passo 16v) Orelhas no Perfil, uns 15 segundos. **Deve:** de vez
+      em quando uma orelha dá um tranco e volta, sem perder pedaço nem a
+      fumaça preta.
 - [ ] Nova obra → Tags: aparecem "Suas tags" (as das outras obras); digitar
       "se" mostra só as que têm "se"; tocar põe no campo com a vírgula.
 

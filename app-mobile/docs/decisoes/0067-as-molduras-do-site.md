@@ -151,6 +151,46 @@ dois temas, em 6 instantes até 6,1 s, no máximo 0,029%; Orelhas, Vampiro
 e Árvore passo a passo em 18 instantes, no máximo 0,02%. Orçamento: +4
 KiB, folga de 175 KiB. A confirmação é no APK (regra 11).
 
+## Atualização do Passo 16v (05/12): as poses dos movimentos discretos
+
+O APK com o 16s (o do merge do #377) ainda mostrou a Kuromi e a Orelhas
+quebradas. Com o script, nenhum `animateTransform` sobrou, e mesmo assim
+o defeito ficou: então o que falha no Android não é o SMIL, é o
+`transform` de um grupo já desenhado mudar. Nas duas, o grupo que se
+move tem filtro em volta (a Kuromi e a cama dentro do `R0-adesivo`, com
+`feFlood`) ou dentro (cada orelha leva o `R0-preto` e o `R0-spray`, com
+`feTurbulence` e `feDisplacementMap`). O que no aparelho só troca de
+visibilidade funciona: as estrelas e o "Zzz" da Soneca, e a Tracejada,
+que pisca dentro de filtros com `feTurbulence`. A parada, desenhada uma
+vez, também.
+
+Decisão: quando tudo o que se move dentro de um grupo é discreto
+(`calcMode="discrete"`, a Soneca e a Orelhas inteiras), cada pose vira
+uma cópia do grupo, feita na primeira vez que a pose aparece e já com o
+`transform` dela, e o script só mostra uma (`display`) e esconde a
+anterior. Depois do primeiro desenho, nenhum `transform` muda. A Soneca
+tem 2 poses (Kuromi e cama juntas); a Orelhas, 16 grupos com 3 a 4 poses
+cada (40 cópias escondidas depois de 13 s). Os ids de dentro da cópia
+(os recortes `Rl9-capuz` e `Rl9-rosto` da Kuromi) ganham o sufixo `-pN`,
+e o `url(#…)` e o `href` da cópia passam a apontar para eles. O
+movimento contínuo (spline ou linear: Vampiro, Inverno, Árvore, Cantos,
+Serrilha) segue escrito pelo script, como no 16s, porque teria uma cópia
+por passo. O tempo da conta é arredondado ao microssegundo, e o script
+move antes de adiantar o relógio do SVG (a cópia nova já sai com os olhos
+da Kuromi no quadro certo).
+
+Conferido no Chromium, app × site no mesmo instante, passo a passo: a
+Soneca em 151 passos (5 s) e a Orelhas em 157 (13 s) dão os mesmos
+números que o 16s, quadro por quadro. As únicas diferenças (2% a 3%, em
+5 quadros) caem nas viradas de pose, onde o SMIL do próprio site arredonda
+o tempo para o outro lado (sondado: em 3,6 s, o site ainda está na
+primeira pose). Vampiro, Inverno, Árvore, Cantos, Serrilha, Tracejada e
+Pontilhada iguais ao 16s. Medido também: em 6 s, nenhuma mudança de
+`transform` na Soneca e na Orelhas (eram uma por passo); o Vampiro segue
+com 2.340. Fica um risco: o Inverno (a Beatrice no adesivo, em spline)
+pode ter o mesmo defeito da Soneca, e esta saída não o cobre. A
+confirmação é no APK (regra 11).
+
 ## Regra 10: as dependências
 
 - **`react-native-webview` 13.16.1** (a versão do SDK 57): sem ela, as

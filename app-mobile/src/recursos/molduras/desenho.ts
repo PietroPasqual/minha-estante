@@ -84,6 +84,19 @@ export function variaveisDaMoldura({
 // conta do SMIL (valores, keyTimes, discreto, linear, spline, begin,
 // additive). Opacidade, visibilidade e formas seguem no SMIL, que no
 // aparelho funciona.
+//
+// As poses (Passo 16v): com o 16s, a Kuromi e as orelhas seguiram
+// quebradas. O que falha no Android é o `transform` de um grupo já
+// desenhado mudar, com filtro em volta (o adesivo da Kuromi) ou dentro
+// (o spray das orelhas); trocar só a visibilidade funciona (estrelas,
+// "Zzz", a Tracejada). Então, quando tudo o que se move num grupo é
+// discreto (a Soneca e a Orelhas inteiras), cada pose é uma cópia do
+// grupo, feita na primeira vez que aparece, já na posição, e o script só
+// mostra uma e esconde a anterior: depois de desenhado, nenhum
+// `transform` muda. Os ids de dentro da cópia (os recortes da Kuromi)
+// ganham um sufixo, para cada cópia apontar para os seus. O movimento
+// contínuo (Vampiro, Inverno, Árvore, Cantos, Serrilha) segue escrito
+// pelo script, porque teria uma cópia por passo.
 const MOVIMENTOS = `var segundos = function (v) {
       var m = /^(-?[0-9.]+)(ms|s)?$/.exec(String(v || "0").trim());
       return m ? parseFloat(m[1]) * (m[2] === "ms" ? 0.001 : 1) : 0;
@@ -126,6 +139,7 @@ const MOVIMENTOS = `var segundos = function (v) {
       };
     };
     var valorEm = function (an, t) {
+      t = Math.round(t * 1e6) / 1e6;
       if (t < an.inicio || !(an.dur > 0)) return null;
       var p = ((t - an.inicio) % an.dur) / an.dur;
       var L = an.lista, K = an.tempos, i = 0;
@@ -135,9 +149,22 @@ const MOVIMENTOS = `var segundos = function (v) {
       if (an.modo === "spline" && an.curvas[i]) f = curva(an.curvas[i], f);
       return L[i].map(function (v, j) { return v + ((L[i + 1][j] === undefined ? v : L[i + 1][j]) - v) * f; });
     };
+    var renomear = function (c, n) {
+      var nos = [c].concat([].slice.call(c.querySelectorAll("*")));
+      var ids = {};
+      nos.forEach(function (e) { if (e.id) { ids[e.id] = e.id + "-p" + n; e.id = ids[e.id]; } });
+      nos.forEach(function (e) {
+        [].slice.call(e.attributes).forEach(function (at) {
+          var v = at.value.replace(/url\\(#([^)]+)\\)/g, function (x, id) { return ids[id] ? "url(#" + ids[id] + ")" : x; });
+          if (v.charAt(0) === "#" && ids[v.slice(1)]) v = "#" + ids[v.slice(1)];
+          if (v !== at.value) e.setAttributeNS(at.namespaceURI, at.name, v);
+        });
+      });
+    };
     var prepararMovimentos = function (svg) {
-      var anims = [].slice.call(svg.querySelectorAll("animateTransform, animateMotion")).map(lerAnimacao);
-      [].slice.call(svg.querySelectorAll("animateTransform, animateMotion")).forEach(function (a) { a.remove(); });
+      var elementos = [].slice.call(svg.querySelectorAll("animateTransform, animateMotion"));
+      var anims = elementos.map(lerAnimacao);
+      elementos.forEach(function (a) { a.remove(); });
       var grupos = [];
       anims.forEach(function (an) {
         var nome = an.nome === "movimento" ? "transform" : an.nome;
@@ -145,21 +172,60 @@ const MOVIMENTOS = `var segundos = function (v) {
         if (!g) { g = { alvo: an.alvo, nome: nome, base: an.alvo.getAttribute(nome) || "", anims: [] }; grupos.push(g); }
         g.anims.push(an);
       });
+      var valor = function (g, t) {
+        var feito = g.base, antes = "";
+        g.anims.forEach(function (an) {
+          var v = valorEm(an, t);
+          if (!v) return;
+          if (an.nome === "movimento") {
+            var pt = an.caminho.getPointAtLength(v[0] * an.total);
+            antes = "translate(" + pt.x + " " + pt.y + ") ";
+            return;
+          }
+          var parte = an.tipo + "(" + v.join(" ") + ")";
+          feito = an.soma ? (feito + " " + parte).trim() : parte;
+        });
+        return (antes + feito).trim();
+      };
+      var discreto = function (g) { return g.anims.every(function (an) { return an.modo === "discrete"; }); };
+      var cabe = function (g) {
+        return discreto(g) && grupos.every(function (h) { return !g.alvo.contains(h.alvo) || discreto(h); });
+      };
+      var raizes = [];
+      grupos.filter(cabe).forEach(function (g) {
+        var dentro = grupos.some(function (h) { return h.alvo !== g.alvo && h.alvo.contains(g.alvo) && cabe(h); });
+        if (!dentro && raizes.indexOf(g.alvo) < 0) raizes.push(g.alvo);
+      });
+      var poses = raizes.map(function (r) {
+        var nos = [r].concat([].slice.call(r.querySelectorAll("*")));
+        var membros = grupos.filter(function (g) { return r.contains(g.alvo); }).map(function (g) {
+          g.emPose = true;
+          return { g: g, i: nos.indexOf(g.alvo) };
+        });
+        var marca = document.createComment("pose");
+        r.parentNode.insertBefore(marca, r);
+        r.remove();
+        return { molde: r, marca: marca, membros: membros, copias: {}, atual: null };
+      });
+      var copias = 0;
       return function (t) {
-        grupos.forEach(function (g) {
-          var feito = g.base, antes = "";
-          g.anims.forEach(function (an) {
-            var v = valorEm(an, t);
-            if (!v) return;
-            if (an.nome === "movimento") {
-              var pt = an.caminho.getPointAtLength(v[0] * an.total);
-              antes = "translate(" + pt.x + " " + pt.y + ") ";
-              return;
-            }
-            var parte = an.tipo + "(" + v.join(" ") + ")";
-            feito = an.soma ? (feito + " " + parte).trim() : parte;
-          });
-          g.alvo.setAttribute(g.nome, (antes + feito).trim());
+        grupos.forEach(function (g) { if (!g.emPose) g.alvo.setAttribute(g.nome, valor(g, t)); });
+        poses.forEach(function (p) {
+          var vals = p.membros.map(function (m) { return valor(m.g, t); });
+          var chave = vals.join("|");
+          if (chave === p.atual) return;
+          var c = p.copias[chave];
+          if (c) c.removeAttribute("display");
+          else {
+            c = p.molde.cloneNode(true);
+            var nos = [c].concat([].slice.call(c.querySelectorAll("*")));
+            p.membros.forEach(function (m, k) { nos[m.i].setAttribute(m.g.nome, vals[k]); });
+            renomear(c, ++copias);
+            p.copias[chave] = c;
+            p.marca.parentNode.insertBefore(c, p.marca);
+          }
+          if (p.atual !== null) p.copias[p.atual].setAttribute("display", "none");
+          p.atual = chave;
         });
       };
     };`;
@@ -178,13 +244,13 @@ const RELOGIO_CONTIDO = `if (svg && svg.pauseAnimations) {
       svg.pauseAnimations();
       var andar = function (agora) {
         var q = Math.floor((agora - inicio) / passo);
-        if (q !== ultimo) { ultimo = q; svg.setCurrentTime((q * passo) / 1000); mover((q * passo) / 1000); }
+        if (q !== ultimo) { ultimo = q; mover((q * passo) / 1000); svg.setCurrentTime((q * passo) / 1000); }
         requestAnimationFrame(andar);
       };
       requestAnimationFrame(andar);
     }`;
 
-const PARADA = `if (svg && svg.pauseAnimations) { var mover = prepararMovimentos(svg); svg.pauseAnimations(); svg.setCurrentTime(0); mover(0); }`;
+const PARADA = `if (svg && svg.pauseAnimations) { var mover = prepararMovimentos(svg); svg.pauseAnimations(); mover(0); svg.setCurrentTime(0); }`;
 
 const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
 
