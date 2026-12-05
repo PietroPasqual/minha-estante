@@ -312,8 +312,11 @@ se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
 - [ ] Conta → Aparência: claro, escuro e "do sistema". O teclado e os
       alertas devem acompanhar.
 - [ ] **No Android, com o sistema no escuro e a Aparência em "do
-      sistema":** o app deve abrir escuro, sem clarão branco. Se não abrir,
-      é o `expo-system-ui` que falta (ADR 0055).
+      sistema":** o app deve abrir escuro, sem clarão branco (ADR 0071).
+- [ ] **Sistema no claro e Aparência em "Escuro":** abrir o app. **Deve:**
+      a abertura escura passa para o app escuro sem piscar branco.
+      Abrir o teclado numa busca: atrás dele, nada branco. Sair pelo
+      "voltar" e reabrir: continua escuro (ADR 0071).
 
 ## 6. Descobrir
 

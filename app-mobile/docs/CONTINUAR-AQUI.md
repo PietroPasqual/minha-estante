@@ -1077,6 +1077,14 @@ largura (agora 24, e a estrela do site), quatro controles abaixo de 48
 (agora com folga ou piso) e dois textos cortados a 360. Depois: 144
 suítes, 3.759 testes. Falta o APK.
 
+**Passo 16u (05/12):** o dono decidiu instalar o `expo-system-ui`
+(pendência do ADR 0055). O tema já seguia sem ele; o que faltava era a
+cor da janela nativa atrás das telas, que ficava no branco ou cinza do
+Android. A janela nasce na cor da abertura (`backgroundColor` no
+`app.json`) e o `ProvedorDeTema` a pinta com o papel do tema a cada troca
+(ADR 0071). 144 suítes, 3.762 testes. Folga: 171 KiB. Falta o APK, e a
+prévia precisa ser montada de novo.
+
 ## 1. O modo de trabalho (não é opcional)
 
 O prompt mestre do dono estabelece regras que valeram em todos os passos e

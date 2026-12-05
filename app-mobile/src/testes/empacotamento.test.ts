@@ -16,6 +16,7 @@ const expo = app.expo as unknown as {
   icon: string;
   orientation: string;
   userInterfaceStyle: string;
+  backgroundColor: string;
   newArchEnabled: boolean;
   splash: { image: string; backgroundColor: string };
   ios: { bundleIdentifier: string; deploymentTarget: string };
@@ -156,6 +157,14 @@ describe("os alvos, e as decisões que eles carregam", () => {
   // antes da primeira pintura é o que mais parece defeito num app escuro.
   it("o fundo do splash é a tinta da marca", () => {
     expect(expo.splash.backgroundColor).toBe("#181410");
+  });
+
+  // A janela nativa, atrás das telas (ADR 0071): entre a abertura e a
+  // primeira pintura ela aparece, e com a cor da abertura a passagem não
+  // pisca. Sem o `expo-system-ui`, a chave não chega ao Android.
+  it("a janela nasce na cor da abertura, e o pacote que a aplica está instalado", () => {
+    expect(expo.backgroundColor).toBe(expo.splash.backgroundColor);
+    expect(pacote.dependencies["expo-system-ui"]).toBeDefined();
   });
 });
 

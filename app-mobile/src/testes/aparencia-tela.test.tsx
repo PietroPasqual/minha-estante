@@ -1,7 +1,10 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { Appearance, Text } from "react-native";
 
+import * as SystemUI from "expo-system-ui";
+
 import { ProvedorDeTema, useTema } from "@/design/tema";
+import { cores } from "@/design/tokens";
 import type { EscolhaDeTema } from "@/nucleo/aparencia";
 
 // ---------- a tela Aparência e o provedor do tema (Passo 12i, ADR 0045) ----------
@@ -18,6 +21,9 @@ jest.mock(
       }
     ).default
 );
+jest.mock("expo-system-ui", () => ({
+  setBackgroundColorAsync: jest.fn(() => Promise.resolve()),
+}));
 const mockAviso = jest.fn();
 jest.mock("@/seguranca/logger", () => ({
   registrar: { erro: jest.fn(), aviso: (...a: unknown[]) => mockAviso(...a), info: jest.fn() },
@@ -164,6 +170,31 @@ it("a gravação que falha é dita: o tema mudou, mas não ficou guardado", asyn
     fireEvent.press(radio("Do sistema"));
   });
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+// A janela nativa acompanha o papel do tema (ADR 0071): sem isso, o branco
+// ou o cinza do Android aparecem numa transição ou atrás do teclado.
+it("o fundo da janela vai para o papel do tema, e acompanha a troca", async () => {
+  const pintar = jest.mocked(SystemUI.setBackgroundColorAsync);
+  pintar.mockClear();
+  montar("claro");
+  await waitFor(() => expect(pintar).toHaveBeenLastCalledWith(cores.claro.paper));
+  await act(async () => {
+    fireEvent.press(radio("Escuro"));
+  });
+  await waitFor(() => expect(pintar).toHaveBeenLastCalledWith(cores.escuro.paper));
+});
+
+it("a janela que não pôde ser pintada é dita no log, e o tema segue", async () => {
+  jest.mocked(SystemUI.setBackgroundColorAsync).mockRejectedValueOnce(new Error("sem janela"));
+  montar("escuro");
+  await waitFor(() =>
+    expect(mockAviso).toHaveBeenCalledWith(
+      "não deu para pintar o fundo da janela",
+      expect.any(Error)
+    )
+  );
+  expect(espiao()).toMatch(/^escuro /);
 });
 
 it("diz que a escolha é deste aparelho", () => {

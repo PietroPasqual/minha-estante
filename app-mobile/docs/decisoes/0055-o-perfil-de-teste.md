@@ -95,6 +95,9 @@ pode ignorar o `userInterfaceStyle: automatic`. O tema "do sistema"
 Instalar seria **dependência nova** (regra 10), decisão do dono. O roteiro
 pede para conferir isso no aparelho primeiro.
 
+**Atualização (05/12, ADR 0071):** o dono decidiu instalar. O tema já
+seguia sem o pacote; o que faltava era a cor da janela nativa.
+
 ## Riscos
 
 - **O APK de teste assinado com a chave de depuração não atualiza um app
