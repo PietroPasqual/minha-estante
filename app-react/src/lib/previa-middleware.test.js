@@ -182,3 +182,105 @@ describe("o perfil pelo endereço", () => {
     expect(r.headers.get("X-Robots-Tag")).toBeNull();
   });
 });
+
+// ---------- o curinga da SPA, no ar ----------
+// A Cloudflare ignora o `/* /index.html 200` do `_redirects`, e entregava
+// o 404.html para estanty.com.br/pietro. Aqui, o `next()` faz o papel do
+// servidor de arquivos da Cloudflare, e o `ASSETS` é o que a Function usa
+// para buscar o app na raiz.
+describe("caminho que não é arquivo recebe o app", () => {
+  const naoEncontrado = () =>
+    new Response("<title>Não encontrado</title>", {
+      status: 404,
+      headers: { "content-type": "text/html; charset=utf-8" },
+    });
+  const APP = "<title>Estanty</title>";
+  let ASSETS;
+  beforeEach(() => {
+    globalThis.fetch = respondeCom([]);
+    ASSETS = {
+      fetch: vi.fn(
+        async () => new Response(APP, { headers: { "content-type": "text/html; charset=utf-8" } })
+      ),
+    };
+  });
+  const pedir = (url, extra = {}) =>
+    onRequest({
+      request: new Request(url, extra),
+      env: { ...ENV, ASSETS },
+      next: async () => extra.resposta || naoEncontrado(),
+    });
+
+  it("/pietro sem conta: o app com 200, e ainda fora do buscador", async () => {
+    const r = await pedir("https://estanty.com.br/pietro");
+    expect(r.status).toBe(200);
+    expect(await r.text()).toBe(APP);
+    expect(r.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
+    // O app vem da raiz, que é onde o index.html mora.
+    expect(new URL(ASSETS.fetch.mock.calls[0][0].url).pathname).toBe("/");
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it.each(["/pietro/", "/@Pietro", "/lista/x", "/ajuda"])("%s também abre o app", async (p) => {
+    const r = await pedir(`https://estanty.com.br${p}`);
+    expect(r.status).toBe(200);
+    expect(await r.text()).toBe(APP);
+  });
+
+  // O motivo da linha `/assets/*` do `_redirects`: arquivo de build que
+  // sumiu num deploy tem de ser 404, e não o app com 200 (o navegador
+  // tentaria ler HTML como JavaScript).
+  it("/assets/ que sumiu continua 404", async () => {
+    const r = await pedir("https://estanty.com.br/assets/index-velho.js");
+    expect(r.status).toBe(404);
+    expect(ASSETS.fetch).not.toHaveBeenCalled();
+  });
+
+  it("o que existe passa como veio, sem buscar nada", async () => {
+    const r = await pedir("https://estanty.com.br/", { resposta: html(APP) });
+    expect(r.status).toBe(200);
+    expect(ASSETS.fetch).not.toHaveBeenCalled();
+  });
+
+  it("404 que não é HTML não vira o app", async () => {
+    const json = new Response("{}", {
+      status: 404,
+      headers: { "content-type": "application/json" },
+    });
+    const r = await pedir("https://estanty.com.br/qualquer", { resposta: json });
+    expect(r.status).toBe(404);
+    expect(ASSETS.fetch).not.toHaveBeenCalled();
+  });
+
+  it("envio de formulário não vira o app", async () => {
+    const r = await pedir("https://estanty.com.br/pietro", { method: "POST", body: "x" });
+    expect(r.status).toBe(404);
+    expect(ASSETS.fetch).not.toHaveBeenCalled();
+  });
+
+  // O navegador que já guardou o app para este endereço pergunta "mudou?"
+  // e recebe 304. Isso é sucesso, e não pode virar o 404 de antes.
+  it("304 do app passa como 304", async () => {
+    ASSETS.fetch = vi.fn(async () => new Response(null, { status: 304 }));
+    const r = await pedir("https://estanty.com.br/pietro");
+    expect(r.status).toBe(304);
+  });
+
+  // ---------- nada aqui pode piorar a página ----------
+  it("sem o acesso aos arquivos, fica o 404 de antes", async () => {
+    const r = await onRequest({
+      request: new Request("https://estanty.com.br/pietro"),
+      env: ENV,
+      next: async () => naoEncontrado(),
+    });
+    expect(r.status).toBe(404);
+  });
+
+  it("se buscar o app falhar, fica o 404 de antes", async () => {
+    ASSETS.fetch = vi.fn(async () => {
+      throw new Error("sem arquivo");
+    });
+    const r = await pedir("https://estanty.com.br/pietro");
+    expect(r.status).toBe(404);
+  });
+});
