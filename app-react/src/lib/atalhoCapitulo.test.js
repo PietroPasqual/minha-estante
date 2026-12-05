@@ -16,6 +16,14 @@ describe("lerTituloDaAba", () => {
     ["Solo Leveling capítulo 10,5", "Solo Leveling", 10.5],
     ["Kaiju No. 8 Chapter 39", "Kaiju No. 8", 39],
     ["Spy x Family Season 2 Episode 3", "Spy x Family", 3],
+    // o capítulo antes do nome
+    ["Ch. 187 - Vinland Saga - MangaDex", "Vinland Saga", 187],
+    ["Vol. 26 Ch. 187 - Vinland Saga - MangaDex", "Vinland Saga", 187],
+    ["Episódio 12 - Frieren - Crunchyroll", "Frieren", 12],
+    ["Chapter 5 | One Punch Man", "One Punch Man", 5],
+    // o volume entre o nome e o capítulo
+    ["Vinland Saga Vol. 3 Ch. 25", "Vinland Saga", 25],
+    ["Haikyuu!!, Volume 4, Chapter 30", "Haikyuu!!", 30],
   ])("%s", (aba, titulo, cap) => {
     expect(lerTituloDaAba(aba)).toEqual({ titulo, cap });
   });
@@ -25,6 +33,11 @@ describe("lerTituloDaAba", () => {
       titulo: "Vinland Saga",
       cap: null,
     });
+  });
+
+  it("só o capítulo, sem nome nenhum, não inventa obra", () => {
+    expect(lerTituloDaAba("Chapter 187")).toEqual({ titulo: "", cap: 187 });
+    expect(lerAtalho("?atualizar=Chapter%20187")).toBeNull();
   });
 
   it("vazio não inventa nada", () => {

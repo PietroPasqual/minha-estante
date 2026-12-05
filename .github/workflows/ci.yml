@@ -79,7 +79,8 @@ jobs:
 
       # A extensão do navegador (`extensao/`) não tem `package.json`: a
       # conferência é o `node:test` puro, com o Node que já vem na máquina
-      # do Actions. Ela trava a promessa de permissão mínima.
+      # do Actions. Ela trava a promessa de permissão mínima, o endereço
+      # que cada clique abre e o conteúdo do pacote das lojas.
       - name: Extensão do navegador
         run: node --test extensao/conferir.mjs
 

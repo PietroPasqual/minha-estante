@@ -21,12 +21,18 @@
   },
   "background": {
     "service_worker": "fundo.js",
-    "scripts": ["fundo.js"]
+    "scripts": ["site.js", "fundo.js"]
   },
-  "permissions": ["activeTab"],
+  "permissions": ["activeTab", "contextMenus", "storage"],
+  "options_ui": {
+    "page": "opcoes.html",
+    "open_in_tab": false
+  },
   "commands": {
     "_execute_action": {
-      "suggested_key": { "default": "Alt+Shift+E" },
+      "suggested_key": {
+        "default": "Alt+Shift+E"
+      },
       "description": "Marcar este capítulo no Estanty"
     }
   },
@@ -34,7 +40,9 @@
     "gecko": {
       "id": "extensao@estanty.com.br",
       "strict_min_version": "121.0",
-      "data_collection_permissions": { "required": ["none"] }
+      "data_collection_permissions": {
+        "required": ["websiteContent"]
+      }
     }
   }
 }

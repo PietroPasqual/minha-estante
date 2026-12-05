@@ -28,11 +28,16 @@ const PREFIXOS = /^(?:read|ler|leia|watch|assistir|assista|ver)\s+/i;
 // ("— MangaDex", "| Crunchyroll", "Season 2", "Temporada 2", "T2").
 const SEPARADORES = /\s+[|–—-]\s+.*$/;
 const TEMPORADA = /\s+(?:season|temporada|t)\s*\d+\s*$/i;
+// "Vinland Saga Vol. 3 Ch. 25": o volume fica entre o nome e o capítulo.
+const VOLUME = /(?:^|\s+)vol(?:ume)?\.?\s*\d+\s*$/i;
+const PONTA = /[\s\-–—|:,([]+$/;
 
 const limparTitulo = (s) =>
   s
     .replace(PREFIXOS, "")
-    .replace(/[\s\-–—|:,([]+$/, "")
+    .replace(PONTA, "")
+    .replace(VOLUME, "")
+    .replace(PONTA, "")
     .replace(SEPARADORES, "")
     .replace(TEMPORADA, "")
     .replace(/\s+online$/i, "")
@@ -45,6 +50,10 @@ const numero = (texto) => {
 
 // O título de uma aba de leitura vira { titulo, cap }. Sem número achado,
 // `cap` é null e a tela pede o número; o título vem do mesmo jeito.
+//
+// O nome costuma vir antes do capítulo ("Vinland Saga Chapter 187"), mas
+// há leitor que põe o capítulo primeiro ("Ch. 187 - Vinland Saga -
+// MangaDex"). Sem nome antes da marca, o nome é o que vem depois dela.
 export function lerTituloDaAba(texto) {
   const bruto = String(texto || "")
     .replace(/\s+/g, " ")
@@ -53,7 +62,10 @@ export function lerTituloDaAba(texto) {
   if (!bruto) return { titulo: "", cap: null };
   const m = bruto.match(MARCA);
   if (!m) return { titulo: limparTitulo(bruto), cap: null };
-  return { titulo: limparTitulo(bruto.slice(0, m.index)), cap: numero(m[1]) };
+  const antes = limparTitulo(bruto.slice(0, m.index));
+  const depois = () =>
+    limparTitulo(bruto.slice(m.index + m[0].length).replace(/^[\s\-–—|:)\]]+/, ""));
+  return { titulo: antes || depois(), cap: numero(m[1]) };
 }
 
 // ---------- o endereço ----------
