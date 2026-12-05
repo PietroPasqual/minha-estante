@@ -52,6 +52,21 @@ permissões do navegador.
 A demonstração pública usa exemplos apenas nessa tela. Os exemplos não
 são enviados para uma conta e as alterações são descartadas ao sair dela.
 
+## A extensão do navegador
+
+A extensão "Estanty — marcar capítulo" só age quando você clica nela
+(no ícone, no atalho de teclado ou no menu do botão direito). Nesse
+momento ela lê o título da aba em que você está — ou o trecho que você
+selecionou, se escolheu o item do menu para isso — e abre o Estanty numa
+aba nova com esse texto no endereço. O Estanty usa o texto para sugerir a
+obra e o capítulo, e só grava depois que você confirma.
+
+A extensão não lê o conteúdo das páginas, não envia o endereço da página
+em que você está nem seu histórico, e não faz requisições por conta
+própria. Ela guarda no navegador apenas o endereço do Estanty escolhido
+nas opções. Como qualquer endereço aberto no navegador, o da aba do
+Estanty, com o texto, chega ao serviço de hospedagem.
+
 ## Serviços que participam do funcionamento
 
 O repositório usa Supabase para autenticação, banco e arquivos, e
