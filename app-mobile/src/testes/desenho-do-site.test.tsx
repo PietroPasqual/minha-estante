@@ -18,7 +18,8 @@ import type { Obra } from "@/recursos/estante/repositorio";
 // peças abaixo passaram a seguir o site; os testes fixam o que muda o que
 // a pessoa vê — e o que, errado, voltaria a parecer quebrado. Com o
 // desenho do Steely (ADR 0062), a sombra deslocada, a faixa e a caixa alta
-// saíram; o que esses testes guardavam de comportamento ficou.
+// saíram; o que esses testes guardavam de comportamento ficou. No cartão
+// da obra, a faixa, o Anton e a caixa alta voltaram (ADR 0073).
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }) }));
 
 const comTema = (no: React.ReactElement) => render(<ProvedorDeTema>{no}</ProvedorDeTema>);
@@ -106,8 +107,8 @@ describe("a capa", () => {
 });
 
 describe("o cartão da obra", () => {
-  // O status é a pílula cheia na cor dele, o `.chip.on` do Steely — no
-  // lugar da faixa na borda (ADR 0062). A letra é a `sobreStatus`, que
+  // O status é a pílula cheia na cor dele, o `.status-static` do site, e
+  // a faixa na borda esquerda (ADR 0073). A letra é a `sobreStatus`, que
   // passa AA sobre as cinco cores.
   const pilula = (rotulo: string) => {
     const texto = screen.getByText(rotulo);
@@ -129,6 +130,38 @@ describe("o cartão da obra", () => {
       fundo: cores.claro.purple,
       letra: cores.claro.sobreStatus,
     });
+  });
+
+  // A caixa alta é desenho: o texto continua "Em pausa", e é ele que o
+  // leitor de tela lê.
+  it("o selo do status é o do site: borda na tinta, peso 800, caixa alta", () => {
+    cartao(obra({ status: "em_pausa" }));
+    const texto = screen.getByText("Em pausa");
+    expect(StyleSheet.flatten(texto.props.style as TextStyle)).toMatchObject({
+      fontFamily: familias.corpoExtrabold,
+      textTransform: "uppercase",
+    });
+    expect(StyleSheet.flatten(texto.parent?.parent?.props.style as ViewStyle)).toMatchObject({
+      borderWidth: 2,
+      borderColor: cores.claro.ink,
+    });
+  });
+
+  it("a faixa da borda esquerda tem a cor do status, e o leitor de tela não a vê", () => {
+    const faixa = () => screen.getByTestId("faixa-do-status", { includeHiddenElements: true });
+    cartao(obra({ status: "comecar" }));
+    expect(StyleSheet.flatten(faixa().props.style as ViewStyle)).toMatchObject({
+      width: 8,
+      backgroundColor: cores.claro.blue,
+      borderRightWidth: 2,
+      borderRightColor: cores.claro.ink,
+    });
+    expect(screen.queryByTestId("faixa-do-status")).toBeNull();
+    screen.unmount();
+    cartao(obra({ status: "finalizado", chapter: 375 }));
+    expect(StyleSheet.flatten(faixa().props.style as ViewStyle).backgroundColor).toBe(
+      cores.claro.green
+    );
   });
 
   it("com total, diz quanto falta; no fim, 'Em dia'", () => {
@@ -193,15 +226,32 @@ describe("o cartão da obra", () => {
     expect(screen.getByText("/ 375")).toBeTruthy();
   });
 
-  // A letra de cartaz em caixa alta virou o título do Steely: o nome da
-  // obra como a pessoa o escreveu, que se lê melhor em três linhas.
-  it("o nome é o título do Steely, sem caixa alta", () => {
+  // O `.cap-num display` do site: o Anton, sublinhado de 3 no vermelho.
+  // Finalizada não avança, e o sublinhado (o "aqui muda") sai.
+  it("o número do capítulo é o do site: Anton, com o sublinhado de 3", () => {
+    const numero = (texto: string) =>
+      StyleSheet.flatten(screen.getByText(texto).props.style as TextStyle);
+    cartao(obra());
+    expect(numero("370")).toMatchObject({
+      fontFamily: familias.marca,
+      borderBottomWidth: 3,
+      borderBottomColor: cores.claro.red,
+    });
+    screen.unmount();
+    cartao(obra({ status: "finalizado", chapter: 375 }));
+    expect(numero("375")).toMatchObject({ fontFamily: familias.marca, borderBottomWidth: 0 });
+  });
+
+  // O título do Steely voltou a ser o do site (ADR 0073): o `.card-title
+  // display`, Anton em caixa alta, em duas linhas. A caixa alta é desenho:
+  // o texto é o nome como a pessoa o escreveu.
+  it("o nome é o título do site: Anton em caixa alta, duas linhas", () => {
     cartao(obra());
     const nome = screen.getByText("Berserk");
     const estilo = StyleSheet.flatten(nome.props.style as TextStyle);
-    expect(estilo.fontFamily).toBe(familias.display);
-    expect(estilo.textTransform).toBeUndefined();
-    expect(nome.props.numberOfLines).toBe(3);
+    expect(estilo.fontFamily).toBe(familias.marca);
+    expect(estilo.textTransform).toBe("uppercase");
+    expect(nome.props.numberOfLines).toBe(2);
   });
 });
 

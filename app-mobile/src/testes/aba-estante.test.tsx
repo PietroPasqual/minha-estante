@@ -1,9 +1,9 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
-import { FlatList, StyleSheet } from "react-native";
+import { FlatList, StyleSheet, type TextStyle, type ViewStyle } from "react-native";
 
 import { IconeClaquete } from "@/componentes/Icones";
 import { ProvedorDeTema } from "@/design/tema";
-import { cores } from "@/design/tokens";
+import { cores, familias } from "@/design/tokens";
 import { avisarEstante } from "@/recursos/estante/avisos";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { sumiu } from "@/testes/esperar";
@@ -292,6 +292,40 @@ describe("buscar e filtrar", () => {
     fireEvent.press(screen.getByRole("button", { name: "Finalizados" }));
     expect(cartao("Vagabond")).toBeTruthy();
     semCartao("Monster");
+  });
+
+  // O `.tab` do site (ADR 0073): o nome em caixa alta e peso 800; acesa, a
+  // cor do status, e Todos na tinta com a letra no papel — o vermelho ali
+  // não dizia nada (ADR 0058). A borda na tinta fica nos dois estados.
+  it("as abas são as do site: Todos acesa na tinta, o status na cor dele", async () => {
+    await abrir();
+    const aba = (nome: string) => screen.getAllByRole("button", { name: nome })[0]!;
+    const caixa = (nome: string) => StyleSheet.flatten(aba(nome).props.style as ViewStyle);
+    const letra = (nome: string) =>
+      StyleSheet.flatten(within(aba(nome)).getByText(nome).props.style as TextStyle);
+
+    expect(caixa("Todos")).toMatchObject({
+      backgroundColor: cores.claro.ink,
+      borderColor: cores.claro.ink,
+    });
+    expect(letra("Todos")).toMatchObject({
+      color: cores.claro.paper,
+      fontFamily: familias.corpoExtrabold,
+      textTransform: "uppercase",
+    });
+    expect(caixa("Lendo")).toMatchObject({
+      backgroundColor: cores.claro.surface,
+      borderColor: cores.claro.ink,
+    });
+    expect(letra("Lendo").color).toBe(cores.claro.ink);
+
+    fireEvent.press(aba("Lendo"));
+    expect(caixa("Lendo")).toMatchObject({
+      backgroundColor: cores.claro.red,
+      borderColor: cores.claro.ink,
+    });
+    expect(letra("Lendo").color).toBe(cores.claro.sobreStatus);
+    expect(caixa("Todos").backgroundColor).toBe(cores.claro.surface);
   });
 
   it("os favoritos sem nenhum ensinam a marcar", async () => {

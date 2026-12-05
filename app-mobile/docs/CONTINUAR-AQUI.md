@@ -1102,6 +1102,15 @@ nova: o sistema de toque do React Native e o `Animated`. O aviso com
 Desfazer desceu do cabeçalho para baixo da lista, perto do dedo.
 146 suítes, 3.798 testes; 14 de 14 mutantes pegos. Folga: 159 KiB. Falta o APK.
 
+**Passo 16x (05/12):** o dono pediu ideias para o app lembrar o site e
+deixou a escolha comigo ("O que achar melhor"). Foram o cartão da obra e
+as abas da Estante (ADR 0073): a faixa do status na borda, o nome e o
+capítulo em Anton, o selo e as abas em caixa alta com peso 800, e Todos
+aceso na tinta em vez do vermelho. A sombra dura não veio: continua só
+no +1 e no "+". Ficaram para depois o topo com a borda vermelha e a
+barra de abas com a tela vazia tracejada. 146 suítes, 3.802 testes.
+Folga: 159 KiB. Falta o APK.
+
 ## 1. O modo de trabalho (não é opcional)
 
 O prompt mestre do dono estabelece regras que valeram em todos os passos e

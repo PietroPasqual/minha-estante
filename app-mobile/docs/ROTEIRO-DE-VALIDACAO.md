@@ -276,6 +276,22 @@ se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
 - [ ] Com "Remover animações" ligado: o cartão segue o dedo e volta de
       uma vez, sem a mola.
 
+## 0s. O cartão e as abas com a cara do site (Passo 16x, ADR 0073)
+
+- [ ] Estante, modo Lista, no claro e no escuro. **Deve:** cada cartão
+      ter a faixa da cor do status na borda esquerda, o nome em Anton e
+      caixa alta, o selo do status com borda e o capítulo em Anton com o
+      sublinhado vermelho.
+- [ ] Uma obra de nome comprido. **Deve:** o nome caber em duas linhas,
+      cortado com "…", sem a letra encostar no selo de baixo.
+- [ ] Com a fonte do sistema no maior tamanho. **Deve:** o nome em Anton
+      não cortar o alto das letras.
+- [ ] As abas de status. **Deve:** "TODOS" aceso na tinta com a letra no
+      papel; trocar para "LENDO" acende no vermelho, "FILA" no azul; as
+      apagadas com borda e letra na tinta.
+- [ ] Comparar a Estante com a do site, lado a lado. **Deve:** parecer o
+      mesmo produto.
+
 ## 1. Entrar
 
 - [ ] Criar a conta de teste. **Deve:** dizer "Conta criada. Confira seu
