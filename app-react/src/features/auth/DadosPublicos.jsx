@@ -30,7 +30,10 @@ const opcoesDeVisibilidade = [
   {
     nome: "Qualquer pessoa",
     icone: IconOlho,
-    texto: "Quem entrou no Estanty pode ver sua estante.",
+    // Inclui quem não tem conta: o perfil abre em estanty.com.br/<nick>
+    // (supabase/perfil-sem-login.sql), com a estante só se ela também
+    // estiver em "Qualquer pessoa".
+    texto: "Qualquer pessoa pode ver sua estante, mesmo sem conta, pelo link do seu perfil.",
   },
   { nome: "Só eu", icone: IconCadeado, texto: "A estante fica fechada, inclusive para amigos." },
 ];

@@ -153,3 +153,32 @@ describe("qualquer falha entrega a página normal", () => {
     expect(trocas).toEqual([]);
   });
 });
+
+// ---------- estanty.com.br/<nick> ----------
+// O perfil aberto a todos (PerfilPublico.jsx) é para quem tem o @, e não
+// para o buscador. O cabeçalho sai sem consultar o banco — e por isso
+// igual para @nick que existe e que não existe.
+describe("o perfil pelo endereço", () => {
+  it("marca /<nick> como noindex, sem ir ao banco", async () => {
+    globalThis.fetch = respondeCom([]);
+    const r = await chamar({ url: "https://estanty.com.br/pietro" });
+    expect(r.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
+    expect(await r.text()).toBe("<html></html>");
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "https://estanty.com.br/",
+    "https://estanty.com.br/ajuda",
+    "https://estanty.com.br/onde-parei/",
+  ])("%s não é perfil, e passa sem o cabeçalho", async (url) => {
+    const r = await chamar({ url });
+    expect(r.headers.get("X-Robots-Tag")).toBeNull();
+  });
+
+  it("o que não é HTML no mesmo caminho passa intocado", async () => {
+    const js = new Response("x", { headers: { "content-type": "application/javascript" } });
+    const r = await chamar({ url: "https://estanty.com.br/pietro", resposta: js });
+    expect(r.headers.get("X-Robots-Tag")).toBeNull();
+  });
+});

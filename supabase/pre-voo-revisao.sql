@@ -38,6 +38,8 @@ matriz(assinatura, quem) as (values
   ('public.aparencia_publica(uuid)',                       'visitante'),
   ('public.registrar_visita_share(uuid)',                  'visitante'),
   ('public.nick_disponivel(text)',                         'visitante'),
+  ('public.perfil_por_nick(text)',                         'visitante'),
+  ('public.estante_por_nick(text)',                        'visitante'),
   ('public.atividade_visivel_para(uuid, uuid)',            'logado'),
   ('public.eh_membro(uuid)',                               'logado'),
   ('public.ha_bloqueio(uuid, uuid)',                       'logado'),

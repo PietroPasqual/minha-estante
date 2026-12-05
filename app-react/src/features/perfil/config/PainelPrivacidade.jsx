@@ -8,6 +8,7 @@ import { visibilidadeDe, estanteVisivelDe } from "../../../lib/relacao";
 import CabecalhoPainel from "./CabecalhoPainel";
 import BloqueadosCard from "../BloqueadosCard";
 import EstantePublicaCard from "../EstantePublicaCard";
+import { enderecoDoPerfil } from "../../../lib/perfilPorEndereco";
 
 // Os rótulos dos três valores de `VISIBILIDADES` (lib/relacao.js), na
 // mesma ordem — do mais fechado ao mais aberto.
@@ -167,6 +168,8 @@ export default function PainelPrivacidade() {
   // só vale depois de outro botão faz alguém achar que já está
   // protegido quando não está.
   const estanteVisivel = estanteVisivelDe(perfil);
+  // O endereço curto, sem o `https://`: é como a pessoa o digitaria.
+  const linkCurto = (enderecoDoPerfil(perfil?.username) || "").replace(/^https?:\/\//, "");
   const alternarEstante = async (v) => {
     if (v === estanteVisivel) return;
     const atual = estanteVisivel;
@@ -206,6 +209,24 @@ export default function PainelPrivacidade() {
             </button>
           ))}
         </div>
+        {/* ---------- o que "Qualquer pessoa" alcança ----------
+            Inclui quem NÃO tem conta: estanty.com.br/<nick> abre o perfil
+            sem login (supabase/perfil-sem-login.sql). Quem escolhe isso
+            tem direito de saber aqui — a mesma lição da frase das
+            sugestões, mais abaixo. A estante segue o controle dela. */}
+        {visibilidade === "publico" && (
+          <p className="label-hint" style={{ marginTop: 6 }}>
+            Com &quot;Qualquer pessoa&quot;, seu perfil abre também para quem não tem conta
+            {linkCurto ? (
+              <>
+                , em <strong>{linkCurto}</strong>
+              </>
+            ) : null}
+            {estanteVisivel === "publico"
+              ? " — com a estante junto."
+              : ". A estante não: ela segue o controle de baixo."}
+          </p>
+        )}
       </div>
 
       {/* ---------- quem pode ver a estante ----------

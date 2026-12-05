@@ -11,6 +11,8 @@ import { useObrasAtivas } from "../../hooks/useObrasAtivas";
 import { insigniasEmUso } from "../../lib/insignias";
 import { statusEmUso } from "../../lib/status";
 import NivelBarra from "./NivelBarra";
+import { enderecoDoPerfil } from "../../lib/perfilPorEndereco";
+import { compartilhar } from "../../lib/navegador";
 import { useEstatisticas } from "../../hooks/useEstatisticas";
 
 // O formato do navegador em pt-BR sai "10 de jun. de 2026" e não cabe
@@ -71,6 +73,22 @@ export default function HeroCard({ amigosCount, obrasCount }) {
   const nome = user?.user_metadata?.display_name || perfil?.username || "Leitor";
   const bio = perfil?.bio || "";
   const abrirConfigEm = useStore((s) => s.abrirConfigEm);
+  const mostrarToast = useStore((s) => s.mostrarToast);
+  // ---------- estanty.com.br/<nick> ----------
+  // O link curto do perfil (ver lib/perfilPorEndereco.js). Sem @nick, ou
+  // com um @nick reservado, não há link — e o botão não aparece.
+  const linkDoPerfil = enderecoDoPerfil(perfil?.username);
+  const compartilharPerfil = async () => {
+    const r = await compartilhar({
+      titulo: "Estanty",
+      texto: "Meu perfil no Estanty",
+      url: linkDoPerfil,
+    });
+    if (r === "compartilhado" || r === "cancelado") return;
+    mostrarToast(
+      r === "copiado" ? "Link do perfil copiado!" : `Não consegui copiar. O link é ${linkDoPerfil}`
+    );
+  };
   const temStatus = !!statusEmUso({
     statusEmoji: perfil?.status_emoji,
     statusTexto: perfil?.status_texto,
@@ -164,6 +182,11 @@ export default function HeroCard({ amigosCount, obrasCount }) {
               <button type="button" className="link-btn" onClick={() => abrirConfigEm("conta")}>
                 <IconLapis aria-hidden="true" /> Editar perfil
               </button>
+              {linkDoPerfil && (
+                <button type="button" className="link-btn" onClick={compartilharPerfil}>
+                  Compartilhar perfil
+                </button>
+              )}
             </div>
           </div>
         </div>

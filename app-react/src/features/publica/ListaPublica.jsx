@@ -7,7 +7,7 @@ import Marca from "../../components/Marca";
 import { combinaComBusca } from "../../lib/filtros";
 import { indiceDaEstante } from "../../lib/vinculoCatalogo";
 import { useCampos } from "../../store/useCampos";
-import { AcaoDoVisitante } from "./EstantePublica";
+import { AcaoDoVisitante } from "./PrateleiraPublica";
 import "./publica.css";
 
 // ---------- Lista pública (?lista=...) ----------

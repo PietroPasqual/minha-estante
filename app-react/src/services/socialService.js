@@ -307,6 +307,21 @@ const semColunaDaAparencia = (erro) => {
 // nem falso, então RECUSA. O convite morria com "new row violates
 // row-level security policy for table amizades", que aponta para a
 // política — o lugar errado. A política está certa; faltava o valor.
+// ---------- quem é o @nick ----------
+// A mesma função do banco do convite por @nick: exige sessão, não devolve
+// o e-mail e responde "ninguém" quando há bloqueio entre as duas contas
+// (ver supabase/definer-privilegio-minimo.sql). É ela que abre o perfil
+// pelo endereço `estanty.com.br/<nick>` — ver hooks/usePerfilPorEndereco.js.
+/**
+ * @param {string} nick
+ * @returns {Promise<{ user_id: string, display_name: string|null, username: string|null } | null>}
+ */
+export async function buscarPorNick(nick) {
+  const { data, error } = await sb.rpc("buscar_por_nick", { nick });
+  if (error) throw error;
+  return (Array.isArray(data) ? data[0] : data) || null;
+}
+
 /**
  * @param {string} nick
  * @param {string|null|undefined} meuId

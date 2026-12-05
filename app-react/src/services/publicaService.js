@@ -83,3 +83,109 @@ export async function aparenciaPublica(shareId) {
     mostrarNivel: linha.mostrar_nivel !== false,
   };
 }
+
+// ---------- o perfil pelo endereço: estanty.com.br/<nick>, sem conta ----------
+// Ver supabase/perfil-sem-login.sql. A régua é a de Configurações →
+// Privacidade: só o perfil em "Qualquer pessoa" responde, e a estante (com
+// o nível e a vitrine) só se ela TAMBÉM estiver em "Qualquer pessoa".
+//
+// Três respostas, e a tela precisa distinguir as três:
+//   - o perfil                       → desenha
+//   - `null`                         → não existe, ou não abre para quem
+//                                      não tem conta (o banco responde
+//                                      igual de propósito: fechado e
+//                                      inexistente não se distinguem)
+//   - `PerfilPublicoIndisponivel`    → o banco ainda não tem a função
+//                                      (SQL não rodado): a tela volta a
+//                                      ser a porta de entrada de antes
+// Qualquer outro erro (rede, banco fora) sobe como veio.
+
+/** O banco ainda não tem a `perfil_por_nick` (o SQL não rodou). */
+export class PerfilPublicoIndisponivel extends Error {
+  constructor() {
+    super("perfil_por_nick ainda não existe neste banco");
+    this.name = "PerfilPublicoIndisponivel";
+  }
+}
+
+/** @param {{ code?: string } | null | undefined} erro */
+const funcaoAusente = (erro) =>
+  Boolean(erro && (erro.code === "PGRST202" || erro.code === "42883"));
+
+/**
+ * @typedef {object} PerfilPublico
+ * @property {string} nick
+ * @property {string} nome
+ * @property {string|null} avatarUrl
+ * @property {string|null} bio
+ * @property {string|null} titulo
+ * @property {string|null} cor
+ * @property {string|null} moldura
+ * @property {string|null} molduraCor
+ * @property {string[]} insignias
+ * @property {boolean} mostrarNivel
+ * @property {string|null} statusEmoji
+ * @property {string|null} statusTexto
+ * @property {boolean} estanteAberta
+ * @property {string[]} destaques
+ * @property {import("../lib/nivel").Totais|null} totais
+ */
+
+/**
+ * @param {string} nick
+ * @returns {Promise<PerfilPublico|null>}
+ */
+export async function perfilPorNick(nick) {
+  const { data, error } = await sb.rpc("perfil_por_nick", { nick });
+  if (error) {
+    if (funcaoAusente(error)) throw new PerfilPublicoIndisponivel();
+    throw error;
+  }
+  if (!data || typeof data !== "object") return null;
+  /** @param {unknown} v */
+  const texto = (v) => (typeof v === "string" && v ? v : null);
+  /** @param {unknown} v @returns {string[]} */
+  const lista = (v) => (Array.isArray(v) ? v : []);
+  const t = data.totais;
+  return {
+    nick: texto(data.nick) || nick,
+    nome: texto(data.nome) || texto(data.nick) || nick,
+    avatarUrl: texto(data.avatar_url),
+    bio: texto(data.bio),
+    titulo: texto(data.titulo),
+    cor: texto(data.cor_destaque),
+    moldura: texto(data.moldura),
+    molduraCor: texto(data.moldura_cor),
+    insignias: lista(data.insignias),
+    // O mesmo `!== false` da aparência: só um `false` explícito esconde.
+    mostrarNivel: data.mostrar_nivel !== false,
+    statusEmoji: texto(data.status_emoji),
+    statusTexto: texto(data.status_texto),
+    estanteAberta: data.estante_aberta === true,
+    destaques: lista(data.destaques),
+    // Nulo com a estante fechada: o nível é a soma do que a pessoa leu.
+    totais:
+      t && typeof t === "object"
+        ? {
+            capitulos: Number(t.capitulos) || 0,
+            episodios: Number(t.episodios) || 0,
+            paginas: Number(t.paginas) || 0,
+            minutos: Number(t.minutos) || 0,
+          }
+        : null,
+  };
+}
+
+/**
+ * A estante do perfil aberto pelo endereço. Vazia quando ela não abre
+ * para quem não tem conta — o banco confere de novo, e não confia que a
+ * tela só pergunta quando `estanteAberta` veio verdadeiro.
+ *
+ * @param {string} nick
+ * @returns {Promise<any[]>}
+ */
+export async function estantePorNick(nick) {
+  const { data, error } = await sb.rpc("estante_por_nick", { nick });
+  if (error) throw error;
+  return data || [];
+}

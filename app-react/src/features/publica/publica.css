@@ -105,3 +105,27 @@
 }
 .pub-tile-prog div { height: 100%; background: var(--acento); }
 .pub-tile-prog div.done { background: var(--green); }
+
+/* ---------- o perfil pelo endereço, sem conta (PerfilPublico.jsx) ----------
+   O cabeçalho e os cartões são os do perfil de dentro (perfil.css); daqui
+   só sai o que é do visitante: o convite e os avisos. */
+.perfil-publico { padding-top: 18px; }
+.perfil-publico .perfil-hero-nome { margin: 0; }
+.perfil-publico-convite p { margin: 0 0 12px; font-weight: 600; line-height: 1.45; }
+.perfil-publico-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.empty .perfil-publico-acoes { justify-content: center; margin-top: 14px; }
+.perfil-publico-acoes .btn-primary,
+.perfil-publico-acoes .btn-ghost { min-height: 44px; white-space: nowrap; }
+/* No celular os dois convites não cabem lado a lado sem quebrar
+   "Criar minha conta" em três linhas: empilham, na largura toda. */
+@media (max-width: 480px) {
+  .perfil-publico-acoes > .btn-primary,
+  .perfil-publico-acoes > .btn-ghost { flex: 1 1 100%; }
+}
+.perfil-publico-aviso { margin: 0; color: var(--muted); font-weight: 600; line-height: 1.45; }
+.perfil-publico-aviso .link-btn { font-weight: 800; }

@@ -1,4 +1,5 @@
 import { lerResposta } from "./previa";
+import { nickDoCaminho } from "../src/lib/perfilPorEndereco.js";
 
 // ---------- A prévia do link da estante pública ----------
 // Quando alguém cola o link da própria estante no WhatsApp, no Discord ou
@@ -67,6 +68,20 @@ export async function onRequest({ request, env, next }) {
   // além de deixar passar. É a esmagadora maioria dos pedidos, incluindo
   // cada arquivo de /assets/.
   const resposta = await next();
+
+  // ---------- o perfil pelo endereço não vai para o buscador ----------
+  // estanty.com.br/<nick> mostra, sem conta, o perfil de quem marcou
+  // "Qualquer pessoa" (supabase/perfil-sem-login.sql). Ser achado pelo @
+  // é o recurso; ser achado pelo Google, não. A MESMA régua do app
+  // (`nickDoCaminho`): /ajuda, /previa e os arquivos do site não são
+  // perfil, e passam intocados. Sem ida ao banco: o cabeçalho vale para
+  // @nick que existe e para o que não existe, e por isso não revela qual
+  // é qual.
+  if (!share && ehHtml(resposta) && nickDoCaminho(url.pathname)) {
+    const marcada = new Response(resposta.body, resposta);
+    marcada.headers.set("X-Robots-Tag", "noindex, nofollow");
+    return marcada;
+  }
   if (!share || !ehHtml(resposta)) return resposta;
 
   let previa = null;

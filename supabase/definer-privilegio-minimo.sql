@@ -233,6 +233,10 @@ insert into matriz_definer (assinatura, quem) values
   ('public.registrar_visita_share(uuid)',                  'visitante'),
   -- o aviso de @nick ocupado roda no cadastro, antes de existir sessão
   ('public.nick_disponivel(text)',                         'visitante'),
+  -- o perfil pelo endereço, estanty.com.br/<nick> (perfil-sem-login.sql):
+  -- só o perfil em "Qualquer pessoa", e a estante só se ela também
+  ('public.perfil_por_nick(text)',                         'visitante'),
+  ('public.estante_por_nick(text)',                        'visitante'),
 
   -- A. definer necessário, chamadas pelo app logado
   ('public.atividade_visivel_para(uuid, uuid)',            'logado'),
@@ -360,7 +364,7 @@ end $$;
 --   - `nao_classificada`: função definer que ninguém decidiu. Não é
 --     erro por si só (pode ter nascido no painel), mas é pergunta
 --     aberta — classifique-a na matriz acima;
---   - `anon_executa = true` fora das seis 'visitante';
+--   - `anon_executa = true` fora das oito 'visitante';
 --   - `search_path` diferente de `search_path=""`.
 select
   p.oid::regprocedure::text                                   as funcao,

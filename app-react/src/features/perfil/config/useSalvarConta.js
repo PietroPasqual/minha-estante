@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { useStore } from "../../../store/useStore";
 import * as perfilService from "../../../services/perfilService";
 import { limparNick } from "../../../lib/helpers";
+import { nickReservado } from "../../../lib/perfilPorEndereco";
+import { TEXTO_NICK_RESERVADO } from "../../../lib/perfilCadastro";
 import { mensagemDeAuth } from "../../../lib/erroAuth";
 import { problemaNaSenha } from "../../../lib/senha";
 
@@ -157,6 +159,12 @@ export function useSalvarConta() {
       if (limpo && limpo !== (perfil?.username || "")) {
         if (limpo.length < 3) {
           mostrarToast("O @nick precisa ter ao menos 3 caracteres.");
+          return;
+        }
+        // Só na TROCA: quem já tinha um destes @nicks continua com ele
+        // (e só não ganha o link curto). Ver lib/perfilPorEndereco.js.
+        if (nickReservado(limpo)) {
+          mostrarToast(TEXTO_NICK_RESERVADO(limpo));
           return;
         }
         if (!(await perfilService.nickDisponivel(limpo))) {
