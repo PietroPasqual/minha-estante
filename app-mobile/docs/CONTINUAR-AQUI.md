@@ -1055,6 +1055,13 @@ não baixou o plugin `foojay-resolver-convention` 1.0.0 do portal (rede,
 sem mudança no código); a 2ª passou. Falta o dono conferir a Kuromi, a
 Orelhas inteira e as "Suas tags" (roteiro, seção 0p).
 
+**Passo 16s (05/12):** no APK do 16r (vídeo do dono), a Soneca seguia sem
+a Kuromi e a cama. Some o que está num `animateTransform`, mesmo com o
+relógio parado. O script da página passa a escrever os movimentos
+(`animateTransform` e `animateMotion`) ele mesmo, na viva e na parada;
+conferido app × site no Chromium (no máximo 0,029%). Folga: 175 KiB.
+Falta o APK.
+
 ## 1. O modo de trabalho (não é opcional)
 
 O prompt mestre do dono estabelece regras que valeram em todos os passos e

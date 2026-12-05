@@ -334,6 +334,9 @@ Detalhe e texto literal em `PROMPT-QUE-FALTA.md`.
 - **Passo 16r — feito em 04/12** (ADR 0067, atualização): a moldura viva
   anda em passos (12/s com `feTurbulence`, 30/s nas outras), e a Nova obra
   oferece as tags que já existem. Folga: 179 KiB. Falta o APK.
+- **Passo 16s — feito em 05/12** (ADR 0067, atualização): no Android, o
+  que está num `animateTransform` some (a Kuromi da Soneca); o script da
+  moldura escreve os movimentos ele mesmo. Folga: 175 KiB. Falta o APK.
 - **Passo 8 — fechado em 01/10** (ADR 0025): card da sessão ativa, primeiro
   uso, últimos progressos e lombadas em carrossel. As novidades de capítulo
   ficaram com o catálogo (Passo 9): dependem de portar a conferida da web.

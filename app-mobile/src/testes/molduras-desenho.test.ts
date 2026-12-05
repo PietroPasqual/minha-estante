@@ -109,6 +109,19 @@ describe("o HTML da WebView", () => {
     expect(viva).toContain("requestAnimationFrame(andar)");
   });
 
+  // No Android, o que está num animateTransform some: o script escreve os
+  // movimentos ele mesmo, na viva e na parada (Passo 16s).
+  it("os movimentos são do script, na viva e na parada", () => {
+    const viva = htmlDaMoldura({ ...base, animar: true });
+    const parada = htmlDaMoldura({ ...base, animar: false });
+    for (const html of [viva, parada]) {
+      expect(html).toContain("var mover = prepararMovimentos(svg);");
+      expect(html).toContain('querySelectorAll("animateTransform, animateMotion")');
+    }
+    expect(viva).toContain("mover((q * passo) / 1000)");
+    expect(parada).toContain("mover(0)");
+  });
+
   it("a Chama viva é o fogo em canvas; sem o fogo lido, o SVG dela", () => {
     const viva = htmlDaMoldura({ ...base, id: "chama", animar: true, fogo: "RU9H" });
     expect(viva).toContain('abrir("RU9H")');

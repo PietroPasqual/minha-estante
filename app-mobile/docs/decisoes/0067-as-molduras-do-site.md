@@ -131,6 +131,26 @@ conferidas em 18 instantes cada, em no máximo 0,021%; 120 passos seguidos
 da Orelhas mostram sempre o quadro certo do "chacoalhar". Chama e Sombra
 (canvas) não passam por esse relógio.
 
+## Atualização do Passo 16s (05/12): os movimentos pelo script
+
+O APK do 16r não trouxe a Kuromi de volta: num vídeo do dono, a Soneca no
+Personalizar mostra fronha, estrelas e "Zzz", e nada da Kuromi nem da
+cama, em todos os quadros. Com o relógio parado, então, o problema segue:
+no Android, o que está dentro de um `animateTransform` não aparece (a
+Kuromi balança, a cama respira, as orelhas da Orelhas tremem); a parada,
+sem animação nenhuma, sai inteira. O script da página agora lê cada
+`animateTransform` e `animateMotion` (107 no total, em Árvore, Cantos,
+Inverno, Orelhas, Serrilha, Soneca e Vampiro), tira os dois do SVG e
+escreve ele mesmo o `transform` de cada quadro, com a conta do SMIL:
+`values` ou `from`/`to`, `keyTimes`, discreto, linear e spline
+(`keySplines`), `begin` (inclusive negativo), `additive="sum"`, o
+`gradientTransform` da Cantos e o caminho com `keyPoints` da Árvore. Vale
+na viva e na parada. Opacidade, visibilidade e forma seguem no SMIL.
+Conferido no Chromium, app × site no mesmo instante: as 12 em SVG, nos
+dois temas, em 6 instantes até 6,1 s, no máximo 0,029%; Orelhas, Vampiro
+e Árvore passo a passo em 18 instantes, no máximo 0,02%. Orçamento: +4
+KiB, folga de 175 KiB. A confirmação é no APK (regra 11).
+
 ## Regra 10: as dependências
 
 - **`react-native-webview` 13.16.1** (a versão do SDK 57): sem ela, as
