@@ -36,7 +36,7 @@ DATABASE_URL_TESTE="$DB" npm run instalacao-limpa
 | `nao-instala.txt` | Os `.sql` que ficam de fora, com o motivo de cada um. |
 | `instalar.sh` | Roda o prelúdio e depois a `ordem.txt`, parando no primeiro erro. |
 | `provas.sql` | Instalação de pé, RLS entre contas, constraints recusando, Storage por pasta. Termina em `rollback`. |
-| `provas-seguranca.sql` | A revisão de 23/09/2026: anon, conta contra conta, cache só pela função, catálogo escrito só pelo servidor (e as portas antigas fechadas depois do corte, com as regras delas provadas para a transição), visitas, Storage sem listagem, a matriz das `security definer` e o bloqueio na contagem de não lidas. Termina em `rollback`. Ver docs/SECURITY-PRODUCTION-CHECKLIST.md. |
+| `provas-seguranca.sql` | A revisão de 23/09/2026: anon, conta contra conta, cache só pela função, catálogo escrito só pelo servidor (e as portas antigas fechadas depois do corte, com as regras delas provadas para a transição), visitas, Storage sem listagem, a matriz das `security definer` e o bloqueio na contagem de não lidas. Termina em `rollback`. Ver docs/seguranca/SECURITY-PRODUCTION-CHECKLIST.md. |
 | `provas-consentimento-autoria.sql` | DB-1/DB-2: convite/aceite com identidade imutável, bloqueio, autoria de notas e os caminhos legítimos. Termina em `rollback`. O teste JS também prova reaplicação sem mudar dados e aborto não destrutivo diante de nota antiga divergente. Ver [CONSENTIMENTO-E-AUTORIA.md](../CONSENTIMENTO-E-AUTORIA.md). |
 
 Todo `.sql` de `supabase/` tem de estar na `ordem.txt` **ou** na

@@ -97,8 +97,8 @@ cd app-react
 VITE_SUPABASE_URL=https://estanty-demo.supabase.co \
   VITE_SUPABASE_ANON_KEY=demo npx vite build
 npx vite preview --port 4173 --host 127.0.0.1 &
-node ../docs/telas/capturar-entrada.mjs              # o conjunto curado
-node ../docs/telas/capturar-entrada.mjs /tmp/fotos antes   # as 46
+node ../docs/web/telas/capturar-entrada.mjs              # o conjunto curado
+node ../docs/web/telas/capturar-entrada.mjs /tmp/fotos antes   # as 46
 ```
 
 ### Por que só oito fotos entraram, e não 46
@@ -159,7 +159,7 @@ cd app-react
 VITE_SUPABASE_URL=https://estanty-demo.supabase.co \
   VITE_SUPABASE_ANON_KEY=demo npx vite build
 npx vite preview --port 4173 --host 127.0.0.1 &
-node ../docs/telas/varredura.mjs
+node ../docs/web/telas/varredura.mjs
 ```
 
 Ele imprime uma linha por caso no `stderr` (para dizer onde parou, se
@@ -237,7 +237,7 @@ Do `app-react`:
 VITE_SUPABASE_URL=https://estanty-demo.supabase.co \
   VITE_SUPABASE_ANON_KEY=demo npx vite build
 npx vite preview --port 4173 --host 127.0.0.1 &
-node ../docs/telas/percursos-descoberta.mjs
+node ../docs/web/telas/percursos-descoberta.mjs
 ```
 
 Ele sai 0 com tudo verde e 1 na primeira falha, e escreve as fotos da

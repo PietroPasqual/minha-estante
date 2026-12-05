@@ -26,7 +26,7 @@ const vaoDe = (corpo) => {
 //
 // Se as regras de container mudarem, estes números envelhecem em
 // silêncio — por isso a medição está datada e o harness que a produziu
-// está no repositório (`docs/telas/varredura.mjs` é o vizinho dela).
+// está no repositório (`docs/web/telas/varredura.mjs` é o vizinho dela).
 const CONTAINER = [
   { janela: 320, container: 300 },
   { janela: 360, container: 340 },

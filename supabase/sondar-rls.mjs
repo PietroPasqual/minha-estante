@@ -647,7 +647,7 @@ async function sondarFuncoes() {
 
 // ---------- a revisão de 23/09/2026 ----------
 // As portas que ela fechou, medidas pelo lado de quem TEM conta. Cada
-// uma responde a um achado do docs/SECURITY-PRODUCTION-CHECKLIST.md.
+// uma responde a um achado do docs/seguranca/SECURITY-PRODUCTION-CHECKLIST.md.
 async function sondarRevisao(b) {
   console.log("\n---------- 5) cache, catálogo, cortesia e Storage ----------");
 

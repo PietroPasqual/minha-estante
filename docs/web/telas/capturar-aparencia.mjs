@@ -19,7 +19,7 @@
 //   VITE_SUPABASE_URL=https://estanty-demo.supabase.co \
 //   VITE_SUPABASE_ANON_KEY=chave-de-demonstracao npx vite build
 //   npx http-server dist -p 4173 -s &
-//   node ../docs/telas/capturar-aparencia.mjs
+//   node ../docs/web/telas/capturar-aparencia.mjs
 import { abrirChromium, HOST, PROJETO, SESSAO, scriptDeSessao, paginaDeObras } from "./semear.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

@@ -27,7 +27,7 @@
 //   VITE_SUPABASE_URL=https://estanty-demo.supabase.co \
 //     VITE_SUPABASE_ANON_KEY=demo npx vite build
 //   npx vite preview --port 4173 --host 127.0.0.1 &
-//   node ../docs/telas/varredura.mjs
+//   node ../docs/web/telas/varredura.mjs
 //
 // O host de demonstração não existe: toda chamada a ele é interceptada
 // aqui, com dados de mentira. É o mesmo arranjo do `capturar.mjs`.

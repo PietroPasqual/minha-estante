@@ -144,7 +144,7 @@ varredura fecha sem achado nenhum.
 
 As três telas de entrada ficavam fora do alcance da `varredura.mjs`, que
 varre o app **de dentro** (precisa de sessão). Ganharam harness próprio:
-`docs/telas/capturar-entrada.mjs` — sete larguras, dois temas, as duas
+`docs/web/telas/capturar-entrada.mjs` — sete larguras, dois temas, as duas
 perguntas da varredura mais duas que este trabalho acrescentou (nível de
 título pulado, focável dentro de `aria-hidden` sem `inert`).
 

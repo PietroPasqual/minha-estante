@@ -17,6 +17,10 @@ que só roda quando a mudança toca algo que o app lê (`app-mobile/`,
 `supabase/`, `app-react/src/lib` e `src/store`). Ele não é publicado
 junto com o site.
 
+Onde fica cada coisa (web, mobile, banco, legado) está no
+[mapa do README](README.md#mapa-do-repositório), e qual fluxo do Actions
+cuida de qual pasta, no [`.github/FLUXOS.md`](.github/FLUXOS.md).
+
 PR em **rascunho** não aluga runner. Marcar como "pronto para revisão"
 dispara o CI inteiro de uma vez.
 

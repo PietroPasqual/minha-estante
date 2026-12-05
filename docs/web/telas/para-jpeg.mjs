@@ -1,5 +1,5 @@
 // ---------- PNG de tela cheia vira JPEG de 720px ----------
-// O `docs/telas/README.md` guarda a regra: as capturas entram no
+// O `docs/web/telas/README.md` guarda a regra: as capturas entram no
 // repositório como JPEG de 720px de largura, porque 16 PNG de tela
 // cheia somam 3 MB e este projeto conta o próprio peso.
 //
@@ -10,7 +10,7 @@
 // causa de documentação. O Chromium que tira a foto também sabe
 // reamostrá-la.
 //
-//   node docs/telas/para-jpeg.mjs <pasta-de-png> <pasta-de-saida> [prefixo]
+//   node docs/web/telas/para-jpeg.mjs <pasta-de-png> <pasta-de-saida> [prefixo]
 import { abrirChromium } from "./semear.mjs";
 import { readdirSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, relative, resolve } from "node:path";

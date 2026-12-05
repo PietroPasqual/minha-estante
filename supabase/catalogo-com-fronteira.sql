@@ -30,7 +30,7 @@
 --  ---------- por que no banco, e não numa Edge Function ----------
 --  A fronteira ideal é o servidor buscar a fonte (AniList, MangaDex,
 --  TMDB) e gravar o que ELA diz. Foi avaliado e fica como próximo passo
---  (docs/SECURITY-PRODUCTION-CHECKLIST.md): o total de uma obra em
+--  (docs/seguranca/SECURITY-PRODUCTION-CHECKLIST.md): o total de uma obra em
 --  lançamento não vem de uma fonte só — o app cruza MangaDex, feed do
 --  MangaDex, AniList e MangaUpdates (`capitulosService`), e refazer isso
 --  no servidor é reescrever a busca de capítulos sem ter como testá-la

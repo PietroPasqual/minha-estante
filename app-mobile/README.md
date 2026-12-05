@@ -1,5 +1,11 @@
 # Estanty — app nativo
 
+> 📱 **Mobile — iOS e Android, ainda não publicado.** Nada aqui entra no
+> deploy do site: o Cloudflare só constrói o [`../app-react/`](../app-react/README.md).
+> O CI desta pasta é o `.github/workflows/mobile.yml` (ver
+> [`../.github/FLUXOS.md`](../.github/FLUXOS.md)), e os documentos do app
+> ficam em [`docs/`](docs/) aqui dentro.
+
 iOS e Android, mesma conta e mesmo banco do `app-react/`. Expo SDK 57, Nova
 Arquitetura, TypeScript estrito, Expo Router.
 

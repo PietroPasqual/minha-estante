@@ -1,5 +1,9 @@
 # legacy/ — o que saiu de circulação
 
+> 🧊 **Legado — congelado.** Nenhum deploy, CI ou app lê esta pasta. O
+> site no ar é o [`../app-react/`](../app-react/README.md); o app nativo,
+> o [`../app-mobile/`](../app-mobile/README.md).
+
 Nada aqui é usado pelo app que está no ar. É código congelado, guardado
 para consulta: dá para abrir, ler e comparar, mas ninguém deve corrigir
 bug ou adicionar coisa nova nestes arquivos.

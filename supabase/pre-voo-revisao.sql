@@ -4,7 +4,7 @@
 --  NÃO MUDA NADA. Um `select` só (o editor do painel mostra apenas o
 --  resultado do último comando), que lê o catálogo do Postgres e
 --  responde, no banco DE VERDADE, três perguntas antes de rodar a
---  seção 1 do docs/SECURITY-PRODUCTION-CHECKLIST.md:
+--  seção 1 do docs/seguranca/SECURITY-PRODUCTION-CHECKLIST.md:
 --
 --    1. alguma coisa aqui faria uma migração falhar ou deixar porta
 --       aberta sem avisar?

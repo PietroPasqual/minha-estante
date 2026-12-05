@@ -51,7 +51,7 @@ import { OCULTOS } from "../../perfil/modulos";
 // entrega, e ficar mais importante e não menos.
 //
 // A tela inteira pintada é fotografada pelo harness, não medida aqui:
-// `docs/telas/capturar-aparencia.mjs`, alvos `amigo` e `voltou`.
+// `docs/web/telas/capturar-aparencia.mjs`, alvos `amigo` e `voltou`.
 
 const AMEIXA = PALETA_PERFIL.find((c) => c.id === "ameixa");
 const JADE = PALETA_PERFIL.find((c) => c.id === "jade");

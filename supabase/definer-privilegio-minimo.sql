@@ -15,7 +15,7 @@
 --  em massa derrubaria o app. O `fechar-anon.sql` fechou o `anon` por
 --  laço, e com razão; este arquivo faz a outra metade, que um laço não
 --  faz: DIZ, função por função, quem pode chamar. A matriz inteira, com
---  o motivo de cada linha, está em docs/SECURITY-PRODUCTION-CHECKLIST.md.
+--  o motivo de cada linha, está em docs/seguranca/SECURITY-PRODUCTION-CHECKLIST.md.
 --
 --  ---------- o que muda de comportamento ----------
 --  1. `atividade_visivel_para(atividade, quem)` só responde por QUEM

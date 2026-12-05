@@ -1,5 +1,5 @@
 # ---------- por que este fluxo é separado do `ci.yml` ----------
-# A varredura (`docs/telas/varredura.mjs`) abre o app num navegador de
+# A varredura (`docs/web/telas/varredura.mjs`) abre o app num navegador de
 # verdade e procura duas coisas que nenhum teste de unidade alcança:
 # `position: fixed` preso num ancestral transformado, e página mais larga
 # que a janela. Ela existe porque três defeitos assim chegaram ao
@@ -94,7 +94,7 @@ jobs:
 
       # O `PLAYWRIGHT_MODULE` existe porque a resolução de ESM parte do
       # ARQUIVO que importa, não do diretório de onde se roda: o harness
-      # mora em `docs/telas/` e não enxergaria o `node_modules` do
+      # mora em `docs/web/telas/` e não enxergaria o `node_modules` do
       # `app-react` sozinho.
       #
       # A saída vai para um arquivo E para o log: o arquivo vira artefato,
@@ -106,7 +106,7 @@ jobs:
           PLAYWRIGHT_MODULE: ${{ github.workspace }}/app-react/node_modules/playwright/index.mjs
         run: |
           set -o pipefail
-          node ../docs/telas/varredura.mjs 2> ../varredura-casos.txt | tee ../varredura-achados.txt
+          node ../docs/web/telas/varredura.mjs 2> ../varredura-casos.txt | tee ../varredura-achados.txt
 
       # `always()`: o resumo é mais útil justamente quando o passo acima
       # falhou. A lista de casos pulados entra junto — ela diz o que a
