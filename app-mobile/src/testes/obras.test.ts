@@ -295,6 +295,38 @@ describe("o sincronizador, ligado aos gatilhos", () => {
     expect(linha?.tentativas).toBe(0);
   });
 
+  // ---------- duas rodadas no mesmo processo não se sobrepõem ----------
+  // A trava do SQLite aceita de novo o MESMO dono: ela barra outro
+  // processo, e não o "tentar agora" tocado no meio de uma rodada lenta,
+  // nem o app que volta à frente enquanto a ida para trás ainda envia. As
+  // duas liam a mesma fila e mandavam tudo duas vezes.
+  it("um disparo no meio de outro não começa uma segunda rodada", async () => {
+    await fila.enfileirar(ANA, { tipo: "update", id: "obra-1", campos: { chapter: 2 } });
+    let soltar: () => void = () => {};
+    const segura = new Promise<void>((r) => (soltar = r));
+    let envios = 0;
+    const s = criarSincronizador({
+      fila,
+      funcoes: {
+        atualizar: async () => {
+          envios += 1;
+          await segura;
+        },
+      },
+      userId: () => ANA,
+      ambiente: () => ambiente,
+      processo: "p1",
+    });
+
+    const primeiro = s.disparar("segundo-plano");
+    await new Promise((r) => setTimeout(r, 0));
+    const segundo = await s.disparar("manual");
+    expect(segundo).toEqual({ gatilho: "manual", feito: false, porque: "em-curso" });
+    soltar();
+    expect((await primeiro).feito).toBe(true);
+    expect(envios).toBe(1);
+  });
+
   it("guarda o último disparo, que é o que a tela de diagnóstico lê", async () => {
     const s = montar();
     await s.disparar("manual");

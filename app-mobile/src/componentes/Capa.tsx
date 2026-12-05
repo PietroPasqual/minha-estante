@@ -31,7 +31,11 @@ export function Capa({
   altura: number;
 }) {
   const { cor } = useTema();
-  const [falhou, setFalhou] = useState(false);
+  // A falha vale para a URL que falhou: trocada a capa (no Editar), a nova
+  // tenta carregar. Antes, um `falhou` booleano ficava preso, e a capa
+  // nova só aparecia depois de sair e voltar da tela.
+  const [falhouEm, setFalhouEm] = useState<string | null>(null);
+  const falhou = url !== null && falhouEm === url;
 
   return (
     <View
@@ -61,7 +65,7 @@ export function Capa({
       {url && !falhou ? (
         <Image
           source={{ uri: url }}
-          onError={() => setFalhou(true)}
+          onError={() => setFalhouEm(url)}
           accessibilityIgnoresInvertColors
           style={StyleSheet.absoluteFill}
           resizeMode="cover"

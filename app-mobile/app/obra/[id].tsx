@@ -95,11 +95,12 @@ export default function DetalheDaObra() {
   // três primeiros com desfazer (ADR 0028).
   const comRepo = async (
     tarefa: (repo: Awaited<ReturnType<typeof obterRepositorio>>) => Promise<Aviso | null | void>
-  ) => {
-    if (!userId || !id) return;
+  ): Promise<boolean> => {
+    if (!userId || !id) return false;
     try {
       setAviso((await tarefa(await obterRepositorio())) ?? null);
       await recarregar();
+      return true;
     } catch (erro) {
       // ---------- o erro é dito na tela (regra 5) ----------
       // Antes ele só ia para o registro, e o toque parecia ter sido
@@ -108,6 +109,7 @@ export default function DetalheDaObra() {
       registrar.erro("não foi possível salvar a alteração", erro);
       const motivo = erro instanceof Error && "campo" in erro && erro.message ? erro.message : null;
       setAviso({ texto: motivo ?? "Não foi possível salvar a alteração. Tente de novo." });
+      return false;
     }
   };
 
@@ -176,9 +178,14 @@ export default function DetalheDaObra() {
           text: "Apagar",
           style: "destructive",
           onPress: () => {
+            // Só volta se apagou: na falha, a tela fica, com o aviso do
+            // erro à vista. Antes ela voltava de qualquer jeito, e a obra
+            // que não saiu parecia apagada.
             void comRepo(async (repo) => {
               await repo.apagar(userId as string, id);
-            }).then(() => router.back());
+            }).then((apagou) => {
+              if (apagou) router.back();
+            });
           },
         },
       ]

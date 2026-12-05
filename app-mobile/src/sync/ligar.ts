@@ -34,14 +34,27 @@ export function criarSincronizador(contexto: Contexto) {
   const porteiro = criarPorteiro();
   let ultimo: Disparo | null = null;
   let ultimoResultado: Sincronizacao | null = null;
+  // ---------- uma rodada por vez NESTE processo ----------
+  // A trava do SQLite barra outro processo, mas aceita de novo o mesmo
+  // dono: o "tentar agora" no meio de uma rodada lenta, ou o app que volta
+  // à frente enquanto a ida para trás ainda envia, começavam uma segunda
+  // rodada sobre a mesma fila — e cada operação saía duas vezes. O disparo
+  // que chega com uma rodada em curso diz isso e não faz nada: ela já vai
+  // levar o que está na fila.
+  let emCurso = false;
 
   async function disparar(gatilho: Gatilho): Promise<Disparo> {
+    if (emCurso) {
+      ultimo = { gatilho, feito: false, porque: "em-curso" };
+      return ultimo;
+    }
     const decisao = deveSincronizar(gatilho, contexto.ambiente(), porteiro);
     if (!decisao.sim) {
       ultimo = { gatilho, feito: false, porque: decisao.porque };
       return ultimo;
     }
 
+    emCurso = true;
     try {
       const userId = contexto.userId();
       const descer = contexto.descer;
@@ -66,6 +79,8 @@ export function criarSincronizador(contexto: Contexto) {
       // defeito nosso mandaria alteração de gente para a quarentena.
       registrar.erro("o sincronizador falhou fora do laço", erro);
       ultimo = { gatilho, feito: false, porque: "erro-do-sincronizador" };
+    } finally {
+      emCurso = false;
     }
     return ultimo;
   }

@@ -3,6 +3,7 @@ import {
   GATILHOS,
   criarPorteiro,
   deveSincronizar,
+  gatilhoDoEstado,
   valeTentar,
   type Ambiente,
   type Gatilho,
@@ -132,5 +133,25 @@ describe("deveSincronizar", () => {
       "segundo-plano",
     ];
     expect([...GATILHOS].sort()).toEqual([...esperados].sort());
+  });
+});
+
+// ---------- ir para trás também sobe ----------
+// Antes só o "active" disparava: o que a pessoa mudou e deixou para trás
+// esperava a próxima abertura do app para chegar ao site.
+describe("o estado do app como gatilho", () => {
+  it("voltar à frente é o primeiro plano; ir para trás é o segundo plano", () => {
+    expect(gatilhoDoEstado("active")).toBe("primeiro-plano");
+    expect(gatilhoDoEstado("background")).toBe("segundo-plano");
+  });
+
+  it("o inactive não dispara nada", () => {
+    expect(gatilhoDoEstado("inactive")).toBeNull();
+  });
+
+  it("o segundo plano sincroniza mesmo com o app fora da frente", () => {
+    const porteiro = criarPorteiro(() => 0);
+    const atras = { ...pronto, emPrimeiroPlano: false };
+    expect(deveSincronizar("segundo-plano", atras, porteiro)).toEqual({ sim: true });
   });
 });

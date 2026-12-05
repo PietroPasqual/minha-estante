@@ -10,7 +10,7 @@ import { registrar } from "@/seguranca/logger";
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import { obterFila } from "@/sync/contexto";
 import { contextoDoApp } from "@/sync/doApp";
-import type { Gatilho } from "@/sync/gatilhos";
+import { gatilhoDoEstado, type Gatilho } from "@/sync/gatilhos";
 import { criarSincronizador, type Sincronizador } from "@/sync/ligar";
 
 export type EstadoDaSync = {
@@ -85,7 +85,8 @@ export function useSincronizacao(): EstadoDaSync {
 
     const semEstado = AppState.addEventListener("change", (estado: AppStateStatus) => {
       ambiente.current.emPrimeiroPlano = estado === "active";
-      if (estado === "active") void sincronizador.current?.disparar("primeiro-plano");
+      const gatilho = gatilhoDoEstado(estado);
+      if (gatilho) void sincronizador.current?.disparar(gatilho);
     });
 
     return () => {

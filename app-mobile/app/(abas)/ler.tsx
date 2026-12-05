@@ -45,7 +45,7 @@ export default function Ler() {
   const carregarMesa = useCallback(async () => {
     if (!userId) return;
     const repo = await obterRepositorio();
-    setMesa((await repo.listar(userId, { aba: "lendo" })).slice(0, 12));
+    setMesa(await repo.listar(userId, { aba: "lendo" }));
   }, [userId]);
 
   useFocusEffect(
@@ -358,8 +358,23 @@ export default function Ler() {
   );
 }
 
-function ListaDaMesa({ obras, aoEscolher }: { obras: Obra[]; aoEscolher: (o: Obra) => void }) {
+// A mesa mostra as 12 mais recentes, como antes; as outras ficam a um
+// toque. Antes ela cortava em 12 e pronto: quem tinha 13 obras em "Lendo"
+// não conseguia ler a 13ª numa sessão — e o Ler é o único lugar que abre
+// uma sessão com obra.
+const NA_MESA = 12;
+
+function ListaDaMesa({
+  obras: todas,
+  aoEscolher,
+}: {
+  obras: Obra[];
+  aoEscolher: (o: Obra) => void;
+}) {
   const { cor } = useTema();
+  const [todasAVista, setTodasAVista] = useState(false);
+  const escondidas = todas.length - NA_MESA;
+  const obras = todasAVista ? todas : todas.slice(0, NA_MESA);
   if (!obras.length) {
     return (
       <Text style={{ fontFamily: familias.corpo, color: cor.muted }}>
@@ -401,6 +416,12 @@ function ListaDaMesa({ obras, aoEscolher }: { obras: Obra[]; aoEscolher: (o: Obr
           </Text>
         </Pressable>
       ))}
+      {!todasAVista && escondidas > 0 ? (
+        <Botao
+          rotulo={`Mostrar mais ${escondidas} ${escondidas === 1 ? "obra" : "obras"}`}
+          aoTocar={() => setTodasAVista(true)}
+        />
+      ) : null}
     </View>
   );
 }
