@@ -271,7 +271,9 @@ begin
      or jsonb_typeof(j -> 'totais') is distinct from 'object' then
     raise exception '1b: o perfil do Beto não abriu com a estante (o @ ignora caixa e espaço)';
   end if;
-  if j::text like '%bbbbbbbb%' or j::text like '%@exemplo.test%' then
+  -- (o Beto daqui não tem foto; com foto, o endereço dela traz a pasta da
+  -- conta — ver o cabeçalho do perfil-sem-login.sql)
+  if (j - 'avatar_url')::text like '%bbbbbbbb%' or j::text like '%@exemplo.test%' then
     raise exception '1b: o perfil público entregou o id ou o e-mail da conta';
   end if;
 

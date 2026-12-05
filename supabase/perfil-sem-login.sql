@@ -1,6 +1,8 @@
 -- ============================================================
 --  O perfil pelo endereço, sem conta: estanty.com.br/<nick>
 --
+--  RODADO EM PRODUÇÃO em 05/12/2026 (migração `perfil_sem_login`).
+--
 --  PARA REVISAR E RODAR no editor SQL do painel. Depende do
 --  `bloqueio.sql` (a `ha_bloqueio`), do `estante-visivel.sql` (a coluna
 --  `estante_visivel`) e do `perfil-fase-2-nivel.sql` (`mostrar_nivel`).
@@ -34,8 +36,12 @@
 --  ---------- o que NUNCA sai daqui ----------
 --  - A anotação, pública ou não. O `notas-no-perfil.sql` decidiu que a
 --    nota pública é para quem tem conta, e a decisão continua valendo.
---  - O `user_id`. O visitante pede pelo @nick e recebe pelo @nick; o id
---    da conta não serve a ele para nada, e serviria para cruzar dados.
+--  - O `user_id` como campo. O visitante pede pelo @nick e recebe pelo
+--    @nick. A exceção é a FOTO: o endereço público dela traz a pasta da
+--    conta (`avatars/<user_id>/...`), porque o Storage separa os arquivos
+--    assim. É o mesmo endereço que o app já mostra a quem tem conta, e
+--    sem sessão o id não abre nada (nenhuma função do visitante recebe
+--    `user_id`). Medido em 05/12/2026: o id só aparecia no `avatar_url`.
 --  - A obra arquivada (a mesma regra do link `?share=`).
 --  - `midia_id`, `link`, `serie`, `resenha`: a tela não mostra, então
 --    não desce para o navegador.
