@@ -75,24 +75,116 @@ export function variaveisDaMoldura({
   return vars;
 }
 
+// ---------- os movimentos, pelas mãos do script (Passo 16s, ADR 0067) ----------
+// No Android, o que está dentro de um `animateTransform` some: a Kuromi
+// e a cama da Soneca, partes das orelhas da Orelhas. Fronha, estrelas e
+// "Zzz", que não usam, aparecem; a parada (sem animação) sai inteira.
+// O script lê cada `animateTransform` e `animateMotion`, tira os dois
+// do SVG e escreve ele mesmo o `transform` de cada quadro, com a mesma
+// conta do SMIL (valores, keyTimes, discreto, linear, spline, begin,
+// additive). Opacidade, visibilidade e formas seguem no SMIL, que no
+// aparelho funciona.
+const MOVIMENTOS = `var segundos = function (v) {
+      var m = /^(-?[0-9.]+)(ms|s)?$/.exec(String(v || "0").trim());
+      return m ? parseFloat(m[1]) * (m[2] === "ms" ? 0.001 : 1) : 0;
+    };
+    var numeros = function (v) { return String(v).trim().split(/[\\s,]+/).map(Number); };
+    var curva = function (k, x) {
+      var lo = 0, hi = 1, t = x;
+      for (var i = 0; i < 32; i++) {
+        var cx = 3 * (1 - t) * (1 - t) * t * k[0] + 3 * (1 - t) * t * t * k[2] + t * t * t;
+        if (cx < x) lo = t; else hi = t;
+        t = (lo + hi) / 2;
+      }
+      return 3 * (1 - t) * (1 - t) * t * k[1] + 3 * (1 - t) * t * t * k[3] + t * t * t;
+    };
+    var lerAnimacao = function (a) {
+      var modo = a.getAttribute("calcMode") || (a.tagName === "animateMotion" ? "paced" : "linear");
+      var valores = a.getAttribute("values");
+      var lista = a.tagName === "animateMotion"
+        ? (a.getAttribute("keyPoints") || "0;1").split(";").map(function (v) { return [Number(v)]; })
+        : (valores ? valores.split(";") : [a.getAttribute("from"), a.getAttribute("to")]).map(numeros);
+      var n = lista.length;
+      var tempos = a.getAttribute("keyTimes")
+        ? a.getAttribute("keyTimes").split(";").map(Number)
+        : lista.map(function (_, i) { return modo === "discrete" ? i / n : i / Math.max(1, n - 1); });
+      var curvas = (a.getAttribute("keySplines") || "").split(";").filter(function (v) { return v.trim(); }).map(numeros);
+      var caminho = null;
+      if (a.tagName === "animateMotion") {
+        caminho = document.createElementNS(a.namespaceURI, "path");
+        caminho.setAttribute("d", a.getAttribute("path"));
+      }
+      return {
+        alvo: a.parentElement,
+        nome: a.tagName === "animateMotion" ? "movimento" : a.getAttribute("attributeName") || "transform",
+        tipo: a.getAttribute("type") || "translate",
+        soma: a.getAttribute("additive") === "sum",
+        inicio: segundos(a.getAttribute("begin")),
+        dur: segundos(a.getAttribute("dur")),
+        modo: modo, lista: lista, tempos: tempos, curvas: curvas, caminho: caminho,
+        total: caminho ? caminho.getTotalLength() : 0
+      };
+    };
+    var valorEm = function (an, t) {
+      if (t < an.inicio || !(an.dur > 0)) return null;
+      var p = ((t - an.inicio) % an.dur) / an.dur;
+      var L = an.lista, K = an.tempos, i = 0;
+      while (i + 1 < K.length && K[i + 1] <= p) i++;
+      if (an.modo === "discrete" || i + 1 >= L.length) return L[Math.min(i, L.length - 1)];
+      var f = (p - K[i]) / ((K[i + 1] - K[i]) || 1);
+      if (an.modo === "spline" && an.curvas[i]) f = curva(an.curvas[i], f);
+      return L[i].map(function (v, j) { return v + ((L[i + 1][j] === undefined ? v : L[i + 1][j]) - v) * f; });
+    };
+    var prepararMovimentos = function (svg) {
+      var anims = [].slice.call(svg.querySelectorAll("animateTransform, animateMotion")).map(lerAnimacao);
+      [].slice.call(svg.querySelectorAll("animateTransform, animateMotion")).forEach(function (a) { a.remove(); });
+      var grupos = [];
+      anims.forEach(function (an) {
+        var nome = an.nome === "movimento" ? "transform" : an.nome;
+        var g = grupos.filter(function (x) { return x.alvo === an.alvo && x.nome === nome; })[0];
+        if (!g) { g = { alvo: an.alvo, nome: nome, base: an.alvo.getAttribute(nome) || "", anims: [] }; grupos.push(g); }
+        g.anims.push(an);
+      });
+      return function (t) {
+        grupos.forEach(function (g) {
+          var feito = g.base, antes = "";
+          g.anims.forEach(function (an) {
+            var v = valorEm(an, t);
+            if (!v) return;
+            if (an.nome === "movimento") {
+              var pt = an.caminho.getPointAtLength(v[0] * an.total);
+              antes = "translate(" + pt.x + " " + pt.y + ") ";
+              return;
+            }
+            var parte = an.tipo + "(" + v.join(" ") + ")";
+            feito = an.soma ? (feito + " " + parte).trim() : parte;
+          });
+          g.alvo.setAttribute(g.nome, (antes + feito).trim());
+        });
+      };
+    };`;
+
 // ---------- o relógio contido da viva (Passo 16r, ADR 0067) ----------
 // Solto, o SMIL redesenha a 60 quadros por segundo, e cada quadro refaz os
-// filtros da arte inteira. No Android a WebView não dá conta das que têm
-// feTurbulence (Orelhas, Tracejada): partes somem no meio da animação.
-// O relógio do SVG fica parado e o script o adianta em passos: 12 por
-// segundo nessas, 30 nas outras. A linha do tempo é a mesma do site, só
-// amostrada; o "chacoalhar" das Orelhas já é de 4 quadros por segundo.
+// filtros da arte inteira. O relógio do SVG fica parado e o script o
+// adianta em passos: 12 por segundo nas com feTurbulence (Orelhas,
+// Tracejada), 30 nas outras. A linha do tempo é a mesma do site, só
+// amostrada; o "chacoalhar" das Orelhas já é de 4 quadros por segundo. A
+// cada passo, os movimentos são escritos pelo script (Passo 16s).
 const RELOGIO_CONTIDO = `if (svg && svg.pauseAnimations) {
+      var mover = prepararMovimentos(svg);
       var passo = svg.querySelector("feTurbulence") ? 1000 / 12 : 1000 / 30;
       var inicio = performance.now(), ultimo = -1;
       svg.pauseAnimations();
       var andar = function (agora) {
         var q = Math.floor((agora - inicio) / passo);
-        if (q !== ultimo) { ultimo = q; svg.setCurrentTime((q * passo) / 1000); }
+        if (q !== ultimo) { ultimo = q; svg.setCurrentTime((q * passo) / 1000); mover((q * passo) / 1000); }
         requestAnimationFrame(andar);
       };
       requestAnimationFrame(andar);
     }`;
+
+const PARADA = `if (svg && svg.pauseAnimations) { var mover = prepararMovimentos(svg); svg.pauseAnimations(); svg.setCurrentTime(0); mover(0); }`;
 
 const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
 
@@ -154,7 +246,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:transparent}
     window.molduraViva(c, ${JSON.stringify(id)});`
         : `m.innerHTML = await abrir(${JSON.stringify(arte)});
     var svg = m.querySelector("svg");
-    ${animar ? RELOGIO_CONTIDO : `if (svg && svg.pauseAnimations) { svg.pauseAnimations(); svg.setCurrentTime(0); }`}`
+    ${MOVIMENTOS}
+    ${animar ? RELOGIO_CONTIDO : PARADA}`
     }
     avisar("pronta");
   } catch (e) {

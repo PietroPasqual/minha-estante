@@ -1048,6 +1048,20 @@ No APK do 16q a Soneca seguia sem a Kuromi: some o que está num
 mesmo caminho da parada; as animações foram conferidas app × site no
 Chromium (no máximo 0,02% de diferença). Confirmação no próximo APK.
 
+**O APK com o 16r saiu em 04/12**, com o "pode gerar" do dono, do `main`
+7eee8b2 (PR #374): run 47432669900, artefato `estanty-teste`, 37,0 MB
+(36 993 520 bytes), válido até 18/12. A 1ª tentativa caiu no Gradle, que
+não baixou o plugin `foojay-resolver-convention` 1.0.0 do portal (rede,
+sem mudança no código); a 2ª passou. Falta o dono conferir a Kuromi, a
+Orelhas inteira e as "Suas tags" (roteiro, seção 0p).
+
+**Passo 16s (05/12):** no APK do 16r (vídeo do dono), a Soneca seguia sem
+a Kuromi e a cama. Some o que está num `animateTransform`, mesmo com o
+relógio parado. O script da página passa a escrever os movimentos
+(`animateTransform` e `animateMotion`) ele mesmo, na viva e na parada;
+conferido app × site no Chromium (no máximo 0,029%). Folga: 175 KiB.
+Falta o APK.
+
 ## 1. O modo de trabalho (não é opcional)
 
 O prompt mestre do dono estabelece regras que valeram em todos os passos e
