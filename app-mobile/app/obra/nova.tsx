@@ -7,6 +7,7 @@ import { Capa } from "@/componentes/Capa";
 import { Estrelas } from "@/componentes/Estrelas";
 import { IconeBusca, IconeTipo } from "@/componentes/Icones";
 import { Cartao } from "@/componentes/Cartao";
+import { Chip } from "@/componentes/FiltrosDaEstante";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
 import { useTema } from "@/design/tema";
@@ -506,6 +507,7 @@ export default function NovaObra() {
               rotulo={detalhes.favorito ? "★ Favorita" : "☆ Favoritar"}
               ativo={detalhes.favorito}
               corAtiva={cor.gold}
+              tintaAtiva={cor.sobreGold}
               aoTocar={() => {
                 void Haptics.selectionAsync();
                 mudarDetalhe({ favorito: !detalhes.favorito });
@@ -590,61 +592,6 @@ export default function NovaObra() {
         </>
       ) : null}
     </Tela>
-  );
-}
-
-function Chip({
-  rotulo,
-  ativo,
-  corAtiva,
-  aoTocar,
-  icone,
-  grade = false,
-}: {
-  rotulo: string;
-  ativo: boolean;
-  corAtiva?: string;
-  aoTocar: () => void;
-  icone?: (tinta: string) => React.ReactNode;
-  grade?: boolean;
-}) {
-  const { cor } = useTema();
-  // O `.chip.on` do Steely: aceso, ele se enche da cor do status (ou do
-  // vermelho, no tipo de mídia); apagado, é a superfície com a linha fina.
-  const fundo = ativo ? (corAtiva ?? cor.red) : cor.surface;
-  const tinta = ativo ? (corAtiva ? cor.sobreStatus : cor.sobreRed) : cor.muted;
-
-  return (
-    <Pressable
-      onPress={aoTocar}
-      accessibilityRole="button"
-      accessibilityState={{ selected: ativo }}
-      style={{
-        minHeight: 44,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: grade ? "center" : undefined,
-        flexBasis: grade ? "47%" : undefined,
-        flexGrow: grade ? 1 : undefined,
-        gap: 6,
-        borderWidth: borda.padrao,
-        borderColor: ativo ? fundo : cor.ink,
-        borderRadius: raio.pequeno,
-        paddingHorizontal: espaco.folgado,
-        backgroundColor: fundo,
-      }}
-    >
-      {icone ? icone(tinta) : null}
-      <Text
-        style={{
-          fontFamily: familias.corpoBold,
-          fontSize: 13,
-          color: tinta,
-        }}
-      >
-        {rotulo}
-      </Text>
-    </Pressable>
   );
 }
 

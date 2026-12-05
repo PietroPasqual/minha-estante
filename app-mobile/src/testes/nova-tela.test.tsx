@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { StyleSheet, type TextStyle, type ViewStyle } from "react-native";
 
 import { ProvedorDeTema } from "@/design/tema";
+import { cores } from "@/design/tokens";
 import type { SugestaoComNota } from "@/nucleo/catalogo/mesclar";
 import { uuidDeTeste } from "@/testes/uuid-de-teste";
 
@@ -164,6 +166,26 @@ describe("os detalhes na Nova obra", () => {
     mockRepo.mudarCampos.mockResolvedValue({});
     mockRepo.mudarNota.mockResolvedValue(undefined);
     mockRepo.adicionar.mockResolvedValue({ id: "tmp_1" });
+  });
+
+  // A cópia do chip que a Nova obra tinha deixava a letra no papel sobre
+  // o dourado: no claro, creme sobre amarelo. Agora é o chip da Estante,
+  // e o dourado leva a `sobreGold` (ADR 0075).
+  it("favoritar acende o dourado com a letra escura; o tipo escolhido é a tinta", () => {
+    abrir();
+    fireEvent.press(screen.getByRole("button", { name: "☆ Favoritar" }));
+    const favorita = screen.getByRole("button", { name: "★ Favorita" });
+    expect(StyleSheet.flatten(favorita.props.style as ViewStyle).backgroundColor).toBe(
+      cores.claro.gold
+    );
+    expect(StyleSheet.flatten(screen.getByText("★ Favorita").props.style as TextStyle).color).toBe(
+      cores.claro.sobreGold
+    );
+    const manga = screen.getByRole("button", { name: "Mangá/Manhwa" });
+    expect(manga.props.accessibilityState).toMatchObject({ selected: true });
+    expect(StyleSheet.flatten(manga.props.style as ViewStyle).backgroundColor).toBe(
+      cores.claro.ink
+    );
   });
 
   it("fechado por padrão; aberto, conta o que já foi preenchido", () => {

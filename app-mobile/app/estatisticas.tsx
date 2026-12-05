@@ -145,17 +145,24 @@ export default function Estatisticas() {
       {leituras.length > 0 ? (
         <>
           <TituloDeSecao>Últimos 6 meses</TituloDeSecao>
+          {/* O "Mapa | Colunas" é o `.chart-vista` do site, que acende no
+              vermelho de destaque — o único chip escolhido que fica
+              vermelho fora do status (ADR 0075). */}
           <View style={{ flexDirection: "row", gap: espaco.apertado }}>
             <Chip
               rotulo="Mapa"
               rotuloAcessivel="Mapa: um quadrado por dia, mostra constância"
               ativo={vista === "mapa"}
+              corAtiva={cor.red}
+              tintaAtiva={cor.sobreRed}
               aoTocar={() => trocarVista("mapa")}
             />
             <Chip
               rotulo="Colunas"
               rotuloAcessivel="Colunas: um mês por coluna, mostra volume"
               ativo={vista === "colunas"}
+              corAtiva={cor.red}
+              tintaAtiva={cor.sobreRed}
               aoTocar={() => trocarVista("colunas")}
             />
           </View>

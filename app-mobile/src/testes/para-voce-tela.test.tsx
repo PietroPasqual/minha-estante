@@ -408,7 +408,12 @@ describe("sem base: o convite", () => {
     );
     fireEvent.press(screen.getByLabelText("Terror"));
     await screen.findByText("Uzumaki");
-    expect(estilo().backgroundColor).toBe(cores.claro.red);
+    // Acende na tinta, como o `.chip.on` do site — e não no vermelho, que
+    // ali não dizia nada (ADR 0075). A borda continua na tinta.
+    expect(estilo()).toMatchObject({
+      backgroundColor: cores.claro.ink,
+      borderColor: cores.claro.ink,
+    });
     expect(screen.getByLabelText("Terror").props.accessibilityState).toMatchObject({
       selected: true,
     });

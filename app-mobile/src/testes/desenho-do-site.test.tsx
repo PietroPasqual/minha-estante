@@ -5,6 +5,7 @@ import type { ReactTestInstance } from "react-test-renderer";
 import { BotaoQueroComecar } from "@/componentes/BotaoQueroComecar";
 import { Capa } from "@/componentes/Capa";
 import { CartaoDaObra } from "@/componentes/CartaoDaObra";
+import { Chip } from "@/componentes/FiltrosDaEstante";
 import { IconeTV } from "@/componentes/Icones";
 import { Lombada } from "@/componentes/Lombada";
 import { CaixaVazia, LinhaEmoldurada } from "@/componentes/Moldura";
@@ -407,6 +408,80 @@ describe("o cartão chapado (ADR 0062)", () => {
     expect(caixa()).toMatchObject({
       backgroundColor: cores.claro.surface2,
       borderColor: cores.claro.red,
+    });
+  });
+});
+
+// ---------- a escolha é a tinta, como no site (ADR 0075) ----------
+// O chip escolhido era vermelho em quase todo lugar — os filtros, a
+// Privacidade, o tipo de mídia —, e a folha de filtros chegava a ter
+// quatro blocos vermelhos competindo com o "Ver N obras". No site, o
+// `.chip.on` é a tinta com a letra no papel; o vermelho fica para o que
+// quer dizer algo.
+describe("o chip escolhido", () => {
+  const caixa = (rotulo: string) =>
+    StyleSheet.flatten(screen.getByRole("button", { name: rotulo }).props.style as ViewStyle);
+  const letra = (rotulo: string) =>
+    StyleSheet.flatten(screen.getByText(rotulo).props.style as TextStyle);
+  const nada = () => {};
+
+  it("apagado: a superfície, com a borda e a letra na tinta", () => {
+    comTema(<Chip rotulo="Anime" ativo={false} aoTocar={nada} />);
+    expect(caixa("Anime")).toMatchObject({
+      backgroundColor: cores.claro.surface,
+      borderColor: cores.claro.ink,
+    });
+    expect(letra("Anime").color).toBe(cores.claro.ink);
+  });
+
+  it("escolhido: a tinta, com a letra no papel e a borda na tinta", () => {
+    comTema(<Chip rotulo="Anime" ativo aoTocar={nada} />);
+    expect(caixa("Anime")).toMatchObject({
+      backgroundColor: cores.claro.ink,
+      borderColor: cores.claro.ink,
+    });
+    expect(letra("Anime").color).toBe(cores.claro.paper);
+  });
+
+  it("a letra não vai para a caixa alta: as tags são texto da pessoa", () => {
+    comTema(<Chip rotulo="#seinen" ativo aoTocar={nada} />);
+    expect(letra("#seinen").textTransform).toBeUndefined();
+  });
+
+  it("com cor, acende na cor; o dourado leva a letra escura", () => {
+    comTema(
+      <>
+        <Chip
+          rotulo="Mapa"
+          ativo
+          corAtiva={cores.claro.red}
+          tintaAtiva={cores.claro.sobreRed}
+          aoTocar={nada}
+        />
+        <Chip
+          rotulo="★ Favorita"
+          ativo
+          corAtiva={cores.claro.gold}
+          tintaAtiva={cores.claro.sobreGold}
+          aoTocar={nada}
+        />
+      </>
+    );
+    expect(caixa("Mapa")).toMatchObject({
+      backgroundColor: cores.claro.red,
+      borderColor: cores.claro.ink,
+    });
+    expect(letra("Mapa").color).toBe(cores.claro.sobreRed);
+    expect(caixa("★ Favorita").backgroundColor).toBe(cores.claro.gold);
+    expect(letra("★ Favorita").color).toBe(cores.claro.sobreGold);
+  });
+
+  it("em grade, divide a linha em duas e centraliza", () => {
+    comTema(<Chip rotulo="Anime" ativo={false} grade aoTocar={nada} />);
+    expect(caixa("Anime")).toMatchObject({
+      flexBasis: "47%",
+      flexGrow: 1,
+      justifyContent: "center",
     });
   });
 });
