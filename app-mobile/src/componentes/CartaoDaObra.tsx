@@ -134,6 +134,7 @@ export function CartaoDaObra({
   aoFavoritar,
   aoSegurar,
   novos,
+  acaoAcessivel,
 }: {
   obra: Obra;
   aoAbrir: () => void;
@@ -143,6 +144,9 @@ export function CartaoDaObra({
   aoSegurar?: () => void;
   // capítulos que a conferida achou e ainda não foram vistos (ADR 0032)
   novos?: number;
+  // O deslize para a esquerda, para quem não arrasta (ADR 0072): o
+  // VoiceOver e o TalkBack a oferecem nas ações do cartão.
+  acaoAcessivel?: { rotulo: string; aoAcionar: () => void };
 }) {
   const { cor } = useTema();
   const tipo = tipoDe(obra);
@@ -175,6 +179,12 @@ export function CartaoDaObra({
             onLongPress={aoSegurar}
             accessibilityRole="button"
             accessibilityLabel={`Abrir ${obra.name}, ${tokensDeStatus[obra.status].rotulo}, ${progresso(obra)}${novosPorExtenso}`}
+            accessibilityActions={
+              acaoAcessivel ? [{ name: "mover", label: acaoAcessivel.rotulo }] : undefined
+            }
+            onAccessibilityAction={(e) => {
+              if (e.nativeEvent.actionName === "mover") acaoAcessivel?.aoAcionar();
+            }}
             style={{ flexDirection: "row", gap: espaco.padrao }}
           >
             <Capa url={obra.coverUrl} nome={obra.name} largura={58} altura={84} />
