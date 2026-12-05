@@ -60,6 +60,41 @@ class TrocarConteudo {
   }
 }
 
+// ---------- o curinga da SPA mora aqui, e não no _redirects ----------
+// No ar, a linha `/* /index.html 200` do `public/_redirects` não vale:
+// todo caminho que não é arquivo — /lista/x, /pietro — recebe o `404.html`
+// com status 404. Medido em 22/10/2026 (nota no README) e de novo em
+// 05/12/2026, quando estanty.com.br/pietro abriu "Não encontrado" no
+// celular. Duas causas documentadas da Cloudflare levam a isso, e as duas
+// valem aqui: ela não aplica o `_redirects` a pedido que passa por
+// Function (este middleware pega todos), e com um `404.html` no site ela
+// não trata o projeto como SPA. Até o perfil pelo endereço ninguém sentia,
+// porque o app só usava query string em `/`. No `vite dev` o curinga é do
+// próprio Vite, então lá o defeito não aparece.
+//
+// A regra é a mesma do `_redirects`: arquivo que existe é servido;
+// /assets/ que sumiu continua 404 de verdade (ver o comentário de lá); o
+// resto é rota do app e recebe o index.html com 200. Só a página de "Não
+// encontrado" é trocada — qualquer outra resposta passa como veio.
+async function rotaDoApp(request, env, resposta) {
+  if (resposta.status !== 404 || !ehHtml(resposta)) return resposta;
+  if (request.method !== "GET" && request.method !== "HEAD") return resposta;
+  const url = new URL(request.url);
+  if (url.pathname.startsWith("/assets/")) return resposta;
+  // Sem o acesso aos arquivos não há como trocar; fica o 404 de antes,
+  // que é ruim, mas não é pior do que era.
+  if (!env?.ASSETS?.fetch) return resposta;
+  try {
+    const app = await env.ASSETS.fetch(
+      new Request(new URL("/", url), { method: request.method, headers: request.headers })
+    );
+    // 304: o navegador já tem o index.html guardado para este endereço.
+    return app.ok || app.status === 304 ? app : resposta;
+  } catch {
+    return resposta;
+  }
+}
+
 export async function onRequest({ request, env, next }) {
   const url = new URL(request.url);
   const share = url.searchParams.get("share");
@@ -67,7 +102,7 @@ export async function onRequest({ request, env, next }) {
   // O caminho de todo mundo: sem `?share=` esta Function não faz nada
   // além de deixar passar. É a esmagadora maioria dos pedidos, incluindo
   // cada arquivo de /assets/.
-  const resposta = await next();
+  const resposta = await rotaDoApp(request, env, await next());
 
   // ---------- o perfil pelo endereço não vai para o buscador ----------
   // estanty.com.br/<nick> mostra, sem conta, o perfil de quem marcou

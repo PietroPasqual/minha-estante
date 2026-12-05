@@ -640,7 +640,11 @@ outra pessoa. O arquivo é idempotente — rodar de novo não perde linha.
   a Cloudflare Pages também ignora o curinga `/* /index.html 200` quando
   existe `404.html` — `/lib`, `/perfil` e qualquer caminho que não seja
   arquivo dão 404. Não afeta ninguém, porque o app só usa query string em
-  `/` (`?secao=`, `?share=`, `?lista=`). O `lib/adiado.js` continua
+  `/` (`?secao=`, `?share=`, `?lista=`). (*Nota de 05/12/2026:* passou a
+  afetar com o perfil pelo endereço, `estanty.com.br/<nick>`, que abriu
+  "Não encontrado" no ar. O curinga agora mora na `rotaDoApp` do
+  `functions/_middleware.js`, que troca esse 404 pelo `index.html`;
+  `/assets/` que sumiu continua 404.) O `lib/adiado.js` continua
   valendo: o `import()` falha do mesmo jeito, só que com 404 em vez de
   HTML.
 

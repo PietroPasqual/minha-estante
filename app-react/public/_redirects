@@ -21,4 +21,10 @@
 # ---------- o curinga da SPA ----------
 # Todo o resto é rota do app (/?share=..., /lista/...), tratada pelo
 # JavaScript. Sem isto, recarregar dentro do app daria 404.
+#
+# ATENÇÃO: no ar, esta linha NÃO vale (medido em 22/10 e 05/12/2026: o
+# caminho que não é arquivo recebia o 404.html). Quem faz o curinga de
+# verdade é a `rotaDoApp` do `functions/_middleware.js`, que explica o
+# porquê. Esta linha fica para quem servir o `dist/` sem a Function.
+# Mudou a regra aqui, mude lá.
 /*          /index.html   200

@@ -11,9 +11,11 @@
 // (ver hooks/usePerfilPorEndereco.js). Por isso não precisou mexer na
 // gramática da rota, nem no Voltar.
 //
-// A hospedagem já entrega o app para qualquer caminho (o curinga
-// `/* /index.html 200` do `public/_redirects`), e o service worker cai na
-// raiz quando está sem rede. Nada do lado do servidor precisou mudar.
+// A hospedagem entrega o app para qualquer caminho que não seja arquivo,
+// e o service worker cai na raiz quando está sem rede. Quem faz isso no
+// ar é a `rotaDoApp` do `functions/_middleware.js`, e não o curinga do
+// `public/_redirects`, que a Cloudflare ignora: confiar nele fez
+// estanty.com.br/pietro abrir "Não encontrado" no primeiro dia.
 
 // A mesma régua do cadastro (lib/perfilCadastro.js): o banco não guarda
 // nick fora dela, então o que não casa aqui não é nick, é outra coisa.
