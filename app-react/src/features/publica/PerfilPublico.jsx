@@ -22,7 +22,10 @@ import "./publica.css";
 // para o robô que lê o HTML depois de rodar o JavaScript e ignora o
 // cabeçalho. Ser achado pelo @ é o recurso; ser achado pelo Google, não
 // — quem marcou "Qualquer pessoa" pensou em quem usa o Estanty.
-function useSemIndice(nick, nome) {
+//
+// O título da aba fica o do HTML, de propósito: o app não reescreve
+// título em lugar nenhum (lib/titulo-busca.test.js).
+function useSemIndice() {
   useEffect(() => {
     const meta = document.createElement("meta");
     meta.name = "robots";
@@ -30,13 +33,6 @@ function useSemIndice(nick, nome) {
     document.head.appendChild(meta);
     return () => meta.remove();
   }, []);
-  useEffect(() => {
-    const antes = document.title;
-    document.title = nome ? `${nome} (@${nick}) · Estanty` : `@${nick} · Estanty`;
-    return () => {
-      document.title = antes;
-    };
-  }, [nick, nome]);
 }
 
 // ---------- o perfil de alguém, para quem não tem conta ----------
@@ -58,7 +54,7 @@ export default function PerfilPublico({ nick, aoEntrar, aoIndisponivel }) {
   const [obras, setObras] = useState([]);
   const [estante, setEstante] = useState("carregando"); // carregando | ok | erro
 
-  useSemIndice(nick, perfil?.nome);
+  useSemIndice();
   // O "carregando" volta aqui, no gesto, e não dentro dos efeitos: o
   // primeiro já nasce carregando, e só o "Tentar de novo" pede outra ida.
   const tentarDeNovo = () => {

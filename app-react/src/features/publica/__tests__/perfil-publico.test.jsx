@@ -64,7 +64,6 @@ beforeEach(() => {
   aoIndisponivel = vi.fn();
   perfilPorNick.mockReset();
   estantePorNick.mockReset().mockResolvedValue([]);
-  document.title = "Estanty";
 });
 afterEach(cleanup);
 
@@ -148,17 +147,15 @@ describe("quando dá errado", () => {
 });
 
 describe("o buscador", () => {
-  it("a página leva noindex e o nome no título, e devolve os dois ao sair", async () => {
+  it("a página leva noindex, e o tira ao sair", async () => {
     perfilPorNick.mockResolvedValue(perfil());
     const { unmount } = montar();
     await screen.findByText("Lendo tudo de Urasawa.");
 
     const meta = document.head.querySelector('meta[name="robots"]');
     expect(meta?.getAttribute("content")).toBe("noindex, nofollow");
-    expect(document.title).toBe("Pietro (@pietro) · Estanty");
 
     unmount();
     expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
-    expect(document.title).toBe("Estanty");
   });
 });

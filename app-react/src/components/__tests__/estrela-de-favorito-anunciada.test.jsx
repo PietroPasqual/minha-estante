@@ -78,7 +78,8 @@ describe("o botão de favoritar continua tendo nome", () => {
 describe("o marcador de favorito das estantes de leitura pode ser nomeado", () => {
   const TELAS = [
     "src/features/social/EstanteAmigo.jsx",
-    "src/features/publica/EstantePublica.jsx",
+    // a estante do link `?share=` e do perfil por endereço
+    "src/features/publica/PrateleiraPublica.jsx",
     "src/features/publica/ListaPublica.jsx",
   ];
 
@@ -106,7 +107,8 @@ describe("as estrelas de favorito das quatro superfícies são desenhadas", () =
     "src/components/Card.jsx",
     "src/features/estante/Estante.jsx",
     "src/features/social/EstanteAmigo.jsx",
-    "src/features/publica/EstantePublica.jsx",
+    // a estante do link `?share=` e do perfil por endereço
+    "src/features/publica/PrateleiraPublica.jsx",
     "src/features/publica/ListaPublica.jsx",
   ];
 
