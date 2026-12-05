@@ -30,6 +30,16 @@ type Props = {
 // Como no Steely: nada de faixa escura com textura. A aba abre com o título
 // grande à esquerda (a Pilha, que é o início, com a marca) e o avatar à
 // direita; a tela de cima, com os dois botões quadrados e o título no meio.
+//
+// ---------- com a borda vermelha do site embaixo (Passo 16y, ADR 0074) ----------
+// O `.masthead` do site termina numa borda de 5 na cor de destaque. É a
+// assinatura do topo do Estanty, e no app ela também separa o topo fixo
+// do que rola por baixo dele, que antes passava sem linha nenhuma. Aqui
+// são 4: no celular, 5 pesava. O fundo segue o papel, sem a textura.
+// Vale para os dois topos, o da aba e o da tela aberta por cima: o topo é
+// o mesmo lugar em todo o app.
+const BORDA_DO_TOPO = 4;
+
 export function Masthead({
   titulo,
   naAba = false,
@@ -51,6 +61,7 @@ export function Masthead({
   if (naAba) {
     return (
       <View
+        testID="topo-da-tela"
         style={{
           paddingTop: inserções.top + espaco.padrao,
           paddingBottom: espaco.apertado,
@@ -59,6 +70,8 @@ export function Masthead({
           alignItems: "center",
           gap: espaco.padrao,
           backgroundColor: cor.paper,
+          borderBottomWidth: BORDA_DO_TOPO,
+          borderBottomColor: cor.red,
         }}
       >
         {comMarca || !titulo ? (
@@ -111,6 +124,7 @@ export function Masthead({
 
   return (
     <View
+      testID="topo-da-tela"
       style={{
         paddingTop: inserções.top + espaco.apertado,
         paddingBottom: espaco.apertado,
@@ -119,6 +133,8 @@ export function Masthead({
         alignItems: "center",
         gap: espaco.respiro,
         backgroundColor: cor.paper,
+        borderBottomWidth: BORDA_DO_TOPO,
+        borderBottomColor: cor.red,
       }}
     >
       <BotaoDoTopo rotulo="Voltar" aoTocar={voltar}>

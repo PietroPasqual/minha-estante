@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { fireEvent, render, screen, within } from "@testing-library/react-native";
-import { ScrollView, StyleSheet, Text, type ViewStyle } from "react-native";
+import { ScrollView, StyleSheet, Text, type TextStyle, type ViewStyle } from "react-native";
 
 import type { ReactTestInstance } from "react-test-renderer";
 
@@ -11,8 +11,7 @@ import { IconeCasa, IconeGlobo, IconeLivroAberto, IconeLivroFechado } from "@/co
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { ESCALA_MAXIMA_DO_SIMBOLO } from "@/design/acessibilidade";
 import { ProvedorDeTema } from "@/design/tema";
-import { tom } from "@/design/tom";
-import { cores } from "@/design/tokens";
+import { cores, familias } from "@/design/tokens";
 
 // Os ícones do site (Passo 16d, ADR 0059): a casa do início, o livro da
 // Estante, o livro aberto do Ler e o globo do "For you".
@@ -165,6 +164,18 @@ describe("a Tela de uma aba", () => {
     expect(screen.getByRole("button", { name: "Perfil" })).toBeTruthy();
   });
 
+  // ---------- a borda vermelha do `.masthead` do site (ADR 0074) ----------
+  // Nos dois topos: o da aba e o da tela aberta por cima.
+  it("o topo termina na borda vermelha do site, na aba e na tela de cima", () => {
+    const borda = () =>
+      StyleSheet.flatten(screen.getByTestId("topo-da-tela").props.style as ViewStyle);
+    comTema(<Tela titulo="Estante" naAba />);
+    expect(borda()).toMatchObject({ borderBottomWidth: 4, borderBottomColor: cores.claro.red });
+    screen.unmount();
+    comTema(<Tela titulo="Perfil" />);
+    expect(borda()).toMatchObject({ borderBottomWidth: 4, borderBottomColor: cores.claro.red });
+  });
+
   it("o rodapé fica fora da rolagem, acima da barra do sistema", () => {
     comTema(
       <Tela titulo="Nova obra" rodape={<Text>Adicionar</Text>}>
@@ -248,45 +259,66 @@ describe("a barra de abas", () => {
   // ---------- o vermelho é da aba aberta (Passo 16c, ADR 0058) ----------
   // O dono, com a Descobrir aberta: "esse laranja é quando está
   // selecionado?". Era o Ler, vermelho sempre.
+  //
+  // Desde o ADR 0074, o vermelho da aba aberta é a `.bnav-marca` do site:
+  // o risco colado na borda de cima, com o ícone e o nome na tinta.
   const vermelhos = (raiz: ReactTestInstance) =>
     raiz.findAll(
       (no) =>
         typeof no.type === "string" &&
         StyleSheet.flatten(no.props.style as ViewStyle)?.backgroundColor === cores.claro.red
     );
-  // A pílula atrás do ícone da aba aberta, no tom do vermelho (ADR 0062).
-  const pilulas = (raiz: ReactTestInstance) =>
-    raiz.findAll(
-      (no) =>
-        typeof no.type === "string" &&
-        StyleSheet.flatten(no.props.style as ViewStyle)?.backgroundColor ===
-          tom(cores.claro.red, 0.14)
-    );
+  const marcas = (raiz: ReactTestInstance) => within(raiz).queryAllByTestId("marca-da-aba");
   const corDoIcone = (nome: keyof typeof ICONES_DA_BARRA) =>
     within(screen.getByRole("button", { name: nome })).UNSAFE_getByType(ICONES_DA_BARRA[nome]).props
       .cor as string;
+  const corDoRotulo = (nome: keyof typeof ICONES_DA_BARRA) =>
+    StyleSheet.flatten(
+      within(screen.getByRole("button", { name: nome })).getByText(nome).props.style as TextStyle
+    ).color;
 
   it("fora do Ler, o Ler é como as outras abas: nada vermelho, nem degrau", () => {
     montarBarra(3);
     const ler = screen.getByRole("button", { name: "Ler" });
     expect(vermelhos(ler)).toHaveLength(0);
+    expect(marcas(ler)).toHaveLength(0);
     expect(corDoIcone("Ler")).toBe(cores.claro.muted);
+    expect(corDoRotulo("Ler")).toBe(cores.claro.muted);
     expect(StyleSheet.flatten(ler.props.style as ViewStyle).marginTop ?? 0).toBe(0);
-    expect(pilulas(ler)).toHaveLength(0);
-    // a aba aberta: o ícone vermelho e a pílula no tom dele
-    expect(corDoIcone("Descobrir")).toBe(cores.claro.red);
-    expect(pilulas(screen.getByRole("button", { name: "Descobrir" }))).toHaveLength(1);
+    // a aba aberta: o ícone e o nome na tinta, e o risco vermelho em cima
+    expect(corDoIcone("Descobrir")).toBe(cores.claro.ink);
+    expect(corDoRotulo("Descobrir")).toBe(cores.claro.ink);
+    expect(marcas(screen.getByRole("button", { name: "Descobrir" }))).toHaveLength(1);
   });
 
-  it("no Ler, o vermelho vai para ele, e sai das outras", () => {
+  it("no Ler, a marca vai para ele, e sai das outras", () => {
     montarBarra(2);
-    expect(corDoIcone("Ler")).toBe(cores.claro.red);
-    expect(pilulas(screen.getByRole("button", { name: "Ler" }))).toHaveLength(1);
+    expect(corDoIcone("Ler")).toBe(cores.claro.ink);
+    expect(marcas(screen.getByRole("button", { name: "Ler" }))).toHaveLength(1);
     for (const nome of ["Home", "Estante", "Descobrir"] as const) {
       expect(corDoIcone(nome)).toBe(cores.claro.muted);
       expect(vermelhos(screen.getByRole("button", { name: nome }))).toHaveLength(0);
-      expect(pilulas(screen.getByRole("button", { name: nome }))).toHaveLength(0);
+      expect(marcas(screen.getByRole("button", { name: nome }))).toHaveLength(0);
     }
+  });
+
+  // A marca é uma só, vermelha, colada na borda de cima da barra (a barra
+  // tem `apertado` de folga em cima), e o rótulo tem o peso 800 do site.
+  it("a marca da aba aberta é o risco do site, colado na borda", () => {
+    montarBarra(1);
+    const marca = within(screen.getByRole("button", { name: "Estante" })).getByTestId(
+      "marca-da-aba"
+    );
+    expect(StyleSheet.flatten(marca.props.style as ViewStyle)).toMatchObject({
+      position: "absolute",
+      top: -8,
+      backgroundColor: cores.claro.red,
+    });
+    expect(screen.getAllByTestId("marca-da-aba")).toHaveLength(1);
+    const rotulo = within(screen.getByRole("button", { name: "Home" })).getByText("Home");
+    expect(StyleSheet.flatten(rotulo.props.style as TextStyle).fontFamily).toBe(
+      familias.corpoExtrabold
+    );
   });
 
   it("a aba ativa é a do estado, e o toque leva à rota", () => {

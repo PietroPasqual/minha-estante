@@ -28,6 +28,7 @@ import {
   IconeSelecionar,
 } from "@/componentes/Icones";
 import { Lombada } from "@/componentes/Lombada";
+import { CaixaVazia } from "@/componentes/Moldura";
 import { Masthead } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
 import { useTema } from "@/design/tema";
@@ -72,7 +73,7 @@ import { ESPERAS_DA_RELEITURA } from "@/recursos/conquistas/useConquistasDaConta
 import { ouvirEstante } from "@/recursos/estante/avisos";
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import type { Obra } from "@/recursos/estante/repositorio";
-import { mensagemDeVazio } from "@/recursos/estante/vazio";
+import { PASTA_VAZIA, mensagemDeVazio, type Vazio } from "@/recursos/estante/vazio";
 import { registrar } from "@/seguranca/logger";
 
 // ---------- a Estante (Passo 9a, ADR 0027) ----------
@@ -382,7 +383,7 @@ export default function Estante() {
     naPasta === null
       ? mensagemDeVazio({ carregando: carregando || naoLida, visiveis, todas, criterios })
       : naPasta.length === 0
-        ? "Nenhuma obra nesta pasta por aqui."
+        ? PASTA_VAZIA
         : null;
   const total = naPasta === null ? visiveis.length : naPasta.length;
 
@@ -726,7 +727,7 @@ function CabecalhoDaEstante({
   carregando: boolean;
   naoLida: boolean;
   filtrosAtivos: number;
-  vazio: string | null;
+  vazio: Vazio | null;
   aoMudar: (mudanca: MudancaDeFiltro & { aba?: NomeDeAba; busca?: string }) => void;
   aoLimpar: () => void;
   aoModo: (modo: Modo) => void;
@@ -825,9 +826,7 @@ function CabecalhoDaEstante({
         </View>
         {modos}
         {vazio ? (
-          <Text style={{ fontSize: tipografia.corpo.tamanho, color: cor.muted, lineHeight: 24 }}>
-            {vazio}
-          </Text>
+          <CaixaVazia titulo={vazio.titulo} texto={vazio.texto} rosto={vazio.rosto} />
         ) : null}
       </View>
     );
@@ -986,11 +985,7 @@ function CabecalhoDaEstante({
         </View>
       ) : null}
 
-      {vazio ? (
-        <Text style={{ fontSize: tipografia.corpo.tamanho, color: cor.muted, lineHeight: 24 }}>
-          {vazio}
-        </Text>
-      ) : null}
+      {vazio ? <CaixaVazia titulo={vazio.titulo} texto={vazio.texto} rosto={vazio.rosto} /> : null}
     </View>
   );
 }
