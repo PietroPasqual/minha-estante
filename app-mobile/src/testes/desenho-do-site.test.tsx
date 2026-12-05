@@ -10,6 +10,7 @@ import { Lombada } from "@/componentes/Lombada";
 import { CaixaVazia, LinhaEmoldurada } from "@/componentes/Moldura";
 import { Cartao } from "@/componentes/Cartao";
 import { ProvedorDeTema } from "@/design/tema";
+import { tom } from "@/design/tom";
 import { cores, familias } from "@/design/tokens";
 import type { Obra } from "@/recursos/estante/repositorio";
 
@@ -352,6 +353,26 @@ describe("as molduras da Descobrir", () => {
     expect(screen.queryByText("( ・_・)")).toBeNull();
     const caixa = screen.getByText("Ainda sem nada").parent?.parent;
     expect(StyleSheet.flatten(caixa?.props.style as ViewStyle).borderStyle).toBe("dashed");
+  });
+
+  // O `.empty` do site (ADR 0074): a borda na tinta a 40% e o título no
+  // `.big display`, Anton em caixa alta.
+  it("a caixa vazia é a do site: título em Anton e caixa alta, borda na tinta a 40%", () => {
+    comTema(<CaixaVazia titulo="Ainda sem nada" texto="Quando houver, aparece aqui." />);
+    const titulo = screen.getByRole("header", { name: "Ainda sem nada" });
+    expect(StyleSheet.flatten(titulo.props.style as TextStyle)).toMatchObject({
+      fontFamily: familias.marca,
+      textTransform: "uppercase",
+    });
+    expect(
+      StyleSheet.flatten(screen.getByTestId("caixa-vazia").props.style as ViewStyle).borderColor
+    ).toBe(tom(cores.claro.ink, 0.4));
+  });
+
+  it("o rostinho muda com o caso", () => {
+    comTema(<CaixaVazia titulo="Nada encontrado" texto="Tente outra busca." rosto="(・_・?)" />);
+    expect(screen.getByText("(・_・?)", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByText("( ・_・)", { includeHiddenElements: true })).toBeNull();
   });
 });
 

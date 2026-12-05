@@ -1111,6 +1111,16 @@ no +1 e no "+". Ficaram para depois o topo com a borda vermelha e a
 barra de abas com a tela vazia tracejada. 146 suítes, 3.802 testes.
 Folga: 159 KiB. Falta o APK.
 
+**Passo 16y (05/12):** o dono mandou continuar ("Pode continua") depois
+do merge do 16x. Foram as duas ideias que tinham ficado (ADR 0074): o
+topo com a borda vermelha do `.masthead` do site, na aba e na tela por
+cima; a barra de abas com o risco vermelho da `.bnav-marca` em cima da
+aba aberta, no lugar da pílula rosada; e a Estante vazia na caixa
+tracejada do `.empty`, com título em Anton. A frase da estante vazia
+ainda mandava tocar no "+" "no canto" (ele está no meio da barra desde o
+ADR 0062). 146 suítes, 3.807 testes. Folga: 158 KiB no iOS, 159 no
+Android. Falta o APK.
+
 ## 1. O modo de trabalho (não é opcional)
 
 O prompt mestre do dono estabelece regras que valeram em todos os passos e

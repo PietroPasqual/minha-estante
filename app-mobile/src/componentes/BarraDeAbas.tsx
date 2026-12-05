@@ -14,7 +14,6 @@ import {
 } from "@/componentes/Icones";
 import { ESCALA_MAXIMA_DO_SIMBOLO } from "@/design/acessibilidade";
 import { useTema } from "@/design/tema";
-import { tom } from "@/design/tom";
 import {
   DESTINOS_DA_FASE_1,
   borda,
@@ -60,13 +59,14 @@ type PropsDaBarra = Parameters<NonNullable<React.ComponentProps<typeof Tabs>["ta
 // No primeiro APK, "DESCOBRIR" quebrou em "DESCOBRI / R". O rótulo da aba
 // é moldura, como na barra de abas do iOS: cresce com o texto do sistema
 // até o teto dos símbolos, e não quebra.
+// O peso é o do `.bnav-txt` do site, 800; sem caixa alta, como lá.
 function Rotulo({ texto, cor }: { texto: string; cor: string }) {
   return (
     <Text
       numberOfLines={1}
       maxFontSizeMultiplier={ESCALA_MAXIMA_DO_SIMBOLO}
       style={{
-        fontFamily: familias.corpoSemibold,
+        fontFamily: familias.corpoExtrabold,
         fontSize: 12,
         textAlign: "center",
         color: cor,
@@ -83,11 +83,19 @@ function Rotulo({ texto, cor }: { texto: string; cor: string }) {
 // que antes era um botão flutuante só da Estante, longe das outras abas.
 //
 // Ele é AÇÃO, não destino: um círculo com o "+", com o nome embaixo, que
-// nunca fica "marcado". O "você está aqui" é outra coisa — o ícone e o
-// nome da aba aberta no vermelho, com a pílula clara atrás do ícone. Foi a
-// confusão do Ler vermelho fixo no meio da barra (Passo 16c, ADR 0058): um
-// destino pintado de destaque parecia selecionado. O "+" não é destino, e
-// o desenho dele diz isso.
+// nunca fica "marcado". O "você está aqui" é outra coisa. Foi a confusão
+// do Ler vermelho fixo no meio da barra (Passo 16c, ADR 0058): um destino
+// pintado de destaque parecia selecionado. O "+" não é destino, e o
+// desenho dele diz isso.
+//
+// ---------- o "você está aqui" é o do site (Passo 16y, ADR 0074) ----------
+// Era o ícone e o nome no vermelho, com a pílula rosada atrás do ícone.
+// Agora é a `.bnav-marca` do site: um risco vermelho curto colado na
+// borda de cima da barra, em cima da aba aberta, com o ícone e o nome na
+// tinta. As outras ficam na `muted`. O vermelho sai do ícone e vai para
+// uma marca só, que não se confunde com o "+" vermelho do meio.
+const MARCA_DA_ABA = { largura: 28, altura: 4 } as const;
+
 export function BarraDeAbas({ state, navigation }: PropsDaBarra) {
   const { cor } = useTema();
   const router = useRouter();
@@ -114,7 +122,7 @@ export function BarraDeAbas({ state, navigation }: PropsDaBarra) {
   const aba = (destino: Destino) => {
     const ativo = estaAtivo(destino);
     const Icone = ICONES[destino];
-    const tinta = ativo ? cor.red : cor.muted;
+    const tinta = ativo ? cor.ink : cor.muted;
 
     return (
       <Pressable
@@ -125,19 +133,33 @@ export function BarraDeAbas({ state, navigation }: PropsDaBarra) {
         accessibilityState={{ selected: ativo }}
         style={{ flex: 1, alignItems: "center", gap: 2, minHeight: 56, paddingTop: 2 }}
       >
+        {ativo ? (
+          // Colada na borda: a barra tem `apertado` de folga em cima, e a
+          // marca sobe esse tanto para fora da aba.
+          <View
+            testID="marca-da-aba"
+            style={{
+              position: "absolute",
+              top: -espaco.apertado,
+              width: MARCA_DA_ABA.largura,
+              height: MARCA_DA_ABA.altura,
+              borderBottomLeftRadius: 3,
+              borderBottomRightRadius: 3,
+              backgroundColor: cor.red,
+            }}
+          />
+        ) : null}
         <View
           style={{
             width: 52,
             height: 30,
-            borderRadius: raio.pequeno,
             alignItems: "center",
             justifyContent: "center",
-            backgroundColor: ativo ? tom(cor.red, 0.14) : "transparent",
           }}
         >
           <Icone tamanho={22} cor={tinta} />
         </View>
-        <Rotulo texto={ROTULOS[destino]} cor={ativo ? cor.red : cor.muted} />
+        <Rotulo texto={ROTULOS[destino]} cor={tinta} />
       </Pressable>
     );
   };
