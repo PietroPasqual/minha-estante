@@ -1,4 +1,4 @@
-# 0070 — Os controles que se veem: interruptor, modo da Estante, barras e tema
+# 0070 — Os controles que se veem: interruptor, modo da Estante, barras, tema, estrelas e alvos
 
 Data: 2026-12-05
 Situação: aceita no código; falta o olho do dono no aparelho (regra 11)
@@ -57,6 +57,46 @@ do sistema.
   174 KiB nas duas (era 175).
 - Prévia web: Ler, Estante, Estatísticas, Aparência, estante pública e
   Privacidade, no escuro e no claro.
+
+## A segunda rodada: a varredura de todas as rotas
+
+O dono pediu "Valida mais". Além do portão, rodaram:
+
+- **`npm run vetores`:** 27 geradores, 27 vetores, sem deriva contra a
+  web (com o `app-react` instalado do zero). A `main` não tinha andado.
+- **O manifesto do Android de verdade** (`expo prebuild` numa cópia fora
+  do repositório, lida e apagada): o app declara só `INTERNET` e
+  `VIBRATE`; as três indesejadas saem com `tools:node="remove"`. O aviso
+  do `expo-system-ui` é o do ADR 0055, e segue com o dono.
+- **Uma varredura da prévia** (script de rascunho, fora do repositório):
+  as 23 rotas, nos dois temas, a 412 e a 360 pontos (um celular
+  pequeno), procurando erro de página, conteúdo vazando da largura, texto
+  cortado e alvo de toque menor que 44. **Zero erros de página e nada
+  vazando**, nas 92 combinações.
+
+Os alvos que a prévia mede pequenos foram conferidos no código, porque a
+web ignora o `hitSlop`: os chips de gênero, o "Ver tudo", o "Trocar" e o
+link do detalhe já têm folga; os links "Termos de uso" e "Política de
+privacidade" da Entrar estão dentro de uma frase, que a WCAG 2.5.8 isenta;
+o interruptor nativo tem o alvo do sistema. Os que eram de verdade:
+
+5. **As meias-estrelas da nota tinham 15 de largura** — menos que o
+   mínimo de 24 da WCAG 2.5.8, e dar nota ímpar pedia mira (o site passou
+   pelo mesmo e foi a 44 e a 52). Agora cada estrela tem 48, e cada
+   metade, 24 por 48. E a estrela é a do site (`IconeEstrela`, a do
+   favorito): a apagada era o "★" na `linha` (a tinta a 16%), e sem nota
+   as cinco quase não se viam.
+6. **Lista, Grade e Lombadas tinham 38 de altura**: a folga vai até a
+   borda da trilha, 48. O **recolher** dos cartões do Perfil (40) ganhou 4
+   de folga em volta; as **abas Perfil e Configurações** (40), 4 em cima
+   e embaixo. **Arquivar e Apagar** (43) ganharam o piso do controle, 48.
+7. **A 360, "17 obras" virava "17 ob…"** na Estante: a contagem pode ir a
+   duas linhas. E no Personalizar a dica de uma moldura trancada tinha
+   limite de 3 linhas, que cortava justo o progresso ("(1792/2500)"): o
+   limite saiu.
+
+Depois: `npm run conferir` com 144 suítes e 3.759 testes; a varredura
+de novo, sem os cortes; orçamento com 174 KiB de folga.
 
 ## Rollback
 

@@ -18,6 +18,7 @@ import { useUserId } from "@/dados/useUserId";
 import { ESCALA_MAXIMA_DO_SIMBOLO } from "@/design/acessibilidade";
 import { useTema } from "@/design/tema";
 import {
+  ALTURA_DO_CONTROLE,
   borda,
   espaco,
   familias,
@@ -354,8 +355,10 @@ export default function DetalheDaObra() {
             borderWidth: borda.padrao,
             borderColor: cor.ink,
             borderRadius: raio.pequeno,
+            minHeight: ALTURA_DO_CONTROLE,
             paddingVertical: espaco.padrao,
             alignItems: "center",
+            justifyContent: "center",
           }}
         >
           <Text style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}>
@@ -371,8 +374,10 @@ export default function DetalheDaObra() {
             borderWidth: borda.padrao,
             borderColor: cor.red,
             borderRadius: raio.pequeno,
+            minHeight: ALTURA_DO_CONTROLE,
             paddingVertical: espaco.padrao,
             alignItems: "center",
+            justifyContent: "center",
           }}
         >
           <Text style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.red }}>

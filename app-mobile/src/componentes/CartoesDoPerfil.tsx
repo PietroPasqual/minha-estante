@@ -77,6 +77,8 @@ export function CartaoDoPerfil({
             accessibilityRole="button"
             accessibilityLabel={`${recolhido ? "Mostrar" : "Recolher"} ${alca}`}
             accessibilityState={{ expanded: !recolhido }}
+            // o desenho é de 40, como o do site; o toque, de 48
+            hitSlop={4}
             style={{
               width: 40,
               height: 40,
@@ -113,6 +115,8 @@ export function AbasDoPerfil({ ativa }: { ativa: "perfil" | "config" }) {
         accessibilityRole="tab"
         accessibilityLabel={rotulo}
         accessibilityState={{ selected: ligada }}
+        // a trilha em volta (o respiro e a borda) completa os 48 do toque
+        hitSlop={{ top: 4, bottom: 4 }}
         style={{
           flex: 1,
           minHeight: 40,

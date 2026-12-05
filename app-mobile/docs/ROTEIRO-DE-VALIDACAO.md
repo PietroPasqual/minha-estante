@@ -243,6 +243,11 @@ se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
       contorno visível; só a do 10 vermelha.
 - [ ] Aparência. **Deve:** a opção marcada tem o círculo com o ponto
       vermelho, e o ponto anda com o toque.
+- [ ] Detalhe de uma obra → Nota: dar 7 (meia estrela) e 8 com o
+      polegar, sem mirar. **Deve:** acertar de primeira; sem nota, as
+      cinco estrelas aparecem com o contorno.
+- [ ] Num celular pequeno (360 de largura, se houver): a Estante mostra
+      "17 obras" inteiro (em duas linhas, se precisar).
 
 ## 1. Entrar
 

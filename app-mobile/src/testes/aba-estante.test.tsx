@@ -349,6 +349,16 @@ describe("os modos", () => {
     expect(fundo("Grade")).toBe(cores.claro.ink);
     expect(fundo("Lista")).toBe("transparent");
   });
+
+  it("cada modo alcança 48 de altura: 38 de desenho e a folga até a borda da trilha", async () => {
+    await abrir();
+    for (const nome of ["Lista", "Grade", "Lombadas"]) {
+      const botao = screen.getByRole("button", { name: nome });
+      const altura = Number(StyleSheet.flatten(botao.props.style).height);
+      const folga = botao.props.hitSlop as { top: number; bottom: number };
+      expect(altura + folga.top + folga.bottom).toBe(48);
+    }
+  });
 });
 
 describe("tocar numa obra", () => {

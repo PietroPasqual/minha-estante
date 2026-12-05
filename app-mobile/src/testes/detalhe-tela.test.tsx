@@ -1,8 +1,9 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
-import { Linking } from "react-native";
+import { Linking, StyleSheet } from "react-native";
 
 import { IconeLapis } from "@/componentes/Icones";
 import { ProvedorDeTema } from "@/design/tema";
+import { ALTURA_DO_CONTROLE } from "@/design/tokens";
 import type { Obra } from "@/recursos/estante/repositorio";
 
 // ---------- o detalhe leva à edição e abre o link (ADR 0034) ----------
@@ -82,6 +83,16 @@ async function abrir(campos: Partial<Obra> = {}) {
 beforeEach(() => jest.clearAllMocks());
 
 describe("o detalhe", () => {
+  // Medidos na prévia com 43: um ponto abaixo do alvo. Agora têm o piso do
+  // controle (Passo 16t, ADR 0070).
+  it("arquivar e apagar têm a altura do controle", async () => {
+    await abrir();
+    for (const nome of ["Arquivar obra", "Apagar obra"]) {
+      const botao = screen.getByRole("button", { name: nome });
+      expect(StyleSheet.flatten(botao.props.style).minHeight).toBe(ALTURA_DO_CONTROLE);
+    }
+  });
+
   it("o botão leva à tela de editar a obra", async () => {
     await abrir();
     // o lápis do "Editar" do site, e não o ✎ (Passo 16d, ADR 0059)

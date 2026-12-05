@@ -1069,7 +1069,13 @@ desligado (agora um componente só, `Interruptor`, com as cores do
 site), o modo aberto da Estante (a marca de tinta), as barras comuns dos
 gráficos (a borda na tinta) e a escolha do tema (o círculo do rádio). O
 `montar.sh` da prévia não montava desde o 16m (faltava o `.lzma`).
-Depois: 143 suítes, 3.752 testes. Folga: 174 KiB. Falta o APK.
+Depois: 143 suítes, 3.752 testes. Folga: 174 KiB. Na segunda rodada
+("Valida mais"): vetores sem deriva, o manifesto do Android lido, e uma
+varredura das 23 rotas nos dois temas a 412 e a 360 (zero erros de
+página, nada vazando). Ela achou as meias-estrelas da nota com 15 de
+largura (agora 24, e a estrela do site), quatro controles abaixo de 48
+(agora com folga ou piso) e dois textos cortados a 360. Depois: 144
+suítes, 3.759 testes. Falta o APK.
 
 ## 1. O modo de trabalho (não é opcional)
 
