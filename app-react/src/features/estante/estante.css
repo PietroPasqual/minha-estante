@@ -1489,6 +1489,14 @@
   /* O segmentado dentro da camada ocupa a linha inteira: ali ele é a
      escolha principal do bloco, e não um controle ao lado de um título. */
   .seg-largo { display: flex; width: 100%; }
+  /* Até 379px as quatro ordens não cabiam: com 12px de cada lado, elas
+     pediam 315px e a camada a 320 tem 297 por dentro. O "Nota" ficava
+     cortado pela metade, e só aparecia arrastando para o lado — sem nada
+     dizendo que dava para arrastar. Tirar 6px de cada lado devolve ~48px;
+     a altura (o alvo de toque) não muda. */
+  @media (max-width: 379px) {
+    .seg-largo .seg-item { padding-inline: 6px; }
+  }
   .filtro-tipos, .filtro-tags { display: flex; flex-wrap: wrap; gap: 7px; }
   .filtro-modo { margin-top: 10px; }
   .filtro-nota { width: 100%; }
