@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "Estanty — marcar capítulo",
+  "short_name": "Estanty",
+  "version": "1.0.0",
+  "description": "Um clique na página do capítulo e o Estanty pergunta: marcar este capítulo na sua estante?",
+  "homepage_url": "https://estanty.com.br/",
+  "minimum_chrome_version": "121",
+  "icons": {
+    "16": "icones/icone-16.png",
+    "32": "icones/icone-32.png",
+    "48": "icones/icone-48.png",
+    "128": "icones/icone-128.png"
+  },
+  "action": {
+    "default_title": "Marcar este capítulo no Estanty",
+    "default_icon": {
+      "16": "icones/icone-16.png",
+      "32": "icones/icone-32.png"
+    }
+  },
+  "background": {
+    "service_worker": "fundo.js",
+    "scripts": ["fundo.js"]
+  },
+  "permissions": ["activeTab"],
+  "commands": {
+    "_execute_action": {
+      "suggested_key": { "default": "Alt+Shift+E" },
+      "description": "Marcar este capítulo no Estanty"
+    }
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "extensao@estanty.com.br",
+      "strict_min_version": "121.0",
+      "data_collection_permissions": { "required": ["none"] }
+    }
+  }
+}

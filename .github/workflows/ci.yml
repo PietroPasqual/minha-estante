@@ -77,6 +77,12 @@ jobs:
       - name: Higiene do repositório
         run: bash .github/scripts/higiene-do-repositorio.sh
 
+      # A extensão do navegador (`extensao/`) não tem `package.json`: a
+      # conferência é o `node:test` puro, com o Node que já vem na máquina
+      # do Actions. Ela trava a promessa de permissão mínima.
+      - name: Extensão do navegador
+        run: node --test extensao/conferir.mjs
+
       # ---------- o CI também é código ----------
       # Um erro de digitação num `${{ }}`, uma chave no nível errado ou
       # um `needs:` apontando para job que não existe só aparecem quando

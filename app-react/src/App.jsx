@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, useEffect } from "react";
+import { Fragment, lazy, Suspense, useEffect, useState } from "react";
 import { AnimatePresence } from "motion/react";
 import { useAuth } from "./hooks/useAuth";
 import { useSync } from "./hooks/useSync";
@@ -24,6 +24,7 @@ import { adiar } from "./lib/adiado";
 import { chaveRascunhoObra } from "./lib/rascunhoObra";
 import { ler } from "./lib/armazenamento";
 import { guiaEspera, onboardingEncerrado, onboardingIniciado } from "./lib/onboarding";
+import { lerAtalho } from "./lib/atalhoCapitulo";
 
 // Modais raros e a estante pública viram "pedaços" carregados só quando
 // abertos — quem faz login não baixa o código do Guia, da roleta, etc.
@@ -64,6 +65,9 @@ const SessaoLeituraGlobal = lazy(() =>
 // pendurá-la lá dentro seria pendurá-la num componente que ainda não
 // está na tela.
 const EscolherObraFoco = lazy(() => adiar(() => import("./features/sessao/EscolherObraFoco")));
+// O "marcar capítulo" que chega pelo endereço (a extensão do navegador e
+// o "Onde parei no mangá?"): só quem abre um desses links baixa o código.
+const AtalhoCapitulo = lazy(() => adiar(() => import("./features/estante/AtalhoCapitulo")));
 const OnboardingInicial = lazy(() =>
   adiar(() => import("./features/onboarding/OnboardingInicial"))
 );
@@ -120,6 +124,11 @@ export default function App() {
   const carregandoObras = useStore((s) => s.carregando);
   const estanteVazia = useStore((s) => s.obras.length === 0);
   const forcarOnboarding = busca.get("onboarding") === "1";
+  // Lido UMA vez, na chegada: o atalho sai do endereço quando a pergunta
+  // fecha, e não pode voltar a abrir num redesenho. Sem sessão ele espera
+  // no endereço; a porta de entrada não o apaga, e depois do login ele
+  // aparece.
+  const [atalho, setAtalho] = useState(() => lerAtalho(location.search));
   const mostrarOnboarding = forcarOnboarding || estanteVazia || onboardingIniciado(user?.id);
   // O componente some sozinho quando encerrado; aqui a pergunta é se ele
   // vai, de fato, ocupar a tela — é o que decide se o Guia espera.
@@ -196,6 +205,13 @@ export default function App() {
           <ErrorBoundary>
             <Suspense fallback={null}>
               <OnboardingInicial key={user.id} forcar={forcarOnboarding} />
+            </Suspense>
+          </ErrorBoundary>
+        )}
+        {atalho && !carregandoObras && (
+          <ErrorBoundary aoFechar={() => setAtalho(null)}>
+            <Suspense fallback={null}>
+              <AtalhoCapitulo atalho={atalho} onFechar={() => setAtalho(null)} />
             </Suspense>
           </ErrorBoundary>
         )}

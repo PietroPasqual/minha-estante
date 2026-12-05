@@ -54,9 +54,26 @@ describe("o mapa do site", () => {
 
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
 
-  it("lista a página inicial", () => {
-    expect(locs, "o sitemap não lista nenhuma URL").toHaveLength(1);
+  it("lista a página inicial primeiro, e o resto no mesmo domínio", () => {
+    expect(locs.length, "o sitemap não lista nenhuma URL").toBeGreaterThan(0);
     expect(locs[0]).toMatch(/^https:\/\/[^/]+\/$/);
+    for (const loc of locs) expect(loc.startsWith(locs[0]), loc).toBe(true);
+  });
+
+  // Toda página listada precisa EXISTIR como arquivo: o curinga da SPA
+  // responde 200 para qualquer caminho, e o Google indexaria o app vazio
+  // no lugar de uma página que sumiu.
+  it("cada página além da inicial é um arquivo estático de verdade", () => {
+    for (const loc of locs.slice(1)) {
+      const caminho = new URL(loc).pathname;
+      const arquivo = resolve(
+        process.cwd(),
+        "public",
+        "." + caminho,
+        caminho.endsWith("/") ? "index.html" : ""
+      );
+      expect(existsSync(arquivo), `${loc} não tem ${arquivo}`).toBe(true);
+    }
   });
 
   // ---------- o sitemap não pode entregar token ----------
