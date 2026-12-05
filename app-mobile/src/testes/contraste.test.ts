@@ -193,6 +193,28 @@ describe.each(NOMES_DE_TEMA)("paleta %s", (tema) => {
     expect(contraste(cor.contorno, cor.surface)).toBeGreaterThanOrEqual(3);
   });
 
+  // O interruptor (`Interruptor`): o trilho é o limite do controle sobre o
+  // fundo, e a bolinha é o que diz a posição. Os dois são componente de
+  // interface, 3:1, nos dois estados — com o trilho na `surface2` e a
+  // bolinha no papel, desligado ficava em 1,1:1 e não aparecia.
+  it("o interruptor aparece desligado e ligado, sobre o papel e o cartão", () => {
+    const reprovados = [
+      { estado: "desligado", trilho: cor.contorno, bolinha: cor.ink },
+      { estado: "ligado", trilho: cor.red, bolinha: cor.sobreRed },
+    ].flatMap(({ estado, trilho, bolinha }) =>
+      [
+        ...(["paper", "surface"] as const).map((base) => ({
+          par: `trilho ${estado} sobre ${base}`,
+          razao: contraste(trilho, cor[base]),
+        })),
+        { par: `bolinha ${estado} sobre o trilho`, razao: contraste(bolinha, trilho) },
+      ]
+        .filter(({ razao }) => razao < 3)
+        .map(({ par, razao }) => `${par}: ${razao.toFixed(2)}`)
+    );
+    expect(reprovados).toEqual([]);
+  });
+
   it("a tinta passa AA sobre o tom de cada selo, aviso e escolha", () => {
     const reprovados = [...DE_STATUS, "gold" as const].flatMap((tinta) =>
       (["paper", "surface"] as const)

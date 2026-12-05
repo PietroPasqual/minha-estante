@@ -1,7 +1,9 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 
 import { IconeClaquete } from "@/componentes/Icones";
 import { ProvedorDeTema } from "@/design/tema";
+import { cores } from "@/design/tokens";
 import { avisarEstante } from "@/recursos/estante/avisos";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { sumiu } from "@/testes/esperar";
@@ -333,6 +335,29 @@ describe("os modos", () => {
     expect(screen.getByLabelText("Berserk, Lendo")).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "Lista" }));
     expect(screen.getByLabelText("Avançar um capítulo de Berserk")).toBeTruthy();
+  });
+
+  // O escolhido tem a marca de tinta do `.seg-marca` do site; com a
+  // `surface2`, no escuro, não se via qual modo estava aberto.
+  it("o modo aberto tem a marca de tinta, e ela anda com o toque", async () => {
+    await abrir();
+    const fundo = (nome: string) =>
+      StyleSheet.flatten(screen.getByRole("button", { name: nome }).props.style).backgroundColor;
+    expect(fundo("Lista")).toBe(cores.claro.ink);
+    expect(fundo("Grade")).toBe("transparent");
+    fireEvent.press(screen.getByRole("button", { name: "Grade" }));
+    expect(fundo("Grade")).toBe(cores.claro.ink);
+    expect(fundo("Lista")).toBe("transparent");
+  });
+
+  it("cada modo alcança 48 de altura: 38 de desenho e a folga até a borda da trilha", async () => {
+    await abrir();
+    for (const nome of ["Lista", "Grade", "Lombadas"]) {
+      const botao = screen.getByRole("button", { name: nome });
+      const altura = Number(StyleSheet.flatten(botao.props.style).height);
+      const folga = botao.props.hitSlop as { top: number; bottom: number };
+      expect(altura + folga.top + folga.bottom).toBe(48);
+    }
   });
 });
 

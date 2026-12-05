@@ -8,8 +8,10 @@ import {
   type ReactNode,
 } from "react";
 import { Appearance, useColorScheme } from "react-native";
+import * as SystemUI from "expo-system-ui";
 
 import { ESCOLHA_PADRAO, esquemaNativo, temaDe, type EscolhaDeTema } from "@/nucleo/aparencia";
+import { registrar } from "@/seguranca/logger";
 
 import { cores, type NomeDeTema, type Paleta } from "./tokens";
 
@@ -54,6 +56,17 @@ export function ProvedorDeTema({
   );
 
   const nome = temaDe(escolha, esquema);
+
+  // A janela nativa, atrás das telas, fica na cor do papel do tema (ADR
+  // 0071). Sem isto ela é o branco ou o cinza padrão do Android, que
+  // aparece numa transição ou quando o teclado empurra a tela. Na abertura,
+  // antes de o código carregar, vale a cor fixa do `app.json`, a da
+  // abertura. Falhar aqui não impede nada, mas é dito no log (regra 5).
+  useEffect(() => {
+    Promise.resolve()
+      .then(() => SystemUI.setBackgroundColorAsync(cores[nome].paper))
+      .catch((e: unknown) => registrar.aviso("não deu para pintar o fundo da janela", e));
+  }, [nome]);
   const valor = useMemo<ValorDoTema>(
     () => ({ nome, cor: cores[nome], escolha, escolher }),
     [nome, escolha, escolher]

@@ -1,9 +1,10 @@
 import { Stack, useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, Switch, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, Text, View } from "react-native";
 
 import { Chip } from "@/componentes/FiltrosDaEstante";
 import { Cartao } from "@/componentes/Cartao";
+import { Interruptor } from "@/componentes/Interruptor";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
 import { useTema } from "@/design/tema";
@@ -240,7 +241,7 @@ export default function Privacidade() {
         }}
       >
         <Text style={{ ...forte, flex: 1 }}>Mostrar o nível no perfil</Text>
-        <Switch
+        <Interruptor
           value={atual.mostrarNivel}
           disabled={salvando}
           onValueChange={(v) =>
@@ -250,7 +251,6 @@ export default function Privacidade() {
             )
           }
           accessibilityLabel="Mostrar o nível no perfil"
-          trackColor={{ true: cor.ink, false: cor.linha }}
         />
       </View>
       <Text style={fraco}>

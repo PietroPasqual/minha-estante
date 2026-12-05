@@ -54,11 +54,13 @@ export function GraficoDeBarras({
                     testID={`barra-${b.chave}`}
                     style={{
                       height: `${Math.max(piso, (v / maximo) * 85)}%`,
-                      // fina de propósito: o gráfico é miúdo, e a borda do site (2, na tinta) o encheria (ADR 0066)
+                      // fina de propósito: o gráfico é miúdo, e a borda do site (2) o encheria (ADR 0066).
+                      // Mas na tinta, como o `.bar` do site: na `linha`, com a `surface2` dentro,
+                      // a barra que não é destaque quase sumia nos dois temas.
                       borderWidth: 1,
-                      borderColor: cor.linha,
+                      borderColor: b.destaque ? cor.red : cor.ink,
                       borderRadius: 3,
-                      backgroundColor: b.destaque ? cor.red : cor.surface2,
+                      backgroundColor: b.destaque ? cor.red : cor.surface,
                     }}
                   />
                 </>

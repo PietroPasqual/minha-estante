@@ -2,9 +2,10 @@ import * as Crypto from "expo-crypto";
 import * as Haptics from "expo-haptics";
 import { Stack } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, Switch, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 
 import { Cartao } from "@/componentes/Cartao";
+import { Interruptor } from "@/componentes/Interruptor";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { local } from "@/dados/local";
 import { useUserId } from "@/dados/useUserId";
@@ -245,13 +246,11 @@ export default function Compartilhar() {
                   </Text>
                   <Text style={textoMenor}>{estado.ligada ? "Ativada" : "Desativada"}</Text>
                 </View>
-                <Switch
+                <Interruptor
                   value={estado.ligada}
                   onValueChange={alternar}
                   disabled={ocupado}
                   accessibilityLabel="Estante pública"
-                  trackColor={{ true: cor.green, false: cor.surface2 }}
-                  thumbColor={cor.paper}
                 />
               </View>
             </Cartao>

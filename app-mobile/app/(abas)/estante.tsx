@@ -675,16 +675,20 @@ function CabecalhoDaEstante({
             accessibilityRole="button"
             accessibilityLabel={m.rotulo}
             accessibilityState={{ selected: ativo }}
+            // 38 de desenho dentro da trilha; o toque vai até a borda dela, 48
+            hitSlop={{ top: 5, bottom: 5 }}
             style={{
               width: 44,
               height: 38,
               alignItems: "center",
               justifyContent: "center",
               borderRadius: raio.pequeno,
-              backgroundColor: ativo ? cor.surface2 : "transparent",
+              // a marca do escolhido é a tinta, com o ícone no papel (o
+              // `.seg-marca` do site): a `surface2` mal se via no escuro
+              backgroundColor: ativo ? cor.ink : "transparent",
             }}
           >
-            <Icone tamanho={20} cor={ativo ? cor.ink : cor.muted} />
+            <Icone tamanho={20} cor={ativo ? cor.paper : cor.muted} />
           </Pressable>
         );
       })}
@@ -779,8 +783,10 @@ function CabecalhoDaEstante({
       </View>
 
       <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}>
+        {/* Duas linhas: num celular de 360, o segmentado e os dois botões
+            deixam uns 46 pontos, e "17 obras" virava "17 ob…" (Passo 16t). */}
         <Text
-          numberOfLines={1}
+          numberOfLines={2}
           style={{ flex: 1, fontFamily: familias.corpo, fontSize: 14, color: cor.muted }}
         >
           {carregando

@@ -6,6 +6,7 @@
     "orientation": "portrait",
     "scheme": "estanty",
     "userInterfaceStyle": "automatic",
+    "backgroundColor": "#181410",
     "newArchEnabled": true,
     "icon": "./assets/icone.png",
     "splash": {

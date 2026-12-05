@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from "react-native";
 
+import { IconeEstrela } from "@/componentes/Icones";
 import { useTema } from "@/design/tema";
 import { espaco } from "@/design/tokens";
 
@@ -14,38 +15,48 @@ export const NOTA_MAXIMA = 10;
 export const ESTRELAS = 5;
 export const PASSO = 1;
 
-const LARGURA = 30;
-const ALTURA = 44;
+// 48 por estrela, e cada metade com 24 de largura: o mínimo de alvo da
+// WCAG 2.5.8. Com 30, a metade tinha 15, e dar nota ímpar pedia mira (o
+// site passou pelo mesmo e foi a 44, e a 52 no celular).
+const LARGURA = 48;
+const ALTURA = 48;
+const DESENHO = 36;
 
 export const rotuloDaNota = (nota: number | null | undefined): string =>
   nota === null || nota === undefined ? "sem nota" : `${nota} de ${NOTA_MAXIMA}`;
 
 // ---------- a meia estrela é recortada, e não um caractere ----------
-// Existe glifo de meia estrela em Unicode, e ele não está em toda fonte de
-// sistema: onde falta sai o retângulo vazio, e a pessoa vê a nota virar um
-// defeito. Duas camadas do MESMO "★" — uma apagada por baixo, outra cheia
-// dentro de uma caixa de metade da largura — desenham a metade com o
-// desenho que já está na tela.
+// A estrela é a do site (`IconeEstrela`, a mesma do favorito): apagada, o
+// traço na `muted`; acesa, o traço na tinta e o miolo dourado. A meia é a
+// cheia por cima da apagada, dentro de uma caixa de metade da largura.
+// Antes era o "★" com a apagada na `linha` (a tinta a 16%): sem nota, as
+// cinco quase não se viam.
 function Estrela({ preenchimento }: { preenchimento: 0 | 0.5 | 1 }) {
-  const { cor } = useTema();
-
+  const centro = {
+    width: LARGURA,
+    height: ALTURA,
+    alignItems: "center",
+    justifyContent: "center",
+  } as const;
   return (
-    <View style={{ width: LARGURA, height: ALTURA, justifyContent: "center" }}>
-      <Text style={{ fontSize: 26, lineHeight: 30, color: cor.linha }}>★</Text>
-      {preenchimento > 0 ? (
+    <View style={centro}>
+      <IconeEstrela tamanho={DESENHO} cheia={preenchimento === 1} />
+      {preenchimento === 0.5 ? (
         <View
+          testID="meia-estrela"
           pointerEvents="none"
           style={{
             position: "absolute",
             left: 0,
             top: 0,
             bottom: 0,
-            width: preenchimento === 1 ? LARGURA : LARGURA / 2,
+            width: LARGURA / 2,
             overflow: "hidden",
-            justifyContent: "center",
           }}
         >
-          <Text style={{ fontSize: 26, lineHeight: 30, color: cor.gold }}>★</Text>
+          <View style={centro}>
+            <IconeEstrela tamanho={DESENHO} cheia />
+          </View>
         </View>
       ) : null}
     </View>
@@ -55,7 +66,7 @@ function Estrela({ preenchimento }: { preenchimento: 0 | 0.5 | 1 }) {
 // ---------- meia nota sem meio controle ----------
 // A nota da web vai de 0,5 em 0,5. Num toque de polegar não dá para pedir
 // que a pessoa acerte metade de um alvo, então cada estrela tem duas metades
-// tocáveis, e a altura de 44 pt dá o alvo que a largura não dá. Tocar de
+// tocáveis, de 24 por 48. Tocar de
 // novo no valor atual limpa a nota — é como se desfaz sem um botão "limpar"
 // ocupando a linha.
 export function Estrelas({
@@ -73,7 +84,7 @@ export function Estrelas({
       accessibilityRole="adjustable"
       accessibilityLabel="Nota"
       accessibilityValue={{ min: 0, max: NOTA_MAXIMA, now: atual, text: rotuloDaNota(nota) }}
-      style={{ flexDirection: "row", alignItems: "center" }}
+      style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center" }}
     >
       {Array.from({ length: ESTRELAS }, (_, i) => i + 1).map((posicao) => (
         <View key={posicao}>

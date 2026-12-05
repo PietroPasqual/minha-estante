@@ -1062,6 +1062,29 @@ relógio parado. O script da página passa a escrever os movimentos
 conferido app × site no Chromium (no máximo 0,029%). Folga: 175 KiB.
 Falta o APK.
 
+**Passo 16t (05/12):** o app validado numa cópia limpa (lint, Prettier,
+`tsc`, 142 suítes e 3.740 testes antes do passo, audit e SDK) e quatro
+controles que mal se viam, achados na prévia (ADR 0070): o interruptor
+desligado (agora um componente só, `Interruptor`, com as cores do
+site), o modo aberto da Estante (a marca de tinta), as barras comuns dos
+gráficos (a borda na tinta) e a escolha do tema (o círculo do rádio). O
+`montar.sh` da prévia não montava desde o 16m (faltava o `.lzma`).
+Depois: 143 suítes, 3.752 testes. Folga: 174 KiB. Na segunda rodada
+("Valida mais"): vetores sem deriva, o manifesto do Android lido, e uma
+varredura das 23 rotas nos dois temas a 412 e a 360 (zero erros de
+página, nada vazando). Ela achou as meias-estrelas da nota com 15 de
+largura (agora 24, e a estrela do site), quatro controles abaixo de 48
+(agora com folga ou piso) e dois textos cortados a 360. Depois: 144
+suítes, 3.759 testes. Falta o APK.
+
+**Passo 16u (05/12):** o dono decidiu instalar o `expo-system-ui`
+(pendência do ADR 0055). O tema já seguia sem ele; o que faltava era a
+cor da janela nativa atrás das telas, que ficava no branco ou cinza do
+Android. A janela nasce na cor da abertura (`backgroundColor` no
+`app.json`) e o `ProvedorDeTema` a pinta com o papel do tema a cada troca
+(ADR 0071). 144 suítes, 3.762 testes. Folga: 171 KiB. Falta o APK, e a
+prévia precisa ser montada de novo.
+
 ## 1. O modo de trabalho (não é opcional)
 
 O prompt mestre do dono estabelece regras que valeram em todos os passos e

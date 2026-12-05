@@ -230,6 +230,25 @@ se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
 - [ ] Nova obra → Tags: aparecem "Suas tags" (as das outras obras); digitar
       "se" mostra só as que têm "se"; tocar põe no campo com a vírgula.
 
+## 0q. Os controles que se veem (Passo 16t, ADR 0070)
+
+- [ ] Ler → "Ao terminar", nos dois temas. **Deve:** o interruptor
+      desligado aparece (trilho cinza, bolinha escura no claro e clara no
+      escuro); ligado, o trilho é vermelho.
+- [ ] O mesmo na estante pública (Configurações → Privacidade → link) e
+      em "Mostrar o nível no perfil".
+- [ ] Estante: tocar Lista, Grade e Lombadas. **Deve:** o escolhido fica
+      cheio de tinta, com o ícone claro.
+- [ ] Estatísticas → "Como você dá nota". **Deve:** cada barra com o
+      contorno visível; só a do 10 vermelha.
+- [ ] Aparência. **Deve:** a opção marcada tem o círculo com o ponto
+      vermelho, e o ponto anda com o toque.
+- [ ] Detalhe de uma obra → Nota: dar 7 (meia estrela) e 8 com o
+      polegar, sem mirar. **Deve:** acertar de primeira; sem nota, as
+      cinco estrelas aparecem com o contorno.
+- [ ] Num celular pequeno (360 de largura, se houver): a Estante mostra
+      "17 obras" inteiro (em duas linhas, se precisar).
+
 ## 1. Entrar
 
 - [ ] Criar a conta de teste. **Deve:** dizer "Conta criada. Confira seu
@@ -293,8 +312,11 @@ se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
 - [ ] Conta → Aparência: claro, escuro e "do sistema". O teclado e os
       alertas devem acompanhar.
 - [ ] **No Android, com o sistema no escuro e a Aparência em "do
-      sistema":** o app deve abrir escuro, sem clarão branco. Se não abrir,
-      é o `expo-system-ui` que falta (ADR 0055).
+      sistema":** o app deve abrir escuro, sem clarão branco (ADR 0071).
+- [ ] **Sistema no claro e Aparência em "Escuro":** abrir o app. **Deve:**
+      a abertura escura passa para o app escuro sem piscar branco.
+      Abrir o teclado numa busca: atrás dele, nada branco. Sair pelo
+      "voltar" e reabrir: continua escuro (ADR 0071).
 
 ## 6. Descobrir
 

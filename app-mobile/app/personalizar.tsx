@@ -426,10 +426,10 @@ function Opcao({
       >
         {trancada ? `🔒 ${rotulo}` : rotulo}
       </Text>
+      {/* Sem limite de linhas: o fim da dica é o progresso ("1792/2500"), e
+          num celular de 360 o limite de 3 cortava justo ele (Passo 16t). */}
       {detalhe ? (
-        <Text numberOfLines={3} style={{ fontSize: 12, lineHeight: 16, color: cor.muted }}>
-          {detalhe}
-        </Text>
+        <Text style={{ fontSize: 12, lineHeight: 16, color: cor.muted }}>{detalhe}</Text>
       ) : null}
     </Pressable>
   );
