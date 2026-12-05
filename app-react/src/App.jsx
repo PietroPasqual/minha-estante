@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, useEffect } from "react";
+import { Fragment, lazy, Suspense, useEffect, useState } from "react";
 import { AnimatePresence } from "motion/react";
 import { useAuth } from "./hooks/useAuth";
 import { useSync } from "./hooks/useSync";
@@ -10,6 +10,7 @@ import { useDepoimentosPendentes } from "./hooks/useDepoimentosPendentes";
 import { useRota } from "./hooks/useRota";
 import { usePerfilPorEndereco } from "./hooks/usePerfilPorEndereco";
 import { ehPublica } from "./lib/rota";
+import { nickDoCaminho } from "./lib/perfilPorEndereco";
 import { useIdiomaDoDocumento } from "./hooks/useIdiomaDoDocumento";
 import { useAtualizacao } from "./hooks/useAtualizacao";
 import { useStore } from "./store/useStore";
@@ -57,6 +58,7 @@ const EscreverDepoimentoModal = lazy(() =>
 );
 const EstantePublica = lazy(() => adiar(() => import("./features/publica/EstantePublica")));
 const ListaPublica = lazy(() => adiar(() => import("./features/publica/ListaPublica")));
+const PerfilPublico = lazy(() => adiar(() => import("./features/publica/PerfilPublico")));
 const SessaoLeituraGlobal = lazy(() =>
   adiar(() => import("./features/sessao/SessaoLeituraGlobal"))
 );
@@ -151,6 +153,13 @@ export default function App() {
   // Chamado aqui, antes dos `return` de cima, porque hook não pode
   // depender de caminho.
   const corDaTela = useCorDaTela();
+  // ---------- estanty.com.br/<nick> sem conta ----------
+  // Quem chega sem sessão vê o perfil aberto a todos (PerfilPublico.jsx)
+  // até pedir para entrar: `portaDoPerfil` guarda o modo pedido ("login"
+  // ou "cadastro"). "indisponivel" é o banco sem a função ainda — volta
+  // à porta de entrada com o aviso do @, que era a tela antes disto.
+  const [portaDoPerfil, setPortaDoPerfil] = useState(null);
+  const nickNoEndereco = nickDoCaminho(location.pathname);
 
   // Antes da sessão, como o `?share=`: quem abre um link público não
   // espera ver tela de login, e a maioria de quem abre nem tem conta.
@@ -170,9 +179,27 @@ export default function App() {
   }
   if (carregandoSessao) return <div className="loading mono">carregando…</div>;
   if (!user) {
+    if (nickNoEndereco && !portaDoPerfil) {
+      return (
+        <>
+          <Suspense fallback={<div className="loading mono">carregando…</div>}>
+            <PerfilPublico
+              nick={nickNoEndereco}
+              aoEntrar={setPortaDoPerfil}
+              aoIndisponivel={() => setPortaDoPerfil("indisponivel")}
+            />
+          </Suspense>
+          <Toast />
+        </>
+      );
+    }
+    const vindoDoPerfil = nickNoEndereco && portaDoPerfil && portaDoPerfil !== "indisponivel";
     return (
       <>
-        <PortaDeEntrada />
+        <PortaDeEntrada
+          portaInicial={vindoDoPerfil ? portaDoPerfil : null}
+          aoVoltar={vindoDoPerfil ? () => setPortaDoPerfil(null) : null}
+        />
         <Suspense fallback={null}>{recoveryAberto && <RecoveryModal />}</Suspense>
         <Toast />
       </>

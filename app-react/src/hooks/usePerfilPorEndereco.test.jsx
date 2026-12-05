@@ -126,8 +126,9 @@ describe("estanty.com.br/<nick>", () => {
     expect(useStore.getState().amigoPerfilAberto).toBeNull();
   });
 
-  // Sem sessão a porta de entrada é a tela, e o caminho espera na barra
-  // pelo login (que é na mesma página e não troca o endereço).
+  // Sem sessão a tela é o perfil aberto a todos (PerfilPublico.jsx) ou a
+  // porta de entrada, e o caminho espera na barra pelo login (que é na
+  // mesma página e não troca o endereço).
   it("sem sessão não pergunta nada e não mexe no endereço", async () => {
     irPara("/pietro");
     render(<Bancada ativo={false} meuId={null} />);

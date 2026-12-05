@@ -583,6 +583,8 @@ Todas com `search_path = ''` depois desta revisão.
 | `aparencia_publica(uuid)` | anon, logado | D | perfis_share, perfis | — | não | — | mantida |
 | `registrar_visita_share(uuid)` | anon, logado | D | perfis_share | visitas | dono não conta | 30/h por link | teto |
 | `nick_disponivel(text)` | anon, logado | D | perfis | — | ignora o próprio | não (ver riscos) | mantida |
+| `perfil_por_nick(text)` | anon, logado | D | perfis, leituras, obras (só a soma), bloqueios | — | bloqueio com quem pergunta | não (ver riscos) | **nova** (`perfil-sem-login.sql`): só perfil em "Qualquer pessoa"; totais só com a estante também; sem `user_id` |
+| `estante_por_nick(text)` | anon, logado | D | perfis, obras, bloqueios | — | bloqueio com quem pergunta | não (ver riscos) | **nova**: só com perfil E estante em "Qualquer pessoa"; sem nota, sem arquivada |
 | `atividade_visivel_para(uuid, uuid)` | logado (política de `atividades`) | A | atividades, amizades, seguidores, perfis, bloqueios | — | **sim** (novo) | — | oráculo fechado |
 | `eh_membro(uuid)` | logado (políticas de grupo) | A | grupo_membros | — | sim | — | mantida |
 | `ha_bloqueio(uuid, uuid)` | logado (14 políticas) | A | bloqueios | — | sim (par com quem pergunta) | — | mantida |
@@ -633,8 +635,8 @@ e a senha vazada; os demais desta tabela não aparecem mais.
 | Public bucket allows listing (3 baldes) | sim | **resolvido** | — | — |
 | Function Search Path Mutable | possível no `carimbar_updated_at` numa instalação nova | **nenhum** | — | — |
 | RLS enabled, no policy (INFO) | `em_alta`, os dois `_backup` | **12**: esses 3 + `buscas` + as 8 tabelas de `interno` | **sim** | tabelas lidas só por função definer; `interno` sem USAGE para a API; backups sem acesso de cliente |
-| Security definer executável por `anon` | as públicas | **6**: estante_publica, colecao_publica, resumo_publico, aparencia_publica, registrar_visita_share, nick_disponivel | **sim** | link público e cadastro; o uuid do link é a credencial |
-| Security definer executável por `authenticated` | dezenas | **30** depois do corte (**32** antes dele): as 23 só de quem tem conta (classes A/B da seção 4) + `pode_ver_perfil` (dos depoimentos, que só existem em produção — seção 1) + as 6 públicas; as 2 do servidor e as 2 portas antigas fora. Num banco montado só pelo repositório, sem os depoimentos: 29 (31 antes do corte) | **sim** | são a API do app; cada uma valida `auth.uid()`, é portão de política, ou é pública por link |
+| Security definer executável por `anon` | as públicas | **8**: estante_publica, colecao_publica, resumo_publico, aparencia_publica, registrar_visita_share, nick_disponivel, perfil_por_nick, estante_por_nick | **sim** | link público, perfil por @nick e cadastro; o uuid do link é a credencial; o perfil por @nick só abre o que a pessoa marcou "Qualquer pessoa" |
+| Security definer executável por `authenticated` | dezenas | **32** depois do corte (**34** antes dele): as 23 só de quem tem conta (classes A/B da seção 4) + `pode_ver_perfil` (dos depoimentos, que só existem em produção — seção 1) + as 8 públicas; as 2 do servidor e as 2 portas antigas fora. Num banco montado só pelo repositório, sem os depoimentos: 31 (33 antes do corte) | **sim** | são a API do app; cada uma valida `auth.uid()`, é portão de política, ou é pública por link |
 | RLS policy always true | `erros` (INSERT para qualquer um) | **não listado** pelo Advisor de 24/09 — a política continua `with check (true)` para INSERT | **sim** | registro de erro antes do login; tem teto de tamanho e retenção de 90 dias |
 
 Os dois `_backup` (`leituras_invalidas_backup`,
@@ -686,7 +688,11 @@ sem USAGE para a API) ou apagar — **nunca automaticamente**.
 3. **Linhas já misturadas pelo defeito do MAL/TMDB** continuam como
    estão até alguém decidir (consulta no fim do `catalogo-com-fronteira.sql`).
 4. **`nick_disponivel` e `buscar_por_nick`** respondem se um @nick existe
-   — é o recurso. Sem limite por conta (o primeiro roda sem sessão).
+   — é o recurso. Sem limite por conta (o primeiro roda sem sessão). O
+   mesmo vale para `perfil_por_nick` e `estante_por_nick`
+   (estanty.com.br/<nick>): quem adivinha um @nick vê o que a pessoa
+   marcou "Qualquer pessoa", e nada além — perfil em "Amigos" ou "Só eu"
+   responde como @nick inexistente.
 5. ~~`nao_lidas()` contava mensagem de quem você bloqueou~~ — corrigido
    em `nao-lidas-sem-bloqueado.sql`, com prova (seção 8 do
    `provas-seguranca.sql`).

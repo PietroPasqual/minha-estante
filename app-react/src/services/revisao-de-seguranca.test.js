@@ -34,6 +34,7 @@ const NOVOS = [
   "catalogo-capa-sem-mangadex.sql",
   "metricas-com-limite.sql",
   "nao-lidas-sem-bloqueado.sql",
+  "perfil-sem-login.sql",
   "definer-privilegio-minimo.sql",
   "catalogo-corte.sql",
   "unaccent-fora-do-public.sql",
@@ -55,8 +56,9 @@ const classeNaMatriz = (nome) => {
   return m ? m[1] : null;
 };
 
-// As seis que existem para quem NÃO tem conta. Fechar uma delas quebra o
-// link público ou o cadastro, e o sintoma aparece longe daqui.
+// As oito que existem para quem NÃO tem conta. Fechar uma delas quebra o
+// link público, o perfil por estanty.com.br/<nick> ou o cadastro, e o
+// sintoma aparece longe daqui.
 const PUBLICAS = [
   "estante_publica",
   "colecao_publica",
@@ -64,6 +66,8 @@ const PUBLICAS = [
   "aparencia_publica",
   "registrar_visita_share",
   "nick_disponivel",
+  "perfil_por_nick",
+  "estante_por_nick",
 ];
 
 // As INVOKER que o app chama: dependem da RLS, e estão num bloco próprio
@@ -156,7 +160,7 @@ describe("a matriz das RPCs", () => {
     expect(classeNaMatriz(nome)).toBe("visitante");
   });
 
-  it("só as seis são do visitante", () => {
+  it("só as oito são do visitante", () => {
     const visitantes = [...matriz.matchAll(/\('public\.(\w+)\([^']*\)',\s*'visitante'\)/g)].map(
       (m) => m[1]
     );
@@ -192,8 +196,8 @@ describe("a matriz das RPCs", () => {
     expect(["servidor", "ate_o_corte", "ninguem"]).not.toContain(classeNaMatriz(nome));
   });
 
-  // Rodar o fechar-anon.sql de novo não pode fechar nenhuma das seis.
-  it("o fechar-anon.sql poupa as seis", () => {
+  // Rodar o fechar-anon.sql de novo não pode fechar nenhuma das oito.
+  it("o fechar-anon.sql poupa as oito", () => {
     const fechar = semComentario(ler(SQL, "fechar-anon.sql"));
     const lista = fechar.match(/precisam_do_visitante text\[\] := array\[([\s\S]*?)\]/);
     expect(lista).toBeTruthy();

@@ -28,7 +28,13 @@ const Demonstracao = lazy(() => adiar(() => import("./Demonstracao")));
 // nunca viu a apresentação, e um "Voltar" para uma tela que não existiu
 // seria uma porta para lugar nenhum — por isso a prop `aoVoltar` só é
 // passada quando a montagem começou pela apresentação.
-export default function PortaDeEntrada() {
+//
+// ---------- quem chegou pelo perfil de alguém ----------
+// `portaInicial` e `aoVoltar` vêm do perfil aberto sem conta
+// (estanty.com.br/<nick>, PerfilPublico.jsx): quem tocou "Criar minha
+// conta" cai direto no cadastro, e o "← Voltar" devolve ao perfil — que
+// é de onde a pessoa veio, e não a apresentação, que ela nunca viu.
+export default function PortaDeEntrada({ portaInicial = null, aoVoltar = null } = {}) {
   // A resposta do armazenamento é lida UMA vez e guardada: é ela que diz
   // se houve apresentação nesta visita, e essa pergunta não muda depois
   // que a pessoa avança — só a porta muda.
@@ -46,12 +52,17 @@ export default function PortaDeEntrada() {
   // motivo (ver `erroDoLink` no AuthScreen). O "← Voltar" continua,
   // porque a apresentação existe nesta visita.
   const [porta, setPorta] = useState(
-    () => inicio || (erroDoLink(window.location.hash, window.location.search) ? "login" : null)
+    () =>
+      portaInicial ||
+      inicio ||
+      (erroDoLink(window.location.hash, window.location.search) ? "login" : null)
   );
   // ---------- quem chegou por estanty.com.br/<nick> ----------
-  // Perfil só se vê com conta. A porta diz de quem é o perfil que o link
-  // pediu, e o caminho fica na barra: depois de entrar, o perfil abre
-  // sozinho (ver hooks/usePerfilPorEndereco.js).
+  // A porta diz de quem é o perfil que o link pediu, e o caminho fica na
+  // barra: depois de entrar, o perfil abre sozinho, dentro do app (ver
+  // hooks/usePerfilPorEndereco.js). Sem conta, o perfil aberto a todos
+  // já aparece antes desta porta (PerfilPublico.jsx); ela só chega aqui
+  // direto quando o banco ainda não tem a função daquela tela.
   const [nickNoEndereco] = useState(() => nickDoCaminho(window.location.pathname));
   const [carregandoDemo, iniciarDemo] = useTransition();
   const botaoDemo = useRef(null);
@@ -103,7 +114,7 @@ export default function PortaDeEntrada() {
           ) : porta ? (
             <AuthScreen
               modoInicial={porta}
-              aoVoltar={inicio ? undefined : () => setPorta(null)}
+              aoVoltar={aoVoltar || (inicio ? undefined : () => setPorta(null))}
               aoAjuda={abrirAjuda}
             />
           ) : (

@@ -212,6 +212,110 @@ begin
   end if;
 end $$;
 
+-- ---------- o perfil por estanty.com.br/<nick>, sem conta ----------
+-- (perfil-sem-login.sql) A régua é a de Configurações → Privacidade:
+-- perfil em "Qualquer pessoa" abre o cabeçalho; a estante, o nível e os
+-- destaques só com a estante TAMBÉM em "Qualquer pessoa". Por padrão o
+-- perfil nasce aberto e a estante em "Amigos" — é o caso da Ana.
+do $$
+declare
+  n   bigint;
+  sai text;
+  j   jsonb;
+begin
+  -- Beto abre a estante para qualquer pessoa; Caio fecha o perfil.
+  update public.perfis set estante_visivel = 'publico'
+   where user_id = 'bbbbbbbb-0000-0000-0000-00000000000b';
+  update public.perfis set visibilidade = 'amigos'
+   where user_id = 'cccccccc-0000-0000-0000-00000000000c';
+  -- E a nota do Beto vira PÚBLICA: nem assim ela sai para quem não tem
+  -- conta (o notas-no-perfil.sql a reservou a quem tem). `execute`
+  -- porque a coluna nasce no notas-no-perfil.sql.
+  if exists (select 1 from information_schema.columns
+              where table_schema = 'public' and table_name = 'obras_notas'
+                and column_name = 'publica') then
+    execute 'update public.obras_notas set publica = true where obra_id = $1'
+      using 'b0000000-0000-0000-0000-000000000001'::uuid;
+  end if;
+
+  set local role anon;
+  perform set_config('request.jwt.claim.sub', '', true);
+
+  -- Ana: o perfil abre, a estante não.
+  j := public.perfil_por_nick('ana');
+  if j is null then
+    raise exception '1b: perfil em "Qualquer pessoa" não abriu para o visitante';
+  end if;
+  if (j ->> 'estante_aberta')::boolean then
+    raise exception '1b: estante em "Amigos" marcada como aberta';
+  end if;
+  if jsonb_typeof(j -> 'totais') is distinct from 'null' then
+    raise exception '1b: o nível de quem fechou a estante saiu no perfil público';
+  end if;
+  select count(*) into n from public.estante_por_nick('ana');
+  if n <> 0 then
+    raise exception '1b: estante em "Amigos" abriu % obra(s) para o visitante', n;
+  end if;
+
+  -- Beto: os dois abertos — a estante abre, sem a nota, nem a pública.
+  select count(*) into n from public.estante_por_nick('beto');
+  if n <> 1 then
+    raise exception '1b: estante em "Qualquer pessoa" devolveu % obra(s), esperava 1', n;
+  end if;
+  select string_agg(x::text, ' ') into sai from public.estante_por_nick('beto') x;
+  if sai like '%segredo-da-nota%' then
+    raise exception '1b: a estante por @nick carregou a anotação';
+  end if;
+  j := public.perfil_por_nick('BETO ');
+  if j is null or not (j ->> 'estante_aberta')::boolean
+     or jsonb_typeof(j -> 'totais') is distinct from 'object' then
+    raise exception '1b: o perfil do Beto não abriu com a estante (o @ ignora caixa e espaço)';
+  end if;
+  if j::text like '%bbbbbbbb%' or j::text like '%@exemplo.test%' then
+    raise exception '1b: o perfil público entregou o id ou o e-mail da conta';
+  end if;
+
+  -- Caio: perfil em "Amigos" responde como quem não existe.
+  if public.perfil_por_nick('caio') is not null then
+    raise exception '1b: perfil em "Amigos" abriu para o visitante';
+  end if;
+  select count(*) into n from public.estante_por_nick('caio');
+  if n <> 0 then raise exception '1b: a estante do perfil fechado abriu'; end if;
+  if public.perfil_por_nick('ninguem_aqui') is not null then
+    raise exception '1b: @nick inexistente devolveu perfil';
+  end if;
+
+  reset role;
+
+  -- Quem bloqueou não vê, nem pelo endereço: Beto bloqueia Ana.
+  insert into public.bloqueios (bloqueador, bloqueado)
+    values ('bbbbbbbb-0000-0000-0000-00000000000b', 'aaaaaaaa-0000-0000-0000-00000000000a');
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', 'aaaaaaaa-0000-0000-0000-00000000000a', true);
+  if public.perfil_por_nick('beto') is not null then
+    raise exception '1b: bloqueada abriu o perfil de quem a bloqueou';
+  end if;
+  select count(*) into n from public.estante_por_nick('beto');
+  if n <> 0 then raise exception '1b: bloqueada leu a estante de quem a bloqueou'; end if;
+  reset role;
+  perform set_config('request.jwt.claim.sub', '', true);
+
+  -- O mundo volta ao que as seções seguintes esperam.
+  delete from public.bloqueios
+   where bloqueador = 'bbbbbbbb-0000-0000-0000-00000000000b'
+     and bloqueado  = 'aaaaaaaa-0000-0000-0000-00000000000a';
+  if exists (select 1 from information_schema.columns
+              where table_schema = 'public' and table_name = 'obras_notas'
+                and column_name = 'publica') then
+    execute 'update public.obras_notas set publica = false where obra_id = $1'
+      using 'b0000000-0000-0000-0000-000000000001'::uuid;
+  end if;
+  update public.perfis set estante_visivel = 'amigos'
+   where user_id = 'bbbbbbbb-0000-0000-0000-00000000000b';
+  update public.perfis set visibilidade = 'publico'
+   where user_id = 'cccccccc-0000-0000-0000-00000000000c';
+end $$;
+
 
 -- ============================================================
 --  2) A e B — cada um no seu
@@ -932,12 +1036,13 @@ declare
   b uuid := 'bbbbbbbb-0000-0000-0000-00000000000b';
   c uuid := 'cccccccc-0000-0000-0000-00000000000c';
   publicas text[] := array['estante_publica', 'colecao_publica', 'resumo_publico',
-                           'aparencia_publica', 'registrar_visita_share', 'nick_disponivel'];
+                           'aparencia_publica', 'registrar_visita_share', 'nick_disponivel',
+                           'perfil_por_nick', 'estante_por_nick'];
   internas text[] := array['perfis_escolhas_sao_suas', 'recalcular_em_alta'];
   fora text;
   nome text;
 begin
-  -- anon executa SÓ as seis do link público e do cadastro
+  -- anon executa SÓ as oito do link público, do perfil por @nick e do cadastro
   select string_agg(p.oid::regprocedure::text, ', ') into fora
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and p.prosecdef

@@ -274,6 +274,11 @@ metricas-com-limite.sql
 # costura o bloqueio na contagem de não lidas, que o bloqueio.sql deixou
 # de fora — por isso também depois dele
 nao-lidas-sem-bloqueado.sql
+# o perfil por estanty.com.br/<nick>, sem conta: duas funções de
+# leitura que usam a `ha_bloqueio` do bloqueio.sql e as colunas do
+# estante-visivel.sql e do perfil-fase-2-nivel.sql. Antes da matriz,
+# que as classifica como `visitante`.
+perfil-sem-login.sql
 definer-privilegio-minimo.sql
 # O corte: tira `vincular_midia` e `registrar_total` do navegador. Depois
 # da matriz, porque ela ainda as devolve ao logado quando o marco do

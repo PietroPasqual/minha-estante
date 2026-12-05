@@ -27,7 +27,7 @@
 --  ficou aberto ao visitante até 20/08/2026 — meses.
 --
 --  Uma lista de alvos apodrece a cada função nova; uma lista de
---  exceções, não. Agora fecha-se TUDO, menos as seis que precisam do
+--  exceções, não. Agora fecha-se TUDO, menos as oito que precisam do
 --  visitante:
 --
 --      estante_publica(uuid)        a estante por link
@@ -45,6 +45,10 @@
 --                                   A matriz completa, função por
 --                                   função, está no
 --                                   definer-privilegio-minimo.sql.
+--      perfil_por_nick(text)        o perfil por estanty.com.br/<nick>,
+--      estante_por_nick(text)       sem conta (perfil-sem-login.sql);
+--                                   só o que a pessoa marcou "Qualquer
+--                                   pessoa"
 --
 --  Se alguma delas parar de responder para visitante, o recurso morre e
 --  o sintoma aparece longe daqui.
@@ -65,7 +69,9 @@ declare
   f record;
   precisam_do_visitante text[] := array[
     'estante_publica', 'colecao_publica', 'registrar_visita_share',
-    'nick_disponivel', 'resumo_publico', 'aparencia_publica'
+    'nick_disponivel', 'resumo_publico', 'aparencia_publica',
+    -- o perfil pelo endereço, sem conta (perfil-sem-login.sql)
+    'perfil_por_nick', 'estante_por_nick'
   ];
 begin
   for f in
@@ -115,7 +121,7 @@ end $$;
 -- ------------------------------------------------------------
 -- 3) Relatório: quem o visitante ainda pode chamar
 -- ------------------------------------------------------------
--- Não muda nada; só mostra. As seis de exceção TÊM de aparecer como
+-- Não muda nada; só mostra. As oito de exceção TÊM de aparecer como
 -- abertas — se sumirem, o link público, o cadastro ou a prévia
 -- quebraram. É o último comando do arquivo de propósito: o editor do
 -- painel mostra o resultado do último, e é este que interessa ver.
