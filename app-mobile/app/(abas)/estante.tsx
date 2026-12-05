@@ -681,10 +681,12 @@ function CabecalhoDaEstante({
               alignItems: "center",
               justifyContent: "center",
               borderRadius: raio.pequeno,
-              backgroundColor: ativo ? cor.surface2 : "transparent",
+              // a marca do escolhido é a tinta, com o ícone no papel (o
+              // `.seg-marca` do site): a `surface2` mal se via no escuro
+              backgroundColor: ativo ? cor.ink : "transparent",
             }}
           >
-            <Icone tamanho={20} cor={ativo ? cor.ink : cor.muted} />
+            <Icone tamanho={20} cor={ativo ? cor.paper : cor.muted} />
           </Pressable>
         );
       })}

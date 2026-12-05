@@ -20,7 +20,7 @@ cat > "$DESTINO/metro.config.js" <<'FIM_DO_ARQUIVO'
 const { getDefaultConfig } = require("expo/metro-config");
 const path = require("path");
 const config = getDefaultConfig(__dirname);
-config.resolver.assetExts.push("wasm");
+config.resolver.assetExts.push("wasm", "lzma");
 const TROCAS = {
   "src/dados/supabase.ts": "vitrine/supabase.ts",
   "src/dados/useSessao.ts": "vitrine/useSessao.ts",

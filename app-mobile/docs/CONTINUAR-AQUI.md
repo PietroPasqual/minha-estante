@@ -1062,6 +1062,15 @@ relógio parado. O script da página passa a escrever os movimentos
 conferido app × site no Chromium (no máximo 0,029%). Folga: 175 KiB.
 Falta o APK.
 
+**Passo 16t (05/12):** o app validado numa cópia limpa (lint, Prettier,
+`tsc`, 142 suítes e 3.740 testes antes do passo, audit e SDK) e quatro
+controles que mal se viam, achados na prévia (ADR 0070): o interruptor
+desligado (agora um componente só, `Interruptor`, com as cores do
+site), o modo aberto da Estante (a marca de tinta), as barras comuns dos
+gráficos (a borda na tinta) e a escolha do tema (o círculo do rádio). O
+`montar.sh` da prévia não montava desde o 16m (faltava o `.lzma`).
+Depois: 143 suítes, 3.752 testes. Folga: 174 KiB. Falta o APK.
+
 ## 1. O modo de trabalho (não é opcional)
 
 O prompt mestre do dono estabelece regras que valeram em todos os passos e

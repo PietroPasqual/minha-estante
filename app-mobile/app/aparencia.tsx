@@ -54,7 +54,9 @@ export default function Aparencia() {
               accessibilityHint={dica}
               style={{
                 minHeight: 56,
-                justifyContent: "center",
+                flexDirection: "row",
+                alignItems: "center",
+                gap: espaco.padrao,
                 paddingHorizontal: espaco.padrao,
                 paddingVertical: espaco.apertado,
                 borderWidth: borda.padrao,
@@ -63,16 +65,19 @@ export default function Aparencia() {
                 backgroundColor: marcada ? tom(cor.red, 0.1) : cor.surface,
               }}
             >
-              <Text
-                style={{
-                  fontFamily: familias.corpoBold,
-                  fontSize: 15,
-                  color: cor.ink,
-                }}
-              >
-                {titulo}
-              </Text>
-              <Text style={fraco}>{dica}</Text>
+              <View style={{ flex: 1 }}>
+                <Text
+                  style={{
+                    fontFamily: familias.corpoBold,
+                    fontSize: 15,
+                    color: cor.ink,
+                  }}
+                >
+                  {titulo}
+                </Text>
+                <Text style={fraco}>{dica}</Text>
+              </View>
+              <MarcaDeRadio marcada={marcada} />
             </Pressable>
           );
         })}
@@ -88,5 +93,34 @@ export default function Aparencia() {
         </Text>
       ) : null}
     </Tela>
+  );
+}
+
+// O círculo do rádio: a escolha não fica dita só pela cor da borda, que no
+// escuro (o tom do vermelho sobre a superfície) mal se distinguia das outras.
+// Desenho só: quem lê a tela já ouve "marcado" pelo `accessibilityState`.
+function MarcaDeRadio({ marcada }: { marcada: boolean }) {
+  const { cor } = useTema();
+  return (
+    <View
+      testID={marcada ? "radio-marcado" : "radio-vazio"}
+      importantForAccessibility="no-hide-descendants"
+      accessibilityElementsHidden
+      style={{
+        width: 22,
+        height: 22,
+        borderRadius: raio.redondo,
+        borderWidth: borda.padrao,
+        borderColor: marcada ? cor.red : cor.ink,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      {marcada ? (
+        <View
+          style={{ width: 10, height: 10, borderRadius: raio.redondo, backgroundColor: cor.red }}
+        />
+      ) : null}
+    </View>
   );
 }

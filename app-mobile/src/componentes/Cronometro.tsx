@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Pressable, Switch, Text, TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, View } from "react-native";
 
 import { Cartao } from "@/componentes/Cartao";
+import { Interruptor } from "@/componentes/Interruptor";
 import { useTema } from "@/design/tema";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import { formatarDuracao, restanteDoTimer, type Timer } from "@/nucleo/sessaoLeitura";
@@ -212,13 +213,7 @@ export function Preferencia({
       <Text style={{ flex: 1, fontFamily: familias.corpo, fontSize: 15, color: cor.ink }}>
         {rotulo}
       </Text>
-      <Switch
-        value={valor}
-        onValueChange={aoMudar}
-        accessibilityLabel={rotulo}
-        trackColor={{ true: cor.green, false: cor.surface2 }}
-        thumbColor={cor.paper}
-      />
+      <Interruptor value={valor} onValueChange={aoMudar} accessibilityLabel={rotulo} />
     </View>
   );
 }

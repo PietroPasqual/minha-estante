@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { Appearance, Text } from "react-native";
 
 import { ProvedorDeTema, useTema } from "@/design/tema";
@@ -73,6 +73,27 @@ it("três opções, e a do sistema marcada quando nada foi escolhido", () => {
   expect(radio("Claro").props.accessibilityState).toEqual({ checked: false });
   expect(radio("Escuro").props.accessibilityState).toEqual({ checked: false });
   expect(setColorScheme).toHaveBeenLastCalledWith("unspecified");
+});
+
+// A marcada não fica dita só pela cor da borda: o círculo do rádio tem o
+// ponto, e o ponto anda junto com a escolha. É desenho: o leitor de tela
+// não o vê (já ouve "marcado").
+it("o ponto do rádio fica na marcada, e anda com a escolha", async () => {
+  montar("claro");
+  const dentro = (nome: string) => within(radio(nome));
+  expect(
+    dentro("Claro").getByTestId("radio-marcado", { includeHiddenElements: true })
+  ).toBeTruthy();
+  expect(dentro("Escuro").getByTestId("radio-vazio", { includeHiddenElements: true })).toBeTruthy();
+  expect(screen.getAllByTestId("radio-marcado", { includeHiddenElements: true })).toHaveLength(1);
+  await act(async () => {
+    fireEvent.press(radio("Escuro"));
+  });
+  expect(
+    dentro("Escuro").getByTestId("radio-marcado", { includeHiddenElements: true })
+  ).toBeTruthy();
+  expect(dentro("Claro").getByTestId("radio-vazio", { includeHiddenElements: true })).toBeTruthy();
+  expect(screen.queryByTestId("radio-marcado")).toBeNull();
 });
 
 it("a escolha guardada abre marcada, e o tema já vem nela", () => {

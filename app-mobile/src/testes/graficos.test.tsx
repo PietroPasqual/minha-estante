@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react-native";
 
 import { GraficoDeBarras, MapaDeCalor } from "@/componentes/Graficos";
 import { ProvedorDeTema } from "@/design/tema";
+import { cores } from "@/design/tokens";
 
 // ---------- os gráficos das Estatísticas (ADR 0037) ----------
 const comTema = (no: React.ReactElement) => render(<ProvedorDeTema>{no}</ProvedorDeTema>);
@@ -51,6 +52,39 @@ describe("as barras", () => {
     );
     expect(screen.queryByTestId("barra-a")).toBeNull();
     expect(screen.getByLabelText("Semanas. seg: 0 cap.; ter: 3 cap..")).toBeTruthy();
+  });
+});
+
+// O `.bar` do site: a barra comum é a superfície com a borda na tinta, e
+// a do destaque é o vermelho. Com a `linha` e a `surface2`, a comum quase
+// sumia nos dois temas ("Como você dá nota" parecia sem barras).
+describe("a cor das barras", () => {
+  const estilo = (chave: string) =>
+    screen.getByTestId(`barra-${chave}`).props.style as {
+      borderColor: string;
+      backgroundColor: string;
+    };
+
+  it.each(["claro", "escuro"] as const)("no %s, a comum tem a borda na tinta", (tema) => {
+    render(
+      <ProvedorDeTema escolhaInicial={tema}>
+        <GraficoDeBarras
+          titulo="Teste"
+          barras={[
+            { chave: "comum", rotulo: "a", valor: 2 },
+            { chave: "agora", rotulo: "b", valor: 5, destaque: true },
+          ]}
+        />
+      </ProvedorDeTema>
+    );
+    expect(estilo("comum")).toMatchObject({
+      borderColor: cores[tema].ink,
+      backgroundColor: cores[tema].surface,
+    });
+    expect(estilo("agora")).toMatchObject({
+      borderColor: cores[tema].red,
+      backgroundColor: cores[tema].red,
+    });
   });
 });
 
