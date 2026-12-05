@@ -1062,6 +1062,14 @@ relógio parado. O script da página passa a escrever os movimentos
 conferido app × site no Chromium (no máximo 0,029%). Folga: 175 KiB.
 Falta o APK.
 
+**O APK com o 16s saiu em 05/12**, com o "pode da merge e gerar" do
+dono, do `main` 22565e7 (PR #375): run 47468075714, artefato
+`estanty-teste`, 37,0 MB (36 994 200 bytes), válido até 19/12. O CI do PR
+teve uma re-execução: o teste `dados-publicos` do `app-react` (fora do
+diff) estourou o tempo de espera na 1ª vez e passou na 2ª. Falta o dono
+conferir a Kuromi e a cama na Soneca, a Orelhas inteira, e Vampiro,
+Árvore e Inverno.
+
 ## 1. O modo de trabalho (não é opcional)
 
 O prompt mestre do dono estabelece regras que valeram em todos os passos e
