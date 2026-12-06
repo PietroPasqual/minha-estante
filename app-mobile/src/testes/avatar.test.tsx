@@ -53,7 +53,10 @@ const SEM = {
   statusExpiraEm: null,
 };
 const webview = () =>
-  screen.getByTestId("webview").props as { source: { html: string; baseUrl?: string } };
+  screen.getByTestId("webview").props as {
+    source: { html: string; baseUrl?: string };
+    androidLayerType?: string;
+  };
 
 let reduzido = false;
 beforeEach(() => {
@@ -109,6 +112,9 @@ describe("o avatar", () => {
     expect(webview().source.html).toContain(`--acento:${cores.claro.red}`);
     // com endereço, o Android resolve os url(#…) da arte (Passo 16q)
     expect(webview().source.baseUrl).toBe("about:blank");
+    // desenhada pela CPU: na GPU do aparelho do dono, o que passa por
+    // filtro do SVG some (Passo 16aa)
+    expect(webview().androidLayerType).toBe("software");
     // parada, o desenho parado do site, e não o quadro zero da viva (Passo 16p)
     expect(mockLerArte).toHaveBeenCalledWith("assets/molduras/cantos.parada.svg.lzma");
     // a moldura não recebe toque: o avatar é que é o botão

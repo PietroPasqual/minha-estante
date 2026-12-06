@@ -233,6 +233,9 @@ se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
 - [ ] (Passo 16v) Orelhas no Perfil, uns 15 segundos. **Deve:** de vez
       em quando uma orelha dá um tranco e volta, sem perder pedaço nem a
       fumaça preta.
+- [ ] (Passo 16aa) Perfil e topo com a Soneca e com a Orelhas, rolando a
+      tela. **Deve:** tudo do item acima, e a rolagem sem engasgo (a
+      moldura agora é desenhada pela CPU).
 - [ ] Nova obra → Tags: aparecem "Suas tags" (as das outras obras); digitar
       "se" mostra só as que têm "se"; tocar põe no campo com a vírgula.
 
