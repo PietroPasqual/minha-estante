@@ -101,19 +101,19 @@ Fontes: repositório `trakt/trakt-api`, portal oficial `developer.trakt.tv`, doc
 |---|---|---|
 | 1 | Tipos de operação da fila web | Confirmado: os mesmos do mobile. |
 | 2 | Idempotência da `leitura` | Confirmado nos dois lados (`opId`). |
-| 3 | Duas abas na web | **Sem proteção atual.** Resolvível com Web Locks API (`navigator.locks`, Baseline Widely Available desde março/2022 em Chrome 69+, Edge 79+, Firefox 96+, Safari 15.4+ desktop/iOS, em HTTPS). |
+| 3 | Duas abas na web | **Corrigido nesta rodada.** A **fila** já usa `navigator.locks` (`lib/fila.js`, linhas 485-487, com `globalThis.navigator?.locks` e fallback que executa direto quando a API não existe), somada a uma chave de idempotência; o comportamento é testado em `fila-duas-abas.test.js`. A **sessão de leitura** (`lib/sessaoLeitura.js`) continua **sem** proteção entre abas. (A conclusão anterior de que não havia `navigator.locks` em código de produção vinha de uma busca por texto que não casava com `navigator?.locks`.) |
 | 4 | Teto de linhas em `leituras` | **Não existe.** Teto de 100 é só nas listas `jsonb`. |
 | 5 | Política de `leituras` | Só `select` e `insert`; não limita `created_at`. |
 | 6 | Fonte de progresso de vídeo | **Não existe no app.** O único `<video>` em `lib/janelinha.js` captura um canvas do cronômetro. |
 | 7 | Realtime no mobile | Não há. Eco do `chapter` é problema exclusivo da web. |
 | 8 | Webhooks de servidores (Plex, Tautulli, Jellyfin, Emby, Kodi) | Validado: Jellyfin e Tautulli são gratuitos em JSON; Plex nativo (Plex Pass) usa `multipart/form-data`; Emby exige Premiere; Kodi requer add-on HTTP/JSON-RPC. Todos usam padrão de **90%**. |
 | 9 | Stremio sem Trakt | Validado: desde 13/11/2026 o Stremio oferece **Tracking Addons** oficiais (`definePlayerHandler` / `defineLibraryHandler`), permitindo integração direta com o `minha-estante` sem depender do Trakt. |
-| 10 | Observar mídia tocando no celular | Validado: Android permite via `NotificationListenerService` + `MediaSessionManager` (módulo nativo + permissão sensível); iOS bloqueia no sandbox. Inviável como solução única multiplataforma. |
+| 10 | Observar mídia tocando no celular | Parcial: no Android, `MediaSessionManager.getActiveSessions` aceita um `NotificationListenerService` habilitado (doc do Android). **Não há fonte dizendo o que a Netflix publica** na sessão de mídia (título, episódio, posição); é preciso testar no aparelho (ver 8.2). No iOS a API pública não permite ler a mídia de outros apps. |
 | 11 | Notificação acionável no mobile (Expo) | Validado: `expo-notifications` suporta botões em background (`opensAppToForeground: false`), mas proíbe `:` e `-` no `categoryIdentifier` e exige `registerTaskAsync` + `expo-task-manager` para confiabilidade no Android com app encerrado. |
 | 12 | Limites da Supabase Edge Function | Validado: 256 MB de RAM, 2 s de CPU por worker (I/O assíncrono não conta), 150 s wall clock (Free) / 400 s (Pro+), sem escrita em disco. Requer rejeitar payloads > 2 MB antes de ler `formData()` e consultar mapeamento de anime via Postgres indexado (nunca JSON gigante em memória). |
 | 13 | Trakt 2026 (VIP, PKCE, `409` vs `429`) | Parcial: o `409` traz `watched_at` e `expires_at` (em texto da doc; sem schema no contrato) e o `Retry-After` não está documentado para ele. A situação de VIP/PKCE não foi confirmada na fonte oficial. Segue fora do escopo. |
 
-**Nota de conferência.** Os itens 3 (suporte do Web Locks), 8, 9, 10, 11 e 12 vêm de pesquisa externa e **não foram reconferidos** contra as fontes primárias nesta revisão: webhooks de Plex/Jellyfin/Emby/Kodi, o protocolo *Tracking Addons* do Stremio (13/11/2026), o `MediaSessionManager` no Android, o `expo-notifications` e os limites das Edge Functions. Tratar como plausíveis e confirmar na documentação de cada um antes de implementar.
+**Nota de conferência.** Os itens 8, 9, 10 (parcialmente, ver 8.2), 11 e 12 vêm de pesquisa externa e **não foram reconferidos** contra as fontes primárias nesta revisão: webhooks de Plex/Jellyfin/Emby/Kodi, o protocolo *Tracking Addons* do Stremio (13/11/2026), o `MediaSessionManager` no Android, o `expo-notifications` e os limites das Edge Functions. Tratar como plausíveis e confirmar na documentação de cada um antes de implementar.
 
 ## 5. Arquitetura proposta e guia de implementação
 
@@ -324,6 +324,8 @@ export function transicionarSessaoAssistir(
 
 ### 5.4 Implementação da aba dona na Web e notificação acionável no Mobile
 
+> **Nota (rodada de conferência):** `lib/fila.js` já tem um helper de lock (linhas 485-487) que usa `globalThis.navigator?.locks` e, sem a API, executa a tarefa direto. A aba dona da sessão deve seguir o mesmo padrão de detecção e fallback. O lock da fila serve para **o envio**, e não para decidir qual aba é dona da sessão; as duas travas são independentes.
+
 #### Web (`app-react/src/lib/abaDonaSessao.js`)
 ```js
 export function tentarAssumirAbaDona(aoAssumir, aoPerder) {
@@ -473,18 +475,53 @@ Quando `obras.chapter = 3` e o usuário assiste ao episódio 7:
 5. **Se entrar a Edge Function de scrobble:** aplicar `releitura` no cliente ao sincronizar (Estratégia A) ou portar `releitura.ts` para `_compartilhado/` na Edge Function (Estratégia B)?
 6. **Stremio Tracking Addon:** entra no escopo da fase 3 junto com Jellyfin/Tautulli, considerando a popularidade no público brasileiro?
 
-## 8. Únicas pendências internas do repositório
+## 8. Verificações internas do repositório
 
-As lacunas externas principais foram pesquisadas, mas os itens da nota de conferência da seção 4 não foram reconferidos contra fontes primárias. Além disso, restam quatro verificações locais no repositório antes do primeiro PR (o `porteiro.ts` existe em `supabase/functions/_compartilhado/` e ainda não foi lido):
+### 8.1 Resultado das verificações locais
 
-1. Ler `supabase/functions/_compartilhado/porteiro` para reutilizar o mesmo rate limit/guarda na Edge Function `scrobble`.
-2. Ler `fila-duas-abas.test.js` para manter a aba dona da sessão consistente com a fila web.
-3. Conferir ADRs existentes de leitura e finalização para não contrariar decisões anteriores.
-4. Rodar a suíte de testes atual (web e mobile) para registrar a linha de base.
+| Verificação | Resultado |
+|---|---|
+| **Linha de base dos testes** | Verde. Web: 578 arquivos e 8.012 testes aprovados (3 ignorados). Mobile: 146 arquivos e 3.817 testes aprovados. Lint, tipos, build e orçamento do bundle **não** foram rodados. |
+| **`porteiro.ts`** (`supabase/functions/_compartilhado/`) | Lido. Exporta `recusarMetodo`, `identificarChamador`, `subDoToken`, `criarLimite`, `recusarExcesso`, `lerCorpo` e `termoDeBusca`. Implicações para o endpoint `scrobble`, abaixo. |
+| **`fila-duas-abas.test.js`** | Lido. Corrige a conclusão anterior: a fila usa `navigator.locks` + chave de idempotência (ver linha 3 da matriz). |
+| **ADRs 0005, 0020 e 0028** | Lidos. Implicações abaixo. Os demais (por exemplo 0007, 0024, 0032) **não** foram lidos. |
+
+**Implicações do `porteiro.ts` para o endpoint `scrobble`:**
+
+- `identificarChamador` decodifica o `sub` do JWT **sem verificar a assinatura** (quem verifica é o gateway) e cai para o IP quando não há token. Um servidor de mídia não manda JWT do usuário, então o endpoint precisa de **autenticação própria por token** (`tokens_scrobble`). Não verifiquei se a função precisaria ser configurada para aceitar chamadas sem JWT do Supabase (`supabase/config.toml`).
+- `criarLimite` é janela fixa **por isolate**, "best-effort" (o próprio comentário diz que serve para laço acidental, não para ataque distribuído). Dá para reutilizar com o id do token como chave, sabendo desse teto.
+- `lerCorpo` lê **só JSON**, com teto padrão de **4096 bytes** (aceita um parâmetro `max`) e devolve `{}` quando o JSON é inválido. Ele **não lê `multipart/form-data`**: o webhook nativo do Plex precisaria de um leitor próprio, ou usar Tautulli/Jellyfin (JSON). Payloads de Jellyfin e Emby podem passar de 4 KB, então o `max` precisa ser ajustado.
+- `recusarExcesso` já devolve `429` com `Retry-After`.
+
+**Implicações dos ADRs:**
+
+- **0005:** o app está no fluxo gerenciado (sem `android/` e `ios/` versionados). A saída só ocorre com um gatilho, e "um módulo nativo que só exista como código" é um deles ("nenhum previsto; se aparecer, entra aqui com nome"). Nesse caso, a regra é **comitar `android/` e `ios/` juntos, no mesmo PR**, nunca só um. Um módulo Android de acesso a notificações seria esse gatilho e exige um ADR novo. A documentação do Expo recomenda um módulo "local" para uso em um app só e config plugin para mexer no manifesto; se isso mantém o fluxo gerenciado do ADR 0005 é uma decisão a registrar, e não algo que eu possa afirmar.
+- **0020:** o projeto bloqueia permissões não usadas (`SYSTEM_ALERT_WINDOW` foi chamada de "indefensável" na listagem da loja). O acesso a notificações é um pedido bem mais pesado: precisa ser opcional, explicado e restrito aos apps de streaming escolhidos.
+- **0028:** as regras de fim e recomeço são portadas com vetores e validadas por mutação. A máquina `sessaoAssistir` deve seguir o mesmo rigor. O ADR também lembra que um tipo novo de operação na fila de sync é caro, o que reforça reaproveitar a operação `leitura`.
+
+### 8.2 Validação de plataforma (Android, iOS, Play Store e Netflix)
+
+| Ponto | Resultado |
+|---|---|
+| **Android** | Um app com `NotificationListenerService` habilitado pode chamar `getActiveSessions(ComponentName)` sem a permissão `MEDIA_CONTENT_CONTROL`. No `PlaybackState`, a posição vem em milissegundos e `-1` significa desconhecida. |
+| **Netflix no Android** | **Não confirmado.** Nenhuma fonte diz se ela publica série, temporada, episódio ou posição. A documentação geral diz que um app pode reter os metadados por privacidade. O teste é `adb shell dumpsys media_session` com um episódio tocando (o comando é citado em fontes; o formato exato da saída não foi confirmado). |
+| **iOS** | A API pública (`MPNowPlayingInfoCenter`) publica o que o **próprio** app toca; a Apple não oferece leitura da mídia de outros apps. O framework privado `MediaRemote` não foi verificado. |
+| **Google Play** | Na página "Permissions and APIs that Access Sensitive Information", a parte lida literalmente (cerca de 40 mil de 68 mil caracteres) **não** menciona `NotificationListenerService` nem exige uma lista de usos aprovados para ele; o resto veio só resumido. Portanto **não está confirmado** se acesso a notificações pede declaração. A regra geral lida: só pedir permissões sensíveis necessárias a funções promovidas na listagem. |
+| **Accessibility API** | Tem seção própria: não pode ser usada para contornar controles de privacidade e notificações, exige declaração e vídeo de demonstração, e o uso deve constar na listagem. Não é um caminho recomendado. |
+| **Netflix, histórico** | A página de ajuda confirma "Download all" em CSV, por perfil, pela versão web. Ela **não** informa as colunas nem quando um título entra no histórico. Fonte secundária: duas colunas (título e data). A regra pública dos "2 minutos" é métrica de audiência, não do histórico pessoal. |
+
+### 8.3 O que ainda não foi validado
+
+- O que a Netflix publica na sessão de mídia do Android (exige teste em aparelho).
+- Se acesso a notificações pede declaração na Play Store (falta ler o trecho final da política e a página de ajuda do AccessibilityService).
+- Colunas exatas e regra de registro do CSV da Netflix.
+- `supabase/config.toml` (JWT obrigatório nas funções) e ADRs 0007, 0024 e 0032.
+- Lint, tipos e build da linha de base.
+- Do Trakt: o limite exato de 80%, `Retry-After` do `409` e o corpo completo do `POST /sync/history`.
 
 ## 9. Plano de execução por fases
 
-1. **Fase 0 (Preparação):** rodar suíte atual, ler `porteiro`, `fila-duas-abas.test.js` e ADRs, e registrar as escolhas da seção 7 como ADR.
+1. **Fase 0 (Preparação):** ler os ADRs ainda não lidos (0007, 0024, 0032), `supabase/config.toml` e rodar lint/tipos/build (porteiro, `fila-duas-abas.test.js` e a suíte de testes já foram feitos), e registrar as escolhas da seção 7 como ADR.
 2. **Fase 1 (Núcleo + Vetores):** criar `app-react/src/lib/sessaoAssistir.js`, `vetores/sessaoAssistir.json` e o porte `app-mobile/src/nucleo/sessaoAssistir.ts`.
 3. **Fase 2 (Clientes):** integrar persistência (`localStorage` + `navigator.locks` + `anotarCapEmVoo` na web; SQLite `sessao_assistir` + notificação acionável no `planoDeAvisos` + task background no Android) ao fluxo atual de capítulo, com testes de fila offline e `tmp_`.
 4. **Fase 3 (Scrobble externo e histórico por episódio):** migração SQL + probes de RLS de `tokens_scrobble`, `episodios_vistos` e `scrobble_eventos_log`; Edge Function `scrobble` começando por Jellyfin e Tautulli (gratuitos para teste local), seguido por Plex, Emby e Stremio *Tracking Addon*.
@@ -531,6 +568,14 @@ Plataformas Web, Mobile e Supabase:
 - Expo Notification Actions (armadilha `:`/`-` e Android background task): https://codewithbeto.dev/blog/expo-notification-actions
 - Android `MediaSessionManager` + `NotificationListenerService`: https://stackoverflow.com/questions/79575384/getting-information-about-currently-playing-media-on-android
 - Supabase Docs, Edge Functions limits: https://supabase.com/docs/guides/functions/limits
+- Android, `MediaSessionManager`: https://developer.android.com/reference/android/media/session/MediaSessionManager
+- Android, `PlaybackState`: https://developer.android.com/reference/android/media/session/PlaybackState
+- Apple, `MPNowPlayingInfoCenter`: https://developer.apple.com/documentation/mediaplayer/mpnowplayinginfocenter.md
+- Apple Developer Forums, `nowPlayingItem` e outros apps: https://developer.apple.com/forums/thread/9857
+- Google Play, permissões e APIs que acessam informações sensíveis: https://support.google.com/googleplay/android-developer/answer/9888170
+- Expo, módulos nativos e config plugins: https://docs.expo.dev/modules/config-plugin-and-native-module-tutorial/
+- Netflix, histórico de visualização: https://help.netflix.com/en/node/101917
+- Pano Scrobbler (precedente de leitura de mídia por acesso a notificações): https://kawaiidango.github.io/pano-scrobbler/
 
 Terceiros e fóruns (levantamento inicial):
 
