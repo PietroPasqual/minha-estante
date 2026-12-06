@@ -24,6 +24,51 @@ insert into auth.users (id) values
   ('33333333-3333-3333-3333-333333333333')
 on conflict do nothing;
 
+-- As contas de teste "nascem" em 2020: as provas gravam leituras com
+-- datas fixas de 2026, e o `leituras-data-no-limite.sql` puxa para a
+-- criação da conta toda leitura anterior a ela. Com a conta criada
+-- agora, a leitura de fevereiro viraria leitura de hoje.
+update auth.users set created_at = '2020-01-01T00:00:00Z'
+ where id in ('11111111-1111-1111-1111-111111111111',
+              '22222222-2222-2222-2222-222222222222',
+              '33333333-3333-3333-3333-333333333333');
+
+-- ------------------------------------------------------------
+-- A data de uma leitura não é inventada (leituras-data-no-limite.sql)
+-- ------------------------------------------------------------
+-- Achado em produção em 04/12/2026: leituras em 2099 e 1900. Uma em
+-- 2099 é "desta semana" em toda semana do ranking dos amigos.
+do $$
+declare
+  a constant uuid := '11111111-1111-1111-1111-111111111111';
+  o uuid;
+  quando timestamptz;
+begin
+  insert into public.obras (user_id, name) values (a, 'prova-data') returning id into o;
+
+  insert into public.leituras (user_id, obra_id, delta, created_at)
+    values (a, o, 1, '2099-12-31T00:00:00Z') returning created_at into quando;
+  if quando > now() then
+    raise exception 'leitura no futuro entrou como veio (%): o ranking da semana a conta para sempre', quando;
+  end if;
+
+  insert into public.leituras (user_id, obra_id, delta, created_at)
+    values (a, o, 1, '1900-01-01T00:00:00Z') returning created_at into quando;
+  if quando <> '2020-01-01T00:00:00Z' then
+    raise exception 'leitura de antes da conta não foi para a criação da conta: %', quando;
+  end if;
+
+  -- a fila offline manda o instante real; ele tem de passar intacto
+  insert into public.leituras (user_id, obra_id, delta, created_at)
+    values (a, o, 1, '2026-02-01T12:00:00Z') returning created_at into quando;
+  if quando <> '2026-02-01T12:00:00Z' then
+    raise exception 'leitura offline teve a data mexida: %', quando;
+  end if;
+
+  delete from public.leituras where obra_id = o;
+  delete from public.obras where id = o;
+end $$;
+
 -- No Supabase estes grants já vêm feitos.
 grant usage on schema storage to authenticated;
 grant all on all tables in schema public  to authenticated;
@@ -737,6 +782,16 @@ insert into auth.users (id) values
   ('cccccccc-cccc-cccc-cccc-cccccccccccc'),  -- amigo com a estante em "Só eu"
   ('dddddddd-dddd-dddd-dddd-dddddddddddd')   -- amigo bloqueado
 on conflict do nothing;
+
+-- Pelo mesmo motivo do começo do arquivo: as leituras daqui têm data
+-- fixa, e conta criada agora as puxaria para hoje.
+update auth.users set created_at = '2020-01-01T00:00:00Z'
+ where id in ('44444444-4444-4444-4444-444444444444', '55555555-5555-5555-5555-555555555555',
+              '66666666-6666-6666-6666-666666666666', '77777777-7777-7777-7777-777777777777',
+              '88888888-8888-8888-8888-888888888888', '99999999-9999-9999-9999-999999999999',
+              'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee',
+              'ffffffff-ffff-ffff-ffff-ffffffffffff', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+              'cccccccc-cccc-cccc-cccc-cccccccccccc', 'dddddddd-dddd-dddd-dddd-dddddddddddd');
 
 -- As MESMAS linhas do app-react/src/lib/__fixtures__/ranking-mangas.js.
 -- Geradas de lá por `linhasSql()`, e o ranking-mangas.test.js confere
