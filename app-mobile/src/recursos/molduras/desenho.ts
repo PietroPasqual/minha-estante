@@ -97,6 +97,23 @@ export function variaveisDaMoldura({
 // ganham um sufixo, para cada cópia apontar para os seus. O movimento
 // contínuo (Vampiro, Inverno, Árvore, Cantos, Serrilha) segue escrito
 // pelo script, porque teria uma cópia por passo.
+//
+// Desde o começo (Passo 16w): com o 16v, a Kuromi e a cama seguiram
+// sumidas no APK, e as orelhas paravam em quadros velhos. No celular do
+// dono (Galaxy S25 Ultra, WebView 158), o Chrome do mesmo aparelho e o
+// emulador desenham certo; só a WebView do app erra. O que funciona
+// nela é o que as estrelas, o "Zzz", a Tracejada e o "chacoalhar" da
+// Orelhas fazem: tudo já está no desenho desde o primeiro quadro, e o
+// que muda é só a visibilidade. O que o 16v ainda fazia, e eles não,
+// é pôr cópias no desenho depois de aberto e esconder com `display`.
+// Agora toda pose que a volta da animação mostra é copiada antes do
+// primeiro quadro, e trocar de pose é só trocar `visibility`. A cópia
+// sobe até o grupo com filtro mais de fora, quando tudo o que se move
+// nele é discreto (o adesivo da Soneca): assim nada muda dentro de um
+// filtro, como na Tracejada, que troca o grupo filtrado inteiro. A
+// visibilidade que pisca dentro da pose (os olhos da Kuromi) vira parte
+// dela: cada cópia já vem com o olho aberto ou fechado, e o "visível"
+// explícito sai, para uma cópia escondida não deixar nada aparecer.
 const MOVIMENTOS = `var segundos = function (v) {
       var m = /^(-?[0-9.]+)(ms|s)?$/.exec(String(v || "0").trim());
       return m ? parseFloat(m[1]) * (m[2] === "ms" ? 0.001 : 1) : 0;
@@ -196,35 +213,106 @@ const MOVIMENTOS = `var segundos = function (v) {
         var dentro = grupos.some(function (h) { return h.alvo !== g.alvo && h.alvo.contains(g.alvo) && cabe(h); });
         if (!dentro && raizes.indexOf(g.alvo) < 0) raizes.push(g.alvo);
       });
-      var poses = raizes.map(function (r) {
-        var nos = [r].concat([].slice.call(r.querySelectorAll("*")));
-        var membros = grupos.filter(function (g) { return r.contains(g.alvo); }).map(function (g) {
-          g.emPose = true;
-          return { g: g, i: nos.indexOf(g.alvo) };
+      // a pose sobe até o grupo com filtro mais de fora, se tudo o que se move nele é discreto
+      var filtrado = function (e) { return e.hasAttribute("filter") && e.getAttribute("filter") !== "none"; };
+      var subir = function (r) {
+        var u = r;
+        for (var e = r.parentElement; e && e !== svg; e = e.parentElement) {
+          var dele = e;
+          if (filtrado(dele) && grupos.every(function (h) { return !dele.contains(h.alvo) || discreto(h); })) u = dele;
+        }
+        return u;
+      };
+      var unidades = [];
+      raizes.forEach(function (r) { var u = subir(r); if (unidades.indexOf(u) < 0) unidades.push(u); });
+      unidades = unidades.filter(function (u) { return !unidades.some(function (v) { return v !== u && v.contains(u); }); });
+      // a visibilidade que pisca dentro da pose vira parte dela
+      var piscadas = function (u) {
+        return [].slice.call(u.querySelectorAll("animate")).filter(function (a) {
+          return a.getAttribute("attributeName") === "visibility" && a.getAttribute("values");
+        }).map(function (a) {
+          var lista = a.getAttribute("values").split(";").map(function (v) { return v.trim(); });
+          var n = lista.length;
+          var tempos = a.getAttribute("keyTimes")
+            ? a.getAttribute("keyTimes").split(";").map(Number)
+            : lista.map(function (_, i) { return i / n; });
+          var an = { modo: "discrete", inicio: segundos(a.getAttribute("begin")), dur: segundos(a.getAttribute("dur")), lista: lista, tempos: tempos };
+          var alvo = a.parentElement, base = alvo.getAttribute("visibility");
+          a.remove();
+          return { alvo: alvo, nome: "visibility", anims: [an], em: function (t) { var v = valorEm(an, t); return v === null ? base : v; } };
         });
-        var marca = document.createComment("pose");
-        r.parentNode.insertBefore(marca, r);
-        r.remove();
-        return { molde: r, marca: marca, membros: membros, copias: {}, atual: null };
-      });
+      };
+      var chaveEm = function (p, t) { return p.membros.map(function (m) { return m.em(t); }).join("|"); };
       var copias = 0;
+      var copiar = function (p, chave, t) {
+        var c = p.molde.cloneNode(true);
+        var nos = [c].concat([].slice.call(c.querySelectorAll("*")));
+        p.membros.forEach(function (m) {
+          var v = m.em(t), e = nos[m.i];
+          if (m.nome !== "visibility") e.setAttribute(m.nome, v);
+          else if (v === "hidden") e.setAttribute("visibility", "hidden");
+          else e.removeAttribute("visibility");
+        });
+        renomear(c, ++copias);
+        var copia = { no: c, mostrar: c.getAttribute("visibility") };
+        c.setAttribute("visibility", "hidden");
+        p.copias[chave] = copia;
+        p.marca.parentNode.insertBefore(c, p.marca);
+        return copia;
+      };
+      // os instantes em que alguma coisa da pose muda, numa volta inteira
+      var mdc = function (a, b) { return b ? mdc(b, a % b) : a; };
+      var amostras = function (membros) {
+        var todas = [];
+        membros.forEach(function (m) { todas = todas.concat(m.anims); });
+        var ms = function (s) { return Math.max(1, Math.round(s * 1000)); };
+        var volta = todas.reduce(function (v, an) { return an.dur > 0 ? (v / mdc(v, ms(an.dur))) * ms(an.dur) : v; }, 1);
+        if (volta > 60000) return [0];
+        var fim = todas.reduce(function (x, an) { return Math.max(x, an.inicio); }, 0) + volta / 1000;
+        var marcos = [0];
+        todas.forEach(function (an) {
+          if (an.inicio > 0) marcos.push(an.inicio);
+          if (!(an.dur > 0)) return;
+          for (var k = Math.floor(-an.inicio / an.dur) - 1; an.inicio + k * an.dur < fim; k++) {
+            an.tempos.forEach(function (kt) {
+              var x = an.inicio + (k + kt) * an.dur;
+              if (x > 0 && x < fim) marcos.push(x);
+            });
+          }
+        });
+        marcos.sort(function (a, b) { return a - b; });
+        if (marcos.length > 512) return [0];
+        return marcos.map(function (x, i) { return (x + (i + 1 < marcos.length ? marcos[i + 1] : fim)) / 2; });
+      };
+      var poses = unidades.map(function (u) {
+        var membros = piscadas(u);
+        var nos = [u].concat([].slice.call(u.querySelectorAll("*")));
+        nos.forEach(function (e) { if (e.getAttribute("visibility") === "visible") e.removeAttribute("visibility"); });
+        grupos.forEach(function (g) {
+          if (!u.contains(g.alvo)) return;
+          g.emPose = true;
+          membros.push({ alvo: g.alvo, nome: g.nome, anims: g.anims, em: function (t) { return valor(g, t); } });
+        });
+        membros.forEach(function (m) { m.i = nos.indexOf(m.alvo); });
+        var marca = document.createComment("pose");
+        u.parentNode.insertBefore(marca, u);
+        u.remove();
+        var p = { molde: u, marca: marca, membros: membros, copias: {}, atual: null };
+        amostras(membros).forEach(function (t) {
+          var chave = chaveEm(p, t);
+          if (!p.copias[chave]) copiar(p, chave, t);
+        });
+        return p;
+      });
       return function (t) {
         grupos.forEach(function (g) { if (!g.emPose) g.alvo.setAttribute(g.nome, valor(g, t)); });
         poses.forEach(function (p) {
-          var vals = p.membros.map(function (m) { return valor(m.g, t); });
-          var chave = vals.join("|");
+          var chave = chaveEm(p, t);
           if (chave === p.atual) return;
-          var c = p.copias[chave];
-          if (c) c.removeAttribute("display");
-          else {
-            c = p.molde.cloneNode(true);
-            var nos = [c].concat([].slice.call(c.querySelectorAll("*")));
-            p.membros.forEach(function (m, k) { nos[m.i].setAttribute(m.g.nome, vals[k]); });
-            renomear(c, ++copias);
-            p.copias[chave] = c;
-            p.marca.parentNode.insertBefore(c, p.marca);
-          }
-          if (p.atual !== null) p.copias[p.atual].setAttribute("display", "none");
+          var c = p.copias[chave] || copiar(p, chave, t);
+          if (c.mostrar === null) c.no.removeAttribute("visibility");
+          else c.no.setAttribute("visibility", c.mostrar);
+          if (p.atual !== null) p.copias[p.atual].no.setAttribute("visibility", "hidden");
           p.atual = chave;
         });
       };
@@ -236,14 +324,18 @@ const MOVIMENTOS = `var segundos = function (v) {
 // adianta em passos: 12 por segundo nas com feTurbulence (Orelhas,
 // Tracejada), 30 nas outras. A linha do tempo é a mesma do site, só
 // amostrada; o "chacoalhar" das Orelhas já é de 4 quadros por segundo. A
-// cada passo, os movimentos são escritos pelo script (Passo 16s).
+// cada passo, os movimentos são escritos pelo script (Passo 16s). O
+// primeiro passo é dado antes do primeiro quadro (Passo 16w): a pose do
+// começo já está no desenho quando ele aparece.
 const RELOGIO_CONTIDO = `if (svg && svg.pauseAnimations) {
       var mover = prepararMovimentos(svg);
       var passo = svg.querySelector("feTurbulence") ? 1000 / 12 : 1000 / 30;
-      var inicio = performance.now(), ultimo = -1;
+      var inicio = performance.now(), ultimo = 0;
       svg.pauseAnimations();
+      mover(0);
+      svg.setCurrentTime(0);
       var andar = function (agora) {
-        var q = Math.floor((agora - inicio) / passo);
+        var q = Math.max(0, Math.floor((agora - inicio) / passo));
         if (q !== ultimo) { ultimo = q; mover((q * passo) / 1000); svg.setCurrentTime((q * passo) / 1000); }
         requestAnimationFrame(andar);
       };

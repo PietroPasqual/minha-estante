@@ -104,9 +104,12 @@ describe("o HTML da WebView", () => {
     // viva: o script adianta o relógio, 12 passos por segundo com
     // feTurbulence e 30 sem (Passo 16r)
     const viva = htmlDaMoldura({ ...base, animar: true });
-    expect(viva).not.toContain("svg.setCurrentTime(0)");
     expect(viva).toContain('svg.querySelector("feTurbulence") ? 1000 / 12 : 1000 / 30');
     expect(viva).toContain("requestAnimationFrame(andar)");
+    // o primeiro passo vem antes do primeiro quadro (Passo 16w)
+    const primeiro = viva.indexOf("mover(0);\n      svg.setCurrentTime(0);");
+    expect(primeiro).toBeGreaterThan(0);
+    expect(primeiro).toBeLessThan(viva.indexOf("requestAnimationFrame(andar)"));
   });
 
   // No Android, o que está num animateTransform some: o script escreve os
