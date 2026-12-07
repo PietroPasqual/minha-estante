@@ -24,6 +24,7 @@ import { conferirCapa, lerTags, type Recusa } from "@/nucleo/limites";
 import {
   DETALHES_VAZIOS,
   acrescentarTag,
+  fraseDaBusca,
   lerDetalhes,
   tagsDaEstante,
   quantosDetalhes,
@@ -40,7 +41,7 @@ import {
 } from "@/nucleo/tipos";
 import type { SugestaoComNota } from "@/nucleo/catalogo/mesclar";
 import { obterRepositorio } from "@/recursos/estante/contexto";
-import { MINIMO_DE_LETRAS, buscarSugestoes } from "@/recursos/catalogo/buscar";
+import { MINIMO_DE_LETRAS, buscarSugestoesComAviso } from "@/recursos/catalogo/buscar";
 import { ambienteDoCatalogo } from "@/recursos/catalogo/contexto";
 import { fonteDaDescoberta } from "@/recursos/descobrir/contexto";
 import { vincular } from "@/recursos/descobrir/servico";
@@ -95,6 +96,8 @@ export default function NovaObra() {
     criarVinculoDaEscolha((sugestao, t) => vincular(fonteDaDescoberta(), sugestao, t))
   );
   const [sugestoes, setSugestoes] = useState<SugestaoComNota[] | null>(null);
+  // "o catálogo não respondeu", que não é "não achei" (como no site)
+  const [buscaFalhou, setBuscaFalhou] = useState(false);
   const [buscando, setBuscando] = useState(false);
   // Uma busca por vez, com trava por referência (ADR 0041 e 0050).
   const emBusca = useRef(false);
@@ -140,12 +143,19 @@ export default function NovaObra() {
     emBusca.current = true;
     setBuscando(true);
     setSugestoes(null);
+    setBuscaFalhou(false);
     try {
-      const achadas = await buscarSugestoes(oNome, oTipo, await ambienteDoCatalogo());
-      if (meu === pedido.current) setSugestoes(achadas);
+      const r = await buscarSugestoesComAviso(oNome, oTipo, await ambienteDoCatalogo());
+      if (meu === pedido.current) {
+        setSugestoes(r.lista);
+        setBuscaFalhou(r.falhou);
+      }
     } catch (erro) {
       registrar.aviso("a busca no catálogo não respondeu", erro);
-      if (meu === pedido.current) setSugestoes([]);
+      if (meu === pedido.current) {
+        setSugestoes([]);
+        setBuscaFalhou(true);
+      }
     } finally {
       if (meu === pedido.current) {
         emBusca.current = false;
@@ -394,7 +404,13 @@ export default function NovaObra() {
       ) : null}
 
       {sugestoes !== null ? (
-        <Sugestoes lista={sugestoes} tipo={tipo} aoEscolher={escolher} />
+        <Sugestoes
+          lista={sugestoes}
+          tipo={tipo}
+          nome={nome.trim()}
+          falhou={buscaFalhou}
+          aoEscolher={escolher}
+        />
       ) : null}
 
       <TituloDeSecao>Progresso</TituloDeSecao>
@@ -759,26 +775,29 @@ function Linha({
   );
 }
 
-// ---------- lista vazia não é falha ----------
-// Uma fonte fora do ar, uma cota estourada e uma busca sem resultado caem
-// todas aqui, e a frase é a mesma: dá para preencher à mão, que é o que a
-// pessoa faria de qualquer jeito. Dizer "erro" convidaria a tentar de novo
-// contra algo que pode não mudar tão cedo.
+// A frase da lista vazia mora no `fraseDaBusca` (nucleo/novaObra).
 function Sugestoes({
   lista,
   tipo,
+  nome,
+  falhou,
   aoEscolher,
 }: {
   lista: SugestaoComNota[];
   tipo: NomeDeTipo;
+  nome: string;
+  falhou: boolean;
   aoEscolher: (s: SugestaoComNota) => void;
 }) {
   const { cor } = useTema();
 
   if (lista.length === 0) {
     return (
-      <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted, lineHeight: 20 }}>
-        Não achei nada no catálogo. Dá para preencher à mão — funciona igual.
+      <Text
+        accessibilityLiveRegion="polite"
+        style={{ fontSize: tipografia.meta.tamanho, color: cor.muted, lineHeight: 20 }}
+      >
+        {fraseDaBusca(tipo, nome, falhou)}
       </Text>
     );
   }

@@ -7,6 +7,7 @@ import {
   QUANTAS_SUGESTOES,
   buscarComPrazo,
   buscarSugestoes,
+  buscarSugestoesComAviso,
   combinaOFormato,
   fonteDe,
   porteiroAniList,
@@ -500,5 +501,73 @@ describe("o cache de busca", () => {
   it("sem cache nenhum a busca funciona igual", async () => {
     const a = ambiente({ funcoes: { "buscar-mangadex": { data: DO_MANGADEX } } });
     expect((await buscarSugestoes("solo leveling", "manga", a)).length).toBeGreaterThan(0);
+  });
+});
+
+// ---------- "não achei" não é "não respondeu" ----------
+// A Nova obra diz uma coisa ou outra, como o site. `falhou` só quando
+// NENHUMA fonte perguntada respondeu: uma que olhou e não achou basta.
+describe("a busca que diz se o catálogo respondeu", () => {
+  const fora = () => {
+    throw new Error("fora do ar");
+  };
+
+  it("mangá: MangaDex e AniList fora do ar é falha", async () => {
+    const a = ambiente({ funcoes: { "buscar-mangadex": fora }, anilist: resposta({}, 503) });
+    expect(await buscarSugestoesComAviso("berserk", "manga", a)).toEqual({
+      lista: [],
+      falhou: true,
+    });
+  });
+
+  it("mangá: o AniList olhou e não achou, então é 'não achei'", async () => {
+    const a = ambiente({ funcoes: { "buscar-mangadex": fora }, anilist: doAniList([]) });
+    expect(await buscarSugestoesComAviso("xyzw", "manga", a)).toEqual({
+      lista: [],
+      falhou: false,
+    });
+  });
+
+  it("livro: Open Library e AniList fora do ar é falha", async () => {
+    const a = ambiente({ openlibrary: resposta({}, 503), anilist: resposta({}, 500) });
+    expect((await buscarSugestoesComAviso("dom casmurro", "livro", a)).falhou).toBe(true);
+  });
+
+  it("série: TMDB com erro e AniList fora do ar é falha", async () => {
+    const a = ambiente({
+      funcoes: { "buscar-tmdb": { data: { erro: "qualquer" } } },
+      anilist: resposta({}, 500),
+    });
+    expect((await buscarSugestoesComAviso("cavaleiro da lua", "serie", a)).falhou).toBe(true);
+  });
+
+  it("série: o TMDB olhou e não achou, e o AniList também — 'não achei'", async () => {
+    const a = ambiente({
+      funcoes: { "buscar-tmdb": { data: { vazio: true } } },
+      anilist: doAniList([]),
+    });
+    expect((await buscarSugestoesComAviso("xyzw", "filme", a)).falhou).toBe(false);
+  });
+
+  it("o TMDB sem chave não conta: só o AniList decide", async () => {
+    const semChave = { "buscar-tmdb": { data: { semChave: true } } };
+    const caiu = ambiente({ funcoes: semChave, anilist: resposta({}, 500) });
+    expect((await buscarSugestoesComAviso("xyzw", "dorama", caiu)).falhou).toBe(true);
+    const olhou = ambiente({ funcoes: semChave, anilist: doAniList([]) });
+    expect((await buscarSugestoesComAviso("xyzw", "dorama", olhou)).falhou).toBe(false);
+  });
+
+  it("anime: o AniList pedindo pausa (429) é falha", async () => {
+    const a = ambiente({ anilist: resposta({}, 429, { "Retry-After": "30" }) });
+    expect((await buscarSugestoesComAviso("frieren", "anime", a)).falhou).toBe(true);
+    // e, com a porta fechada, a próxima nem sai — e continua sendo falha
+    expect((await buscarSugestoesComAviso("frieren", "anime", a)).falhou).toBe(true);
+  });
+
+  it("achou alguma coisa: não é falha, mesmo com uma fonte fora", async () => {
+    const a = ambiente({ funcoes: { "buscar-mangadex": fora }, anilist: doAniList([MEDIA_MANGA]) });
+    const r = await buscarSugestoesComAviso("solo", "manga", a);
+    expect(r.falhou).toBe(false);
+    expect(r.lista.map((s) => s.titulo)).toEqual(["Solo Leveling"]);
   });
 });

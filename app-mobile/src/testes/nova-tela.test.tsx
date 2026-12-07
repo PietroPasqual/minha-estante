@@ -34,10 +34,15 @@ const mockRepo = {
   todas: jest.fn(),
 };
 jest.mock("@/recursos/estante/contexto", () => ({ obterRepositorio: async () => mockRepo }));
+// `mockBuscar` devolve a lista; `mockFalhou` diz se o catálogo respondeu.
 const mockBuscar = jest.fn();
+let mockFalhou = false;
 jest.mock("@/recursos/catalogo/buscar", () => ({
   MINIMO_DE_LETRAS: 3,
-  buscarSugestoes: (...args: unknown[]) => mockBuscar(...args),
+  buscarSugestoesComAviso: async (...args: unknown[]) => ({
+    lista: await mockBuscar(...args),
+    falhou: mockFalhou,
+  }),
 }));
 jest.mock("@/recursos/catalogo/contexto", () => ({ ambienteDoCatalogo: async () => ({}) }));
 jest.mock("@/recursos/descobrir/contexto", () => ({ fonteDaDescoberta: () => ({}) }));
@@ -73,6 +78,7 @@ async function escolherBerserk() {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockFalhou = false;
   mockBuscar.mockResolvedValue([sugestao]);
   mockRepo.adicionar.mockResolvedValue({});
   mockRepo.todas.mockResolvedValue([]);
@@ -382,7 +388,11 @@ describe("as sugestões ao digitar", () => {
     abrir();
     digitar("xyzw qualquer coisa");
     await esperar(600);
-    expect(await screen.findByText(/Não achei nada no catálogo/)).toBeTruthy();
+    expect(
+      await screen.findByText(
+        'Não achei "xyzw qualquer coisa" entre mangás e livros. Dá para preencher à mão — funciona igual, só não vem a capa nem a contagem.'
+      )
+    ).toBeTruthy();
     await act(async () => {
       fireEvent.press(screen.getByText("Adicionar à estante"));
     });
@@ -390,6 +400,56 @@ describe("as sugestões ao digitar", () => {
       "ana",
       expect.objectContaining({ name: "xyzw qualquer coisa", coverUrl: null })
     );
+  });
+
+  // ---------- o que se lê e o que se vê ----------
+  // As frases mudam entre os dois lados: o catálogo é outro, e a saída
+  // também (o que se vê acha melhor pelo título original).
+  it.each([
+    ["Mangá/Manhwa", "o que se lê", /^Não achei "Ninguem Existe" entre mangás e livros\./],
+    ["Livro", "o que se lê", /^Não achei "Ninguem Existe" entre mangás e livros\./],
+    ["Série/TV", "o que se vê", /^Não achei "Ninguem Existe" entre séries, filmes e animes\./],
+    ["Dorama", "o que se vê", /título original/],
+    ["Anime", "o que se vê", /entre séries, filmes e animes/],
+    ["Filme", "o que se vê", /entre séries, filmes e animes/],
+  ])("%s (%s): o 'não achei' certo", async (rotulo, _lado, frase) => {
+    mockBuscar.mockResolvedValue([]);
+    abrir();
+    fireEvent.press(screen.getByText(rotulo));
+    digitar("Ninguem Existe");
+    await esperar(600);
+    expect(await screen.findByText(frase)).toBeTruthy();
+    expect(screen.queryByText(/não respondeu/)).toBeNull();
+  });
+
+  it.each([
+    ["Livro", /^O catálogo de mangás e livros não respondeu agora\./],
+    ["Filme", /^O catálogo de séries, filmes e animes não respondeu agora\./],
+  ])("%s, catálogo fora do ar: diz que não respondeu, e não 'não achei'", async (rotulo, frase) => {
+    mockBuscar.mockResolvedValue([]);
+    mockFalhou = true;
+    abrir();
+    fireEvent.press(screen.getByText(rotulo));
+    digitar("Akira");
+    await esperar(600);
+    expect(await screen.findByText(frase)).toBeTruthy();
+    expect(screen.queryByText(/^Não achei/)).toBeNull();
+    // a saída é a mesma: preencher à mão
+    await act(async () => {
+      fireEvent.press(screen.getByText("Adicionar à estante"));
+    });
+    expect(mockRepo.adicionar).toHaveBeenCalledWith(
+      "ana",
+      expect.objectContaining({ name: "Akira", coverUrl: null })
+    );
+  });
+
+  it("a busca que estoura também é 'não respondeu'", async () => {
+    mockBuscar.mockRejectedValue(new Error("rede"));
+    abrir();
+    digitar("Berserk");
+    await esperar(600);
+    expect(await screen.findByText(/^O catálogo de mangás e livros não respondeu/)).toBeTruthy();
   });
 
   it("digitando: uma consulta só, com o nome do fim; menos de três letras, nenhuma", async () => {
