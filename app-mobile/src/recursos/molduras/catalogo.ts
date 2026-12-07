@@ -22,7 +22,15 @@ export type ContextoDaMoldura = {
   guardada: string | null;
 };
 
+// ---------- as abertas no app (Passo 16ab) ----------
+// O dono pediu a Soneca (a da Kuromi) e a Orelhas (a do gato) abertas no
+// app: sempre na grade e sempre liberadas, sem presente nem conquista. O
+// banco aceita qualquer id que exista, então basta a conferência daqui.
+// No site, as regras seguem as de lá.
+export const ABERTAS_NO_APP: ReadonlySet<string> = new Set(["soneca", "orelhas"]);
+
 export function molduraLiberada(m: Moldura, ctx: ContextoDaMoldura): boolean {
+  if (ABERTAS_NO_APP.has(m.id)) return true;
   if (ctx.guardada === m.id) return true;
   if (ctx.cedidas.includes(m.id)) return true;
   const { conquista, streak, cortesia } = m.requisito;
@@ -38,7 +46,13 @@ export function molduraLiberada(m: Moldura, ctx: ContextoDaMoldura): boolean {
 // As de presente só aparecem para quem as ganhou: trancada, seria convite
 // para algo que não há como conquistar.
 export const moldurasNaGrade = (cedidas: readonly string[], guardada: string | null) =>
-  MOLDURAS.filter((m) => !m.requisito.cortesia || cedidas.includes(m.id) || guardada === m.id);
+  MOLDURAS.filter(
+    (m) =>
+      !m.requisito.cortesia ||
+      ABERTAS_NO_APP.has(m.id) ||
+      cedidas.includes(m.id) ||
+      guardada === m.id
+  );
 
 export function progressoDaMoldura(
   m: Moldura,

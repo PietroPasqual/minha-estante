@@ -113,7 +113,7 @@ describe("a moldura", () => {
     expect(grade.props.accessibilityHint).toBe("Colecionador: 10 obras na estante (1/10)");
     expect(grade.props.accessibilityState.disabled).toBe(true);
     // as de presente não aparecem para quem não as ganhou
-    expect(screen.queryByRole("button", { name: /^Soneca/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Inverno/ })).toBeNull();
 
     await act(async () => {
       fireEvent.press(screen.getByRole("button", { name: "Anel" }));
@@ -129,9 +129,19 @@ describe("a moldura", () => {
   });
 
   it("a de presente aparece para quem a ganhou", async () => {
-    mockCedidas = ["soneca"];
+    mockCedidas = ["inverno"];
     await montar();
-    expect(screen.getByRole("button", { name: "Soneca" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Inverno" })).toBeTruthy();
+  });
+
+  it("a Soneca e a Orelhas aparecem abertas e gravam", async () => {
+    await montar();
+    expect(screen.getByRole("button", { name: "Orelhas" })).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByRole("button", { name: "Soneca" }));
+    });
+    expect(mockGravar).toHaveBeenCalledWith("ana", { moldura: "soneca" }, expect.any(String));
+    expect(screen.getByRole("button", { name: "Soneca", selected: true })).toBeTruthy();
   });
 
   it("a gravação recusada vira frase, e a escolha não muda", async () => {

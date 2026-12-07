@@ -76,13 +76,21 @@ describe("as molduras", () => {
 
   it("as de presente só aparecem e valem para quem as ganhou", () => {
     const ids = (c: string[], g: string | null = null) => moldurasNaGrade(c, g).map((x) => x.id);
-    expect(ids([])).not.toContain("soneca");
-    expect(ids(["soneca"])).toContain("soneca");
+    expect(ids([])).not.toContain("inverno");
+    expect(ids(["inverno"])).toContain("inverno");
     expect(ids([], "inverno")).toContain("inverno");
-    expect(molduraLiberada(m("soneca"), CTX)).toBe(false);
-    expect(molduraLiberada(m("soneca"), { ...CTX, cedidas: ["soneca"] })).toBe(true);
-    expect(requisitoEmTexto(m("soneca"))).toBe("Só de presente");
-    expect(progressoDaMoldura(m("soneca"), CTX)).toBeNull();
+    expect(molduraLiberada(m("inverno"), CTX)).toBe(false);
+    expect(molduraLiberada(m("inverno"), { ...CTX, cedidas: ["inverno"] })).toBe(true);
+    expect(requisitoEmTexto(m("inverno"))).toBe("Só de presente");
+    expect(progressoDaMoldura(m("inverno"), CTX)).toBeNull();
+  });
+
+  it("a Soneca (Kuromi) e a Orelhas (gato) ficam abertas no app", () => {
+    const ids = moldurasNaGrade([], null).map((x) => x.id);
+    expect(ids).toContain("soneca");
+    expect(ids).toContain("orelhas");
+    expect(molduraLiberada(m("soneca"), CTX)).toBe(true);
+    expect(molduraLiberada(m("orelhas"), CTX)).toBe(true);
   });
 
   it("as cores são a paleta do site, com nome", () => {
