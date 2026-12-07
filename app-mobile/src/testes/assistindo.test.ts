@@ -6,12 +6,10 @@ import {
   type SessaoBruta,
 } from "@/nucleo/assistindo";
 
-// Os textos abaixo são os que cada app publicou num Galaxy S25 Ultra
-// (dez/2026, `dumpsys media_session`). O dumpsys mostra a "descrição"
-// (título, subtítulo), e não o nome de cada chave: a chave de cada texto
-// aqui é a que o Android usa para montar essa descrição (TITLE e depois
-// ARTIST). Quando o módulo mostrar as chaves reais, estes casos são
-// atualizados com elas — o resultado esperado não muda.
+// As metadatas de Netflix, HBO Max e Disney+ abaixo são as que o próprio
+// módulo leu num Galaxy S25 Ultra (dez/2026), chave por chave. A do
+// Crunchyroll ainda é a do `dumpsys media_session`, que só mostra a
+// descrição: a chave ali é a que o Android usa para montá-la (TITLE).
 const T = (n: string) => `android.media.metadata.${n}`;
 
 function sessao(
@@ -32,11 +30,13 @@ function sessao(
 }
 
 describe("interpretar: o que cada streaming publica", () => {
-  it("Netflix: temporada, episódio e título, sem a série", () => {
+  it("Netflix: temporada, episódio, título e duração, sem a série", () => {
     const a = interpretar(
       sessao("com.netflix.mediaclient", {
-        [T("TITLE")]: "Um Jogo de Fé",
-        [T("ARTIST")]: "T1:E1 - Um Jogo de Fé",
+        [T("DISPLAY_SUBTITLE")]: "T1:E1 - Piloto",
+        [T("DURATION")]: 3500000,
+        [T("DISPLAY_TITLE")]: "Piloto",
+        [T("TITLE")]: "Piloto",
       })
     );
     expect(a).toMatchObject({
@@ -44,7 +44,8 @@ describe("interpretar: o que cada streaming publica", () => {
       serie: null,
       temporada: 1,
       episodio: 1,
-      tituloDoEpisodio: "Um Jogo de Fé",
+      tituloDoEpisodio: "Piloto",
+      duracaoMs: 3500000,
     });
   });
 
@@ -52,22 +53,45 @@ describe("interpretar: o que cada streaming publica", () => {
     const a = interpretar(
       sessao("com.netflix.mediaclient", {
         [T("TITLE")]: "Arremessador Secundário",
-        [T("ARTIST")]: "T1:E2 - Arremessador Secundário",
+        [T("DISPLAY_SUBTITLE")]: "T1:E2 - Arremessador Secundário",
         [T("ALBUM")]: "Gift",
       })
     );
     expect(a).toMatchObject({ serie: "Gift", temporada: 1, episodio: 2 });
   });
 
-  it("HBO Max: a série e o número, sem a temporada", () => {
+  it("HBO Max: a série e o título do episódio, sem temporada nem número", () => {
     const a = interpretar(
       sessao("com.wbd.stream", {
-        [T("TITLE")]: "Episódio 1",
-        [T("ARTIST")]: "Masterchef: Profissionais Brasil",
+        [T("ART_URI")]: "https://images.cdn.prd.api.discomax.com/x.jpeg",
+        [T("DISPLAY_SUBTITLE")]: "A Glória Eterna",
+        [T("DURATION")]: 1807205,
+        [T("ALBUM_ART_URI")]: "https://images.cdn.prd.api.discomax.com/x.jpeg",
+        [T("DISPLAY_TITLE")]: "Velhos Conhecidos",
+        [T("MEDIA_ID")]: "",
+        [T("DISPLAY_ICON_URI")]: "https://images.cdn.prd.api.discomax.com/x.jpeg",
+        [T("TITLE")]: "Velhos Conhecidos",
       })
     );
     expect(a).toMatchObject({
       streaming: "max",
+      serie: "A Glória Eterna",
+      temporada: null,
+      episodio: null,
+      tituloDoEpisodio: "Velhos Conhecidos",
+      duracaoMs: 1807205,
+    });
+  });
+
+  it("HBO Max: quando o título é genérico (Episódio 1), sai o número", () => {
+    const a = interpretar(
+      sessao("com.wbd.stream", {
+        [T("DISPLAY_SUBTITLE")]: "Masterchef: Profissionais Brasil",
+        [T("DISPLAY_TITLE")]: "Episódio 1",
+        [T("TITLE")]: "Episódio 1",
+      })
+    );
+    expect(a).toMatchObject({
       serie: "Masterchef: Profissionais Brasil",
       temporada: null,
       episodio: 1,
@@ -75,11 +99,11 @@ describe("interpretar: o que cada streaming publica", () => {
     });
   });
 
-  it("HBO Max: a temporada é lida se vier no formato da tela (T 6 Ep. 1)", () => {
+  it("a temporada é lida também no formato da tela do HBO Max (T 6 Ep. 1)", () => {
     const a = interpretar(
       sessao("com.wbd.stream", {
         [T("TITLE")]: "Episódio 1",
-        [T("ARTIST")]: "Masterchef: Profissionais Brasil",
+        [T("DISPLAY_SUBTITLE")]: "Masterchef: Profissionais Brasil",
         [T("DISPLAY_DESCRIPTION")]: "T 6 Ep. 1: Episódio 1",
       })
     );
@@ -90,15 +114,27 @@ describe("interpretar: o que cada streaming publica", () => {
     });
   });
 
-  it("Disney+: só a série", () => {
-    const a = interpretar(sessao("com.disney.disneyplus", { [T("TITLE")]: "Cavaleiro da Lua" }));
+  it("Disney+: série, temporada, episódio e título (sem hífen)", () => {
+    const a = interpretar(
+      sessao("com.disney.disneyplus", {
+        [T("DISPLAY_SUBTITLE")]: "T1:E2 Invoque o Traje",
+        [T("DURATION")]: 3185000,
+        [T("TITLE")]: "Cavaleiro da Lua",
+      })
+    );
     expect(a).toMatchObject({
       streaming: "disney",
       serie: "Cavaleiro da Lua",
-      temporada: null,
-      episodio: null,
-      tituloDoEpisodio: null,
+      temporada: 1,
+      episodio: 2,
+      tituloDoEpisodio: "Invoque o Traje",
+      duracaoMs: 3185000,
     });
+  });
+
+  it("Disney+: só a série, se o subtítulo faltar", () => {
+    const a = interpretar(sessao("com.disney.disneyplus", { [T("TITLE")]: "Cavaleiro da Lua" }));
+    expect(a).toMatchObject({ serie: "Cavaleiro da Lua", episodio: null, tituloDoEpisodio: null });
   });
 
   it("Crunchyroll: só o número do episódio", () => {

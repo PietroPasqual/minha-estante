@@ -1,12 +1,17 @@
 // ---------- o que está passando nos streamings (ADR 0076) ----------
 // O módulo nativo entrega a sessão de mídia em bruto; aqui ela vira
-// "qual app, qual série, qual episódio, em que ponto". Puro e testado com o
-// que cada app publicou de verdade num aparelho (dez/2026):
+// "qual app, qual série, qual episódio, em que ponto". Puro e testado com as
+// chaves que cada app publicou de verdade, lidas pelo próprio módulo num
+// Galaxy S25 Ultra (dez/2026):
 //
-//   Netflix      "Um Jogo de Fé" · "T1:E1 - Um Jogo de Fé"     sem a série
-//   HBO Max      "Episódio 1" · "Masterchef: Profissionais…"  sem a temporada
-//   Disney+      "Cavaleiro da Lua"                            sem o episódio
-//   Crunchyroll  "Episódio 11"                                 sem a série
+//   Netflix   TITLE "Piloto" · DISPLAY_SUBTITLE "T1:E1 - Piloto"     sem a série
+//   HBO Max   TITLE "Velhos Conhecidos" · DISPLAY_SUBTITLE "A Glória Eterna"
+//                                                         sem temporada e número
+//   Disney+   TITLE "Cavaleiro da Lua" · DISPLAY_SUBTITLE "T1:E2 Invoque o Traje"
+//   Crunchyroll  (só pelo dumpsys) "Episódio 11"                   sem a série
+//
+// Os três primeiros publicam DURATION. O Crunchyroll ainda não foi lido pelo
+// módulo.
 //
 // Ninguém publica tudo. Por isso cada campo pode faltar, e quem consome
 // decide o que fazer com o que falta: o núcleo não inventa.
@@ -82,7 +87,8 @@ const NOMES_DE_APP = new Set([
 ]);
 
 // "T1:E3 - Título" (Netflix)
-const RE_T_E_TITULO = /^T(\d+)\s*:\s*E(\d+)\s*[-–—:]\s*(.+)$/i;
+// "T1:E2 Invoque o Traje" (Disney+, sem o hífen)
+const RE_T_E_TITULO = /^T(\d+)\s*:\s*E(\d+)(?:\s*[-–—:]\s*|\s+)(.+)$/i;
 // "T1:E3", "T 6 Ep. 1", "S01E03", "Temporada 2, Episódio 5"
 const RE_T_E = [
   /\bT\s*(\d+)\s*:?\s*E(?:p\.?|pis[oó]dio)?\s*(\d+)\b/i,
@@ -197,9 +203,10 @@ export function interpretar(s: SessaoBruta): Assistindo | null {
     }
   }
 
-  // Sem número de episódio, um título que não é a série é o do episódio
-  // (a Netflix publica o título sozinho também, mas lá o número existe).
-  if (tituloDoEpisodio === null && episodio !== null) {
+  // Um TITLE que não é a série nem diz "Episódio N" é o título do episódio:
+  // o HBO Max publica "Velhos Conhecidos" ali e a série no subtítulo, sem
+  // número nenhum. No Disney+ o TITLE é a própria série, e fica de fora.
+  if (tituloDoEpisodio === null) {
     const titulo = md[CHAVE("TITLE")];
     if (
       typeof titulo === "string" &&

@@ -22,8 +22,19 @@ depois de avançar a barra, no próximo episódio e em segundo plano):
 | Disney+ | `Cavaleiro da Lua` | sim | não | não | sim | só a posição volta a 0 |
 | Crunchyroll | `Episódio 11` | não | não | sim | sim | não testado |
 
-O `dumpsys` mostra só três textos; os apps publicam mais chaves (5, 10, 3 e
-6, respectivamente). O que está nas outras só o próprio módulo mostra.
+O `dumpsys` mostra só três textos; os apps publicam mais chaves. Com o
+módulo instalado no mesmo aparelho, a leitura chave por chave mudou o
+quadro — o Disney+ publica o episódio, e todos publicam a duração:
+
+| app | chaves de texto | série | T / E | título do ep. | duração |
+| --- | --- | --- | --- | --- | --- |
+| Netflix | `TITLE`/`DISPLAY_TITLE` "Piloto", `DISPLAY_SUBTITLE` "T1:E1 - Piloto" | não | sim | sim | sim |
+| HBO Max | `TITLE`/`DISPLAY_TITLE` "Velhos Conhecidos", `DISPLAY_SUBTITLE` "A Glória Eterna", URIs de arte, `MEDIA_ID` vazio | sim | não | sim | sim |
+| Disney+ | `TITLE` "Cavaleiro da Lua", `DISPLAY_SUBTITLE` "T1:E2 Invoque o Traje" | sim | sim | sim | sim |
+| Crunchyroll | não lido pelo módulo ainda | — | — | — | — |
+
+No HBO Max, quando o episódio não tem nome, o título vem genérico
+("Episódio 1") e aí o número sai dele.
 
 ## A decisão
 
@@ -65,8 +76,10 @@ app põe a série — e os testes são ajustados com as chaves reais.
   (80% da duração, quando ela vier) e a troca de metadata como fim do
   episódio anterior. Depende das decisões abertas no documento de
   validação do visto automático.
-- O Disney+ não publica o episódio: lá o automático só chega a "viu algo
-  desta série", e o episódio é confirmado à mão.
+- A Netflix não publica a série, e o HBO Max não publica temporada nem
+  número: nos dois, o episódio é casado pelo título, com a série vinda do
+  catálogo (Netflix) ou o número vindo da lista de episódios (HBO Max).
+- Ler o Crunchyroll com o módulo.
 - A Play Store trata o acesso a notificações como permissão sensível; a
   justificativa precisa estar pronta antes de um build de loja.
 - Entrada no menu e texto final da tela.
