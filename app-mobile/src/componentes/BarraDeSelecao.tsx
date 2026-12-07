@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { useState } from "react";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
 import { ESCALA_MAXIMA_DO_SIMBOLO } from "@/design/acessibilidade";
 import { useTema } from "@/design/tema";
@@ -58,16 +59,37 @@ export function BarraDeSelecao({
   aoMudarStatus,
   aoFavoritar,
   aoArquivar,
+  aoOrganizar,
+  pastas = [],
   aoCancelar,
 }: {
   marcadas: number;
   aoMudarStatus: (status: NomeDeStatus) => void;
   aoFavoritar: () => void;
   aoArquivar: () => void;
+  // Pasta e #tag (LoteOrganizar da web): devolve a frase de recusa, ou null
+  // quando aplicou (e a barra fecha o formulário).
+  aoOrganizar?: (modo: "pasta" | "tag", valor: string) => string | null;
+  pastas?: readonly string[];
   aoCancelar: () => void;
 }) {
   const { cor } = useTema();
   const nada = marcadas === 0;
+  const [organizando, setOrganizando] = useState<"pasta" | "tag" | null>(null);
+  const [valor, setValor] = useState("");
+  const [recusa, setRecusa] = useState<string | null>(null);
+  const abrir = (modo: "pasta" | "tag") => {
+    setOrganizando(modo);
+    setValor("");
+    setRecusa(null);
+  };
+  const aplicar = () => {
+    if (!organizando || !aoOrganizar) return;
+    const r = aoOrganizar(organizando, valor);
+    if (r) setRecusa(r);
+    else setOrganizando(null);
+  };
+  const sugestoes = organizando === "pasta" ? pastas.filter((p) => p !== valor).slice(0, 8) : [];
   return (
     <View
       style={{
@@ -107,23 +129,114 @@ export function BarraDeSelecao({
           aoTocar={aoCancelar}
         />
       </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: espaco.folgado, gap: espaco.respiro }}
-      >
-        {ORDEM_DOS_STATUS.map((status) => (
-          <Acao
-            key={status}
-            rotulo={STATUS[status].label}
-            rotuloAcessivel={`Mover para ${STATUS[status].label}`}
-            desligada={nada}
-            aoTocar={() => aoMudarStatus(status)}
+      {organizando ? (
+        <View style={{ paddingHorizontal: espaco.folgado, gap: espaco.apertado }}>
+          <TextInput
+            value={valor}
+            onChangeText={(v) => {
+              setValor(v);
+              setRecusa(null);
+            }}
+            autoFocus
+            autoCapitalize={organizando === "tag" ? "none" : "sentences"}
+            autoCorrect={false}
+            returnKeyType="done"
+            onSubmitEditing={aplicar}
+            placeholder={organizando === "pasta" ? "Nome da pasta (vazio tira da pasta)" : "#tag"}
+            placeholderTextColor={cor.muted}
+            accessibilityLabel={
+              organizando === "pasta"
+                ? "Pasta para as obras marcadas"
+                : "Tag para as obras marcadas"
+            }
+            style={{
+              minHeight: 44,
+              paddingHorizontal: espaco.padrao,
+              borderWidth: borda.padrao,
+              borderColor: recusa ? cor.red : cor.ink,
+              borderRadius: raio.pequeno,
+              backgroundColor: cor.paper,
+              color: cor.ink,
+              fontFamily: familias.corpo,
+              fontSize: tipografia.corpo.tamanho,
+            }}
           />
-        ))}
-        <Acao rotulo="★" rotuloAcessivel="Favoritar" desligada={nada} aoTocar={aoFavoritar} />
-        <Acao rotulo="Arquivar" rotuloAcessivel="Arquivar" desligada={nada} aoTocar={aoArquivar} />
-      </ScrollView>
+          {sugestoes.length > 0 ? (
+            <ScrollView
+              horizontal
+              keyboardShouldPersistTaps="handled"
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: espaco.respiro }}
+            >
+              {sugestoes.map((p) => (
+                <Acao
+                  key={p}
+                  rotulo={p}
+                  rotuloAcessivel={`Usar a pasta ${p}`}
+                  desligada={false}
+                  aoTocar={() => {
+                    setValor(p);
+                    setRecusa(null);
+                  }}
+                />
+              ))}
+            </ScrollView>
+          ) : null}
+          {recusa ? (
+            <Text accessibilityRole="alert" style={{ color: cor.red, fontSize: 13 }}>
+              {recusa}
+            </Text>
+          ) : null}
+          <View style={{ flexDirection: "row", gap: espaco.respiro }}>
+            <Acao rotulo="Aplicar" rotuloAcessivel="Aplicar" desligada={nada} aoTocar={aplicar} />
+            <Acao
+              rotulo="Voltar"
+              rotuloAcessivel="Voltar para as ações"
+              desligada={false}
+              aoTocar={() => setOrganizando(null)}
+            />
+          </View>
+        </View>
+      ) : (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ paddingHorizontal: espaco.folgado, gap: espaco.respiro }}
+        >
+          {ORDEM_DOS_STATUS.map((status) => (
+            <Acao
+              key={status}
+              rotulo={STATUS[status].label}
+              rotuloAcessivel={`Mover para ${STATUS[status].label}`}
+              desligada={nada}
+              aoTocar={() => aoMudarStatus(status)}
+            />
+          ))}
+          <Acao rotulo="★" rotuloAcessivel="Favoritar" desligada={nada} aoTocar={aoFavoritar} />
+          {aoOrganizar ? (
+            <>
+              <Acao
+                rotulo="Pasta"
+                rotuloAcessivel="Pôr numa pasta"
+                desligada={nada}
+                aoTocar={() => abrir("pasta")}
+              />
+              <Acao
+                rotulo="#Tag"
+                rotuloAcessivel="Aplicar uma tag"
+                desligada={nada}
+                aoTocar={() => abrir("tag")}
+              />
+            </>
+          ) : null}
+          <Acao
+            rotulo="Arquivar"
+            rotuloAcessivel="Arquivar"
+            desligada={nada}
+            aoTocar={aoArquivar}
+          />
+        </ScrollView>
+      )}
     </View>
   );
 }

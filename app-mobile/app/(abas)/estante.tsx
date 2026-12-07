@@ -3,6 +3,13 @@ import { gravarModo, lerModo, type ModoDaEstante } from "@/recursos/estante/modo
 import { ControleDeAtualizar, usePuxarParaAtualizar } from "@/componentes/PuxarParaAtualizar";
 import { sincronizarAgora } from "@/sync/useSincronizacao";
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
+import {
+  avisoDaPasta,
+  avisoDaTag,
+  nomesDasPastas,
+  pastaDoLote,
+  tagDoLote,
+} from "@/nucleo/organizarEmLote";
 import { pedidoDosParams } from "@/nucleo/irParaEstante";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -427,6 +434,30 @@ export default function Estante() {
     emLote("o favorito", async (repo) =>
       avisoDoLote(await repo.mudarEmLote(userId as string, marcadas, { favorite: true }))
     );
+  // Pasta e #tag: a recusa volta para o formulário da barra, que fica aberto;
+  // aplicou, sai da seleção e o aviso fala o que houve.
+  const organizarMarcadas = (modo: "pasta" | "tag", valor: string): string | null => {
+    if (modo === "pasta") {
+      const p = pastaDoLote(valor);
+      if ("recusa" in p) return p.recusa;
+      emLote("a pasta", async (repo) => ({
+        texto: avisoDaPasta({
+          mudadas: (await repo.pastaEmLote(userId as string, marcadas, p.pasta)).mudadas,
+          pasta: p.pasta,
+        }),
+      }));
+      return null;
+    }
+    const t = tagDoLote(valor, todas);
+    if ("recusa" in t) return t.recusa;
+    emLote("a tag", async (repo) => ({
+      texto: avisoDaTag({
+        ...(await repo.etiquetarEmLote(userId as string, marcadas, t.tag)),
+        tag: t.tag,
+      }),
+    }));
+    return null;
+  };
   const arquivarMarcadas = () =>
     emLote("o arquivo", async (repo) => ({
       texto: avisoDoArquivo(await repo.arquivarEmLote(userId as string, marcadas)),
@@ -623,6 +654,8 @@ export default function Estante() {
           aoMudarStatus={moverMarcadas}
           aoFavoritar={favoritarMarcadas}
           aoArquivar={arquivarMarcadas}
+          aoOrganizar={organizarMarcadas}
+          pastas={nomesDasPastas(todas)}
           aoCancelar={sairDaSelecao}
         />
       ) : null}

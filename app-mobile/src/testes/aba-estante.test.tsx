@@ -59,6 +59,8 @@ const mockRepo = {
   mudarCampos: jest.fn(async () => undefined),
   mudarEmLote: jest.fn(),
   arquivarEmLote: jest.fn(),
+  pastaEmLote: jest.fn(),
+  etiquetarEmLote: jest.fn(),
 };
 jest.mock("@/recursos/estante/contexto", () => ({ obterRepositorio: async () => mockRepo }));
 let mockModoGuardado: string | null = null;
@@ -833,5 +835,68 @@ describe("chegar de um gráfico das Estatísticas", () => {
     mockParams = { filtroNota: "abc", vez: "1" };
     await abrir();
     for (const nome of ["Berserk", "Vagabond", "Monster"]) expect(cartao(nome)).toBeTruthy();
+  });
+});
+
+describe("organizar as marcadas: pasta e #tag", () => {
+  const marcarVagabond = async () => {
+    await abrir();
+    fireEvent.press(screen.getByLabelText("Selecionar várias obras"));
+    fireEvent.press(screen.getByRole("checkbox", { name: "Vagabond" }));
+  };
+
+  it("a pasta vai para as marcadas e a seleção sai", async () => {
+    mockRepo.pastaEmLote.mockResolvedValue({ mudadas: 1 });
+    await marcarVagabond();
+    fireEvent.press(screen.getByLabelText("Pôr numa pasta"));
+    fireEvent.changeText(screen.getByLabelText("Pasta para as obras marcadas"), "  Samurai ");
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("Aplicar"));
+    });
+    expect(mockRepo.pastaEmLote).toHaveBeenCalledWith("ana", ["o2"], "Samurai");
+    sumiu(screen.queryByLabelText("Sair da seleção"));
+    expect(await screen.findByText("1 obra na pasta “Samurai”.")).toBeTruthy();
+  });
+
+  it("pasta vazia tira da pasta", async () => {
+    mockRepo.pastaEmLote.mockResolvedValue({ mudadas: 1 });
+    await marcarVagabond();
+    fireEvent.press(screen.getByLabelText("Pôr numa pasta"));
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("Aplicar"));
+    });
+    expect(mockRepo.pastaEmLote).toHaveBeenCalledWith("ana", ["o2"], null);
+  });
+
+  it("a tag entra sem o # e na grafia da estante", async () => {
+    mockRepo.etiquetarEmLote.mockResolvedValue({ etiquetadas: 1, jaTinham: 0, cheias: 0 });
+    await marcarVagabond();
+    fireEvent.press(screen.getByLabelText("Aplicar uma tag"));
+    fireEvent.changeText(screen.getByLabelText("Tag para as obras marcadas"), "#Isekai");
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("Aplicar"));
+    });
+    expect(mockRepo.etiquetarEmLote).toHaveBeenCalledWith("ana", ["o2"], "isekai");
+    expect(await screen.findByText("#isekai em 1 obra.")).toBeTruthy();
+  });
+
+  it("tag inválida fica no formulário, com a frase, e não grava", async () => {
+    await marcarVagabond();
+    fireEvent.press(screen.getByLabelText("Aplicar uma tag"));
+    fireEvent.changeText(screen.getByLabelText("Tag para as obras marcadas"), "_arquivada");
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("Aplicar"));
+    });
+    expect(screen.getByText(/do sistema/)).toBeTruthy();
+    expect(mockRepo.etiquetarEmLote).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Sair da seleção")).toBeTruthy();
+  });
+
+  it("Voltar fecha o formulário sem gravar", async () => {
+    await marcarVagabond();
+    fireEvent.press(screen.getByLabelText("Pôr numa pasta"));
+    fireEvent.press(screen.getByLabelText("Voltar para as ações"));
+    expect(screen.getByLabelText("Favoritar")).toBeTruthy();
+    expect(mockRepo.pastaEmLote).not.toHaveBeenCalled();
   });
 });
