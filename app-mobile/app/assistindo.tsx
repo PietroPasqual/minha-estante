@@ -1,12 +1,13 @@
 import { Stack } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, Pressable, Text, View } from "react-native";
+import { AppState, Pressable, Text, TextInput, View } from "react-native";
 
 import { AvisoComDesfazer } from "@/componentes/AvisoComDesfazer";
 import { Cartao } from "@/componentes/Cartao";
 import { BotaoDeAcao } from "@/componentes/Formulario";
 import { IconeTV } from "@/componentes/Icones";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
+import { local } from "@/dados/local";
 import { useUserId } from "@/dados/useUserId";
 import { useTema } from "@/design/tema";
 import { tom } from "@/design/tom";
@@ -19,13 +20,24 @@ import {
   type Assistindo,
   type Estado,
   type SessaoBruta,
+  type Streaming,
 } from "@/nucleo/assistindo";
 import {
+  candidatosDoEpisodio,
   casarComEstante,
+  chaveDoEpisodio,
+  episodioSemSerie,
   gravacaoDe,
+  resolverEpisodio,
   type Casamento,
+  type Certeza,
+  type EpisodioSemSerie,
+  type EstadoDaProcura,
   type Gravacao,
+  type OQueTocou,
+  type Resolucao,
 } from "@/nucleo/casarComEstante";
+import { normalizar } from "@/nucleo/tipos";
 import {
   acompanhar,
   contagemDe,
@@ -41,6 +53,8 @@ import {
   observarSessoes,
   temAcesso,
 } from "@/recursos/assistindo/nativo";
+import { fonteDeEpisodios } from "@/recursos/assistindo/contexto";
+import { lembrar, lerLembradas, procurarPeloEpisodio } from "@/recursos/assistindo/peloEpisodio";
 import { avisoDoAvanco } from "@/recursos/estante/avisoDoAvanco";
 import { ouvirEstante } from "@/recursos/estante/avisos";
 import { obterRepositorio } from "@/recursos/estante/contexto";
@@ -80,6 +94,75 @@ export default function AssistindoAgora() {
       if (dono === userId) lerEstante();
     });
   }, [userId, lerEstante]);
+
+  // ---------- o episódio sem a série (Netflix, Crunchyroll) ----------
+  // O app não diz a série: a procura confere o título do episódio no
+  // catálogo, contra as séries que a pessoa está vendo. Nada achado, o
+  // cartão pergunta, e a resposta fica guardada para o app (ADR 0076).
+  const [lembradas, setLembradas] = useState<Partial<Record<Streaming, string[]>> | null>(null);
+  const [procuras, setProcuras] = useState<Record<string, EstadoDaProcura>>({});
+  const [escolhas, setEscolhas] = useState<Record<string, string>>({});
+  const procuradas = useRef(new Set<string>());
+  useEffect(() => {
+    if (!userId) return;
+    let vivo = true;
+    const streamings = Object.keys(NOME_DO_STREAMING) as Streaming[];
+    void Promise.all(streamings.map((s) => lerLembradas(local, userId, s))).then((listas) => {
+      if (vivo) setLembradas(Object.fromEntries(streamings.map((s, i) => [s, listas[i]])));
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [userId]);
+
+  const procurar = useCallback(
+    (a: OQueTocou) => {
+      const chave = chaveDoEpisodio(a);
+      const procurado = episodioSemSerie(a);
+      if (!chave || !procurado || procuradas.current.has(chave)) return;
+      if (lembradas === null || obras.length === 0) return;
+      if (casarComEstante(a, obras).situacao !== "sem-nome") return;
+      procuradas.current.add(chave);
+      const candidatos = candidatosDoEpisodio(procurado, obras, lembradas[a.streaming] ?? []);
+      // Sem resposta ainda é "procurando" (o `resolverEpisodio` lê assim):
+      // só a resposta entra no estado.
+      procurarPeloEpisodio(procurado, candidatos, fonteDeEpisodios())
+        .then((r) =>
+          r.tipo === "achou"
+            ? {
+                tipo: "achou" as const,
+                obraId: r.obra.id,
+                temporada: r.temporada,
+                episodio: r.episodio,
+              }
+            : r
+        )
+        .catch((erro: unknown): EstadoDaProcura => {
+          registrar.aviso("não deu para procurar o episódio no catálogo", erro);
+          return { tipo: "nenhuma", refutadas: [] };
+        })
+        .then((estado) => setProcuras((p) => ({ ...p, [chave]: estado })));
+    },
+    [lembradas, obras]
+  );
+
+  const resolver = (a: OQueTocou): Resolucao<Obra> => {
+    const chave = chaveDoEpisodio(a);
+    return resolverEpisodio(a, obras, {
+      procura: chave ? procuras[chave] : undefined,
+      escolhida: chave ? escolhas[chave] : undefined,
+      lembradas: lembradas?.[a.streaming],
+    });
+  };
+
+  const escolher = (a: OQueTocou, obraId: string) => {
+    const chave = chaveDoEpisodio(a);
+    if (!chave || !userId) return;
+    setEscolhas((e) => ({ ...e, [chave]: obraId }));
+    lembrar(local, userId, a.streaming, obraId)
+      .then((lista) => setLembradas((l) => ({ ...l, [a.streaming]: lista })))
+      .catch((erro: unknown) => registrar.aviso("não deu para guardar a escolha", erro));
+  };
 
   // ---------- marcar na estante (passo 2) ----------
   // O episódio anda pelo `avancar` do + — as mesmas regras de fim, e a
@@ -200,6 +283,14 @@ export default function AssistindoAgora() {
     .map((s) => ({ bruta: s, a: interpretar(s) }))
     .filter((x): x is { bruta: SessaoBruta; a: Assistindo } => x.a !== null);
 
+  // Uma procura por episódio: a chave só muda quando muda o episódio, e não
+  // a cada segundo de posição.
+  const chaves = [...lidas.map((x) => x.a), ...vistos].map(chaveDoEpisodio).join("\n");
+  useEffect(() => {
+    for (const a of [...lidas.map((x) => x.a), ...vistos]) procurar(a);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `chaves` resume `lidas` e `vistos`
+  }, [chaves, procurar]);
+
   return (
     <Tela titulo="Assistindo agora" contentContainerStyle={{ paddingBottom: espaco.bloco }}>
       <Stack.Screen options={{ title: "Assistindo agora" }} />
@@ -240,9 +331,11 @@ export default function AssistindoAgora() {
                 a={a}
                 bruta={bruta}
                 contagem={contagemDe(a, acompanhamento)}
-                casamento={casarComEstante(a, obras)}
+                resolucao={resolver(a)}
+                obras={obras}
                 gravando={gravando}
                 aoMarcar={(g) => void marcar(g)}
+                aoEscolher={(obraId) => escolher(a, obraId)}
               />
             ))
           )}
@@ -254,7 +347,7 @@ export default function AssistindoAgora() {
                 <Visto
                   key={i}
                   v={v}
-                  gravacao={gravacaoDe(casarComEstante(v, obras))}
+                  gravacao={gravacaoDe(resolver(v).casamento)}
                   gravando={gravando}
                   aoMarcar={(g) => void marcar(g)}
                 />
@@ -321,19 +414,31 @@ function CartaoDoStreaming({
   a,
   bruta,
   contagem,
-  casamento,
+  resolucao,
+  obras,
   gravando,
   aoMarcar,
+  aoEscolher,
 }: {
   a: Assistindo;
   bruta: SessaoBruta;
   contagem: Contagem;
-  casamento: Casamento<Obra>;
+  resolucao: Resolucao<Obra>;
+  obras: readonly Obra[];
   gravando: boolean;
   aoMarcar: (g: Gravacao) => void;
+  aoEscolher: (obraId: string) => void;
 }) {
   const { cor } = useTema();
   const [abertos, setAbertos] = useState(false);
+  // "Não é esta": a pergunta volta, mesmo com a obra achada ou lembrada.
+  // "Agora não": a pergunta some para este episódio.
+  const [trocando, setTrocando] = useState(false);
+  const [dispensada, setDispensada] = useState<string | null>(null);
+  const chave = chaveDoEpisodio(a);
+  const { casamento, procurado } = resolucao;
+  const perguntar =
+    procurado !== null && (trocando || (resolucao.etapa === "perguntar" && dispensada !== chave));
 
   // O que o app disse, do mais forte ao mais fraco: a série manda; sem
   // ela, o título do episódio sobe para o lugar dela.
@@ -395,13 +500,50 @@ function CartaoDoStreaming({
 
         <Linha a={a} contagem={contagem} />
         <Situacao contagem={contagem} />
-        <NaEstante casamento={casamento} />
-        <Marcar
-          gravacao={gravacaoDe(casamento)}
-          contado={contado}
-          gravando={gravando}
-          aoMarcar={aoMarcar}
-        />
+        {perguntar && procurado ? (
+          <PerguntaDaObra
+            a={a}
+            procurado={procurado}
+            obras={obras}
+            aoEscolher={(id) => {
+              setTrocando(false);
+              aoEscolher(id);
+            }}
+            aoDispensar={() => {
+              setTrocando(false);
+              setDispensada(chave);
+            }}
+          />
+        ) : (
+          <>
+            <NaEstante casamento={casamento} procurando={resolucao.etapa === "procurando"} />
+            {procurado && casamento.situacao === "casou" ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setTrocando(true)}
+                hitSlop={8}
+                style={{ alignSelf: "flex-start", minHeight: 32, justifyContent: "center" }}
+              >
+                <Text
+                  style={{
+                    fontFamily: familias.corpoSemibold,
+                    fontSize: tipografia.meta.tamanho,
+                    color: cor.muted,
+                    textDecorationLine: "underline",
+                  }}
+                >
+                  Não é esta obra?
+                </Text>
+              </Pressable>
+            ) : null}
+            <Marcar
+              gravacao={gravacaoDe(casamento)}
+              contado={contado}
+              gravando={gravando}
+              aoMarcar={aoMarcar}
+            />
+          </>
+        )}
 
         <Pressable
           accessibilityRole="button"
@@ -534,8 +676,171 @@ function Linha({ a, contagem }: { a: Assistindo; contagem: Contagem }) {
   );
 }
 
+// Como a obra foi achada, quando não foi pelo nome.
+const COMO_CASOU: Record<Certeza, string> = {
+  nome: "",
+  "titulo-do-crunchyroll": " (pelo título)",
+  "titulo-do-episodio": " (pelo título do episódio)",
+  escolhida: " (você escolheu)",
+  lembrada: " (você escolheu antes, neste app)",
+};
+
+// ---------- "o que é?" ----------
+// A pergunta quando o catálogo não achou: as séries, animes e doramas da
+// estante, os que você está vendo primeiro, e uma busca por nome. A
+// resposta vale para os próximos episódios do mesmo app.
+const DE_EPISODIO = new Set(["serie", "anime", "dorama"]);
+const MOSTRADAS = 6;
+
+function PerguntaDaObra({
+  a,
+  procurado,
+  obras,
+  aoEscolher,
+  aoDispensar,
+}: {
+  a: Assistindo;
+  procurado: EpisodioSemSerie;
+  obras: readonly Obra[];
+  aoEscolher: (obraId: string) => void;
+  aoDispensar: () => void;
+}) {
+  const { cor } = useTema();
+  const [busca, setBusca] = useState("");
+  const termo = normalizar(busca);
+  const lista = obras
+    .filter((o) => DE_EPISODIO.has(o.tipo))
+    .filter((o) => !termo || normalizar(o.name).includes(termo))
+    .sort(
+      (x, y) =>
+        Number(y.status === "lendo") - Number(x.status === "lendo") ||
+        y.atualizadaEm - x.atualizadaEm
+    )
+    .slice(0, MOSTRADAS);
+  const episodio = rotuloDoEpisodio(procurado);
+  const pergunta = `Na ${NOME_DO_STREAMING[a.streaming]}: "${procurado.titulo}"${episodio ? `, ${episodio}` : ""} — o que é?`;
+
+  return (
+    <View
+      style={{
+        gap: espaco.padrao,
+        padding: espaco.padrao,
+        borderRadius: raio.medio,
+        borderWidth: borda.padrao,
+        borderColor: cor.gold,
+        backgroundColor: tom(cor.gold, 0.08),
+      }}
+    >
+      <View style={{ gap: 2 }}>
+        <Text
+          style={{
+            fontFamily: familias.corpoBold,
+            fontSize: tipografia.corpo.tamanho,
+            lineHeight: tipografia.corpo.entrelinha,
+            color: cor.ink,
+          }}
+        >
+          {pergunta}
+        </Text>
+        <Text style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.muted }}>
+          {`A ${NOME_DO_STREAMING[a.streaming]} não diz a série. Escolha uma vez e os próximos episódios daqui casam sozinhos.`}
+        </Text>
+      </View>
+      <TextInput
+        value={busca}
+        onChangeText={setBusca}
+        placeholder="Buscar na estante"
+        placeholderTextColor={cor.muted}
+        accessibilityLabel="Buscar na estante"
+        autoCorrect={false}
+        style={{
+          minHeight: 44,
+          borderWidth: borda.padrao,
+          borderColor: cor.ink,
+          borderRadius: raio.medio,
+          backgroundColor: cor.surface,
+          paddingHorizontal: espaco.padrao,
+          fontFamily: familias.corpo,
+          fontSize: tipografia.corpo.tamanho,
+          color: cor.ink,
+        }}
+      />
+      {lista.length === 0 ? (
+        <Text style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.muted }}>
+          {termo
+            ? "Nada com esse nome entre as séries, animes e doramas da estante."
+            : "Nenhuma série, anime ou dorama na estante ainda."}
+        </Text>
+      ) : (
+        <View style={{ gap: espaco.apertado }}>
+          {lista.map((o) => (
+            <Pressable
+              key={o.id}
+              accessibilityRole="button"
+              accessibilityLabel={`É ${o.name}`}
+              onPress={() => aoEscolher(o.id)}
+              style={({ pressed }) => ({
+                minHeight: 48,
+                justifyContent: "center",
+                paddingHorizontal: espaco.padrao,
+                paddingVertical: espaco.apertado,
+                borderRadius: raio.medio,
+                borderWidth: 1,
+                borderColor: cor.linha,
+                backgroundColor: pressed ? cor.surface2 : cor.surface,
+              })}
+            >
+              <Text
+                numberOfLines={1}
+                style={{ fontFamily: familias.corpoBold, fontSize: 15, color: cor.ink }}
+              >
+                {o.name}
+              </Text>
+              <Text
+                numberOfLines={1}
+                style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.muted }}
+              >
+                {[
+                  o.status === "lendo" ? "Vendo" : null,
+                  o.temporada !== null ? `T${o.temporada}` : null,
+                  `ep. ${o.chapter}`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+      <Pressable
+        accessibilityRole="button"
+        onPress={aoDispensar}
+        hitSlop={8}
+        style={{ alignSelf: "flex-start", minHeight: 32, justifyContent: "center" }}
+      >
+        <Text
+          style={{
+            fontFamily: familias.corpoSemibold,
+            fontSize: tipografia.meta.tamanho,
+            color: cor.muted,
+            textDecorationLine: "underline",
+          }}
+        >
+          Agora não
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
 // Em que obra da estante isto cairia, e o que mudaria nela. Só leitura.
-function NaEstante({ casamento }: { casamento: Casamento<Obra> }) {
+function NaEstante({
+  casamento,
+  procurando = false,
+}: {
+  casamento: Casamento<Obra>;
+  procurando?: boolean;
+}) {
   const { cor } = useTema();
   let titulo: string;
   let detalhe: string;
@@ -558,7 +863,7 @@ function NaEstante({ casamento }: { casamento: Casamento<Obra> }) {
           detalhe = `Não dá para dizer o episódio: ${avanco.motivo}`;
           break;
       }
-      if (casamento.certeza === "titulo-do-crunchyroll") detalhe += " (pelo título)";
+      detalhe += COMO_CASOU[casamento.certeza];
       break;
     }
     case "varias":
@@ -570,6 +875,11 @@ function NaEstante({ casamento }: { casamento: Casamento<Obra> }) {
       detalhe = `Nada com o nome "${casamento.nome}".`;
       break;
     case "sem-nome":
+      if (procurando) {
+        titulo = "Procurando na sua estante…";
+        detalhe = "Conferindo o título do episódio nas séries que você está vendo.";
+        break;
+      }
       titulo = "Ainda não dá para achar na estante";
       detalhe = `${casamento.motivo.charAt(0).toUpperCase()}${casamento.motivo.slice(1)}.`;
       break;

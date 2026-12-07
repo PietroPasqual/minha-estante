@@ -135,17 +135,48 @@ finalizou e o filme voltam ao status, ao capítulo e às datas de antes. Os
 episódio seguinte quando o anterior conta. "Já está", "sem número" e o
 filme já visto não oferecem nada.
 
+**O episódio sem a série: o título conferido no catálogo.** A Netflix
+publica "T1:E3 - Título" sem a série, e o Crunchyroll só o título. O TMDB
+não busca por título de episódio, então a conferência vai pelo outro lado:
+para cada série, anime ou dorama "Vendo" da estante (até oito; as que a
+pessoa já escolheu para aquele app primeiro, depois a que está no
+episódio de antes deste), a lista de episódios da temporada, em pt-BR e em
+inglês, pela `buscar-tmdb` (modo novo: `serie` + `temporada`). O id da
+série é o do vínculo do catálogo, ou o da busca pelo nome com título
+confiável. É aquela obra quando o episódio de mesmo número tem o mesmo
+título (`normalizar`); sem o número (Crunchyroll), quando um único
+episódio tem o título — e o número vem dali. O id fica no cache do
+aparelho por 30 dias (7 quando não há), a lista por 2 (série no ar ganha
+episódio); falha não entra no cache. O núcleo (`casarComEstante.ts`) diz
+quais obras conferir, como conferir e o que vale no fim; a ida ao TMDB
+mora em `recursos/assistindo/peloEpisodio.ts`, injetada.
+
+Nada batendo, o cartão pergunta: "Na Netflix: "Título", T1:E3 — o que
+é?", com as séries, animes e doramas da estante (os "Vendo" primeiro) e
+uma busca por nome. A resposta fica guardada por conta e por app (as
+cinco últimas), e os próximos episódios desse app conferem aquela obra
+primeiro. Quando o catálogo não pode conferir (série sem tradução, fora
+do ar, função ainda não publicada), a última escolhida casa sozinha,
+marcada "você escolheu antes"; quando o catálogo DESMENTE (o episódio
+deste número tem outro título), ela não casa e a pergunta volta. "Não é
+esta obra?" reabre a pergunta em qualquer casamento por episódio; "Agora
+não" a esconde. Marcar continua sendo o toque de sempre.
+
+O texto das notificações não é lido, nem o da Netflix, que traz o nome
+da série: o ouvinte não lê notificação nenhuma, e a permissão é sensível
+na Play Store. O filme segue casando pelo nome.
+
 ## O que fica para depois
 
 - Acompanhar sem depender da tela (hoje só com `/assistindo` montada e o
   processo vivo), e se o limite de 80% fica fixo ou vira ajuste. Marcar
   sozinho, sem o toque, só depois disso. Depende das decisões abertas no
   documento de validação do visto automático.
-- A Netflix não publica a série, e o HBO Max não publica temporada nem
-  número: nos dois, o episódio é casado pelo título, com a série vinda do
-  catálogo (Netflix) ou o número vindo da lista de episódios (HBO Max).
-- O Crunchyroll só publica o título do episódio e o id: casar pede o
-  catálogo (pelo título ou pelo id).
+- O HBO Max não publica temporada nem número: o número poderia vir da
+  lista de episódios da série, pelo título, como no Crunchyroll.
+- A conferência pelo título precisa da `buscar-tmdb` publicada com o modo
+  `serie` + `temporada`; antes disso, o cartão pergunta (e a escolha
+  lembrada casa sozinha).
 - A Play Store trata o acesso a notificações como permissão sensível; a
   justificativa precisa estar pronta antes de um build de loja.
 - Texto final da tela. A entrada já existe: Conta → Streamings → Assistindo
