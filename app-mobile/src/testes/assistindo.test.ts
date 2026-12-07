@@ -131,9 +131,9 @@ describe("interpretar: o que cada streaming publica", () => {
     });
   });
 
-  it("Disney+: só a série, se o subtítulo faltar", () => {
+  it("Disney+: só o TITLE, sem o subtítulo, é filme (todo episódio traz o subtítulo)", () => {
     const a = interpretar(sessao("com.disney.disneyplus", { [T("TITLE")]: "Cavaleiro da Lua" }));
-    expect(a).toMatchObject({ serie: "Cavaleiro da Lua", episodio: null, tituloDoEpisodio: null });
+    expect(a).toMatchObject({ tipo: "filme", serie: null, episodio: null });
   });
 
   it("Crunchyroll: o título do episódio e o id, sem a série (o TITLE não vira série)", () => {
@@ -173,9 +173,82 @@ describe("interpretar: o que cada streaming publica", () => {
     });
   });
 
-  it("Netflix: o TITLE sozinho é o episódio, nunca a série", () => {
-    const a = interpretar(sessao("com.netflix.mediaclient", { [T("TITLE")]: "Piloto" }));
-    expect(a).toMatchObject({ serie: null, tituloDoEpisodio: "Piloto", idNoStreaming: null });
+  it("os episódios são episódios", () => {
+    const netflix = interpretar(
+      sessao("com.netflix.mediaclient", {
+        [T("TITLE")]: "Piloto",
+        [T("DISPLAY_SUBTITLE")]: "T1:E1 - Piloto",
+      })
+    );
+    const max = interpretar(
+      sessao("com.wbd.stream", {
+        [T("TITLE")]: "Velhos Conhecidos",
+        [T("DISPLAY_SUBTITLE")]: "A Glória Eterna",
+      })
+    );
+    expect(netflix).toMatchObject({ tipo: "episodio", filme: null });
+    expect(max).toMatchObject({ tipo: "episodio", filme: null });
+  });
+});
+
+// Os filmes, como os três publicaram no aparelho: só o título e a duração,
+// sem o DISPLAY_SUBTITLE de todo episódio.
+describe("interpretar: filmes", () => {
+  it("Netflix", () => {
+    const a = interpretar(
+      sessao("com.netflix.mediaclient", {
+        [T("DURATION")]: 7641000,
+        [T("DISPLAY_TITLE")]: "Gigantes de aço",
+        [T("TITLE")]: "Gigantes de aço",
+      })
+    );
+    expect(a).toMatchObject({
+      tipo: "filme",
+      filme: "Gigantes de aço",
+      serie: null,
+      tituloDoEpisodio: null,
+      duracaoMs: 7641000,
+    });
+  });
+
+  it("HBO Max (o subtítulo vem vazio)", () => {
+    const a = interpretar(
+      sessao("com.wbd.stream", {
+        [T("ART_URI")]: "https://images.cdn.prd.api.discomax.com/x.jpeg",
+        [T("DURATION")]: 9380662,
+        [T("DISPLAY_SUBTITLE")]: "",
+        [T("DISPLAY_TITLE")]: "Duna",
+        [T("TITLE")]: "Duna",
+      })
+    );
+    expect(a).toMatchObject({ tipo: "filme", filme: "Duna", serie: null, tituloDoEpisodio: null });
+  });
+
+  it("Disney+ (o TITLE não vira série)", () => {
+    const a = interpretar(
+      sessao("com.disney.disneyplus", {
+        [T("DURATION")]: 6248000,
+        [T("TITLE")]: "Esqueceram de Mim",
+      })
+    );
+    expect(a).toMatchObject({ tipo: "filme", filme: "Esqueceram de Mim", serie: null });
+  });
+
+  it("Crunchyroll: o filme chega igual a um episódio, e o tipo fica em aberto", () => {
+    const a = interpretar(
+      sessao("com.crunchyroll.crunchyroid", {
+        [T("DURATION")]: 6295289,
+        [T("DISPLAY_TITLE")]: "JUJUTSU KAISEN ZERO",
+        [T("MEDIA_ID")]: "GJWU2382X",
+        [T("TITLE")]: "JUJUTSU KAISEN ZERO",
+      })
+    );
+    expect(a).toMatchObject({
+      tipo: null,
+      filme: null,
+      tituloDoEpisodio: "JUJUTSU KAISEN ZERO",
+      idNoStreaming: "GJWU2382X",
+    });
   });
 
   it("Crunchyroll: série e título quando vierem como na tela (E11 - …)", () => {

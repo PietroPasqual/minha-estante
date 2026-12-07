@@ -15,6 +15,8 @@ function lendo(posicaoMs: number, extra: Partial<Assistindo> = {}): Assistindo {
   return {
     streaming: "netflix",
     estado: "tocando",
+    tipo: "episodio",
+    filme: null,
     serie: null,
     temporada: 1,
     episodio: 1,
@@ -140,6 +142,17 @@ describe("acompanhar", () => {
 });
 
 describe("chaveDoEpisodio", () => {
+  it("o filme entra na chave", () => {
+    const filme = lendo(0, {
+      tipo: "filme",
+      filme: "Duna",
+      temporada: null,
+      episodio: null,
+      tituloDoEpisodio: null,
+    });
+    expect(chaveDoEpisodio(filme)).toBe("netflix|filme|Duna");
+  });
+
   it("usa o id do streaming quando há", () => {
     expect(chaveDoEpisodio(lendo(0, { streaming: "crunchyroll", idNoStreaming: "GE1" }))).toBe(
       "crunchyroll#GE1"
@@ -165,6 +178,11 @@ describe("contagemDe", () => {
       limiteMs: 32 * MIN,
       faltaMs: 7 * MIN,
     });
+  });
+
+  it("retomado perto do fim, não alcança o tempo assistido", () => {
+    // Em 34 de 40: restam 6 min, e faltam 10 de tempo assistido.
+    expect(contagemDe(lendo(34 * MIN), {}).situacao).toBe("nao-alcanca");
   });
 
   it("depois de contado", () => {

@@ -36,6 +36,24 @@ quadro — o Disney+ publica o episódio, e todos publicam a duração:
 No HBO Max, quando o episódio não tem nome, o título vem genérico
 ("Episódio 1") e aí o número sai dele.
 
+Filmes, lidos no mesmo aparelho:
+
+| app         | filme               | o que publica                                                       | o que separa de episódio  |
+| ----------- | ------------------- | ------------------------------------------------------------------- | ------------------------- |
+| Netflix     | Gigantes de aço     | `TITLE`/`DISPLAY_TITLE`, `DURATION`                                 | sem `DISPLAY_SUBTITLE`    |
+| HBO Max     | Duna                | `TITLE`/`DISPLAY_TITLE`, `DURATION`, URIs, `DISPLAY_SUBTITLE` vazio | `DISPLAY_SUBTITLE` vazio  |
+| Disney+     | Esqueceram de Mim   | `TITLE`, `DURATION`                                                 | sem `DISPLAY_SUBTITLE`    |
+| Crunchyroll | Jujutsu Kaisen Zero | `TITLE`/`DISPLAY_TITLE`, `MEDIA_ID` "GJWU2382X", `DURATION`         | nada: igual a um episódio |
+
+Nos três primeiros, todo episódio traz o `DISPLAY_SUBTITLE` (a temporada e
+o número, ou a série), e todo filme vem sem ele: o núcleo entrega
+`tipo: "filme"` com o nome em `filme`, e série e episódio ficam `null`. O
+Crunchyroll publica o filme do mesmo jeito que um episódio — o catálogo
+dele trata o filme como "série de 1 temporada, 1 episódio" —, então lá o
+`tipo` fica `null` até casar com o catálogo. Anime não é um caso à parte:
+no Crunchyroll é o episódio de sempre; na Netflix e nos outros, um anime
+publica igual a qualquer série.
+
 O `TITLE` muda de sentido de app para app: é a série no Disney+ e o título
 do episódio nos outros três. Por isso a ordem em que o núcleo procura a
 série é por app, e o `TITLE` só entra nela no Disney+. O Crunchyroll é o

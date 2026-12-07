@@ -13,6 +13,13 @@
 //
 // Os quatro publicam DURATION.
 //
+// Filme (lido no mesmo aparelho): Netflix "Gigantes de aço", HBO Max "Duna"
+// e Disney+ "Esqueceram de Mim" publicam só TITLE (e DISPLAY_TITLE) com a
+// duração — sem o DISPLAY_SUBTITLE que todo episódio deles traz. É o que
+// separa filme de episódio. O Crunchyroll publica o filme ("JUJUTSU KAISEN
+// ZERO", MEDIA_ID "GJWU2382X") igual a um episódio, e o próprio catálogo
+// dele trata o filme como "série de 1 episódio": lá o tipo fica em aberto.
+//
 // Ninguém publica tudo. Por isso cada campo pode faltar, e quem consome
 // decide o que fazer com o que falta: o núcleo não inventa.
 
@@ -49,9 +56,15 @@ export type SessaoBruta = {
 
 export type Estado = "tocando" | "pausado" | "parado" | "carregando" | "outro";
 
+export type Tipo = "episodio" | "filme";
+
 export type Assistindo = {
   streaming: Streaming;
   estado: Estado;
+  // null quando o app não deixa dizer (o Crunchyroll, sem número).
+  tipo: Tipo | null;
+  // o nome do filme, quando é filme; aí série e episódio ficam null.
+  filme: string | null;
   serie: string | null;
   temporada: number | null;
   episodio: number | null;
@@ -191,6 +204,24 @@ export function interpretar(s: SessaoBruta): Assistindo | null {
     tituloDoEpisodio ??= p.titulo;
   }
 
+  // Filme ou episódio. Quem diz temporada ou número é episódio; nos três
+  // que publicam o DISPLAY_SUBTITLE em todo episódio, a falta dele é filme.
+  const textoDe = (nome: string) => {
+    const v = md[CHAVE(nome)];
+    return typeof v === "string" && v.trim() !== "" ? v.trim() : null;
+  };
+  const tipo: Tipo | null =
+    temporada !== null || episodio !== null
+      ? "episodio"
+      : streaming === "crunchyroll"
+        ? null
+        : textoDe("DISPLAY_SUBTITLE") !== null
+          ? "episodio"
+          : (textoDe("TITLE") ?? textoDe("DISPLAY_TITLE")) !== null
+            ? "filme"
+            : null;
+  const filme = tipo === "filme" ? (textoDe("TITLE") ?? textoDe("DISPLAY_TITLE")) : null;
+
   // A série é o primeiro texto, na ordem, que não diz episódio, não é o
   // título do episódio e não é o nome do app.
   const ehCandidato = (chave: string, v: string) =>
@@ -198,7 +229,7 @@ export function interpretar(s: SessaoBruta): Assistindo | null {
     v.trim() !== tituloDoEpisodio &&
     !NOMES_DE_APP.has(v.trim().toLowerCase());
   let serie: string | null = null;
-  for (const chave of ORDEM_DA_SERIE[streaming]) {
+  for (const chave of filme === null ? ORDEM_DA_SERIE[streaming] : []) {
     const v = md[chave];
     if (typeof v === "string" && v.trim() !== "" && ehCandidato(chave, v)) {
       serie = v.trim();
@@ -209,7 +240,7 @@ export function interpretar(s: SessaoBruta): Assistindo | null {
   // Um TITLE que não é a série nem diz "Episódio N" é o título do episódio:
   // o HBO Max publica "Velhos Conhecidos" ali e a série no subtítulo; o
   // Crunchyroll, só o título. No Disney+ o TITLE é a série, e fica de fora.
-  if (tituloDoEpisodio === null) {
+  if (tituloDoEpisodio === null && filme === null) {
     const titulo = md[CHAVE("TITLE")];
     if (
       typeof titulo === "string" &&
@@ -234,6 +265,8 @@ export function interpretar(s: SessaoBruta): Assistindo | null {
   return {
     streaming,
     estado: estadoDe(s.estado),
+    tipo,
+    filme,
     serie,
     temporada,
     episodio,

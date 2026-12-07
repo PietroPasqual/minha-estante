@@ -145,7 +145,7 @@ export default function AssistindoAgora() {
           )}
 
           <Text style={fraco}>
-            {`Um episódio conta quando passa de ${Math.round(LIMITES_PADRAO.fracao * 100)}% e pelo menos ${Math.round(LIMITES_PADRAO.assistidoMinimo * 100)}% dele foi assistido de verdade. Avançar a barra não conta. Por enquanto nada vai para a estante.`}
+            {`Um episódio ou filme conta quando passa de ${Math.round(LIMITES_PADRAO.fracao * 100)}% e pelo menos ${Math.round(LIMITES_PADRAO.assistidoMinimo * 100)}% dele foi assistido de verdade. Avançar a barra não conta. Por enquanto nada vai para a estante.`}
           </Text>
         </View>
       )}
@@ -187,6 +187,10 @@ function Vazio() {
   );
 }
 
+// O Crunchyroll publica filme e episódio do mesmo jeito: lá o tipo fica
+// em aberto até casar com o catálogo.
+const ROTULO_DO_TIPO = { episodio: "Episódio", filme: "Filme", aberto: "Filme ou episódio" };
+
 const ROTULO_DO_ESTADO: Record<Estado, string> = {
   tocando: "Tocando",
   pausado: "Pausado",
@@ -210,7 +214,7 @@ function CartaoDoStreaming({
   // O que o app disse, do mais forte ao mais fraco: a série manda; sem
   // ela, o título do episódio sobe para o lugar dela.
   const episodio = rotuloDoEpisodio(a);
-  const titulo = a.serie ?? a.tituloDoEpisodio ?? (episodio || "Episódio sem nome");
+  const titulo = a.filme ?? a.serie ?? a.tituloDoEpisodio ?? (episodio || "Sem nome");
   const detalhe = a.serie
     ? [episodio, a.tituloDoEpisodio].filter(Boolean).join(" · ")
     : a.tituloDoEpisodio && episodio
@@ -234,7 +238,7 @@ function CartaoDoStreaming({
               color: cor.muted,
             }}
           >
-            {NOME_DO_STREAMING[a.streaming]}
+            {[NOME_DO_STREAMING[a.streaming], ROTULO_DO_TIPO[a.tipo ?? "aberto"]].join(" · ")}
           </Text>
           <SeloDoEstado estado={a.estado} />
         </View>
@@ -409,16 +413,20 @@ function Situacao({ contagem }: { contagem: Contagem }) {
   switch (contagem.situacao) {
     case "sem-duracao":
       principal = "Não dá para contar";
-      secundario = "O app não informou a duração do episódio.";
+      secundario = "O app não informou a duração.";
       break;
     case "sem-identificacao":
       principal = "Não dá para contar";
-      secundario = "O app não informou qual episódio é.";
+      secundario = "O app não informou o que está tocando.";
       break;
     case "contado":
       principal = "Conta como assistido";
       secundario = `${relogio(contagem.assistidoMs)} assistidos de verdade`;
       corDoTom = cor.green;
+      break;
+    case "nao-alcanca":
+      principal = "Não vai contar desta vez";
+      secundario = `Começou perto do fim: o que resta não chega aos ${relogio(contagem.necessarioMs)} assistidos de verdade.`;
       break;
     case "falta":
       principal =
@@ -465,9 +473,10 @@ function Situacao({ contagem }: { contagem: Contagem }) {
 function Visto({ v }: { v: EpisodioVisto }) {
   const { cor } = useTema();
   const episodio = rotuloDoEpisodio(v);
-  const nome = v.serie ?? v.tituloDoEpisodio ?? (episodio || "Episódio sem nome");
+  const nome = v.filme ?? v.serie ?? v.tituloDoEpisodio ?? (episodio || "Sem nome");
   const detalhe = [
     NOME_DO_STREAMING[v.streaming],
+    v.tipo === "filme" ? "Filme" : null,
     v.serie ? [episodio, v.tituloDoEpisodio].filter(Boolean).join(" · ") : episodio,
   ]
     .filter(Boolean)

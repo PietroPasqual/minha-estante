@@ -43,6 +43,8 @@ export type Acompanhamento = Partial<Record<Streaming, Acompanhado>>;
 
 export type EpisodioVisto = {
   streaming: Streaming;
+  tipo: Assistindo["tipo"];
+  filme: string | null;
   serie: string | null;
   temporada: number | null;
   episodio: number | null;
@@ -56,6 +58,7 @@ export type EpisodioVisto = {
 // senão, tudo o que ele publicou. Sem nada que identifique, não há chave.
 export function chaveDoEpisodio(a: Assistindo): string | null {
   if (a.idNoStreaming) return `${a.streaming}#${a.idNoStreaming}`;
+  if (a.filme) return `${a.streaming}|filme|${a.filme}`;
   const partes = [a.serie, a.temporada, a.episodio, a.tituloDoEpisodio];
   if (partes.every((p) => p === null)) return null;
   return `${a.streaming}|${partes.map((p) => p ?? "").join("|")}`;
@@ -100,6 +103,8 @@ export function acompanhar(
       contado = true;
       vistos.push({
         streaming: a.streaming,
+        tipo: a.tipo,
+        filme: a.filme,
         serie: a.serie,
         temporada: a.temporada,
         episodio: a.episodio,
@@ -130,7 +135,9 @@ export type Contagem =
   | { situacao: "sem-duracao" }
   | { situacao: "sem-identificacao" }
   | {
-      situacao: "contado" | "falta";
+      // "nao-alcanca": o que resta do episódio não basta para o tempo
+      // assistido (quem retomou perto do fim).
+      situacao: "contado" | "falta" | "nao-alcanca";
       assistidoMs: number;
       necessarioMs: number;
       limiteMs: number;
@@ -153,8 +160,14 @@ export function contagemDe(
   const necessarioMs = Math.round(limites.assistidoMinimo * a.duracaoMs);
   const limiteMs = Math.round(limites.fracao * a.duracaoMs);
   const faltaMs = Math.max(0, limiteMs - (a.posicaoMs ?? 0), necessarioMs - assistidoMs);
+  const restaMs = Math.max(0, a.duracaoMs - (a.posicaoMs ?? 0));
+  const situacao = mesmo?.contado
+    ? "contado"
+    : necessarioMs - assistidoMs > restaMs
+      ? "nao-alcanca"
+      : "falta";
   return {
-    situacao: mesmo?.contado ? "contado" : "falta",
+    situacao,
     assistidoMs,
     necessarioMs,
     limiteMs,
