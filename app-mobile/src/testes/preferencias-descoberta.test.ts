@@ -97,6 +97,8 @@ describe("apagar a conta leva as marcas dela", () => {
     mockMarcas.set("conquistas:backup:ana", "1");
     mockMarcas.set("perfil:linha:ana", "{}");
     mockMarcas.set("perfil:totais:ana", "{}");
+    mockMarcas.set("assistindo:vinculos:ana", "{}");
+    mockMarcas.set("assistindo:vinculos:bruno", "{}");
     mockMarcas.set("descoberta:bruno", "{}");
     mockMarcas.set("aviso-link-antigo:bruno", "1");
     mockMarcas.set("conquistas:coruja:bruno", "1");
@@ -111,8 +113,10 @@ describe("apagar a conta leva as marcas dela", () => {
       "conquistas:backup:ana",
       "perfil:linha:ana",
       "perfil:totais:ana",
+      "assistindo:vinculos:ana",
     ]);
     expect([...mockMarcas.keys()]).toEqual([
+      "assistindo:vinculos:bruno",
       "descoberta:bruno",
       "aviso-link-antigo:bruno",
       "conquistas:coruja:bruno",

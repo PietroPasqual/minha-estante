@@ -11,10 +11,15 @@
 // - episódio sem a série (Netflix, Crunchyroll): só o título do episódio,
 //   que não é nome de obra. Aqui não casa — fica para o catálogo. A única
 //   tentativa é o Crunchyroll, que publica o filme igual a um episódio: o
-//   título é conferido contra os filmes e animes da estante.
+//   título é conferido contra os filmes e animes da estante;
+// - o que o app não nomeia, mas a pessoa já ligou (ADR 0077): a marca do
+//   episódio (certeza "marca") ou o episódio seguinte ao último ligado no
+//   mesmo streaming (certeza "palpite"). Vale só para anime que ainda está
+//   na estante.
 
 import type { Assistindo } from "@/nucleo/assistindo";
 import { normalizar, type NomeDeTipo } from "@/nucleo/tipos";
+import { chaveDoEpisodioNoStreaming, type Vinculos } from "@/nucleo/vinculos";
 import type { Faixa } from "@/nucleo/volumes";
 
 export type ObraParaCasar = {
@@ -32,7 +37,14 @@ export type ObraParaCasar = {
 // (EpisodioVisto) — os dois trazem estes campos.
 export type OQueTocou = Pick<
   Assistindo,
-  "streaming" | "tipo" | "filme" | "serie" | "temporada" | "episodio" | "tituloDoEpisodio"
+  | "streaming"
+  | "tipo"
+  | "filme"
+  | "serie"
+  | "temporada"
+  | "episodio"
+  | "tituloDoEpisodio"
+  | "idNoStreaming"
 >;
 
 const DE_EPISODIO: NomeDeTipo[] = ["serie", "anime", "dorama"];
@@ -48,8 +60,10 @@ export type Avanco =
   // temporada)
   | { tipo: "sem-numero"; motivo: string };
 
+export type Certeza = "nome" | "titulo-do-crunchyroll" | "marca" | "palpite";
+
 export type Casamento<O extends ObraParaCasar = ObraParaCasar> =
-  | { situacao: "casou"; obra: O; certeza: "nome" | "titulo-do-crunchyroll"; avanco: Avanco }
+  | { situacao: "casou"; obra: O; certeza: Certeza; avanco: Avanco }
   | { situacao: "varias"; obras: O[] }
   | { situacao: "fora-da-estante"; nome: string; tipos: NomeDeTipo[] }
   | { situacao: "sem-nome"; motivo: string };
@@ -103,13 +117,39 @@ function procurar<O extends ObraParaCasar>(
   return obras.filter((o) => tipos.includes(o.tipo) && normalizar(o.name) === alvo);
 }
 
+// O que a pessoa já ligou (ADR 0077). Só anime da estante, e só do app que
+// não nomeia a obra: série e filme que o app nomeia casam pelo nome.
+function pelaMarca<O extends ObraParaCasar>(
+  a: OQueTocou,
+  obras: readonly O[],
+  vinculos: Vinculos | undefined
+): Casamento<O> | null {
+  if (!vinculos || a.tipo === "filme") return null;
+  const anime = (id: string | undefined) =>
+    id === undefined ? undefined : obras.find((o) => o.id === id && o.tipo === "anime");
+
+  if (a.idNoStreaming) {
+    const obra = anime(
+      vinculos.porEpisodio[chaveDoEpisodioNoStreaming(a.streaming, a.idNoStreaming)]
+    );
+    if (obra) return { situacao: "casou", obra, certeza: "marca", avanco: avancoDe(a, obra) };
+  }
+  const ultimo = vinculos.ultimo[a.streaming];
+  if (ultimo && ultimo.episodio !== null && a.episodio === ultimo.episodio + 1) {
+    const obra = anime(ultimo.obraId);
+    if (obra) return { situacao: "casou", obra, certeza: "palpite", avanco: avancoDe(a, obra) };
+  }
+  return null;
+}
+
 export function casarComEstante<O extends ObraParaCasar>(
   a: OQueTocou,
-  obras: readonly O[]
+  obras: readonly O[],
+  vinculos?: Vinculos
 ): Casamento<O> {
   let nome: string | null;
   let tipos: NomeDeTipo[];
-  let certeza: "nome" | "titulo-do-crunchyroll" = "nome";
+  let certeza: Certeza = "nome";
 
   if (a.tipo === "filme" && a.filme) {
     nome = a.filme;
@@ -122,6 +162,8 @@ export function casarComEstante<O extends ObraParaCasar>(
     tipos = ["filme", "anime"];
     certeza = "titulo-do-crunchyroll";
   } else {
+    const marcado = pelaMarca(a, obras, vinculos);
+    if (marcado) return marcado;
     return {
       situacao: "sem-nome",
       motivo:
@@ -136,6 +178,8 @@ export function casarComEstante<O extends ObraParaCasar>(
     // O título de episódio do Crunchyroll que não casou não é "fora da
     // estante": é só um episódio cujo anime o app não nomeou.
     if (certeza === "titulo-do-crunchyroll") {
+      const marcado = pelaMarca(a, obras, vinculos);
+      if (marcado) return marcado;
       return { situacao: "sem-nome", motivo: "o Crunchyroll não publica o nome do anime" };
     }
     return { situacao: "fora-da-estante", nome, tipos };

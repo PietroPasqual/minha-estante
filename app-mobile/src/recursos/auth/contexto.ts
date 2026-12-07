@@ -12,6 +12,7 @@ import type {
 } from "@/recursos/auth/servico";
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import { chaveDoDia } from "@/recursos/novidades/conferir";
+import { chaveDoVinculo } from "@/nucleo/vinculos";
 import { chaveDoNivel, chaveDoPerfil } from "@/recursos/perfil/servico";
 import { obterFila } from "@/sync/contexto";
 import { registrar } from "@/seguranca/logger";
@@ -77,6 +78,7 @@ export const faxinaDaConta = (): FaxinaDaConta => ({
       chaveDoBackup(userId),
       chaveDoPerfil(userId),
       chaveDoNivel(userId),
+      chaveDoVinculo(userId),
     ]) {
       try {
         await local.apagar(chave);

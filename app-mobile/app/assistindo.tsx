@@ -25,6 +25,7 @@ import {
   gravacaoDe,
   type Casamento,
   type Gravacao,
+  type OQueTocou,
 } from "@/nucleo/casarComEstante";
 import {
   acompanhar,
@@ -41,6 +42,8 @@ import {
   observarSessoes,
   temAcesso,
 } from "@/recursos/assistindo/nativo";
+import { ligar, SEM_VINCULOS, type Vinculos } from "@/nucleo/vinculos";
+import { gravarNaConta, lerDaConta } from "@/recursos/assistindo/vinculos";
 import { avisoDoAvanco } from "@/recursos/estante/avisoDoAvanco";
 import { ouvirEstante } from "@/recursos/estante/avisos";
 import { obterRepositorio } from "@/recursos/estante/contexto";
@@ -81,6 +84,53 @@ export default function AssistindoAgora() {
     });
   }, [userId, lerEstante]);
 
+  // ---------- a marca do anime (ADR 0077) ----------
+  // O Crunchyroll não nomeia o anime: a pessoa liga o episódio a um anime da
+  // estante uma vez, e a marca fica no aparelho. O estado só muda depois que
+  // a gravação confirmou — o que a tela diz que ficou, ficou.
+  const [vinculos, setVinculos] = useState<Vinculos>(SEM_VINCULOS);
+  const vinculosAtuais = useRef<Vinculos>(SEM_VINCULOS);
+  useEffect(() => {
+    if (!userId) return;
+    let vivo = true;
+    void lerDaConta(userId).then((v) => {
+      if (!vivo) return;
+      vinculosAtuais.current = v;
+      setVinculos(v);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [userId]);
+
+  const guardarVinculo = async (prox: Vinculos): Promise<boolean> => {
+    if (!userId) return false;
+    try {
+      await gravarNaConta(userId, prox);
+      vinculosAtuais.current = prox;
+      setVinculos(prox);
+      return true;
+    } catch (erro) {
+      registrar.erro("não foi possível guardar a marca do anime", erro);
+      return false;
+    }
+  };
+
+  const ligarAoAnime = async (a: OQueTocou, obra: Obra) => {
+    const antes = vinculosAtuais.current;
+    const ok = await guardarVinculo(ligar(antes, a, obra.id));
+    if (!ok) {
+      setAviso({ texto: "Não foi possível guardar a marca. Tente de novo." });
+      return;
+    }
+    setAviso({
+      texto: `Marcado: isto é "${obra.name}". Os próximos episódios daqui são oferecidos para ele.`,
+      desfazer: async () => {
+        if (!(await guardarVinculo(antes))) throw new Error("não guardou");
+      },
+    });
+  };
+
   // ---------- marcar na estante (passo 2) ----------
   // O episódio anda pelo `avancar` do + — as mesmas regras de fim, e a
   // leitura entra na meta da semana. Desfazer anda de volta pelo mesmo
@@ -91,7 +141,7 @@ export default function AssistindoAgora() {
   );
   const [gravando, setGravando] = useState(false);
 
-  const marcar = async (g: Gravacao) => {
+  const marcar = async (g: Gravacao, referencia?: OQueTocou) => {
     const obra = obras.find((o) => o.id === g.obraId);
     if (!userId || !obra || gravando) return;
     const antes: Volta = {
@@ -127,6 +177,10 @@ export default function AssistindoAgora() {
           });
         }
       }
+      // Marcou o que a marca ou o palpite achou: este episódio vira a
+      // referência do palpite do seguinte. Falhar aqui não desfaz o que já
+      // foi marcado na estante; só deixa de adiantar o próximo palpite.
+      if (referencia) await guardarVinculo(ligar(vinculosAtuais.current, referencia, obra.id));
     } catch (erro) {
       registrar.erro("não foi possível marcar na estante", erro);
       const motivo = erro instanceof Error && "campo" in erro ? erro.message : null;
@@ -240,9 +294,11 @@ export default function AssistindoAgora() {
                 a={a}
                 bruta={bruta}
                 contagem={contagemDe(a, acompanhamento)}
-                casamento={casarComEstante(a, obras)}
+                casamento={casarComEstante(a, obras, vinculos)}
+                obras={obras}
                 gravando={gravando}
-                aoMarcar={(g) => void marcar(g)}
+                aoMarcar={(g, referencia) => void marcar(g, referencia)}
+                aoLigar={(obra) => void ligarAoAnime(a, obra)}
               />
             ))
           )}
@@ -254,7 +310,7 @@ export default function AssistindoAgora() {
                 <Visto
                   key={i}
                   v={v}
-                  gravacao={gravacaoDe(casarComEstante(v, obras))}
+                  gravacao={gravacaoDe(casarComEstante(v, obras, vinculos))}
                   gravando={gravando}
                   aoMarcar={(g) => void marcar(g)}
                 />
@@ -322,18 +378,31 @@ function CartaoDoStreaming({
   bruta,
   contagem,
   casamento,
+  obras,
   gravando,
   aoMarcar,
+  aoLigar,
 }: {
   a: Assistindo;
   bruta: SessaoBruta;
   contagem: Contagem;
   casamento: Casamento<Obra>;
+  obras: Obra[];
   gravando: boolean;
-  aoMarcar: (g: Gravacao) => void;
+  aoMarcar: (g: Gravacao, referencia?: OQueTocou) => void;
+  aoLigar: (obra: Obra) => void;
 }) {
   const { cor } = useTema();
   const [abertos, setAbertos] = useState(false);
+  const [escolhendo, setEscolhendo] = useState(false);
+  const daMarca =
+    casamento.situacao === "casou" &&
+    (casamento.certeza === "marca" || casamento.certeza === "palpite");
+  // Só o Crunchyroll deixa o anime sem nome; os outros nomeiam a série.
+  const podeLigar =
+    a.tipo !== "filme" &&
+    a.streaming === "crunchyroll" &&
+    (casamento.situacao === "sem-nome" || daMarca);
 
   // O que o app disse, do mais forte ao mais fraco: a série manda; sem
   // ela, o título do episódio sobe para o lugar dela.
@@ -396,11 +465,23 @@ function CartaoDoStreaming({
         <Linha a={a} contagem={contagem} />
         <Situacao contagem={contagem} />
         <NaEstante casamento={casamento} />
+        {podeLigar ? (
+          <LigarAoAnime
+            obras={obras}
+            aberto={escolhendo}
+            jaLigado={daMarca}
+            aoAlternar={() => setEscolhendo((v) => !v)}
+            aoEscolher={(obra) => {
+              setEscolhendo(false);
+              aoLigar(obra);
+            }}
+          />
+        ) : null}
         <Marcar
           gravacao={gravacaoDe(casamento)}
           contado={contado}
           gravando={gravando}
-          aoMarcar={aoMarcar}
+          aoMarcar={(g) => aoMarcar(g, daMarca ? a : undefined)}
         />
 
         <Pressable
@@ -542,7 +623,10 @@ function NaEstante({ casamento }: { casamento: Casamento<Obra> }) {
   switch (casamento.situacao) {
     case "casou": {
       const { obra, avanco } = casamento;
-      titulo = `Na sua estante: ${obra.name}`;
+      titulo =
+        casamento.certeza === "palpite"
+          ? `Provavelmente: ${obra.name}`
+          : `Na sua estante: ${obra.name}`;
       const temporada = obra.temporada !== null ? `T${obra.temporada} · ` : "";
       switch (avanco.tipo) {
         case "episodio":
@@ -559,6 +643,9 @@ function NaEstante({ casamento }: { casamento: Casamento<Obra> }) {
           break;
       }
       if (casamento.certeza === "titulo-do-crunchyroll") detalhe += " (pelo título)";
+      if (casamento.certeza === "marca") detalhe += " (você ligou este episódio)";
+      if (casamento.certeza === "palpite")
+        detalhe += " (palpite: o episódio seguinte ao último ligado)";
       break;
     }
     case "varias":
@@ -595,6 +682,101 @@ function NaEstante({ casamento }: { casamento: Casamento<Obra> }) {
         {titulo}
       </Text>
       <Text style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.muted }}>{detalhe}</Text>
+    </View>
+  );
+}
+
+// Ligar o episódio a um anime da estante: o Crunchyroll não diz de qual é.
+// Os que estão em andamento vêm primeiro. Quem errou o palpite escolhe outro.
+const QUANTOS_ANIMES = 8;
+
+function LigarAoAnime({
+  obras,
+  aberto,
+  jaLigado,
+  aoAlternar,
+  aoEscolher,
+}: {
+  obras: Obra[];
+  aberto: boolean;
+  jaLigado: boolean;
+  aoAlternar: () => void;
+  aoEscolher: (obra: Obra) => void;
+}) {
+  const { cor } = useTema();
+  const animes = obras
+    .filter((o) => o.tipo === "anime")
+    .sort(
+      (x, y) =>
+        Number(y.status === "lendo") - Number(x.status === "lendo") ||
+        y.atualizadaEm - x.atualizadaEm
+    );
+  const mostrados = animes.slice(0, QUANTOS_ANIMES);
+  return (
+    <View style={{ gap: espaco.apertado }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: aberto }}
+        onPress={aoAlternar}
+        hitSlop={8}
+        style={{ alignSelf: "flex-start", minHeight: 32, justifyContent: "center" }}
+      >
+        <Text
+          style={{
+            fontFamily: familias.corpoSemibold,
+            fontSize: tipografia.meta.tamanho,
+            color: cor.ink,
+            textDecorationLine: "underline",
+          }}
+        >
+          {aberto
+            ? "Fechar a lista"
+            : jaLigado
+              ? "Não é esse anime: escolher outro"
+              : "Ligar a um anime da estante"}
+        </Text>
+      </Pressable>
+      {aberto ? (
+        animes.length === 0 ? (
+          <Text style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.muted }}>
+            Nenhum anime na sua estante ainda. Adicione o anime em Nova obra e volte aqui.
+          </Text>
+        ) : (
+          <View style={{ gap: espaco.respiro }}>
+            {mostrados.map((o) => (
+              <Pressable
+                key={o.id}
+                accessibilityRole="button"
+                accessibilityLabel={`Ligar a ${o.name}`}
+                onPress={() => aoEscolher(o)}
+                style={{
+                  minHeight: 44,
+                  justifyContent: "center",
+                  paddingHorizontal: espaco.padrao,
+                  borderRadius: raio.medio,
+                  borderWidth: 1,
+                  borderColor: cor.linha,
+                }}
+              >
+                <Text
+                  numberOfLines={1}
+                  style={{ fontFamily: familias.corpoBold, fontSize: 15, color: cor.ink }}
+                >
+                  {o.name}
+                </Text>
+                <Text style={{ fontFamily: familias.corpo, fontSize: 12, color: cor.muted }}>
+                  {`Está no ep. ${o.chapter}`}
+                </Text>
+              </Pressable>
+            ))}
+            {animes.length > mostrados.length ? (
+              <Text style={{ fontFamily: familias.corpo, fontSize: 12, color: cor.muted }}>
+                {`Mostrando ${mostrados.length} de ${animes.length}: os em andamento e os mexidos há pouco.`}
+              </Text>
+            ) : null}
+          </View>
+        )
+      ) : null}
     </View>
   );
 }
