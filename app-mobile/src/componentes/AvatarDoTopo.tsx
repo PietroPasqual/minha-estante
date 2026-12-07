@@ -21,7 +21,8 @@ export function AvatarDoTopo({ tamanho }: { tamanho: number }) {
     <Avatar
       tamanho={tamanho}
       nome=""
-      aparencia={aparencia}
+      // TESTE: sem moldura (WebView) no cabeçalho, para isolar a causa das telas quebradas.
+      aparencia={aparencia ? { ...aparencia, moldura: null } : null}
       semFoto={<IconePessoa tamanho={tamanho / 2} cor={cor.ink} />}
     />
   );
