@@ -1,5 +1,5 @@
 import { Stack } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppState, Pressable, Text, View } from "react-native";
 
 import { AvisoComDesfazer } from "@/componentes/AvisoComDesfazer";
@@ -250,6 +250,11 @@ export default function AssistindoAgora() {
     color: cor.ink,
   };
 
+  const gravacoesDosVistos = useMemo(
+    () => vistos.map((v) => gravacaoDe(casarComEstante(v, obras, vinculos))),
+    [vistos, obras, vinculos]
+  );
+
   const lidas = sessoes
     .map((s) => ({ bruta: s, a: interpretar(s) }))
     .filter((x): x is { bruta: SessaoBruta; a: Assistindo } => x.a !== null);
@@ -294,7 +299,7 @@ export default function AssistindoAgora() {
                 a={a}
                 bruta={bruta}
                 contagem={contagemDe(a, acompanhamento)}
-                casamento={casarComEstante(a, obras, vinculos)}
+                vinculos={vinculos}
                 obras={obras}
                 gravando={gravando}
                 aoMarcar={(g, referencia) => void marcar(g, referencia)}
@@ -310,7 +315,7 @@ export default function AssistindoAgora() {
                 <Visto
                   key={i}
                   v={v}
-                  gravacao={gravacaoDe(casarComEstante(v, obras, vinculos))}
+                  gravacao={gravacoesDosVistos[i] ?? null}
                   gravando={gravando}
                   aoMarcar={(g) => void marcar(g)}
                 />
@@ -325,6 +330,25 @@ export default function AssistindoAgora() {
       )}
     </Tela>
   );
+}
+
+// A tela relê a cada segundo para a posição andar, mas o casamento só
+// depende de QUEM toca, não de onde: refazê-lo todo segundo varria a estante
+// inteira (normalizando cada nome) por cartão. Só muda com a identidade, a
+// estante ou as marcas.
+function useCasamento(a: Assistindo, obras: Obra[], vinculos: Vinculos): Casamento<Obra> {
+  const quem = [
+    a.streaming,
+    a.tipo,
+    a.filme,
+    a.serie,
+    a.temporada,
+    a.episodio,
+    a.tituloDoEpisodio,
+    a.idNoStreaming,
+  ].join("\u0001");
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `quem` resume `a`, sem a posição
+  return useMemo(() => casarComEstante(a, obras, vinculos), [quem, obras, vinculos]);
 }
 
 function Vazio() {
@@ -377,7 +401,7 @@ function CartaoDoStreaming({
   a,
   bruta,
   contagem,
-  casamento,
+  vinculos,
   obras,
   gravando,
   aoMarcar,
@@ -386,13 +410,14 @@ function CartaoDoStreaming({
   a: Assistindo;
   bruta: SessaoBruta;
   contagem: Contagem;
-  casamento: Casamento<Obra>;
+  vinculos: Vinculos;
   obras: Obra[];
   gravando: boolean;
   aoMarcar: (g: Gravacao, referencia?: OQueTocou) => void;
   aoLigar: (obra: Obra) => void;
 }) {
   const { cor } = useTema();
+  const casamento = useCasamento(a, obras, vinculos);
   const [abertos, setAbertos] = useState(false);
   const [escolhendo, setEscolhendo] = useState(false);
   const daMarca =
