@@ -1,9 +1,10 @@
 import { Stack, useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 
 import { Chip } from "@/componentes/FiltrosDaEstante";
 import { Cartao } from "@/componentes/Cartao";
+import { Confirmacao } from "@/componentes/Confirmacao";
 import { Interruptor } from "@/componentes/Interruptor";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
@@ -286,6 +287,11 @@ function AnotacoesEmLote({ userId }: { userId: string }) {
   const { cor } = useTema();
   const [contagem, setContagem] = useState<ReturnType<typeof contarNotas> | null>(null);
   const [rodando, setRodando] = useState(false);
+  const [pergunta, setPergunta] = useState<{
+    titulo: string;
+    texto: string;
+    rotuloDaAcao?: string;
+  } | null>(null);
   // ---------- a trava da tela é uma referência, e não o estado ----------
   // O "Mostrar" da pergunta do sistema guarda a função do momento em que
   // a pergunta abriu, com `rodando` ainda falso: com o estado como trava, a
@@ -328,28 +334,27 @@ function AnotacoesEmLote({ userId }: { userId: string }) {
     }
   };
 
+  // A pergunta (ou o aviso, quando não há o que mostrar) é a `Confirmacao`
+  // do app, e não o Alert do sistema.
   const confirmarMostrar = () => {
     const n = contagem?.aPublicar ?? 0;
     if (n === 0) {
-      Alert.alert(
-        "Mostrar as anotações no perfil",
-        contagem?.comTexto
+      setPergunta({
+        titulo: "Mostrar as anotações no perfil",
+        texto: contagem?.comTexto
           ? "Todas as suas anotações já aparecem no perfil."
           : "Você ainda não escreveu nenhuma anotação.",
-        [{ text: "Fechar", style: "cancel" }]
-      );
+      });
       return;
     }
-    Alert.alert(
-      `Mostrar ${n === 1 ? "1 anotação" : `${n} anotações`} no perfil?`,
-      "Quem abrir seu perfil no app passa a ler esses textos. Inclui anotação antiga, escrita " +
+    setPergunta({
+      titulo: `Mostrar ${n === 1 ? "1 anotação" : `${n} anotações`} no perfil?`,
+      texto:
+        "Quem abrir seu perfil no app passa a ler esses textos. Inclui anotação antiga, escrita " +
         "quando ninguém ia ler — vale olhar antes. Dá para esconder tudo de novo aqui, mas o " +
         "que já tiver sido lido não volta atrás.",
-      [
-        { text: "Cancelar", style: "cancel" },
-        { text: "Mostrar", onPress: () => void executar(true) },
-      ]
-    );
+      rotuloDaAcao: "Mostrar",
+    });
   };
 
   return (
@@ -390,6 +395,19 @@ function AnotacoesEmLote({ userId }: { userId: string }) {
           {aviso.texto}
         </Text>
       ) : null}
+
+      <Confirmacao
+        visivel={pergunta !== null}
+        titulo={pergunta?.titulo ?? ""}
+        texto={pergunta?.texto ?? ""}
+        rotuloDaAcao={pergunta?.rotuloDaAcao}
+        rotuloDaSaida={pergunta?.rotuloDaAcao ? "Cancelar" : "Fechar"}
+        aoConfirmar={() => {
+          setPergunta(null);
+          void executar(true);
+        }}
+        aoCancelar={() => setPergunta(null)}
+      />
     </>
   );
 }

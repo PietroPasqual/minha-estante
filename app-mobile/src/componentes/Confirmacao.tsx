@@ -12,6 +12,8 @@ import { espaco, raio, tipografia } from "@/design/tokens";
 // sobre o véu. A ação que não volta atrás é o botão cheio, em vermelho; a
 // saída é o discreto, e é também o que o voltar do Android e o toque fora
 // do cartão fazem.
+//
+// Sem `rotuloDaAcao`, é só um aviso: um botão, o de fechar.
 export function Confirmacao({
   visivel,
   titulo,
@@ -24,9 +26,9 @@ export function Confirmacao({
   visivel: boolean;
   titulo: string;
   texto: string;
-  rotuloDaAcao: string;
+  rotuloDaAcao?: string;
   rotuloDaSaida?: string;
-  aoConfirmar: () => void;
+  aoConfirmar?: () => void;
   aoCancelar: () => void;
 }) {
   const { cor } = useTema();
@@ -70,9 +72,11 @@ export function Confirmacao({
                 <View style={{ flexGrow: 1, flexBasis: 120 }}>
                   <BotaoDeAcao rotulo={rotuloDaSaida} aoTocar={aoCancelar} discreto />
                 </View>
-                <View style={{ flexGrow: 1, flexBasis: 120 }}>
-                  <BotaoDeAcao rotulo={rotuloDaAcao} aoTocar={aoConfirmar} />
-                </View>
+                {rotuloDaAcao && aoConfirmar ? (
+                  <View style={{ flexGrow: 1, flexBasis: 120 }}>
+                    <BotaoDeAcao rotulo={rotuloDaAcao} aoTocar={aoConfirmar} />
+                  </View>
+                ) : null}
               </View>
             </View>
           </Cartao>
