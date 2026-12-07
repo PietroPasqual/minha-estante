@@ -179,3 +179,25 @@ export function lerLista(resposta: unknown, tipo = "serie"): Sugestao[] {
   }
   return saida;
 }
+
+// ---------- os episódios de uma temporada (ADR 0076) ----------
+// O modo `serie` + `temporada` da `buscar-tmdb`: número e nome de cada
+// episódio, em pt-BR e em inglês. Nome vazio, e o "Episódio 3" que o TMDB
+// põe onde falta tradução, não entram: não conferem com nada e casariam
+// com o título genérico de outra série.
+const NOME_GENERICO = /^(epis[oó]dio|episode)\s*\d+$/i;
+
+export function lerTemporada(d: unknown): { numero: number; nomes: string[] }[] | null {
+  const lista = (d as { episodios?: unknown } | null)?.episodios;
+  if (!Array.isArray(lista)) return null;
+  const saida: { numero: number; nomes: string[] }[] = [];
+  for (const bruto of lista as Bruto[]) {
+    const numero = Number(bruto?.numero);
+    if (!Number.isInteger(numero) || numero <= 0) continue;
+    const nomes = [texto(bruto.nome), texto(bruto.nomeEmIngles)].filter(
+      (n): n is string => n !== null && !NOME_GENERICO.test(n)
+    );
+    saida.push({ numero, nomes: [...new Set(nomes)] });
+  }
+  return saida;
+}

@@ -23,6 +23,15 @@
 //  2. DESCOBERTA por gênero (`genero` = id numérico do TMDB, `tipo`,
 //     `pagina`) — a recomendação do "Para você", que não sabe o nome do
 //     que vai sugerir: é isso que ela está tentando descobrir.
+//  3. EPISÓDIOS de uma temporada (`serie` = id do TMDB, `temporada`) — o
+//     "Assistindo agora" (ADR 0076): a Netflix e o Crunchyroll publicam
+//     o título do episódio sem o nome da série, e o app confere o título
+//     contra as séries que a pessoa está vendo.
+//
+//  Os episódios são NOVOS. Uma versão antiga desta função ignora `serie`
+//  e responde 400 ("nome muito curto"): o app trata isso como "não deu
+//  para conferir" e pergunta à pessoa. Publicar habilita; não publicar
+//  não quebra nada.
 //
 //  A descoberta é NOVA. Enquanto esta função não for republicada, a
 //  versão antiga simplesmente ignora `genero` e cai na busca por nome,
@@ -74,7 +83,8 @@ const cache = criarCache<unknown>({ ttlMs: 30 * 60_000 });
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 
@@ -108,7 +118,12 @@ const PAISES_DE_DORAMA = "KR|JP|CN|TW|TH";
 // sem separar nada.
 const ANIMACAO_NO_TMDB = 16;
 
-async function descobrir(chave: string, tipo: unknown, genero: number, pagina: number) {
+async function descobrir(
+  chave: string,
+  tipo: unknown,
+  genero: number,
+  pagina: number,
+) {
   const midia = tipo === "filme" ? "movie" : "tv";
   const paginaLimpa = Math.min(Math.max(1, Math.trunc(pagina)), 20);
   const chaveDoCache = `descobrir:${midia}:${tipo}:${genero}:${paginaLimpa}`;
@@ -123,7 +138,7 @@ async function descobrir(chave: string, tipo: unknown, genero: number, pagina: n
   const res = await fetch(
     `${API}/discover/${midia}?api_key=${chave}&language=${IDIOMA}&include_adult=false` +
       `&with_genres=${genero}&sort_by=popularity.desc&vote_count.gte=200` +
-      `&page=${paginaLimpa}${doPais}`
+      `&page=${paginaLimpa}${doPais}`,
   );
   if (res.status === 429) return json({ limite: true }, 429);
   if (!res.ok) return erroDaFonte(CORS);
@@ -158,13 +173,51 @@ async function descobrir(chave: string, tipo: unknown, genero: number, pagina: n
 // original quando não — o TMDB resolve isso sozinho.
 const IDIOMA = "pt-BR";
 
+// ---------- os episódios de uma temporada ----------
+// Só o número e o nome de cada um, em pt-BR e em inglês: o título que o
+// player publica segue o idioma do app de streaming, que nem sempre é o do
+// aparelho, e o TMDB não traduz todo episódio (sem tradução, o nome em
+// pt-BR vem como "Episódio 3", que não confere com nada).
+async function episodios(chave: string, serie: number, temporada: number) {
+  const chaveDoCache = `temporada:${serie}:${temporada}`;
+  const naMemoria = cache.ler(chaveDoCache);
+  if (naMemoria !== undefined) return json(naMemoria);
+
+  const pedir = (idioma: string) =>
+    fetch(
+      `${API}/tv/${serie}/season/${temporada}?api_key=${chave}&language=${idioma}`,
+    );
+  const [pt, en] = await Promise.all([pedir(IDIOMA), pedir("en-US")]);
+  if (pt.status === 429 || en.status === 429)
+    return json({ limite: true }, 429);
+  if (pt.status === 404) return json({ vazio: true });
+  if (!pt.ok) return erroDaFonte(CORS);
+
+  const lista = (r: any) => (Array.isArray(r?.episodes) ? r.episodes : []);
+  const emPt = lista(await pt.json());
+  const emEn = en.ok ? lista(await en.json()) : [];
+  const nomeEmEn = new Map<number, string>(
+    emEn.map((e: any) => [Number(e?.episode_number), String(e?.name ?? "")]),
+  );
+  const saida = {
+    episodios: emPt.slice(0, 500).map((e: any) => ({
+      numero: e?.episode_number ?? null,
+      nome: e?.name ?? null,
+      nomeEmIngles: nomeEmEn.get(Number(e?.episode_number)) || null,
+    })),
+  };
+  cache.gravar(chaveDoCache, saida);
+  return json(saida);
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
 
   const metodoRuim = recusarMetodo(req, ["GET", "POST", "OPTIONS"], CORS);
   if (metodoRuim) return metodoRuim;
 
-  if (!permitir(identificarChamador(req))) return recusarExcesso(CORS, JANELA_MS);
+  if (!permitir(identificarChamador(req)))
+    return recusarExcesso(CORS, JANELA_MS);
 
   const chave = Deno.env.get("TMDB_KEY");
   // Resposta explícita, e não erro: o app precisa distinguir "não achei"
@@ -184,19 +237,40 @@ Deno.serve(async (req) => {
     let tipo: unknown;
     let genero: unknown;
     let pagina: unknown;
+    let serie: unknown;
+    let temporada: unknown;
     if (req.method === "GET") {
       const q = new URL(req.url).searchParams;
       bruto = q.get("nome");
       tipo = q.get("tipo");
       genero = q.get("genero");
       pagina = q.get("pagina");
+      serie = q.get("serie");
+      temporada = q.get("temporada");
     } else {
       const corpo = await lerCorpo(req);
-      if ("excedeu" in corpo) return json({ erro: "pedido grande demais" }, 413);
+      if ("excedeu" in corpo)
+        return json({ erro: "pedido grande demais" }, 413);
       bruto = corpo.dados.nome;
       tipo = corpo.dados.tipo;
       genero = corpo.dados.genero;
       pagina = corpo.dados.pagina;
+      serie = corpo.dados.serie;
+      temporada = corpo.dados.temporada;
+    }
+
+    // ---------- os episódios de uma temporada ----------
+    // Dois números inteiros, e nada mais vai para a URL do TMDB.
+    const idDaSerie = Number(serie);
+    const numeroDaTemporada = Number(temporada);
+    if (
+      Number.isInteger(idDaSerie) &&
+      idDaSerie > 0 &&
+      Number.isInteger(numeroDaTemporada) &&
+      numeroDaTemporada >= 0 &&
+      numeroDaTemporada <= 100
+    ) {
+      return await episodios(chave, idDaSerie, numeroDaTemporada);
     }
 
     // ---------- descobrir por GÊNERO, e não por nome ----------
@@ -227,7 +301,7 @@ Deno.serve(async (req) => {
     if (naMemoria !== undefined) return json(naMemoria);
 
     const busca = await fetch(
-      `${API}/search/${midia}?api_key=${chave}&language=${IDIOMA}&include_adult=false&query=${encodeURIComponent(termo)}`
+      `${API}/search/${midia}?api_key=${chave}&language=${IDIOMA}&include_adult=false&query=${encodeURIComponent(termo)}`,
     );
     if (busca.status === 429) return json({ limite: true }, 429);
     // Sem o número do status: quem chamou não faz nada com ele, e quem
@@ -270,7 +344,9 @@ Deno.serve(async (req) => {
     // `append_to_response` traz o external_ids na MESMA requisição — em
     // série o imdb_id só existe lá. Em filme ele já vem solto.
     const extra = midia === "tv" ? "&append_to_response=external_ids" : "";
-    const det = await fetch(`${API}/${midia}/${id}?api_key=${chave}&language=${IDIOMA}${extra}`);
+    const det = await fetch(
+      `${API}/${midia}/${id}?api_key=${chave}&language=${IDIOMA}${extra}`,
+    );
     if (det.status === 429) return json({ limite: true }, 429);
     if (!det.ok) return erroDaFonte(CORS);
 
@@ -296,7 +372,9 @@ Deno.serve(async (req) => {
       adult: d?.adult ?? false,
       // vêm em português no detalhe, com nome e tudo — diferente do
       // `genre_ids` numérico que a busca devolve
-      genres: Array.isArray(d?.genres) ? d.genres.map((g: any) => g?.name).filter(Boolean) : [],
+      genres: Array.isArray(d?.genres)
+        ? d.genres.map((g: any) => g?.name).filter(Boolean)
+        : [],
       // série
       number_of_episodes: d?.number_of_episodes ?? null,
       number_of_seasons: d?.number_of_seasons ?? null,
