@@ -1,4 +1,4 @@
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { useTema } from "@/design/tema";
 import { espaco, familias } from "@/design/tokens";
@@ -16,6 +16,8 @@ export function GraficoDeBarras({
   titulo,
   formatar = (v) => String(v),
   piso = 6,
+  aoEscolher,
+  dicaDoToque,
 }: {
   barras: readonly Barra[];
   titulo: string;
@@ -23,18 +25,35 @@ export function GraficoDeBarras({
   // A altura mínima, em %, de uma barra que não é zero: sem ela, 1 contra
   // 900 vira nada e a barra some, dizendo "não li" onde a pessoa leu.
   piso?: number;
+  // Com ele, cada barra com valor vira botão (o gráfico deixa de ser um
+  // elemento só para o leitor de tela). `dicaDoToque` diz onde ele leva.
+  aoEscolher?: (barra: Barra) => void;
+  dicaDoToque?: string;
 }) {
   const { cor } = useTema();
   const maximo = barras.reduce((m, b) => Math.max(m, Number(b.valor) || 0), 0) || 1;
   const falado = barras.map((b) => `${b.rotulo}: ${formatar(Number(b.valor) || 0)}`).join("; ");
 
   return (
-    <View accessible accessibilityLabel={`${titulo}. ${falado}.`} style={{ gap: 4 }}>
+    <View
+      accessible={!aoEscolher}
+      accessibilityLabel={aoEscolher ? titulo : `${titulo}. ${falado}.`}
+      style={{ gap: 4 }}
+    >
       <View style={{ flexDirection: "row", alignItems: "flex-end", height: 120, gap: 4 }}>
         {barras.map((b) => {
           const v = Number(b.valor) || 0;
           return (
-            <View key={b.chave} style={{ flex: 1, height: "100%", justifyContent: "flex-end" }}>
+            <Pressable
+              key={b.chave}
+              disabled={!aoEscolher || v <= 0}
+              onPress={() => aoEscolher?.(b)}
+              accessibilityRole={aoEscolher && v > 0 ? "button" : undefined}
+              accessibilityLabel={aoEscolher && v > 0 ? `${b.rotulo}: ${formatar(v)}` : undefined}
+              accessibilityHint={aoEscolher && v > 0 ? dicaDoToque : undefined}
+              accessible={Boolean(aoEscolher) && v > 0}
+              style={{ flex: 1, height: "100%", justifyContent: "flex-end" }}
+            >
               {/* O zero fica sem número e sem barra: um "0" pendurado em
                   cada coluna vazia é ruído, e a ausência já diz o que houve. */}
               {v > 0 ? (
@@ -65,7 +84,7 @@ export function GraficoDeBarras({
                   />
                 </>
               ) : null}
-            </View>
+            </Pressable>
           );
         })}
       </View>

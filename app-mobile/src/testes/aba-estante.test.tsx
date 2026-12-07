@@ -18,7 +18,9 @@ import { sumiu } from "@/testes/esperar";
 const mockPush = jest.fn();
 let mockAoSair: (() => void) | null = null;
 let mockAbasEmFoco = true;
+let mockParams: Record<string, string> = {};
 jest.mock("expo-router", () => ({
+  useLocalSearchParams: () => mockParams,
   useRouter: () => ({ push: mockPush, back: jest.fn() }),
   useNavigation: () => ({
     addListener: (_evento: string, f: () => void) => {
@@ -143,6 +145,7 @@ afterEach(() => {
 beforeEach(() => {
   jest.clearAllMocks();
   mockAbasEmFoco = true;
+  mockParams = {};
   mockModoGuardado = null;
   mockRepo.novidades.mockResolvedValue({});
   mockRepo.avancar.mockResolvedValue({ capitulo: 11, mudou: true });
@@ -798,5 +801,37 @@ describe("o modo que fica e o puxar para atualizar", () => {
       await lista.props.refreshControl.props.aoPuxar();
     });
     expect(cartao("Berserk")).toBeTruthy();
+  });
+});
+
+describe("chegar de um gráfico das Estatísticas", () => {
+  it("a nota mínima filtra e começa de filtros limpos", async () => {
+    mockParams = { filtroNota: "8", vez: "1" };
+    await abrir([
+      obra("a", "Nota Dez", { rating: 10 }),
+      obra("b", "Nota Cinco", { rating: 5 }),
+      obra("c", "Sem Nota"),
+    ]);
+    expect(cartao("Nota Dez")).toBeTruthy();
+    semCartao("Nota Cinco");
+    semCartao("Sem Nota");
+  });
+
+  it("o gênero filtra por todas as grafias (modo 'ou')", async () => {
+    mockParams = { filtroTags: JSON.stringify(["Ação", "acao"]), vez: "1" };
+    await abrir([
+      obra("a", "Com Ação", { tags: ["Ação"] }),
+      obra("b", "Com Acao", { tags: ["acao"] }),
+      obra("c", "Drama", { tags: ["Drama"] }),
+    ]);
+    expect(cartao("Com Ação")).toBeTruthy();
+    expect(cartao("Com Acao")).toBeTruthy();
+    semCartao("Drama");
+  });
+
+  it("sem pedido, ou com pedido inválido, a estante vem inteira", async () => {
+    mockParams = { filtroNota: "abc", vez: "1" };
+    await abrir();
+    for (const nome of ["Berserk", "Vagabond", "Monster"]) expect(cartao(nome)).toBeTruthy();
   });
 });

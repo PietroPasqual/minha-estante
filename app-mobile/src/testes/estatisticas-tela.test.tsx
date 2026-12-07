@@ -9,8 +9,9 @@ import { sumiu } from "@/testes/esperar";
 
 // ---------- a tela de Estatísticas (ADR 0037) ----------
 // O foco da tela vira um efeito comum: abrir é focar.
+const mockDismissTo = jest.fn();
 jest.mock("expo-router", () => ({
-  useRouter: () => ({ back: jest.fn(), push: jest.fn() }),
+  useRouter: () => ({ back: jest.fn(), push: jest.fn(), dismissTo: mockDismissTo }),
   useFocusEffect: (efeito: () => void | (() => void)) =>
     jest.requireActual<typeof import("react")>("react").useEffect(efeito, [efeito]),
   Stack: { Screen: () => null },
@@ -336,7 +337,21 @@ describe("como você dá nota", () => {
     mockObras = [obra({ id: "a", rating: 8 }), obra({ id: "b", rating: 6 })];
     await montar();
     expect(screen.getByText(/Média 7 em 2 notas\. Avalie mais 3/)).toBeTruthy();
-    expect(screen.getByLabelText(/^Quantas obras em cada nota, de 1 a 10\. 1: 0;/)).toBeTruthy();
+    // O gráfico é tocável: cada nota com obras é um botão, e a vazia não.
+    expect(screen.getByLabelText("Quantas obras em cada nota, de 1 a 10")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "8: 1" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "9: 0" })).toBeNull();
+  });
+
+  it("tocar numa nota abre a estante com aquela nota para cima", async () => {
+    mockDismissTo.mockClear();
+    mockObras = [obra({ id: "a", rating: 8 }), obra({ id: "b", rating: 6 })];
+    await montar();
+    fireEvent.press(screen.getByRole("button", { name: "8: 1" }));
+    expect(mockDismissTo).toHaveBeenCalledWith({
+      pathname: "/estante",
+      params: expect.objectContaining({ filtroNota: "8", vez: expect.any(String) }),
+    });
   });
 
   it("uma nota só fala no singular", async () => {
@@ -376,6 +391,15 @@ describe("os gêneros", () => {
     // Ação tem três avaliadas, Drama uma: só Ação entra
     expect(screen.getAllByLabelText(/^1º: Ação/)).toHaveLength(2);
     expect(screen.getByText(/1 obra sua não tem gênero e ficou de fora/)).toBeTruthy();
+  });
+
+  it("tocar num gênero abre a estante com todas as grafias dele", async () => {
+    mockDismissTo.mockClear();
+    mockObras = [obra({ id: "a", tags: ["Ação"] }), obra({ id: "b", tags: ["acao", "Drama"] })];
+    await montar();
+    fireEvent.press(screen.getByLabelText("1º: Ação, 2"));
+    const params = (mockDismissTo.mock.calls[0]?.[0] as { params: { filtroTags: string } }).params;
+    expect(JSON.parse(params.filtroTags)).toEqual(["Ação", "acao"]);
   });
 
   it("sem três avaliadas num gênero, a lista de melhores explica o porquê", async () => {

@@ -2,7 +2,8 @@ import * as Haptics from "expo-haptics";
 import { gravarModo, lerModo, type ModoDaEstante } from "@/recursos/estante/modo";
 import { ControleDeAtualizar, usePuxarParaAtualizar } from "@/componentes/PuxarParaAtualizar";
 import { sincronizarAgora } from "@/sync/useSincronizacao";
-import { useFocusEffect, useNavigation, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
+import { pedidoDosParams } from "@/nucleo/irParaEstante";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BackHandler,
@@ -292,6 +293,31 @@ export default function Estante() {
       ),
     [todas]
   );
+
+  // ---------- chegar de um gráfico das Estatísticas ----------
+  // Filtros limpos, e só o que a barra diz; a `vez` faz o mesmo pedido valer de
+  // novo. Sai da pasta e da seleção, que esconderiam o resultado.
+  const params = useLocalSearchParams<{ filtroTags?: string; filtroNota?: string; vez?: string }>();
+  // Ajuste durante o desenho (o padrão "guardar o valor anterior"): a `vez` nova
+  // aplica o pedido uma vez, sem efeito e sem desenhar a tela velha antes.
+  const [vezAplicada, setVezAplicada] = useState<string | null>(null);
+  if (params.vez && vezAplicada !== params.vez) {
+    setVezAplicada(params.vez);
+    const pedido = pedidoDosParams(params);
+    if (pedido) {
+      setPasta(null);
+      setSelecionando(false);
+      setMarcadas([]);
+      setCriterios({
+        aba: "todos",
+        busca: "",
+        tipo: "",
+        tags: pedido.tags ?? [],
+        modoTag: "ou",
+        notaMin: pedido.notaMin ?? 0,
+      });
+    }
+  }
 
   const mudar = (mudanca: MudancaDeFiltro & { aba?: NomeDeAba; busca?: string }) =>
     setCriterios((c) => ({ ...c, ...mudanca }));

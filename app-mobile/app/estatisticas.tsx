@@ -1,11 +1,12 @@
-import { Stack } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 
 import { Conquistas } from "@/componentes/Conquistas";
 import { Chip } from "@/componentes/FiltrosDaEstante";
 import { GraficoDeBarras, MapaDeCalor } from "@/componentes/Graficos";
 import { Cartao } from "@/componentes/Cartao";
+import { paramsParaEstante, tagsDoGenero } from "@/nucleo/irParaEstante";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { local } from "@/dados/local";
 import { useUserId } from "@/dados/useUserId";
@@ -266,7 +267,15 @@ function Bloco({ titulo, children }: { titulo: string; children: ReactNode }) {
   );
 }
 
+// Tocar numa barra ou num gênero fecha as Estatísticas e abre a Estante filtrada.
+function useIrParaEstante() {
+  const router = useRouter();
+  return (pedido: Parameters<typeof paramsParaEstante>[0]) =>
+    router.dismissTo({ pathname: "/estante", params: paramsParaEstante(pedido) });
+}
+
 function Notas({ obras, fraco, forte }: { obras: Obra[]; fraco: Estilo; forte: Estilo }) {
+  const irParaEstante = useIrParaEstante();
   const { barras, total } = histogramaDeNotas(obras);
   const resumo = mediaEDesvio(obras);
   const frase = fraseDeNotas(resumo);
@@ -283,6 +292,8 @@ function Notas({ obras, fraco, forte }: { obras: Obra[]; fraco: Estilo; forte: E
     <Bloco titulo="Como você dá nota">
       <GraficoDeBarras
         titulo="Quantas obras em cada nota, de 1 a 10"
+        dicaDoToque="Abre a estante com obras dessa nota para cima"
+        aoEscolher={(b) => irParaEstante({ notaMin: Number(b.chave) })}
         barras={barras.map((b) => ({
           chave: b.nota,
           rotulo: String(b.nota),
@@ -305,6 +316,7 @@ function Notas({ obras, fraco, forte }: { obras: Obra[]; fraco: Estilo; forte: E
 
 function Generos({ obras, fraco }: { obras: Obra[]; fraco: Estilo }) {
   const { cor } = useTema();
+  const irParaEstante = useIrParaEstante();
   const maisLidos = generosMaisLidos(obras);
   const melhores = generosMelhorAvaliados(obras);
   const orfas = semGenero(obras);
@@ -320,11 +332,13 @@ function Generos({ obras, fraco }: { obras: Obra[]; fraco: Estilo }) {
   }
   const lista = (linhas: { genero: string; valor: string }[]) =>
     linhas.map((g, i) => (
-      <View
+      <Pressable
         key={g.genero}
-        accessible
+        onPress={() => irParaEstante({ tags: tagsDoGenero(obras, g.genero) })}
+        accessibilityRole="button"
         accessibilityLabel={`${i + 1}º: ${g.genero}, ${g.valor}`}
-        style={{ flexDirection: "row", gap: espaco.apertado }}
+        accessibilityHint="Abre a estante só com esse gênero"
+        style={{ flexDirection: "row", gap: espaco.apertado, minHeight: 36, alignItems: "center" }}
       >
         <Text style={{ flex: 1, fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}>
           {i + 1}. {g.genero}
@@ -332,7 +346,7 @@ function Generos({ obras, fraco }: { obras: Obra[]; fraco: Estilo }) {
         <Text style={{ fontFamily: familias.corpo, fontSize: 14, color: cor.muted }}>
           {g.valor}
         </Text>
-      </View>
+      </Pressable>
     ));
   return (
     <Bloco titulo="Seus gêneros">

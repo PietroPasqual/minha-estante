@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import { GraficoDeBarras, MapaDeCalor } from "@/componentes/Graficos";
 import { ProvedorDeTema } from "@/design/tema";
@@ -110,5 +110,41 @@ describe("o mapa", () => {
     unmount();
     comTema(<MapaDeCalor dias={[dia(1, 0, 0)]} />);
     expect(screen.getByLabelText("Mapa dos últimos 1 dias: nenhum dia com leitura.")).toBeTruthy();
+  });
+});
+
+describe("GraficoDeBarras tocável", () => {
+  const barras = [
+    { chave: 7, rotulo: "7", valor: 3 },
+    { chave: 8, rotulo: "8", valor: 0 },
+    { chave: 9, rotulo: "9", valor: 1 },
+  ];
+
+  it("cada barra com valor vira botão; a vazia não", () => {
+    const aoEscolher = jest.fn();
+    render(
+      <ProvedorDeTema>
+        <GraficoDeBarras
+          titulo="Notas"
+          barras={barras}
+          aoEscolher={aoEscolher}
+          dicaDoToque="Abre"
+        />
+      </ProvedorDeTema>
+    );
+    expect(screen.getAllByRole("button")).toHaveLength(2);
+    fireEvent.press(screen.getByRole("button", { name: "7: 3" }));
+    expect(aoEscolher).toHaveBeenCalledWith(barras[0]);
+    expect(screen.queryByRole("button", { name: "8: 0" })).toBeNull();
+  });
+
+  it("sem aoEscolher segue sendo um elemento só, como antes", () => {
+    render(
+      <ProvedorDeTema>
+        <GraficoDeBarras titulo="Notas" barras={barras} />
+      </ProvedorDeTema>
+    );
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+    expect(screen.getByLabelText(/^Notas\. 7: 3; 8: 0; 9: 1\.$/)).toBeTruthy();
   });
 });
