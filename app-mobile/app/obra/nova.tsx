@@ -1,6 +1,6 @@
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
 
 import { Capa } from "@/componentes/Capa";
@@ -40,7 +40,17 @@ import {
   type NomeDeTipo,
 } from "@/nucleo/tipos";
 import type { SugestaoComNota } from "@/nucleo/catalogo/mesclar";
+import { local } from "@/dados/local";
+import { indiceDaEstante } from "@/nucleo/vinculo";
+import {
+  chaveDoRascunho,
+  lerRascunho,
+  paraGuardar,
+  rascunhoMudou,
+  type DadosDoRascunho,
+} from "@/nucleo/rascunhoObra";
 import { obterRepositorio } from "@/recursos/estante/contexto";
+import type { Obra } from "@/recursos/estante/repositorio";
 import { MINIMO_DE_LETRAS, buscarSugestoesComAviso } from "@/recursos/catalogo/buscar";
 import { ambienteDoCatalogo } from "@/recursos/catalogo/contexto";
 import { fonteDaDescoberta } from "@/recursos/descobrir/contexto";
@@ -81,7 +91,7 @@ export default function NovaObra() {
   const [status, setStatus] = useState<NomeDeStatus>("lendo");
   const [tags, setTags] = useState("");
   // As tags das outras obras, para oferecer as que já existem (Passo 16r).
-  const [daEstante, setDaEstante] = useState<{ tags: string[] }[]>([]);
+  const [daEstante, setDaEstante] = useState<Obra[]>([]);
   // A capa é um dos detalhes: a sugestão do catálogo a preenche, e quem
   // tem o endereço o cola lá (Passo 16o).
   const [detalhes, setDetalhes] = useState<DetalhesDaNovaObra>(DETALHES_VAZIOS);
@@ -119,6 +129,94 @@ export default function NovaObra() {
     };
   }, [userId]);
   const oferecidas = tagsDaEstante(daEstante, tags);
+
+  // ---------- o rascunho: o que se digitou não se perde ----------
+  // Volta ao reabrir (gesto de voltar sem querer, app morto em segundo plano) e
+  // sai quando a obra é salva ou a pessoa descarta. `concluido` impede o
+  // salvamento de gravar o rascunho de novo depois de a obra já ter entrado.
+  const [rascunhoVoltou, setRascunhoVoltou] = useState(false);
+  const [rascunhoLido, setRascunhoLido] = useState(false);
+  const concluido = useRef(false);
+  useEffect(() => {
+    if (!userId) return;
+    let vivo = true;
+    void local
+      .ler(chaveDoRascunho(userId))
+      .then((bruto) => {
+        if (!vivo) return;
+        const r = lerRascunho(bruto);
+        if (r) {
+          jaEscolhido.current = { nome: r.nome, tipo: r.tipo };
+          setTipo(r.tipo);
+          setNome(r.nome);
+          setCapitulo(r.capitulo);
+          setTotal(r.total);
+          setStatus(r.status);
+          setTags(r.tags);
+          setDetalhes(r.detalhes);
+          setAnotacao(r.anotacao);
+          setAnotacaoPublica(r.anotacaoPublica);
+          setRascunhoVoltou(true);
+        }
+      })
+      .catch((erro: unknown) => registrar.aviso("o rascunho da obra não foi lido", erro))
+      .finally(() => {
+        if (vivo) setRascunhoLido(true);
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [userId]);
+  const dadosDoRascunho: DadosDoRascunho = {
+    tipo,
+    nome,
+    capitulo,
+    total,
+    status,
+    tags,
+    detalhes,
+    anotacao,
+    anotacaoPublica,
+  };
+  const textoDoRascunho = JSON.stringify(dadosDoRascunho);
+  // Só depois de ler o que havia: gravar o formulário vazio por cima do
+  // rascunho antes de ele ser lido o apagaria.
+  useEffect(() => {
+    if (!userId || !rascunhoLido || concluido.current) return undefined;
+    const dados = JSON.parse(textoDoRascunho) as DadosDoRascunho;
+    const t = setTimeout(() => {
+      if (concluido.current) return;
+      const gravar = rascunhoMudou(dados)
+        ? local.gravar(chaveDoRascunho(userId), paraGuardar(dados))
+        : local.apagar(chaveDoRascunho(userId));
+      void gravar.catch((erro: unknown) => registrar.aviso("o rascunho não foi guardado", erro));
+    }, 400);
+    return () => clearTimeout(t);
+  }, [userId, rascunhoLido, textoDoRascunho]);
+  const descartarRascunho = () => {
+    if (!userId) return;
+    concluido.current = true;
+    void local.apagar(chaveDoRascunho(userId)).catch(() => undefined);
+    setTipo(TIPO_PADRAO);
+    setNome("");
+    setCapitulo(CAPITULO_INICIAL);
+    setTotal("");
+    setStatus("lendo");
+    setTags("");
+    setDetalhes(DETALHES_VAZIOS);
+    setAnotacao("");
+    setAnotacaoPublica(false);
+    setRascunhoVoltou(false);
+    esquecerBusca();
+    concluido.current = false;
+  };
+
+  // ---------- a obra já está na estante? ----------
+  // Mesma pergunta do catálogo (`obraDaMidia`): o nome conta junto do TIPO, que
+  // são duas obras o mangá e o anime de "Vinland Saga". Não bloqueia (a pessoa
+  // pode querer as duas), mas avisa antes de duplicar.
+  const indice = useMemo(() => indiceDaEstante(daEstante), [daEstante]);
+  const repetida = nome.trim() ? indice.obraDe({ titulo: nome, tipo }) : null;
 
   const unidade = TIPOS[tipo];
   const capa = detalhes.capa.trim() && !conferirCapa(detalhes.capa) ? detalhes.capa.trim() : null;
@@ -245,6 +343,8 @@ export default function NovaObra() {
       } catch (erro) {
         registrar.erro("a obra entrou, mas os detalhes não", erro);
       }
+      concluido.current = true;
+      void local.apagar(chaveDoRascunho(userId)).catch(() => undefined);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.back();
     } catch (erro) {
@@ -286,7 +386,7 @@ export default function NovaObra() {
                 color: salvando ? cor.muted : cor.sobreRed,
               }}
             >
-              {salvando ? "Salvando…" : "Adicionar à estante"}
+              {salvando ? "Salvando…" : repetida ? "Adicionar mesmo assim" : "Adicionar à estante"}
             </Text>
           </Pressable>
 
@@ -303,6 +403,36 @@ export default function NovaObra() {
         </>
       }
     >
+      {rascunhoVoltou ? (
+        <View
+          accessibilityRole="alert"
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: espaco.padrao,
+            padding: espaco.padrao,
+            borderWidth: borda.padrao,
+            borderColor: cor.ink,
+            borderRadius: raio.medio,
+            backgroundColor: cor.surface,
+          }}
+        >
+          <Text style={{ flex: 1, fontSize: tipografia.meta.tamanho, color: cor.ink }}>
+            Voltei o que você tinha começado.
+          </Text>
+          <Pressable
+            onPress={descartarRascunho}
+            accessibilityRole="button"
+            accessibilityLabel="Descartar o rascunho e começar do zero"
+            style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: espaco.apertado }}
+          >
+            <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.red }}>
+              Começar do zero
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
+
       <TituloDeSecao>O que é</TituloDeSecao>
       {/* ---------- em grade (Passo 16n, ADR 0068) ----------
           Soltos, os chips quebravam a linha onde calhava e cada fileira
@@ -398,6 +528,36 @@ export default function NovaObra() {
           >
             <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.red }}>
               Tirar
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {repetida ? (
+        <View
+          accessibilityRole="alert"
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: espaco.padrao,
+            padding: espaco.padrao,
+            borderWidth: borda.padrao,
+            borderColor: cor.red,
+            borderRadius: raio.medio,
+            backgroundColor: cor.surface,
+          }}
+        >
+          <Text style={{ flex: 1, fontSize: tipografia.meta.tamanho, color: cor.ink }}>
+            Essa obra já está na sua estante: “{repetida.name}”.
+          </Text>
+          <Pressable
+            onPress={() => router.push({ pathname: "/obra/[id]", params: { id: repetida.id } })}
+            accessibilityRole="button"
+            accessibilityLabel={`Abrir ${repetida.name}`}
+            style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: espaco.apertado }}
+          >
+            <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.red }}>
+              Abrir
             </Text>
           </Pressable>
         </View>

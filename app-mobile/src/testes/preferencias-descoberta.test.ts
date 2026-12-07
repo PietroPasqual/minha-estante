@@ -112,6 +112,7 @@ describe("apagar a conta leva as marcas dela", () => {
       "perfil:linha:ana",
       "perfil:totais:ana",
       "estante:modo:ana",
+      "obra:rascunho:nova:ana",
     ]);
     expect([...mockMarcas.keys()]).toEqual([
       "descoberta:bruno",

@@ -11,6 +11,7 @@ import type {
   FaxinaDaConta,
 } from "@/recursos/auth/servico";
 import { obterRepositorio } from "@/recursos/estante/contexto";
+import { chaveDoRascunho } from "@/nucleo/rascunhoObra";
 import { chaveDoModo } from "@/recursos/estante/modo";
 import { chaveDoDia } from "@/recursos/novidades/conferir";
 import { chaveDoNivel, chaveDoPerfil } from "@/recursos/perfil/servico";
@@ -88,6 +89,7 @@ export const faxinaDaConta = (): FaxinaDaConta => ({
       chaveDoPerfil(userId),
       chaveDoNivel(userId),
       chaveDoModo(userId),
+      chaveDoRascunho(userId),
     ]) {
       try {
         await local.apagar(chave);
