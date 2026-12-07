@@ -145,6 +145,12 @@ nada é projetado. A obra finalizada não oferece botão, a da Fila ou em
 pausa vai para Lendo ao marcar, e sufixos de catálogo ("(Dublado)", "(4K)")
 não atrapalham o nome.
 
+**O mapa de temporadas entra junto com a obra.** Série e dorama adicionados
+no app buscam o mapa no TMDB depois de salvos, sem segurar a tela
+(`recursos/catalogo/temporadas.ts`). Sem ele, nada da 2ª temporada em
+diante podia ser marcado. Obra adicionada antes, ou sem rede na hora,
+continua sem o mapa até a busca na edição.
+
 ## O que fica para depois
 
 - Acompanhar sem depender da tela (hoje só com `/assistindo` montada e o

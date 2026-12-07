@@ -53,6 +53,7 @@ import { obterRepositorio } from "@/recursos/estante/contexto";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { MINIMO_DE_LETRAS, buscarSugestoesComAviso } from "@/recursos/catalogo/buscar";
 import { ambienteDoCatalogo } from "@/recursos/catalogo/contexto";
+import { preencherTemporadas } from "@/recursos/catalogo/temporadas";
 import { fonteDaDescoberta } from "@/recursos/descobrir/contexto";
 import { vincular } from "@/recursos/descobrir/servico";
 import { criarVinculoDaEscolha } from "@/recursos/descobrir/vinculoDaEscolha";
@@ -343,6 +344,8 @@ export default function NovaObra() {
       } catch (erro) {
         registrar.erro("a obra entrou, mas os detalhes não", erro);
       }
+      // série e dorama: o mapa de temporadas vem depois, sem segurar a tela
+      void preencherTemporadas(repo, userId, obra.id, nome, tipo);
       concluido.current = true;
       void local.apagar(chaveDoRascunho(userId)).catch(() => undefined);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);

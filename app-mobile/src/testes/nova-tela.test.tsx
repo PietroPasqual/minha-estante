@@ -46,6 +46,10 @@ jest.mock("@/recursos/catalogo/buscar", () => ({
 }));
 jest.mock("@/recursos/catalogo/contexto", () => ({ ambienteDoCatalogo: async () => ({}) }));
 jest.mock("@/recursos/descobrir/contexto", () => ({ fonteDaDescoberta: () => ({}) }));
+const mockTemporadas = jest.fn();
+jest.mock("@/recursos/catalogo/temporadas", () => ({
+  preencherTemporadas: (...args: unknown[]) => mockTemporadas(...args),
+}));
 const mockVincular = jest.fn();
 jest.mock("@/recursos/descobrir/servico", () => ({
   vincular: (...args: unknown[]) => mockVincular(...args),
@@ -496,4 +500,13 @@ describe("as sugestões ao digitar", () => {
     await esperar(600);
     expect(mockBuscar).toHaveBeenCalledTimes(1);
   });
+});
+
+it("salvar pede o mapa de temporadas da obra que entrou", async () => {
+  mockRepo.adicionar.mockResolvedValue({ id: "nova" });
+  await escolherBerserk();
+  fireEvent.press(screen.getByText("Adicionar à estante"));
+  await waitFor(() =>
+    expect(mockTemporadas).toHaveBeenCalledWith(mockRepo, "ana", "nova", "Berserk", "manga")
+  );
 });
