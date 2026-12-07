@@ -77,6 +77,7 @@ function Raiz() {
           <Stack.Screen name="aparencia" />
           <Stack.Screen name="bloqueados" />
           <Stack.Screen name="sobre" />
+          <Stack.Screen name="assistindo" />
           <Stack.Screen name="conta" />
           <Stack.Screen name="apagar-conta" />
           <Stack.Screen name="editar-conta" />
