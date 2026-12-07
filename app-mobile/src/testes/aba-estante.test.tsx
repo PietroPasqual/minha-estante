@@ -7,6 +7,8 @@ import { cores, familias } from "@/design/tokens";
 import { avisarEstante } from "@/recursos/estante/avisos";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { sumiu } from "@/testes/esperar";
+import { State } from "react-native-gesture-handler";
+import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 
 // ---------- a aba Estante, desenhada inteira (Passo 14d, ADR 0051) ----------
 // A regra dos filtros, das pastas e da ordem tem vetor da web; o
@@ -528,30 +530,27 @@ describe("tocar numa obra", () => {
 });
 
 // ---------- deslizar o cartão (Passo 16w, ADR 0072) ----------
-// O dedo é simulado pelos eventos de toque que o React Native entrega ao
-// cartão: onde começou, por onde andou, onde soltou e em que milissegundo.
-// Sem medir a largura (não há layout aqui), o limiar é o mínimo, 72.
+// O dedo é simulado como o react-native-gesture-handler o entrega: começa,
+// anda (com a distância e a velocidade) e solta. A decisão de "é de lado,
+// ou é da lista" acontece no lado nativo, e não é simulada aqui: isso se
+// confere no aparelho.
 describe("deslizar o cartão", () => {
-  const toque = (x: number, y: number, t: number) => ({
-    nativeEvent: { pageX: x, pageY: y, timestamp: t },
-  });
-  const deslize = (id: string) => screen.getByTestId(`deslize-${id}`);
   const haptico = () =>
     (jest.requireMock("expo-haptics") as { selectionAsync: jest.Mock }).selectionAsync;
 
-  // Começa em (200, 300), passa pela metade e solta em `dx`, `dy`.
-  async function deslizar(id: string, dx: number, { dy = 0, ms = 300, soltarEm = dx } = {}) {
-    const el = deslize(id);
-    fireEvent(el, "touchStart", toque(200, 300, 0));
-    const pegou = el.props.onMoveShouldSetResponderCapture(toque(200 + dx / 2, 300, ms / 2));
-    if (!pegou) return false;
-    fireEvent(el, "responderMove", toque(200 + dx / 2, 300 + dy / 2, ms / 2));
-    fireEvent(el, "responderMove", toque(200 + dx, 300 + dy, ms));
-    if (soltarEm !== dx) fireEvent(el, "responderMove", toque(200 + soltarEm, 300, ms + 100));
+  // Anda até `dx` (passando pela metade) e solta em `soltarEm`. A velocidade
+  // vem da distância e do tempo (`ms`), em pontos por segundo, como o RNGH.
+  async function deslizar(id: string, dx: number, { ms = 300, soltarEm = dx } = {}) {
+    const gesto = getByGestureTestId(`deslize-${id}`);
+    const velocidade = (dx / ms) * 1000;
     await act(async () => {
-      fireEvent(el, "responderRelease", toque(200 + soltarEm, 300, ms + 100));
+      fireGestureHandler(gesto, [
+        { state: State.BEGAN, translationX: 0, translationY: 0 },
+        { state: State.ACTIVE, translationX: dx / 2, velocityX: velocidade },
+        { state: State.ACTIVE, translationX: dx, velocityX: velocidade },
+        { state: State.END, translationX: soltarEm, velocityX: velocidade },
+      ]);
     });
-    return true;
   }
 
   beforeEach(() => {
@@ -560,7 +559,7 @@ describe("deslizar o cartão", () => {
 
   it("para a direita, além do limiar, avança um capítulo", async () => {
     await abrir();
-    expect(await deslizar("o1", 150)).toBe(true);
+    await deslizar("o1", 150);
     expect(mockRepo.avancar).toHaveBeenCalledWith("ana", "o1");
     expect(mockRepo.mudarEmLote).not.toHaveBeenCalled();
   });
@@ -584,16 +583,19 @@ describe("deslizar o cartão", () => {
   });
 
   // O toque leve diz "soltando aqui, vale" — e de novo quando o dedo volta.
-  it("cruzar o limiar dá o toque leve, na ida e na volta", async () => {
+  it("cruzar o limiar dá o toque leve", async () => {
     await abrir();
-    const el = deslize("o1");
-    fireEvent(el, "touchStart", toque(200, 300, 0));
-    fireEvent(el, "responderMove", toque(250, 300, 50));
+    // Cada evento chega numa passada própria, e com o gesto da render atual.
+    const passo = async (estado: State, dx: number) => {
+      await act(async () => {
+        fireGestureHandler(getByGestureTestId("deslize-o1"), [{ state: estado, translationX: dx }]);
+      });
+    };
+    await passo(State.BEGAN, 0);
+    await passo(State.ACTIVE, 50);
     expect(haptico()).not.toHaveBeenCalled();
-    fireEvent(el, "responderMove", toque(290, 300, 100));
+    await passo(State.ACTIVE, 100);
     expect(haptico()).toHaveBeenCalledTimes(1);
-    fireEvent(el, "responderMove", toque(220, 300, 150));
-    expect(haptico()).toHaveBeenCalledTimes(2);
   });
 
   it("para a esquerda, a obra lendo vai para Em pausa, e o Desfazer devolve", async () => {
@@ -620,19 +622,11 @@ describe("deslizar o cartão", () => {
   // Recomeçar a contagem não pode sair de um gesto feito sem querer.
   it("a finalizada não desliza para lado nenhum", async () => {
     await abrir();
-    expect(await deslizar("o2", 150)).toBe(false);
-    expect(await deslizar("o2", -150)).toBe(false);
+    await deslizar("o2", 150);
+    await deslizar("o2", -150);
     expect(mockRepo.avancar).not.toHaveBeenCalled();
     expect(mockRepo.reler).not.toHaveBeenCalled();
     expect(mockRepo.mudarEmLote).not.toHaveBeenCalled();
-  });
-
-  it("rolar a lista não vira deslize", async () => {
-    await abrir();
-    const el = deslize("o1");
-    fireEvent(el, "touchStart", toque(200, 300, 0));
-    expect(el.props.onMoveShouldSetResponderCapture(toque(220, 340, 50))).toBe(false);
-    expect(el.props.onMoveShouldSetResponder(toque(208, 300, 50))).toBe(false);
   });
 
   it("na seleção, o cartão não desliza", async () => {

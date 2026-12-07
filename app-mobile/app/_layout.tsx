@@ -13,7 +13,7 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
-import { AppState, View, type AppStateStatus } from "react-native";
+import { AppState, type AppStateStatus } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AvisoConfig } from "@/componentes/AvisoConfig";
@@ -25,6 +25,7 @@ import { ProvedorDeTema, useTema } from "@/design/tema";
 import type { EscolhaDeTema } from "@/nucleo/aparencia";
 import { gravarEscolha, lerEscolha } from "@/recursos/aparencia/preferencia";
 import { useConferida } from "@/recursos/novidades/useConferida";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useGarantirPerfil } from "@/recursos/perfil/useGarantirPerfil";
 import { useSincronizacao } from "@/sync/useSincronizacao";
 import { registrar } from "@/seguranca/logger";
@@ -60,7 +61,7 @@ function Raiz() {
   if (!pronto) return <StatusBar style={nome === "escuro" ? "light" : "dark"} />;
 
   return (
-    <View style={{ flex: 1, backgroundColor: cor.paper }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: cor.paper }}>
       {/* O topo agora é o próprio papel (ADR 0062), e não mais a faixa escura
           de antes: a barra do sistema acompanha só o tema. */}
       <StatusBar style={nome === "escuro" ? "light" : "dark"} />
@@ -91,7 +92,7 @@ function Raiz() {
           <Stack.Screen name="entrar" />
         </Stack.Protected>
       </Stack>
-    </View>
+    </GestureHandlerRootView>
   );
 }
 
