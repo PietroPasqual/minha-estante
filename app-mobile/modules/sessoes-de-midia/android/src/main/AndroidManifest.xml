@@ -1,0 +1,19 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!--
+      Este serviço não lê notificação nenhuma: ele existe porque o Android
+      só entrega as sessões de mídia dos outros apps
+      (MediaSessionManager.getActiveSessions) a quem tem o acesso a
+      notificações concedido pela pessoa, em Ajustes. Ver ADR 0076.
+    -->
+    <service
+      android:name="br.com.estanty.sessoesdemidia.OuvinteDeMidia"
+      android:exported="true"
+      android:label="Estanty: o que está passando"
+      android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+      <intent-filter>
+        <action android:name="android.service.notification.NotificationListenerService" />
+      </intent-filter>
+    </service>
+  </application>
+</manifest>

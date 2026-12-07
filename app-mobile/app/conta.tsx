@@ -17,6 +17,7 @@ import {
   IconeOlho,
   IconePessoa,
   IconeSair,
+  IconeTV,
 } from "@/componentes/Icones";
 import { CategoriaDeConfig, LinhaDeMenu } from "@/componentes/Lista";
 import { Tela } from "@/componentes/Tela";
@@ -25,6 +26,7 @@ import { useTema } from "@/design/tema";
 import { tom } from "@/design/tom";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import { clienteDeAuth, faxinaDeSaida } from "@/recursos/auth/contexto";
+import { disponivel as streamingsDisponivel } from "@/recursos/assistindo/nativo";
 import { avisoDePendencias, sair } from "@/recursos/auth/servico";
 import { registrar } from "@/seguranca/logger";
 import { obterFila } from "@/sync/contexto";
@@ -220,6 +222,29 @@ export default function Conta() {
           aoTocar={() => router.push("/personalizar")}
         />
       </CategoriaDeConfig>
+
+      {/* O que está passando nos streamings (ADR 0076): só no Android, onde
+          o módulo de sessões de mídia existe. Sem esta entrada a tela só
+          abria pelo link estanty://assistindo. */}
+      {streamingsDisponivel ? (
+        <CategoriaDeConfig
+          titulo="Streamings"
+          resumo="Marcar na estante o episódio ou filme que você assiste."
+          icone={IconeTV}
+          corDoIcone={cor.red}
+          aberta={abertas.has("streamings")}
+          aoAlternar={() => alternar("streamings")}
+        >
+          <LinhaDeMenu
+            rotulo="Assistindo agora"
+            detalhe="Netflix, HBO Max, Disney+ e Crunchyroll"
+            dica="Mostra o que está tocando nos streamings e marca na estante"
+            icone={IconeTV}
+            corDoIcone={cor.red}
+            aoTocar={() => router.push("/assistindo")}
+          />
+        </CategoriaDeConfig>
+      ) : null}
 
       <CategoriaDeConfig
         titulo="Seus dados"

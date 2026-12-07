@@ -3,8 +3,10 @@ node_modules/
 dist/
 web-build/
 coverage/
-android/
-ios/
+# Só as pastas geradas pelo prebuild, na raiz do app. O código nativo dos
+# módulos locais (modules/*/android) é escrito à mão e é versionado (ADR 0076).
+/android/
+/ios/
 *.log
 .env
 .env.local
