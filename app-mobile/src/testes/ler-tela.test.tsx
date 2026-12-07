@@ -1,5 +1,4 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { Alert, type AlertButton } from "react-native";
 
 import { ProvedorDeTema } from "@/design/tema";
 import { criarSessaoLeitura } from "@/nucleo/sessaoLeitura";
@@ -284,45 +283,40 @@ describe("o aviso do capítulo", () => {
 
 describe("encerrar", () => {
   it("pergunta, dizendo o que foi lido, e só encerra no botão", async () => {
-    const alerta = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     leituras.o1 = [{ created_at: em(Date.now() - 30_000), delta: 2 }];
     await gravada();
     abrir();
     expect(await screen.findByText("Nesta sessão: +2 cap.")).toBeTruthy();
     fireEvent.press(screen.getByLabelText("Encerrar"));
-    expect(alerta).toHaveBeenCalledTimes(1);
-    const [titulo, texto, botoes] = alerta.mock.calls[0] as [string, string, AlertButton[]];
-    expect(titulo).toBe("Encerrar a sessão?");
-    expect(texto).toBe("Nesta sessão: +2 cap. O progresso já está salvo.");
+    // A pergunta é a `Confirmacao` do app, e não o Alert do sistema.
+    expect(screen.getByRole("header", { name: "Encerrar a sessão?" })).toBeTruthy();
+    expect(screen.getByText("Nesta sessão: +2 cap. O progresso já está salvo.")).toBeTruthy();
     expect((await mockRepoSessao.ler(ANA, Date.now())).sessao).not.toBeNull();
+    // o "Encerrar" da confirmação é o último: o do painel vem antes
+    const botoes = screen.getAllByRole("button", { name: "Encerrar" });
     await act(async () => {
-      botoes.find((b) => b.text === "Encerrar")?.onPress?.();
+      fireEvent.press(botoes[botoes.length - 1]!);
     });
     expect(await screen.findByLabelText("Começar a ler")).toBeTruthy();
     expect((await mockRepoSessao.ler(ANA, Date.now())).sessao).toBeNull();
-    alerta.mockRestore();
   });
 
   it("a unidade sem ponto ganha o ponto da frase", async () => {
-    const alerta = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     estante.o1 = { ...obra("o1", "Akira"), tipo: "filme" } as Obra;
     leituras.o1 = [{ created_at: em(Date.now() - 30_000), delta: 30 }];
     await gravada();
     abrir();
     expect(await screen.findByText("Nesta sessão: +30 min")).toBeTruthy();
     fireEvent.press(screen.getByLabelText("Encerrar"));
-    expect(alerta.mock.calls[0]?.[1]).toBe("Nesta sessão: +30 min. O progresso já está salvo.");
-    alerta.mockRestore();
+    expect(screen.getByText("Nesta sessão: +30 min. O progresso já está salvo.")).toBeTruthy();
   });
 
   it("sem nada lido, diz que o cronômetro para", async () => {
-    const alerta = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     await gravada();
     abrir();
     expect(await screen.findByText("Nada registrado nesta sessão ainda.")).toBeTruthy();
     fireEvent.press(screen.getByLabelText("Encerrar"));
-    expect(alerta.mock.calls[0]?.[1]).toBe("O cronômetro para e a sessão sai do aparelho.");
-    alerta.mockRestore();
+    expect(screen.getByText("O cronômetro para e a sessão sai do aparelho.")).toBeTruthy();
   });
 });
 

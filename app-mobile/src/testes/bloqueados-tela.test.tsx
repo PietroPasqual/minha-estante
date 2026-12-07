@@ -1,5 +1,4 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { Alert } from "react-native";
 
 import { ProvedorDeTema } from "@/design/tema";
 import { sumiu } from "@/testes/esperar";
@@ -45,11 +44,13 @@ const linhas = [
   { bloqueado: DOIS, created_at: "2026-08-01T15:00:00.000Z" },
 ];
 
-type Botao = { text?: string; onPress?: () => void };
-let alerta: jest.SpyInstance;
-// O `Alert` de mentira: guarda os botões e deixa o teste tocar.
-let botoes: Botao[] = [];
-const tocarNoAlerta = (texto: string) => botoes.find((b) => b.text === texto)?.onPress?.();
+// A pergunta é a `Confirmacao` do app: o título é um cabeçalho e os
+// botões são botões de verdade na tela.
+const PERGUNTA = "Desbloquear esta pessoa?";
+const perguntou = () => screen.queryByRole("header", { name: PERGUNTA }) !== null;
+// O botão da confirmação é o último com o nome: o da linha vem antes.
+const doCartao = (texto: string) => screen.getAllByRole("button", { name: texto }).at(-1)!;
+const tocarNoAlerta = (texto: string) => fireEvent.press(doCartao(texto));
 
 async function montar() {
   render(
@@ -73,15 +74,9 @@ beforeAll(async () => {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  botoes = [];
-  alerta = jest.spyOn(Alert, "alert").mockImplementation((_t, _m, b) => {
-    botoes = (b ?? []) as Botao[];
-  });
   mockListar.mockResolvedValue({ data: linhas, error: null });
   mockApagar.mockResolvedValue({ data: [{ bloqueado: UM }], error: null });
 });
-
-afterEach(() => alerta.mockRestore());
 
 const desbloquearDe = (prefixo: string) =>
   screen.getByRole("button", { name: new RegExp(`^Desbloquear id ${prefixo}`) });
@@ -122,12 +117,10 @@ it("a leitura que falha diz o porquê, vai ao registro e deixa tentar de novo", 
 it("desbloquear pergunta antes; cancelar não manda nada", async () => {
   await montar();
   fireEvent.press(desbloquearDe("11111111"));
-  expect(alerta).toHaveBeenCalledWith(
-    "Desbloquear esta pessoa?",
-    expect.stringMatching(/bloquear de novo, por enquanto, só pela web/),
-    expect.any(Array)
-  );
+  expect(perguntou()).toBe(true);
+  expect(screen.getByText(/bloquear de novo, por enquanto, só pela web/)).toBeTruthy();
   tocarNoAlerta("Cancelar");
+  expect(perguntou()).toBe(false);
   expect(mockApagar).not.toHaveBeenCalled();
 });
 
@@ -187,20 +180,21 @@ it("um desbloqueio por vez: o segundo toque no alerta não manda outro pedido", 
   );
   await montar();
   fireEvent.press(desbloquearDe("11111111"));
+  // O mesmo botão, tocado duas vezes antes de a tela redesenhar.
+  const sim = doCartao("Desbloquear");
   await act(async () => {
-    tocarNoAlerta("Desbloquear");
-    tocarNoAlerta("Desbloquear");
+    fireEvent.press(sim);
+    fireEvent.press(sim);
   });
   expect(mockApagar).toHaveBeenCalledTimes(1);
   expect(screen.getByText("Desbloqueando…")).toBeTruthy();
-  // e, com um em curso, outro alerta nem abre
-  alerta.mockClear();
+  // e, com um em curso, outra pergunta nem abre
   fireEvent.press(desbloquearDe("22222222"));
-  expect(alerta).not.toHaveBeenCalled();
+  expect(perguntou()).toBe(false);
   await act(async () => {
     soltar({ data: [{ bloqueado: UM }], error: null });
   });
   await waitFor(() => sumiu(screen.queryByText("Desbloqueando…")));
   fireEvent.press(desbloquearDe("22222222"));
-  expect(alerta).toHaveBeenCalledTimes(1);
+  expect(perguntou()).toBe(true);
 });

@@ -1,8 +1,9 @@
 import { Stack } from "expo-router";
 import { useRef, useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { Cartao } from "@/componentes/Cartao";
+import { Confirmacao } from "@/componentes/Confirmacao";
 import { AvisoDoFormulario, BotaoDeAcao, Campo } from "@/componentes/Formulario";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useSessao } from "@/dados/useSessao";
@@ -27,6 +28,7 @@ export default function Seguranca() {
   const [avisoDaSenha, setAvisoDaSenha] = useState<Aviso>(null);
   const [saindo, setSaindo] = useState(false);
   const [avisoDosOutros, setAvisoDosOutros] = useState<Aviso>(null);
+  const [perguntando, setPerguntando] = useState(false);
   const emCurso = useRef(false);
 
   const fraco = { fontSize: tipografia.meta.tamanho, lineHeight: 20, color: cor.muted };
@@ -56,16 +58,8 @@ export default function Seguranca() {
     }
   };
 
-  const confirmarSaida = () => {
-    Alert.alert(
-      "Sair dos outros aparelhos?",
-      "Todos os outros celulares e navegadores desta conta saem em até uma hora. Este aparelho continua dentro. O que ainda não subiu de lá se perde.",
-      [
-        { text: "Cancelar", style: "cancel" },
-        { text: "Sair dos outros", style: "destructive", onPress: () => void sairDosOutros() },
-      ]
-    );
-  };
+  // A pergunta é a `Confirmacao` do app, e não o Alert do sistema.
+  const confirmarSaida = () => setPerguntando(true);
 
   const sairDosOutros = async () => {
     setSaindo(true);
@@ -142,6 +136,18 @@ export default function Seguranca() {
           />
         </View>
       </Cartao>
+
+      <Confirmacao
+        visivel={perguntando}
+        titulo="Sair dos outros aparelhos?"
+        texto="Todos os outros celulares e navegadores desta conta saem em até uma hora. Este aparelho continua dentro. O que ainda não subiu de lá se perde."
+        rotuloDaAcao="Sair dos outros"
+        aoConfirmar={() => {
+          setPerguntando(false);
+          void sairDosOutros();
+        }}
+        aoCancelar={() => setPerguntando(false)}
+      />
     </Tela>
   );
 }

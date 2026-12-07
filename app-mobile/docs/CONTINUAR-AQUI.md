@@ -1134,6 +1134,14 @@ eram só a letra, viraram os do formulário do site: `.btn-fetch` (buscar),
 `.btn-more` (vincular, tracejado) e `.btn-capa-limpar` (tirar a capa).
 146 suítes, 3.817 testes. Folga: 158 KiB nas duas. Falta o APK.
 
+**Passo 16aa (06/12):** o dono validou o APK e a Kuromi e a Orelhas
+seguiam quebradas. Com o celular dele no USB, um app de teste no Expo Go
+mostrou 8 versões da moldura: com a camada de hardware, nenhuma acerta
+(nem a parada); com `androidLayerType="software"`, a página do 16v mostra
+a Kuromi, a cama e a Orelhas inteiras, animando. O defeito é da GPU
+daquela WebView com os filtros do SVG. A WebView da moldura agora usa a
+camada de software (ADR 0067). 146 suítes, 3.817 testes. Falta o APK.
+
 ## 1. O modo de trabalho (não é opcional)
 
 O prompt mestre do dono estabelece regras que valeram em todos os passos e

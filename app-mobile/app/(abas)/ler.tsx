@@ -1,9 +1,10 @@
 import * as Haptics from "expo-haptics";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { AvisoComDesfazer } from "@/componentes/AvisoComDesfazer";
+import { Confirmacao } from "@/componentes/Confirmacao";
 import { Botao, PainelDoCronometro, Preferencia } from "@/componentes/Cronometro";
 import { Cartao } from "@/componentes/Cartao";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
@@ -36,6 +37,7 @@ export default function Ler() {
   const sessao = s.maquina.sessao;
   const [mesa, setMesa] = useState<Obra[]>([]);
   const [escolhendo, setEscolhendo] = useState(false);
+  const [confirmandoEncerrar, setConfirmandoEncerrar] = useState(false);
   // A soma guardada junto com a sessão a que pertence (ver abaixo).
   const [somaDaSessao, setSomaDaSessao] = useState<DaChave<number> | null>(null);
   // O aviso do capítulo é separado do da sessão (`s.aviso`): um fala do
@@ -124,24 +126,14 @@ export default function Ler() {
     );
   };
 
-  const encerrar = () => {
-    const unidade = s.obra ? tipoDe(s.obra).unidade : "cap.";
-    // "cap.", "ep." e "pág." já fecham a frase; só "min" pede o ponto.
-    const fim = unidade.endsWith(".") ? "" : ".";
-    Alert.alert(
-      "Encerrar a sessão?",
-      nestaSessao > 0
-        ? `Nesta sessão: +${fmtChap(nestaSessao)} ${unidade}${fim} O progresso já está salvo.`
-        : "O cronômetro para e a sessão sai do aparelho.",
-      [
-        { text: "Continuar lendo", style: "cancel" },
-        {
-          text: "Encerrar",
-          style: "destructive",
-          onPress: () => void s.despachar({ tipo: "encerrarSessaoLeitura" }),
-        },
-      ]
-    );
+  // A pergunta é a `Confirmacao` do app, e não o Alert do sistema.
+  const unidadeDaSessao = s.obra ? tipoDe(s.obra).unidade : "cap.";
+  // "cap.", "ep." e "pág." já fecham a frase; só "min" pede o ponto.
+  const fimDaFrase = unidadeDaSessao.endsWith(".") ? "" : ".";
+  const encerrar = () => setConfirmandoEncerrar(true);
+  const encerrarDeVez = () => {
+    setConfirmandoEncerrar(false);
+    void s.despachar({ tipo: "encerrarSessaoLeitura" });
   };
 
   const iniciar =
@@ -354,6 +346,20 @@ export default function Ler() {
           aoMudar={(v) => void s.mudarPreferencia("telaAcesa", v)}
         />
       </View>
+
+      <Confirmacao
+        visivel={confirmandoEncerrar}
+        titulo="Encerrar a sessão?"
+        texto={
+          nestaSessao > 0
+            ? `Nesta sessão: +${fmtChap(nestaSessao)} ${unidadeDaSessao}${fimDaFrase} O progresso já está salvo.`
+            : "O cronômetro para e a sessão sai do aparelho."
+        }
+        rotuloDaSaida="Continuar lendo"
+        rotuloDaAcao="Encerrar"
+        aoConfirmar={encerrarDeVez}
+        aoCancelar={() => setConfirmandoEncerrar(false)}
+      />
     </Tela>
   );
 }

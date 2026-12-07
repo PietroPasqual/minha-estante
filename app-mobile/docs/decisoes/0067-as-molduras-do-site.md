@@ -191,6 +191,30 @@ com 2.340. Fica um risco: o Inverno (a Beatrice no adesivo, em spline)
 pode ter o mesmo defeito da Soneca, e esta saída não o cobre. A
 confirmação é no APK (regra 11).
 
+## Atualização do Passo 16aa (06/12): a WebView desenhada pela CPU
+
+O APK do 16v também falhou no aparelho do dono (Galaxy S25 Ultra, WebView
+158, GPU Adreno 830): a Kuromi e a cama nunca aparecem, e pedaços da
+Orelhas ficam parados enquanto o resto anda. O Chrome do mesmo aparelho e
+o emulador (WebView 133) desenham certo. Uma tentativa a mais, todas as
+poses copiadas antes do primeiro quadro e trocadas só por `visibility`,
+passava nos testes e no Chromium, mas não foi para o app.
+
+O que decidiu foi um app de teste no Expo Go, ligado ao aparelho pelo
+USB, com a moldura do app em 8 versões, lado a lado. Com a camada de
+hardware (o padrão), nenhuma versão da Soneca mostrou a Kuromi, nem a
+parada, e a Orelhas perdeu pedaços. Com `androidLayerType="software"`, a
+mesma página do 16v mostrou a Kuromi e a cama, trocando de pose, e a
+Orelhas inteira, com as orelhas mexendo. O defeito é da composição pela
+GPU dessa WebView com os filtros do SVG, não do código da página.
+
+Decisão: a WebView da moldura usa a camada de software no Android. A
+página volta a ser a do 16v (a tentativa foi desfeita). A moldura é
+pequena (150% do avatar) e anda a 12 ou 30 quadros por segundo, então a
+CPU dá conta. O iOS ignora a prop. Se um dia a GPU desenhar certo, basta
+tirar a prop; o teste do avatar a confere. A confirmação final é no APK
+(regra 11).
+
 ## Regra 10: as dependências
 
 - **`react-native-webview` 13.16.1** (a versão do SDK 57): sem ela, as

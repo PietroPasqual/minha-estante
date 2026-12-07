@@ -1,7 +1,7 @@
 import * as Haptics from "expo-haptics";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, Linking, Pressable, Text, TextInput, View } from "react-native";
+import { Linking, Pressable, Text, TextInput, View } from "react-native";
 
 import { EditarAnotacao, EditarResenha } from "@/componentes/AnotacaoEResenha";
 import { AvisoComDesfazer } from "@/componentes/AvisoComDesfazer";
@@ -12,6 +12,7 @@ import { BotaoReler, VezesQueLeu } from "@/componentes/FimDaLeitura";
 import { Capa } from "@/componentes/Capa";
 import { IconeLapis, IconePasta, IconeTipo } from "@/componentes/Icones";
 import { Cartao } from "@/componentes/Cartao";
+import { Confirmacao } from "@/componentes/Confirmacao";
 import { BotaoDoCartao } from "@/componentes/CartoesDoPerfil";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
@@ -63,6 +64,7 @@ export default function DetalheDaObra() {
   // "Tentar de novo".
   const [falhou, setFalhou] = useState(false);
   const [aviso, setAviso] = useState<Aviso | null>(null);
+  const [confirmandoApagar, setConfirmandoApagar] = useState(false);
 
   const recarregar = useCallback(async () => {
     if (!userId || !id) {
@@ -165,24 +167,16 @@ export default function DetalheDaObra() {
   // ---------- apagar pede confirmação, e diz o que some junto ----------
   // A FK de `leituras` é `on delete cascade`: apagar a obra apaga a história
   // dela. Quem aperta sem saber disso perde o que alimentava a sequência.
+  // A pergunta é a `Confirmacao` do app, e não o Alert do sistema.
   const apagar = () => {
-    if (!obra) return;
-    Alert.alert(
-      `Apagar ${obra.name}?`,
-      "A obra e o histórico de leitura dela saem para sempre. As outras obras não mudam.",
-      [
-        { text: "Cancelar", style: "cancel" },
-        {
-          text: "Apagar",
-          style: "destructive",
-          onPress: () => {
-            void comRepo(async (repo) => {
-              await repo.apagar(userId as string, id);
-            }).then(() => router.back());
-          },
-        },
-      ]
-    );
+    setConfirmandoApagar(true);
+  };
+
+  const apagarDeVez = () => {
+    setConfirmandoApagar(false);
+    void comRepo(async (repo) => {
+      await repo.apagar(userId as string, id);
+    }).then(() => router.back());
   };
 
   if (carregando) return <Tela titulo="Obra" />;
@@ -384,6 +378,15 @@ export default function DetalheDaObra() {
             Apagar obra
           </Text>
         </Pressable>
+
+        <Confirmacao
+          visivel={confirmandoApagar}
+          titulo={`Apagar ${obra.name}?`}
+          texto="A obra e o histórico de leitura dela saem para sempre. As outras obras não mudam."
+          rotuloDaAcao="Apagar"
+          aoConfirmar={apagarDeVez}
+          aoCancelar={() => setConfirmandoApagar(false)}
+        />
       </Tela>
     </>
   );

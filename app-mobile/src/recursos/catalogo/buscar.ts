@@ -121,23 +121,53 @@ export type Ambiente = {
   cache?: Cache;
 };
 
+// ---------- "não achei" não é "não respondeu" ----------
+// Toda fonte devolve lista vazia quando dá errado, e a lista vazia segue
+// sendo o contrato: quem completa contagem ou importa não quer saber por
+// quê. A Nova obra quer, como o site: dizer "não achei" quando o catálogo
+// estava fora do ar manda a pessoa preencher à mão sem motivo. O placar
+// conta, numa busca, quantas fontes foram perguntadas e quantas não
+// responderam (erro, prazo estourado, cota, pausa pedida).
+export type Placar = { perguntadas: number; falharam: number };
+const novoPlacar = (): Placar => ({ perguntadas: 0, falharam: 0 });
+const respondeu = (p?: Placar) => {
+  if (p) p.perguntadas++;
+};
+const falhou = (p?: Placar) => {
+  if (!p) return;
+  p.perguntadas++;
+  p.falharam++;
+};
+
 // ---------- a resposta da função diz mais do que "deu" ou "não deu" ----------
 // `semChave` é fonte não configurada, `limite` é cota estourada, `vazio` é
-// busca sem resultado. Nenhum dos três é erro: os três viram lista vazia e a
+// busca sem resultado. Nenhum dos três estoura: os três viram lista vazia e a
 // tela segue. Tratar "sem chave" como falha faria a pessoa tentar de novo
-// contra uma configuração que nunca vai mudar sozinha.
+// contra uma configuração que nunca vai mudar sozinha — ela nem entra no
+// placar. A cota, sim: é o catálogo que não respondeu agora.
 async function viaTmdb(
   termo: string,
   tipo: NomeDeTipo,
-  ambiente: Ambiente
+  ambiente: Ambiente,
+  placar?: Placar
 ): Promise<SugestaoComNota[]> {
   try {
     const { data, error } = await ambiente.invocar("buscar-tmdb", { nome: termo, tipo });
-    if (error || !data || typeof data !== "object") return [];
+    if (error || !data || typeof data !== "object") {
+      falhou(placar);
+      return [];
+    }
     const corpo = data as Record<string, unknown>;
-    if (corpo.erro || corpo.vazio || corpo.semChave || corpo.limite) return [];
+    if (corpo.semChave) return [];
+    if (corpo.erro || corpo.limite) {
+      falhou(placar);
+      return [];
+    }
+    respondeu(placar);
+    if (corpo.vazio) return [];
     return lerLista(corpo, tipo);
   } catch {
+    falhou(placar);
     return [];
   }
 }
@@ -148,7 +178,11 @@ async function viaTmdb(
 // retenção conhecida, por onde passava tudo que alguém digitasse. A troca é
 // esta: melhor uma busca que avisa que está fora do ar do que uma que manda
 // o que a pessoa digitou para um servidor qualquer.
-async function viaMangaDex(termo: string, ambiente: Ambiente): Promise<SugestaoComNota[]> {
+async function viaMangaDex(
+  termo: string,
+  ambiente: Ambiente,
+  placar?: Placar
+): Promise<SugestaoComNota[]> {
   try {
     const path =
       `/manga?limit=${QUANTAS_SUGESTOES}&order[relevance]=desc` +
@@ -157,9 +191,14 @@ async function viaMangaDex(termo: string, ambiente: Ambiente): Promise<SugestaoC
       encodeURIComponent(termo);
 
     const { data, error } = await ambiente.invocar("buscar-mangadex", { path });
-    if (error || !data) return [];
+    if (error || !data) {
+      falhou(placar);
+      return [];
+    }
+    respondeu(placar);
     return lerBuscaMangaDex(data, termo);
   } catch {
+    falhou(placar);
     return [];
   }
 }
@@ -182,10 +221,14 @@ export const CAMPOS_DA_SUGESTAO = `
 async function viaAniList(
   termo: string,
   fonte: Fonte,
-  ambiente: Ambiente
+  ambiente: Ambiente,
+  placar?: Placar
 ): Promise<SugestaoComNota[]> {
   const agora = ambiente.agora ?? Date.now;
-  if (porteiroAniList.barrado(agora())) return [];
+  if (porteiroAniList.barrado(agora())) {
+    falhou(placar);
+    return [];
+  }
 
   try {
     const r = await buscarComPrazo(
@@ -211,26 +254,39 @@ async function viaAniList(
     // limite mais para a frente.
     if (r.status === 429) {
       porteiroAniList.barrar(r.headers?.get?.("Retry-After") ?? null, agora());
+      falhou(placar);
       return [];
     }
-    if (!r.ok) return [];
+    if (!r.ok) {
+      falhou(placar);
+      return [];
+    }
 
     const j = (await r.json()) as { data?: { Page?: { media?: unknown[] } } };
+    respondeu(placar);
     const lista = (j?.data?.Page?.media ?? []) as Record<string, unknown>[];
     // O corte por formato acontece na volta porque a consulta já gastou a
     // vaga da página; na web ele também vai no `format_in` quando dá.
     const doTipo = lista.filter((m) => combinaOFormato(m as { format?: string | null }, fonte));
     return comoSugestao(doTipo, fonte.campo, termo);
   } catch {
+    falhou(placar);
     return [];
   }
 }
 
 const CAMPOS_OL = "key,title,author_name,first_publish_year,cover_i,number_of_pages_median,subject";
 
-async function viaOpenLibrary(termo: string, ambiente: Ambiente): Promise<SugestaoComNota[]> {
+async function viaOpenLibrary(
+  termo: string,
+  ambiente: Ambiente,
+  placar?: Placar
+): Promise<SugestaoComNota[]> {
   const agora = ambiente.agora ?? Date.now;
-  if (porteiroOpenLibrary.barrado(agora())) return [];
+  if (porteiroOpenLibrary.barrado(agora())) {
+    falhou(placar);
+    return [];
+  }
 
   try {
     const url =
@@ -240,11 +296,18 @@ async function viaOpenLibrary(termo: string, ambiente: Ambiente): Promise<Sugest
 
     if (r.status === 429) {
       porteiroOpenLibrary.barrar(r.headers?.get?.("Retry-After") ?? null, agora());
+      falhou(placar);
       return [];
     }
-    if (!r.ok) return [];
-    return lerBuscaOpenLibrary(await r.json(), QUANTAS_SUGESTOES);
+    if (!r.ok) {
+      falhou(placar);
+      return [];
+    }
+    const corpo: unknown = await r.json();
+    respondeu(placar);
+    return lerBuscaOpenLibrary(corpo, QUANTAS_SUGESTOES);
   } catch {
+    falhou(placar);
     return [];
   }
 }
@@ -261,7 +324,8 @@ async function viaOpenLibrary(termo: string, ambiente: Ambiente): Promise<Sugest
 async function naRede(
   termo: string,
   tipo: NomeDeTipo,
-  ambiente: Ambiente
+  ambiente: Ambiente,
+  placar?: Placar
 ): Promise<SugestaoComNota[]> {
   const fonte = fonteDe(tipo);
 
@@ -269,8 +333,8 @@ async function naRede(
   // reconhece em manhwa e manhua.
   if (fonte.mangadex) {
     const [doMangaDex, doAniList] = await Promise.all([
-      viaMangaDex(termo, ambiente),
-      viaAniList(termo, fonte, ambiente),
+      viaMangaDex(termo, ambiente, placar),
+      viaAniList(termo, fonte, ambiente, placar),
     ]);
     const juntas = mesclarSugestoes([doMangaDex, doAniList], QUANTAS_SUGESTOES);
     if (juntas.length > 0) return juntas;
@@ -281,8 +345,8 @@ async function naRede(
   // título — o único parentesco que existe ali.
   if (fonte.openlibrary) {
     const [daOpenLibrary, doAniList] = await Promise.all([
-      viaOpenLibrary(termo, ambiente),
-      viaAniList(termo, fonte, ambiente),
+      viaOpenLibrary(termo, ambiente, placar),
+      viaAniList(termo, fonte, ambiente, placar),
     ]);
     const juntas = mesclarSugestoes(
       [daOpenLibrary, semContagemAlheia(doAniList, tipo)],
@@ -295,11 +359,11 @@ async function naRede(
   // TMDB primeiro nos tipos que ele cobre; lista vazia — fonte não
   // configurada, ou nada achado — cai para o AniList.
   if (fonte.tmdb) {
-    const doTmdb = await viaTmdb(termo, tipo, ambiente);
+    const doTmdb = await viaTmdb(termo, tipo, ambiente, placar);
     if (doTmdb.length > 0) return doTmdb.slice(0, QUANTAS_SUGESTOES);
   }
 
-  return viaAniList(termo, fonte, ambiente);
+  return viaAniList(termo, fonte, ambiente, placar);
 }
 
 // ---------- o segundo portão do adulto, e por que ele fica FORA do cache ----------
@@ -326,6 +390,28 @@ export async function buscarSugestoes(
     naRede(limpo, tipo, ambiente)
   );
   return lista.filter((s) => s && s.adulto !== true);
+}
+
+// ---------- a mesma busca, dizendo se o catálogo respondeu ----------
+// `falhou` só quando a lista veio vazia E nenhuma fonte perguntada
+// respondeu. Uma fonte que respondeu "nada" basta para ser "não achei":
+// é a resposta de quem olhou. E o que veio do cache respondeu por
+// definição — o cache nunca guarda lista vazia.
+export async function buscarSugestoesComAviso(
+  termo: string,
+  tipo: NomeDeTipo,
+  ambiente: Ambiente
+): Promise<{ lista: SugestaoComNota[]; falhou: boolean }> {
+  const limpo = termo.trim();
+  if (limpo.length < MINIMO_DE_LETRAS) return { lista: [], falhou: false };
+
+  const placar = novoPlacar();
+  const bruta = await comCache(limpo, tipo, QUANTAS_SUGESTOES, ambiente, () =>
+    naRede(limpo, tipo, ambiente, placar)
+  );
+  const lista = bruta.filter((s) => s && s.adulto !== true);
+  const ninguemRespondeu = placar.perguntadas > 0 && placar.falharam === placar.perguntadas;
+  return { lista, falhou: bruta.length === 0 && ninguemRespondeu };
 }
 
 // O cache fica por fora da rede também: acha, devolve; não acha, deixa a
