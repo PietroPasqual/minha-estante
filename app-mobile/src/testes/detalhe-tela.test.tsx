@@ -8,8 +8,9 @@ import type { Obra } from "@/recursos/estante/repositorio";
 
 // ---------- o detalhe leva à edição e abre o link (ADR 0034) ----------
 const mockEmpurrar = jest.fn();
+const mockVoltar = jest.fn();
 jest.mock("expo-router", () => ({
-  useRouter: () => ({ push: mockEmpurrar, back: jest.fn() }),
+  useRouter: () => ({ push: mockEmpurrar, back: mockVoltar }),
   useLocalSearchParams: () => ({ id: "o1" }),
   useFocusEffect: (efeito: () => void) => {
     (jest.requireActual("react") as typeof import("react")).useEffect(efeito, []);
@@ -33,6 +34,7 @@ jest.mock(
 jest.mock("@/dados/useUserId", () => ({ useUserId: () => "ana" }));
 const mockRepo = {
   porId: jest.fn(),
+  apagar: jest.fn(async () => undefined),
   leituras: { todasDaObra: jest.fn(async () => []) },
 };
 jest.mock("@/recursos/estante/contexto", () => ({ obterRepositorio: async () => mockRepo }));
@@ -91,6 +93,26 @@ describe("o detalhe", () => {
       const botao = screen.getByRole("button", { name: nome });
       expect(StyleSheet.flatten(botao.props.style).minHeight).toBe(ALTURA_DO_CONTROLE);
     }
+  });
+
+  // ---------- apagar pergunta no cartão do app, não no Alert do sistema ----------
+  it("apagar pergunta antes, e cancelar não apaga", async () => {
+    await abrir();
+    expect(screen.queryByText("Apagar Berserk?")).toBeNull();
+    fireEvent.press(screen.getByRole("button", { name: "Apagar obra" }));
+    expect(screen.getByRole("header", { name: "Apagar Berserk?" })).toBeTruthy();
+    expect(screen.getByText(/A obra e o histórico de leitura dela saem para sempre/)).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Cancelar" }));
+    await waitFor(() => expect(screen.queryByText("Apagar Berserk?")).toBeNull());
+    expect(mockRepo.apagar).not.toHaveBeenCalled();
+  });
+
+  it("confirmar apaga a obra e volta", async () => {
+    await abrir();
+    fireEvent.press(screen.getByRole("button", { name: "Apagar obra" }));
+    fireEvent.press(screen.getByRole("button", { name: "Apagar" }));
+    await waitFor(() => expect(mockVoltar).toHaveBeenCalled());
+    expect(mockRepo.apagar).toHaveBeenCalledWith("ana", "o1");
   });
 
   it("o botão leva à tela de editar a obra", async () => {
