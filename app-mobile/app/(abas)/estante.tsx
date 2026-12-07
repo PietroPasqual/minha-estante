@@ -1,4 +1,7 @@
 import * as Haptics from "expo-haptics";
+import { gravarModo, lerModo, type ModoDaEstante } from "@/recursos/estante/modo";
+import { ControleDeAtualizar, usePuxarParaAtualizar } from "@/componentes/PuxarParaAtualizar";
+import { sincronizarAgora } from "@/sync/useSincronizacao";
 import { useFocusEffect, useNavigation, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -84,7 +87,7 @@ import { registrar } from "@/seguranca/logger";
 // A lista é a própria rolagem da tela (`FlatList`), e não uma lista dentro
 // de um `ScrollView`: antes, todo card era montado de uma vez, e a maior
 // estante de produção tem 736 obras.
-type Modo = "lista" | "grade" | "lombada";
+type Modo = ModoDaEstante;
 
 const MODOS: readonly { id: Modo; rotulo: string }[] = [
   { id: "lista", rotulo: "Lista" },
@@ -117,7 +120,7 @@ export default function Estante() {
   // está vazia, e não pode dizer que está (regra 5, ADR 0051).
   const [falhou, setFalhou] = useState(false);
   const [criterios, setCriterios] = useState<Criterios>({});
-  const [modo, setModo] = useState<Modo>("lista");
+  const [modo, setModoNaTela] = useState<Modo>("lista");
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [aviso, setAviso] = useState<AvisoDoLote | null>(null);
   const [ordemEstavel] = useState(criarOrdemEstavel);
@@ -160,6 +163,41 @@ export default function Estante() {
       setLida(true);
     }
   }, [userId]);
+
+  // O modo escolhido volta ao reabrir o app. Se a pessoa já trocou antes de a
+  // leitura terminar, a escolha dela vale mais que a gravada.
+  const trocouAntes = useRef(false);
+  useEffect(() => {
+    if (!userId) return undefined;
+    let viva = true;
+    void lerModo(userId)
+      .then((m) => {
+        if (viva && m && !trocouAntes.current) setModoNaTela(m);
+      })
+      .catch((erro: unknown) => registrar.aviso("não deu para ler o modo da estante", erro));
+    return () => {
+      viva = false;
+    };
+  }, [userId]);
+  const setModo = useCallback(
+    (m: Modo) => {
+      trocouAntes.current = true;
+      setModoNaTela(m);
+      if (userId) {
+        void gravarModo(userId, m).catch((erro: unknown) =>
+          registrar.aviso("não deu para guardar o modo da estante", erro)
+        );
+      }
+    },
+    [userId]
+  );
+
+  // Puxar a lista: sincroniza e relê.
+  const atualizar = useCallback(async () => {
+    await sincronizarAgora();
+    await recarregar();
+  }, [recarregar]);
+  const puxar = usePuxarParaAtualizar(atualizar);
 
   useEffect(() => {
     if (releitura === 0) return undefined;
@@ -409,6 +447,7 @@ export default function Estante() {
         numColumns={colunas}
         keyExtractor={(e) => (e.tipo === "pasta" ? `pasta:${e.serie}` : e.it.id)}
         keyboardShouldPersistTaps="handled"
+        refreshControl={<ControleDeAtualizar {...puxar} />}
         initialNumToRender={modo === "lombada" ? 60 : 10}
         // O "+" de adicionar saiu do canto da lista e foi para o meio da
         // barra de abas (ADR 0062): o fim da lista não guarda mais lugar

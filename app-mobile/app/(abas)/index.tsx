@@ -1,5 +1,6 @@
 import * as Haptics from "expo-haptics";
 import { useFocusEffect, useRouter } from "expo-router";
+import { sincronizarAgora } from "@/sync/useSincronizacao";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
@@ -181,6 +182,12 @@ export default function Pilha() {
     [carregar, userId]
   );
 
+  // Puxar a Pilha: sincroniza e relê o que veio.
+  const atualizar = useCallback(async () => {
+    await sincronizarAgora();
+    await carregar();
+  }, [carregar]);
+
   const abrirObra = (id: string) => router.push({ pathname: "/obra/[id]", params: { id } });
 
   // O + da mesa passa pelas mesmas regras de fim que o da Estante (ADR
@@ -215,7 +222,7 @@ export default function Pilha() {
   };
 
   return (
-    <Tela titulo="Home" naAba comMarca>
+    <Tela titulo="Home" naAba comMarca aoAtualizar={atualizar}>
       {aviso ? (
         <AvisoComDesfazer
           texto={aviso.texto}

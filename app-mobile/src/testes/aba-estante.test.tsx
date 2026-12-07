@@ -59,6 +59,15 @@ const mockRepo = {
   arquivarEmLote: jest.fn(),
 };
 jest.mock("@/recursos/estante/contexto", () => ({ obterRepositorio: async () => mockRepo }));
+let mockModoGuardado: string | null = null;
+const mockGravarModo = jest.fn(async (..._a: unknown[]) => undefined);
+jest.mock("@/recursos/estante/modo", () => ({
+  lerModo: async () => mockModoGuardado,
+  gravarModo: (...a: unknown[]) => mockGravarModo(...a),
+  chaveDoModo: (u: string) => `estante:modo:${u}`,
+}));
+const mockSincronizar = jest.fn(async () => undefined);
+jest.mock("@/sync/useSincronizacao", () => ({ sincronizarAgora: () => mockSincronizar() }));
 const mockErro = jest.fn();
 jest.mock("@/seguranca/logger", () => ({
   registrar: { erro: (...a: unknown[]) => mockErro(...a), aviso: jest.fn(), info: jest.fn() },
@@ -134,6 +143,7 @@ afterEach(() => {
 beforeEach(() => {
   jest.clearAllMocks();
   mockAbasEmFoco = true;
+  mockModoGuardado = null;
   mockRepo.novidades.mockResolvedValue({});
   mockRepo.avancar.mockResolvedValue({ capitulo: 11, mudou: true });
 });
@@ -753,5 +763,40 @@ describe("a seleção", () => {
     expect(mockAoSair).not.toBeNull();
     act(() => mockAoSair?.());
     sumiu(screen.queryByLabelText("Sair da seleção"));
+  });
+});
+
+describe("o modo que fica e o puxar para atualizar", () => {
+  it("trocar o modo guarda a escolha, por conta", async () => {
+    await abrir();
+    fireEvent.press(screen.getByRole("button", { name: "Grade" }));
+    expect(mockGravarModo).toHaveBeenCalledWith("ana", "grade");
+  });
+
+  it("reabrir volta ao modo guardado", async () => {
+    mockModoGuardado = "lombada";
+    await abrir();
+    await waitFor(() => expect(screen.getByLabelText("Berserk, Lendo")).toBeTruthy());
+  });
+
+  it("puxar a lista sincroniza e relê a estante", async () => {
+    await abrir();
+    const lista = screen.UNSAFE_getByType(FlatList);
+    mockRepo.todas.mockClear();
+    await act(async () => {
+      await lista.props.refreshControl.props.aoPuxar();
+    });
+    expect(mockSincronizar).toHaveBeenCalledTimes(1);
+    expect(mockRepo.todas).toHaveBeenCalledWith("ana");
+  });
+
+  it("sem rede o puxão termina e a estante segue como estava", async () => {
+    await abrir();
+    mockSincronizar.mockRejectedValueOnce(new Error("rede"));
+    const lista = screen.UNSAFE_getByType(FlatList);
+    await act(async () => {
+      await lista.props.refreshControl.props.aoPuxar();
+    });
+    expect(cartao("Berserk")).toBeTruthy();
   });
 });

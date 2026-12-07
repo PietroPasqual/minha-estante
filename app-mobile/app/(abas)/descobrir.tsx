@@ -1,5 +1,6 @@
 import * as Haptics from "expo-haptics";
 import { useFocusEffect, useRouter } from "expo-router";
+import { sincronizarAgora } from "@/sync/useSincronizacao";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
@@ -140,6 +141,16 @@ export default function Descobrir() {
     });
   }, [lerEstante]);
   useFocusEffect(releitura);
+  // Puxar: sincroniza, refaz o Em alta e as Populares e relê a estante (o Para
+  // você sai dela).
+  const recarregarSemana = semana.recarregar;
+  const recarregarSempre = sempre.recarregar;
+  const atualizar = useCallback(async () => {
+    await sincronizarAgora();
+    recarregarSemana();
+    recarregarSempre();
+    await lerEstante();
+  }, [recarregarSemana, recarregarSempre, lerEstante]);
   // A descida da estante grava em segundo plano: quem acabou de entrar vê as
   // recomendações refeitas quando as obras chegam.
   useEffect(
@@ -250,7 +261,7 @@ export default function Descobrir() {
   const textoMenor = { fontSize: tipografia.meta.tamanho, color: cor.muted } as const;
 
   return (
-    <Tela titulo="Descobrir" naAba>
+    <Tela titulo="Descobrir" naAba aoAtualizar={atualizar}>
       {aviso ? (
         <AvisoComDesfazer
           // a chave troca o aviso inteiro: um novo não herda o tempo do velho

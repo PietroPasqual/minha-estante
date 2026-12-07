@@ -18,6 +18,17 @@ export type EstadoDaSync = {
   pronto: boolean;
 };
 
+// ---------- o sincronizador da Raiz, para o "puxar para atualizar" ----------
+// As telas não montam um sincronizador próprio (cada um escutaria a rede e o
+// primeiro plano por conta): o primeiro que existe — o da Raiz — fica aqui, e
+// quem puxa a lista pede para ele. Sem ele (sem sessão, sem configuração), não
+// há o que sincronizar e a promessa resolve na hora.
+let ativo: Sincronizador | null = null;
+
+export async function sincronizarAgora(): Promise<void> {
+  await ativo?.disparar("manual");
+}
+
 export function useSincronizacao(): EstadoDaSync {
   const [pronto, setPronto] = useState(false);
   const sincronizador = useRef<Sincronizador | null>(null);
@@ -46,6 +57,7 @@ export function useSincronizacao(): EstadoDaSync {
           processo,
         })
       );
+      if (!ativo) ativo = sincronizador.current;
 
       // ---------- a sessão restaurada é um gatilho, e o primeiro ----------
       // O app abre, lê a sessão do cofre e só então sabe de quem é a fila.
@@ -90,6 +102,7 @@ export function useSincronizacao(): EstadoDaSync {
 
     return () => {
       vivo = false;
+      if (ativo && ativo === sincronizador.current) ativo = null;
       desfazerAuth?.();
       semRede();
       semEstado.remove();

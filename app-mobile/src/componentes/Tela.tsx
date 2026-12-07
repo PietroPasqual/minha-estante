@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AvatarDoTopo } from "@/componentes/AvatarDoTopo";
 import { IconeCasa, IconeVoltar } from "@/componentes/Icones";
 import { Marca } from "@/componentes/Marca";
+import { ControleDeAtualizar, usePuxarParaAtualizar } from "@/componentes/PuxarParaAtualizar";
 import { useTema } from "@/design/tema";
 import { ALVO_MINIMO, borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 
@@ -15,6 +16,8 @@ type Props = {
   rodape?: React.ReactNode;
   children?: React.ReactNode;
   contentContainerStyle?: ViewStyle;
+  // Com ela, a tela ganha o "puxar para atualizar".
+  aoAtualizar?: () => Promise<void>;
 };
 
 // ---------- o topo muda com o lugar da tela (Passo 16a, ADR 0056) ----------
@@ -216,6 +219,8 @@ function BotaoDoTopo({
 // "Salvar" moravam no fim da rolagem, e quem preenchia o nome e o status
 // tinha de descer a tela inteira para achá-los. O rodapé fica fixo, acima
 // da barra do sistema, com a linha fina em cima.
+const semAcao = async () => {};
+
 export function Tela({
   titulo,
   naAba = false,
@@ -223,8 +228,10 @@ export function Tela({
   rodape,
   children,
   contentContainerStyle,
+  aoAtualizar,
 }: Props) {
   const { cor } = useTema();
+  const puxar = usePuxarParaAtualizar(aoAtualizar ?? semAcao);
   const inserções = useSafeAreaInsets();
   const { paddingBottom: pedida, ...resto } = contentContainerStyle ?? {};
   const folga = typeof pedida === "number" ? pedida : espaco.secao;
@@ -234,6 +241,7 @@ export function Tela({
       <Masthead titulo={titulo} naAba={naAba} comMarca={comMarca} />
       <ScrollView
         keyboardShouldPersistTaps="handled"
+        refreshControl={aoAtualizar ? <ControleDeAtualizar {...puxar} /> : undefined}
         contentContainerStyle={{
           paddingHorizontal: espaco.margem,
           paddingTop: espaco.apertado,

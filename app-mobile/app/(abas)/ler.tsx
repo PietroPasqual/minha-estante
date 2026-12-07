@@ -1,6 +1,6 @@
 import * as Haptics from "expo-haptics";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { AvisoComDesfazer } from "@/componentes/AvisoComDesfazer";
@@ -11,7 +11,9 @@ import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
 import { useTema } from "@/design/tema";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
+import { obrasParaFoco } from "@/nucleo/obrasParaFoco";
 import { fmtChap, tipoDe } from "@/nucleo/tipos";
+import { Campo } from "@/componentes/Formulario";
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import { avisoDoAvanco, type Aviso } from "@/recursos/estante/avisoDoAvanco";
 import type { Obra } from "@/recursos/estante/repositorio";
@@ -35,7 +37,8 @@ export default function Ler() {
   const userId = useUserId();
   const s = useSessaoLeitura(userId);
   const sessao = s.maquina.sessao;
-  const [mesa, setMesa] = useState<Obra[]>([]);
+  const [todas, setTodas] = useState<Obra[]>([]);
+  const [busca, setBusca] = useState("");
   const [escolhendo, setEscolhendo] = useState(false);
   const [confirmandoEncerrar, setConfirmandoEncerrar] = useState(false);
   // A soma guardada junto com a sessão a que pertence (ver abaixo).
@@ -47,8 +50,10 @@ export default function Ler() {
   const carregarMesa = useCallback(async () => {
     if (!userId) return;
     const repo = await obterRepositorio();
-    setMesa((await repo.listar(userId, { aba: "lendo" })).slice(0, 12));
+    setTodas(await repo.listar(userId, { ordem: "recent" }));
   }, [userId]);
+  // Lendo primeiro, depois a Fila e o resto; a busca acha qualquer obra.
+  const mesa = useMemo(() => obrasParaFoco(todas, busca), [todas, busca]);
 
   useFocusEffect(
     useCallback(() => {
@@ -211,7 +216,7 @@ export default function Ler() {
               />
             </View>
           </Cartao>
-          <ListaDaMesa obras={mesa} aoEscolher={escolher} />
+          <ListaDaMesa obras={mesa} busca={busca} aoBuscar={setBusca} aoEscolher={escolher} />
         </>
       ) : !s.maquina.antiga ? (
         <>
@@ -278,7 +283,9 @@ export default function Ler() {
             </View>
           </Cartao>
 
-          {escolhendo ? <ListaDaMesa obras={mesa} aoEscolher={escolher} /> : null}
+          {escolhendo ? (
+            <ListaDaMesa obras={mesa} busca={busca} aoBuscar={setBusca} aoEscolher={escolher} />
+          ) : null}
 
           <PainelDoCronometro
             titulo="Tempo de leitura"
@@ -364,18 +371,43 @@ export default function Ler() {
   );
 }
 
-function ListaDaMesa({ obras, aoEscolher }: { obras: Obra[]; aoEscolher: (o: Obra) => void }) {
+function ListaDaMesa({
+  obras,
+  busca,
+  aoBuscar,
+  aoEscolher,
+}: {
+  obras: Obra[];
+  busca: string;
+  aoBuscar: (b: string) => void;
+  aoEscolher: (o: Obra) => void;
+}) {
   const { cor } = useTema();
-  if (!obras.length) {
+  // Sem obra nenhuma E sem busca: a estante está vazia (ou só tem finalizadas).
+  if (!obras.length && !busca.trim()) {
     return (
       <Text style={{ fontFamily: familias.corpo, color: cor.muted }}>
-        Nenhuma obra em “Lendo” na estante.
+        Nenhuma obra para ler agora. Adicione uma na estante.
       </Text>
     );
   }
   return (
     <View style={{ gap: espaco.apertado }}>
       <TituloDeSecao>Em cima da mesa</TituloDeSecao>
+      <Campo
+        rotulo="Buscar obra"
+        value={busca}
+        onChangeText={aoBuscar}
+        placeholder="Nome, #tag ou pasta"
+        autoCapitalize="none"
+        autoCorrect={false}
+        returnKeyType="search"
+      />
+      {!obras.length ? (
+        <Text style={{ fontFamily: familias.corpo, color: cor.muted }}>
+          Nenhuma obra com esse nome.
+        </Text>
+      ) : null}
       {obras.map((obra) => (
         <Pressable
           key={obra.id}

@@ -143,15 +143,29 @@ describe("sem sessão", () => {
     abrir();
     expect(await screen.findByLabelText("Começar a ler")).toBeTruthy();
     expect(await screen.findByLabelText("Ler Berserk, cap. 10")).toBeTruthy();
-    expect(mockEstante.listar).toHaveBeenCalledWith(ANA, { aba: "lendo" });
+    expect(mockEstante.listar).toHaveBeenCalledWith(ANA, { ordem: "recent" });
     expect(screen.getAllByLabelText(/^Ler /)).toHaveLength(12);
     expect(screen.queryByLabelText("Ler Obra 13, cap. 10")).toBeNull();
   });
 
-  it("sem obra em 'Lendo', diz isso", async () => {
+  it("sem obra nenhuma, diz isso", async () => {
     mockEstante.listar.mockResolvedValue([]);
     abrir();
-    expect(await screen.findByText("Nenhuma obra em “Lendo” na estante.")).toBeTruthy();
+    expect(await screen.findByText(/Nenhuma obra para ler agora/)).toBeTruthy();
+  });
+
+  it("quem tem tudo na Fila vê a Fila, e a busca acha qualquer obra", async () => {
+    estante.o1 = { ...obra("o1", "Berserk"), status: "comecar" };
+    for (let i = 3; i <= 20; i++)
+      estante[`o${i}`] = { ...obra(`o${i}`, `Obra ${i}`), status: "comecar" };
+    abrir();
+    expect(await screen.findByLabelText("Ler Berserk, cap. 10")).toBeTruthy();
+    expect(screen.getAllByLabelText(/^Ler /).length).toBeLessThanOrEqual(12);
+    fireEvent.changeText(screen.getByLabelText("Buscar obra"), "Obra 20");
+    expect(await screen.findByLabelText("Ler Obra 20, cap. 10")).toBeTruthy();
+    expect(screen.getAllByLabelText(/^Ler /)).toHaveLength(1);
+    fireEvent.changeText(screen.getByLabelText("Buscar obra"), "zzz");
+    expect(await screen.findByText("Nenhuma obra com esse nome.")).toBeTruthy();
   });
 
   it("tocar uma obra da mesa começa a sessão com ela", async () => {
