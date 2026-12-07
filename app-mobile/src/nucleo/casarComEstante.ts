@@ -42,6 +42,8 @@ export type Avanco =
   | { tipo: "episodio"; de: number; para: number }
   // a obra já está neste episódio ou depois: nada muda
   | { tipo: "ja-esta"; em: number }
+  // a obra está finalizada (travada): só muda se a pessoa clicar em Rever
+  | { tipo: "travada"; em: number }
   // o filme fica como visto
   | { tipo: "filme"; jaVisto: boolean }
   // não dá para dizer o número na obra (sem número, ou sem o mapa da
@@ -53,6 +55,30 @@ export type Casamento<O extends ObraParaCasar = ObraParaCasar> =
   | { situacao: "varias"; obras: O[] }
   | { situacao: "fora-da-estante"; nome: string; tipos: NomeDeTipo[] }
   | { situacao: "sem-nome"; motivo: string };
+
+const SUFIXOS_DE_CATALOGO = new Set([
+  "dublado",
+  "legendado",
+  "versao estendida",
+  "director s cut",
+  "directors cut",
+  "4k",
+  "hd",
+]);
+
+// Remove sufixos comuns de catálogo entre parênteses ou colchetes no final
+// antes de normalizar ("Duna (Versão Estendida)" -> "duna").
+export function normalizarTituloStreaming(nome: string): string {
+  let atual = nome.trim();
+  for (;;) {
+    const m = /^(.*?)\s*(?:\(([^()]*)\)|\[([^\][]*)\])\s*$/.exec(atual);
+    if (!m) break;
+    const sufixo = normalizar(m[2] ?? m[3] ?? "");
+    if (!SUFIXOS_DE_CATALOGO.has(sufixo)) break;
+    atual = m[1]!.trim();
+  }
+  return normalizar(atual);
+}
 
 // O número do episódio do jeito que a obra conta. Uma obra com `temporada`
 // É aquela temporada, e conta de 1. Sem ela, conta corrido, e o mapa de
@@ -73,8 +99,13 @@ export function episodioNaObra(
   return faixa ? faixa.de + episodio - 1 : null;
 }
 
-function avancoDe(a: OQueTocou, obra: ObraParaCasar): Avanco {
-  if (a.tipo === "filme") return { tipo: "filme", jaVisto: obra.status === "finalizado" };
+export function avancoDe(a: OQueTocou, obra: ObraParaCasar): Avanco {
+  if (a.tipo === "filme" || obra.tipo === "filme") {
+    return { tipo: "filme", jaVisto: obra.status === "finalizado" };
+  }
+  if (obra.status === "finalizado") {
+    return { tipo: "travada", em: obra.chapter };
+  }
   if (a.episodio === null) {
     return { tipo: "sem-numero", motivo: "o app não diz o número do episódio" };
   }
@@ -98,9 +129,9 @@ function procurar<O extends ObraParaCasar>(
   nome: string,
   tipos: NomeDeTipo[]
 ): O[] {
-  const alvo = normalizar(nome);
+  const alvo = normalizarTituloStreaming(nome);
   if (!alvo) return [];
-  return obras.filter((o) => tipos.includes(o.tipo) && normalizar(o.name) === alvo);
+  return obras.filter((o) => tipos.includes(o.tipo) && normalizarTituloStreaming(o.name) === alvo);
 }
 
 export function casarComEstante<O extends ObraParaCasar>(
@@ -157,21 +188,34 @@ export function casarComEstante<O extends ObraParaCasar>(
 // O casamento diz onde a obra está; isto diz o que o toque em "Marcar" faz.
 // Só grava quando há o que andar: o episódio vai pelo mesmo `avancar` do +
 // (com as regras de fim e a leitura da semana), e o filme vai para
-// "Finalizado". "Já está", "sem número" e o filme já visto não gravam nada.
+// "Finalizado". "Já está", "travada", "sem número" e o filme já visto não gravam nada.
 export type Gravacao =
-  | { tipo: "avancar"; obraId: string; quanto: number; para: number; rotulo: string }
+  | {
+      tipo: "avancar";
+      obraId: string;
+      quanto: number;
+      para: number;
+      rotulo: string;
+      promoverParaLendo?: boolean;
+    }
   | { tipo: "finalizar"; obraId: string; rotulo: string };
 
 export function gravacaoDe(casamento: Casamento): Gravacao | null {
   if (casamento.situacao !== "casou") return null;
   const { obra, avanco } = casamento;
   if (avanco.tipo === "episodio") {
+    const quanto = avanco.para - avanco.de;
+    const promover = obra.status === "comecar" || obra.status === "em_pausa";
     return {
       tipo: "avancar",
       obraId: obra.id,
-      quanto: avanco.para - avanco.de,
+      quanto,
       para: avanco.para,
-      rotulo: `Marcar o ep. ${avanco.para}`,
+      rotulo:
+        quanto > 1
+          ? `Avançar para o ep. ${avanco.para} (+${quanto})`
+          : `Marcar o ep. ${avanco.para}`,
+      ...(promover ? { promoverParaLendo: true } : {}),
     };
   }
   if (avanco.tipo === "filme" && !avanco.jaVisto) {

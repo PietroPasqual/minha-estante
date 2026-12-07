@@ -3,6 +3,7 @@ import {
   casarComEstante,
   episodioNaObra,
   gravacaoDe,
+  normalizarTituloStreaming,
   type ObraParaCasar,
 } from "@/nucleo/casarComEstante";
 
@@ -34,6 +35,9 @@ function tocando(extra: Partial<Assistindo>): Assistindo {
     duracaoMs: 3_000_000,
     fracao: 0,
     idNoStreaming: null,
+    velocidade: 1,
+    agoraMs: 0,
+    arteUri: null,
     ...extra,
   };
 }
@@ -88,6 +92,17 @@ describe("casarComEstante", () => {
     expect(r).toMatchObject({ situacao: "casou", avanco: { tipo: "ja-esta", em: 4 } });
   });
 
+  it("série com status finalizado fica travada e não gera botão de avançar", () => {
+    const r = casarComEstante(DISNEY_EP, [
+      obra("Cavaleiro da Lua", { chapter: 1, status: "finalizado" }),
+    ]);
+    expect(r).toMatchObject({
+      situacao: "casou",
+      avanco: { tipo: "travada", em: 1 },
+    });
+    expect(gravacaoDe(r)).toBeNull();
+  });
+
   it("HBO Max: casa a série, mas sem número não diz o episódio", () => {
     const r = casarComEstante(MAX_EP, [obra("A Glória Eterna")]);
     expect(r).toMatchObject({ situacao: "casou", avanco: { tipo: "sem-numero" } });
@@ -112,9 +127,35 @@ describe("casarComEstante", () => {
     });
   });
 
-  it("Crunchyroll: o título casa com um filme da estante, marcado como palpite", () => {
+  it("título com sufixos de catálogo ('Duna (Versão Estendida)', Dublado, 4K) casa com 'Duna'", () => {
+    expect(normalizarTituloStreaming("Duna (Versão Estendida)")).toBe("duna");
+    expect(normalizarTituloStreaming("Blade Runner (Director's Cut) [4K]")).toBe("blade runner");
+    expect(normalizarTituloStreaming("Naruto (Dublado)")).toBe("naruto");
+    expect(normalizarTituloStreaming("Evangelion (1995)")).toBe("evangelion 1995");
+
+    const estendido = tocando({
+      streaming: "max",
+      tipo: "filme",
+      filme: "Duna (Versão Estendida)",
+    });
+    expect(casarComEstante(estendido, [obra("Duna", { tipo: "filme" })])).toMatchObject({
+      situacao: "casou",
+      avanco: { tipo: "filme", jaVisto: false },
+    });
+  });
+
+  it("Crunchyroll: o título casa com um filme da estante e permite finalizar", () => {
     const r = casarComEstante(CRUNCHY_FILME, [obra("Jujutsu Kaisen Zero", { tipo: "filme" })]);
-    expect(r).toMatchObject({ situacao: "casou", certeza: "titulo-do-crunchyroll" });
+    expect(r).toMatchObject({
+      situacao: "casou",
+      certeza: "titulo-do-crunchyroll",
+      avanco: { tipo: "filme", jaVisto: false },
+    });
+    expect(gravacaoDe(r)).toEqual({
+      tipo: "finalizar",
+      obraId: "Jujutsu Kaisen Zero",
+      rotulo: "Marcar como visto",
+    });
   });
 
   it("Crunchyroll: o título de um episódio não vira 'fora da estante'", () => {
@@ -159,7 +200,7 @@ describe("episodioNaObra", () => {
 });
 
 describe("gravacaoDe", () => {
-  it("episódio adiante: avança a diferença, e pode pular episódios", () => {
+  it("episódio adiante: avança a diferença e explicita quando pula episódios", () => {
     const um = casarComEstante(DISNEY_EP, [obra("Cavaleiro da Lua", { chapter: 1 })]);
     expect(gravacaoDe(um)).toEqual({
       tipo: "avancar",
@@ -169,7 +210,32 @@ describe("gravacaoDe", () => {
       rotulo: "Marcar o ep. 2",
     });
     const zero = casarComEstante(DISNEY_EP, [obra("Cavaleiro da Lua")]);
-    expect(gravacaoDe(zero)).toMatchObject({ quanto: 2, para: 2 });
+    expect(gravacaoDe(zero)).toEqual({
+      tipo: "avancar",
+      obraId: "Cavaleiro da Lua",
+      quanto: 2,
+      para: 2,
+      rotulo: "Avançar para o ep. 2 (+2)",
+    });
+  });
+
+  it("série em Fila ou Em pausa promove status para Lendo ao marcar", () => {
+    const naFila = casarComEstante(DISNEY_EP, [
+      obra("Cavaleiro da Lua", { chapter: 1, status: "comecar" }),
+    ]);
+    expect(gravacaoDe(naFila)).toEqual({
+      tipo: "avancar",
+      obraId: "Cavaleiro da Lua",
+      quanto: 1,
+      para: 2,
+      rotulo: "Marcar o ep. 2",
+      promoverParaLendo: true,
+    });
+
+    const pausada = casarComEstante(DISNEY_EP, [
+      obra("Cavaleiro da Lua", { chapter: 1, status: "em_pausa" }),
+    ]);
+    expect(gravacaoDe(pausada)).toMatchObject({ promoverParaLendo: true });
   });
 
   it("filme não visto vai para Finalizado; o já visto não grava", () => {
@@ -182,9 +248,10 @@ describe("gravacaoDe", () => {
     expect(gravacaoDe(visto)).toBeNull();
   });
 
-  it("nada a gravar: já está, sem número, fora da estante, sem nome, várias", () => {
+  it("nada a gravar: já está, travada, sem número, fora da estante, sem nome, várias", () => {
     const casos = [
       casarComEstante(DISNEY_EP, [obra("Cavaleiro da Lua", { chapter: 4 })]),
+      casarComEstante(DISNEY_EP, [obra("Cavaleiro da Lua", { chapter: 1, status: "finalizado" })]),
       casarComEstante(MAX_EP, [obra("A Glória Eterna")]),
       casarComEstante(DISNEY_EP, []),
       casarComEstante(NETFLIX_EP, []),

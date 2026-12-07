@@ -12,6 +12,7 @@ import { useTema } from "@/design/tema";
 import { tom } from "@/design/tom";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import {
+  criarRelogioMonotonico,
   interpretar,
   NOME_DO_STREAMING,
   relogio,
@@ -28,7 +29,9 @@ import {
 } from "@/nucleo/casarComEstante";
 import {
   acompanhar,
+  chaveDoEpisodio,
   contagemDe,
+  fracaoLimiteDe,
   LIMITES_PADRAO,
   type Acompanhamento,
   type Contagem,
@@ -60,6 +63,7 @@ export default function AssistindoAgora() {
   // A primeira leitura já no estado inicial; depois, só por evento.
   const [sessoes, setSessoes] = useState<SessaoBruta[]>(() => (temAcesso() ? lerSessoes() : []));
   const acompanhamentoAtual = useRef<Acompanhamento>({});
+  const relogioMonotonico = useRef(criarRelogioMonotonico());
   const [acompanhamento, setAcompanhamento] = useState<Acompanhamento>({});
   const [vistos, setVistos] = useState<EpisodioVisto[]>([]);
 
@@ -84,8 +88,9 @@ export default function AssistindoAgora() {
   // ---------- marcar na estante (passo 2) ----------
   // O episódio anda pelo `avancar` do + — as mesmas regras de fim, e a
   // leitura entra na meta da semana. Desfazer anda de volta pelo mesmo
-  // caminho (o − desconta da semana). Se o avanço finalizou a obra, ou se
-  // foi um filme, desfazer volta a obra EXATAMENTE ao que era antes.
+  // caminho (o − desconta da semana). Se o avanço finalizou a obra,
+  // promoveu status ou foi um filme, desfazer volta a obra EXATAMENTE ao que
+  // era antes.
   const [aviso, setAviso] = useState<{ texto: string; desfazer?: () => Promise<void> } | null>(
     null
   );
@@ -116,13 +121,23 @@ export default function AssistindoAgora() {
         } else if (r.fim) {
           setAviso({
             texto: `🏁 "${obra.name}" chegou ao fim no ep. ${r.capitulo}.`,
-            desfazer: () => repo.desfazer(userId, obra.id, antes),
+            desfazer: async () => {
+              await repo.desfazer(userId, obra.id, r.fim!.volta);
+              await repo.avancar(userId, obra.id, -andou);
+              await repo.desfazer(userId, obra.id, antes);
+            },
           });
         } else {
+          if (g.promoverParaLendo) {
+            await repo.mudarCampos(userId, obra.id, { status: "lendo" });
+          }
           setAviso({
             texto: `"${obra.name}" foi para o ep. ${r.capitulo}.`,
             desfazer: async () => {
               await repo.avancar(userId, obra.id, -andou);
+              if (g.promoverParaLendo) {
+                await repo.desfazer(userId, obra.id, antes);
+              }
             },
           });
         }
@@ -156,7 +171,8 @@ export default function AssistindoAgora() {
     setAcesso(ok);
     setSessoes(lidas);
     const leituras = lidas.map(interpretar).filter((a) => a !== null);
-    const r = acompanhar(acompanhamentoAtual.current, leituras, Date.now());
+    const agora = relogioMonotonico.current.agora(lidas);
+    const r = acompanhar(acompanhamentoAtual.current, leituras, agora);
     acompanhamentoAtual.current = r.acompanhamento;
     setAcompanhamento(r.acompanhamento);
     if (r.vistos.length > 0) setVistos((v) => [...r.vistos, ...v]);
@@ -250,9 +266,9 @@ export default function AssistindoAgora() {
           {vistos.length > 0 && (
             <View style={{ gap: espaco.apertado }}>
               <TituloDeSecao>Contados agora</TituloDeSecao>
-              {vistos.map((v, i) => (
+              {vistos.map((v) => (
                 <Visto
-                  key={i}
+                  key={`${chaveDoEpisodio(v) ?? v.streaming}-${v.contadoEm}`}
                   v={v}
                   gravacao={gravacaoDe(casarComEstante(v, obras))}
                   gravando={gravando}
@@ -263,7 +279,7 @@ export default function AssistindoAgora() {
           )}
 
           <Text style={fraco}>
-            {`Um episódio ou filme conta quando passa de ${Math.round(LIMITES_PADRAO.fracao * 100)}% e pelo menos ${Math.round(LIMITES_PADRAO.assistidoMinimo * 100)}% dele foi assistido de verdade. Avançar a barra não conta. Nada vai para a estante sem o seu toque em "Marcar".`}
+            {`Um episódio conta quando passa de ${Math.round(LIMITES_PADRAO.fracao * 100)}% (filmes, ${Math.round((LIMITES_PADRAO.fracaoFilme ?? 0.88) * 100)}%) e pelo menos ${Math.round(LIMITES_PADRAO.assistidoMinimo * 100)}% dele foi assistido de verdade. Avançar a barra não conta. Nada vai para a estante sem o seu toque em "Marcar".`}
           </Text>
         </View>
       )}
@@ -311,6 +327,7 @@ const ROTULO_DO_TIPO = { episodio: "Episódio", filme: "Filme", aberto: "Filme o
 
 const ROTULO_DO_ESTADO: Record<Estado, string> = {
   tocando: "Tocando",
+  buscando: "Buscando",
   pausado: "Pausado",
   parado: "Parado",
   carregando: "Carregando",
@@ -487,6 +504,7 @@ function Linha({ a, contagem }: { a: Assistindo; contagem: Contagem }) {
   }
   const parte = Math.max(0, Math.min(1, a.fracao ?? 0));
   const contado = contagem.situacao === "contado";
+  const limite = fracaoLimiteDe(a);
   return (
     <View style={{ gap: 6 }}>
       <View
@@ -513,7 +531,7 @@ function Linha({ a, contagem }: { a: Assistindo; contagem: Contagem }) {
         <View
           style={{
             position: "absolute",
-            left: `${LIMITES_PADRAO.fracao * 100}%`,
+            left: `${limite * 100}%`,
             top: -2,
             bottom: -2,
             width: borda.padrao,
@@ -550,6 +568,9 @@ function NaEstante({ casamento }: { casamento: Casamento<Obra> }) {
           break;
         case "ja-esta":
           detalhe = `${temporada}já está no ep. ${avanco.em}: nada muda`;
+          break;
+        case "travada":
+          detalhe = `${temporada}já está finalizada (ep. ${avanco.em})`;
           break;
         case "filme":
           detalhe = avanco.jaVisto ? "Já está como visto" : "Ainda não está como visto";

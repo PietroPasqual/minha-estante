@@ -297,8 +297,8 @@ describe("interpretar: filmes", () => {
 describe("estado", () => {
   it.each([
     [3, "tocando"],
-    [4, "tocando"],
-    [5, "tocando"],
+    [4, "buscando"],
+    [5, "buscando"],
     [2, "pausado"],
     [1, "parado"],
     [0, "parado"],
@@ -322,22 +322,69 @@ describe("posição", () => {
     expect(posicaoAgora(s, null)).toBe(125006);
   });
 
-  it("pausado, fica onde foi publicada", () => {
-    const s = sessao(
-      "com.netflix.mediaclient",
-      {},
-      { estado: 2, posicaoMs: 131197, atualizadoEm: 1, agora: 99999 }
-    );
-    expect(posicaoAgora(s, null)).toBe(131197);
+  it("pausado ou buscando (FF/RW), fica onde foi publicada", () => {
+    for (const estado of [2, 4, 5]) {
+      const s = sessao(
+        "com.netflix.mediaclient",
+        {},
+        { estado, posicaoMs: 131197, atualizadoEm: 1, agora: 99999 }
+      );
+      expect(posicaoAgora(s, null)).toBe(131197);
+    }
   });
 
-  it("respeita a velocidade", () => {
+  it("respeita a velocidade e corrige valores inválidos para 1x", () => {
     const s = sessao(
       "com.netflix.mediaclient",
       {},
-      { posicaoMs: 0, atualizadoEm: 0 + 1, agora: 1001, velocidade: 1.5 }
+      { posicaoMs: 0, atualizadoEm: 1, agora: 1001, velocidade: 1.5 }
     );
     expect(posicaoAgora(s, null)).toBe(1500);
+    expect(interpretar(s)?.velocidade).toBe(1.5);
+
+    const zerada = sessao(
+      "com.netflix.mediaclient",
+      {},
+      { posicaoMs: 0, atualizadoEm: 1, agora: 1001, velocidade: 0 }
+    );
+    expect(posicaoAgora(zerada, null)).toBe(1000);
+    expect(interpretar(zerada)?.velocidade).toBe(1);
+    expect(interpretar(sessao("com.netflix.mediaclient", {}, { velocidade: -2 }))?.velocidade).toBe(
+      1
+    );
+  });
+
+  it("expõe agoraMs e arteUri apenas quando https válido", () => {
+    const comArte = interpretar(
+      sessao(
+        "com.wbd.stream",
+        {
+          [T("ART_URI")]: "http://inseguro.local/capa.jpg",
+          [T("ALBUM_ART_URI")]: "https:// [invalida",
+          [T("DISPLAY_ICON_URI")]: "https://images.cdn.prd.api.discomax.com/x.jpeg",
+        },
+        { agora: 54321 }
+      )
+    );
+    expect(comArte?.agoraMs).toBe(54321);
+    expect(comArte?.arteUri).toBe("https://images.cdn.prd.api.discomax.com/x.jpeg");
+
+    const semArte = interpretar(
+      sessao("com.wbd.stream", { [T("ART_URI")]: "content://media/1" }, { agora: -10 })
+    );
+    expect(semArte?.agoraMs).toBe(0);
+    expect(semArte?.arteUri).toBeNull();
+  });
+
+  it("relógio monotônico mantém continuidade quando as sessões somem", () => {
+    const { criarRelogioMonotonico } =
+      jest.requireActual<typeof import("@/nucleo/assistindo")>("@/nucleo/assistindo");
+    let js = 10_000;
+    const rel = criarRelogioMonotonico(() => js);
+    expect(rel.agora([])).toBe(10_000);
+    expect(rel.agora([{ agora: 500_000 }])).toBe(500_000);
+    js = 15_000;
+    expect(rel.agora([])).toBe(505_000);
   });
 
   it("-1 é desconhecida", () => {

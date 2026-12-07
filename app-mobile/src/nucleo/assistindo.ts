@@ -54,7 +54,7 @@ export type SessaoBruta = {
   metadata: Record<string, string | number>;
 };
 
-export type Estado = "tocando" | "pausado" | "parado" | "carregando" | "outro";
+export type Estado = "tocando" | "buscando" | "pausado" | "parado" | "carregando" | "outro";
 
 export type Tipo = "episodio" | "filme";
 
@@ -75,6 +75,9 @@ export type Assistindo = {
   fracao: number | null;
   // o id do episódio no streaming (MEDIA_ID), quando publicado.
   idNoStreaming: string | null;
+  velocidade: number;
+  agoraMs: number;
+  arteUri: string | null;
 };
 
 const CHAVE = (nome: string) => `android.media.metadata.${nome}`;
@@ -145,9 +148,10 @@ function partesDoEpisodio(texto: string): Partes {
 function estadoDe(codigo: number): Estado {
   switch (codigo) {
     case 3: // PLAYING
+      return "tocando";
     case 4: // FAST_FORWARDING
     case 5: // REWINDING
-      return "tocando";
+      return "buscando";
     case 2: // PAUSED
       return "pausado";
     case 0: // NONE
@@ -161,6 +165,26 @@ function estadoDe(codigo: number): Estado {
   }
 }
 
+function velocidadeDe(velocidade: number): number {
+  return Number.isFinite(velocidade) && velocidade > 0 ? velocidade : 1;
+}
+
+function arteHttpsDe(md: Record<string, string | number>): string | null {
+  for (const nome of ["ART_URI", "ALBUM_ART_URI", "DISPLAY_ICON_URI"]) {
+    const v = md[CHAVE(nome)];
+    if (typeof v !== "string") continue;
+    const limpo = v.trim();
+    if (!limpo.startsWith("https://")) continue;
+    try {
+      const url = new URL(limpo);
+      if (url.protocol === "https:" && url.hostname) return limpo;
+    } catch {
+      // ignora URI malformada
+    }
+  }
+  return null;
+}
+
 // A posição publicada vale para o instante "atualizadoEm"; tocando, ela
 // anda na velocidade publicada desde então. A Netflix só publica em cada
 // evento (play, pausa, seek), então a conta é obrigatória, e não um
@@ -169,7 +193,7 @@ export function posicaoAgora(s: SessaoBruta, duracaoMs: number | null): number |
   if (!Number.isFinite(s.posicaoMs) || s.posicaoMs < 0) return null;
   let pos = s.posicaoMs;
   if (estadoDe(s.estado) === "tocando" && s.atualizadoEm > 0 && s.agora >= s.atualizadoEm) {
-    pos += (s.agora - s.atualizadoEm) * (Number.isFinite(s.velocidade) ? s.velocidade : 1);
+    pos += (s.agora - s.atualizadoEm) * velocidadeDe(s.velocidade);
   }
   if (duracaoMs !== null) pos = Math.min(pos, duracaoMs);
   return Math.max(0, Math.round(pos));
@@ -261,6 +285,9 @@ export function interpretar(s: SessaoBruta): Assistindo | null {
   const duracaoMs = typeof duracaoBruta === "number" && duracaoBruta > 0 ? duracaoBruta : null;
   const posicaoMs = posicaoAgora(s, duracaoMs);
   const fracao = posicaoMs !== null && duracaoMs !== null ? posicaoMs / duracaoMs : null;
+  const velocidade = velocidadeDe(s.velocidade);
+  const agoraMs = Number.isFinite(s.agora) && s.agora >= 0 ? Math.round(s.agora) : 0;
+  const arteUri = arteHttpsDe(md);
 
   return {
     streaming,
@@ -275,6 +302,36 @@ export function interpretar(s: SessaoBruta): Assistindo | null {
     duracaoMs,
     fracao,
     idNoStreaming,
+    velocidade,
+    agoraMs,
+    arteUri,
+  };
+}
+
+// Mantém um relógio monotônico consistente com o `s.agora` (elapsedRealtime
+// do Android), mesmo quando a lista de sessões fica vazia ao fechar o player.
+export function criarRelogioMonotonico(lerJs: () => number = () => performance.now()) {
+  let ancora: { nativo: number; js: number } | null = null;
+  let ultimo = 0;
+  return {
+    agora(sessoes: readonly Pick<SessaoBruta, "agora">[]): number {
+      const jsAgora = lerJs();
+      let maiorNativo = -1;
+      for (const s of sessoes) {
+        if (Number.isFinite(s.agora) && s.agora > maiorNativo) maiorNativo = s.agora;
+      }
+      let instante: number;
+      if (maiorNativo >= 0) {
+        ancora = { nativo: maiorNativo, js: jsAgora };
+        instante = Math.round(maiorNativo);
+      } else if (ancora) {
+        instante = Math.round(ancora.nativo + Math.max(0, jsAgora - ancora.js));
+      } else {
+        instante = Math.max(0, Math.round(jsAgora));
+      }
+      ultimo = Math.max(ultimo, instante);
+      return ultimo;
+    },
   };
 }
 
