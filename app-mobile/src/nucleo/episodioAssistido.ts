@@ -13,6 +13,10 @@
 // O tempo real entre duas leituras é o menor entre o que o relógio andou e
 // o que a posição andou. Pausado, a posição não anda; avançando a barra, o
 // relógio quase não anda; voltando, a posição anda para trás e soma zero.
+// Só soma o intervalo que começou tocando: é a leitura anterior que diz se
+// o app estava tocando desde então. Assim o trecho que termina numa pausa
+// conta (os apps avisam na pausa), e o que começou pausado não — avançar a
+// barra pausado e dar play não vira tempo assistido.
 
 import type { Assistindo, Streaming } from "@/nucleo/assistindo";
 
@@ -29,6 +33,7 @@ type Acompanhado = {
   chave: string;
   posicaoMs: number | null;
   instante: number;
+  tocando: boolean;
   assistidoMs: number;
   contado: boolean;
 };
@@ -75,7 +80,7 @@ export function acompanhar(
     let assistidoMs = mesmo?.assistidoMs ?? 0;
     if (
       mesmo &&
-      a.estado === "tocando" &&
+      mesmo.tocando &&
       a.posicaoMs !== null &&
       mesmo.posicaoMs !== null &&
       agora > mesmo.instante
@@ -105,7 +110,14 @@ export function acompanhar(
       });
     }
 
-    depois[a.streaming] = { chave, posicaoMs: a.posicaoMs, instante: agora, assistidoMs, contado };
+    depois[a.streaming] = {
+      chave,
+      posicaoMs: a.posicaoMs,
+      instante: agora,
+      tocando: a.estado === "tocando",
+      assistidoMs,
+      contado,
+    };
   }
 
   // Um streaming que sumiu das leituras fechou a sessão: o acompanhamento

@@ -83,14 +83,22 @@ foi assistido de verdade. O tempo assistido entre duas leituras é o menor
 entre o que o relógio andou e o que a posição andou — pausar, avançar a
 barra ou voltar não somam. Continuar de onde parou conta. Sem duração,
 nunca conta. O episódio é identificado pelo `MEDIA_ID` quando há, senão
-por tudo o que o app publicou. A tela mostra os apontados numa lista,
-enquanto está aberta; nada é gravado.
+por tudo o que o app publicou. Só soma o intervalo que começou tocando: o
+trecho que termina numa pausa conta, e avançar a barra pausado e dar play
+não. A tela mostra os apontados numa lista; nada é gravado.
+
+Testado no aparelho com o Crunchyroll: retomado em 1:06, avançado pela
+barra até 13:05 e assistido até 19:51 (84%) com o Estanty em segundo plano
+na tela `/assistindo`. O episódio foi apontado com 6:05 assistidos; os
+doze minutos pulados não contaram. Os streamings pausam quando saem da
+frente, então a leitura precisa acontecer em segundo plano — e acontece,
+enquanto o processo do Estanty está vivo.
 
 ## O que fica para depois
 
 - Gravar na estante: casar o episódio apontado com uma obra, se o limite
-  de 80% fica fixo ou vira ajuste, e acompanhar com a tela fechada (hoje
-  só se acompanha com `/assistindo` aberta). Depende das decisões abertas
+  de 80% fica fixo ou vira ajuste, e acompanhar sem depender da tela
+  (hoje só com `/assistindo` montada e o processo vivo). Depende das decisões abertas
   no documento de validação do visto automático.
 - A Netflix não publica a série, e o HBO Max não publica temporada nem
   número: nos dois, o episódio é casado pelo título, com a série vinda do

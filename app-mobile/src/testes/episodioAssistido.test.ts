@@ -88,6 +88,24 @@ describe("acompanhar", () => {
     expect(estado.netflix?.assistidoMs).toBe(5 * MIN);
   });
 
+  it("o trecho que termina numa pausa conta (só há leitura no play e na pausa)", () => {
+    const { estado } = rodar([
+      [0, [lendo(0)]],
+      [10 * MIN, [lendo(10 * MIN, { estado: "pausado" })]],
+    ]);
+    expect(estado.netflix?.assistidoMs).toBe(10 * MIN);
+  });
+
+  it("avançar a barra pausado e dar play não conta", () => {
+    const { estado, vistos } = rodar([
+      [0, [lendo(0, { estado: "pausado" })]],
+      [10 * MIN, [lendo(35 * MIN)]],
+      [10 * MIN + 5000, [lendo(35 * MIN + 5000)]],
+    ]);
+    expect(estado.netflix?.assistidoMs).toBe(5000);
+    expect(vistos).toHaveLength(0);
+  });
+
   it("sem duração, nunca conta", () => {
     const { vistos } = rodar(assistindo(0, 40, { duracaoMs: null }));
     expect(vistos).toHaveLength(0);
