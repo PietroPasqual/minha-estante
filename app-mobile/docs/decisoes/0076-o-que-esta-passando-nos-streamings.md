@@ -1,7 +1,7 @@
 # 0076 — O que está passando nos streamings
 
 Data: 2026-12-06
-Situação: proposta — primeira fase (ler e mostrar); gravar na estante fica para depois
+Situação: proposta — ler, mostrar e marcar na estante com um toque; acompanhar sem a tela fica para depois
 
 ## Contexto
 
@@ -112,12 +112,35 @@ doze minutos pulados não contaram. Os streamings pausam quando saem da
 frente, então a leitura precisa acontecer em segundo plano — e acontece,
 enquanto o processo do Estanty está vivo.
 
+**Em que obra da estante cai.** `nucleo/casarComEstante.ts` casa o que
+toca com uma obra pelo nome junto do tipo, como o índice da estante: o
+filme entre os filmes; a série entre série, anime e dorama. Netflix e
+Crunchyroll não publicam o nome da obra, então não casam (o título do
+Crunchyroll só é tentado contra filmes e animes, porque o app publica o
+filme igual a um episódio). Duas obras do mesmo nome: a da temporada que
+toca ganha; sem como escolher, a tela diz quantas são. O número do
+episódio é o da obra: a obra que é uma temporada conta de 1, e a corrida
+usa o mapa das temporadas. O cartão diz se está na estante, em que
+episódio, ou por que não dá para achar.
+
+**Marcar é um toque, e tem desfazer.** Nada grava sozinho. Quando há o que
+andar, o cartão mostra "Marcar o ep. N" — forte depois que o episódio
+contou, discreto antes (quem viu em outro lugar). O episódio anda pelo
+mesmo `avancar` do +, com as regras de fim e a leitura entrando na meta
+da semana; pular episódios anda a diferença de uma vez. O filme vai para
+"Finalizado" pela porta única de status. O aviso que sai tem "Desfazer":
+o episódio volta pelo mesmo caminho (o − desconta da semana); a obra que
+finalizou e o filme voltam ao status, ao capítulo e às datas de antes. Os
+"Contados agora" também trazem o botão, porque o app costuma já estar no
+episódio seguinte quando o anterior conta. "Já está", "sem número" e o
+filme já visto não oferecem nada.
+
 ## O que fica para depois
 
-- Gravar na estante: casar o episódio apontado com uma obra, se o limite
-  de 80% fica fixo ou vira ajuste, e acompanhar sem depender da tela
-  (hoje só com `/assistindo` montada e o processo vivo). Depende das decisões abertas
-  no documento de validação do visto automático.
+- Acompanhar sem depender da tela (hoje só com `/assistindo` montada e o
+  processo vivo), e se o limite de 80% fica fixo ou vira ajuste. Marcar
+  sozinho, sem o toque, só depois disso. Depende das decisões abertas no
+  documento de validação do visto automático.
 - A Netflix não publica a série, e o HBO Max não publica temporada nem
   número: nos dois, o episódio é casado pelo título, com a série vinda do
   catálogo (Netflix) ou o número vindo da lista de episódios (HBO Max).

@@ -1,5 +1,10 @@
 import type { Assistindo } from "@/nucleo/assistindo";
-import { casarComEstante, episodioNaObra, type ObraParaCasar } from "@/nucleo/casarComEstante";
+import {
+  casarComEstante,
+  episodioNaObra,
+  gravacaoDe,
+  type ObraParaCasar,
+} from "@/nucleo/casarComEstante";
 
 function obra(name: string, extra: Partial<ObraParaCasar> = {}): ObraParaCasar {
   return {
@@ -150,5 +155,44 @@ describe("episodioNaObra", () => {
     expect(episodioNaObra({ temporada: null, volumes }, 1, 3)).toBe(3);
     expect(episodioNaObra({ temporada: null, volumes: [] }, 2, 3)).toBeNull();
     expect(episodioNaObra({ temporada: null, volumes: [] }, null, 7)).toBe(7);
+  });
+});
+
+describe("gravacaoDe", () => {
+  it("episódio adiante: avança a diferença, e pode pular episódios", () => {
+    const um = casarComEstante(DISNEY_EP, [obra("Cavaleiro da Lua", { chapter: 1 })]);
+    expect(gravacaoDe(um)).toEqual({
+      tipo: "avancar",
+      obraId: "Cavaleiro da Lua",
+      quanto: 1,
+      para: 2,
+      rotulo: "Marcar o ep. 2",
+    });
+    const zero = casarComEstante(DISNEY_EP, [obra("Cavaleiro da Lua")]);
+    expect(gravacaoDe(zero)).toMatchObject({ quanto: 2, para: 2 });
+  });
+
+  it("filme não visto vai para Finalizado; o já visto não grava", () => {
+    expect(gravacaoDe(casarComEstante(FILME, [obra("Duna", { tipo: "filme" })]))).toEqual({
+      tipo: "finalizar",
+      obraId: "Duna",
+      rotulo: "Marcar como visto",
+    });
+    const visto = casarComEstante(FILME, [obra("Duna", { tipo: "filme", status: "finalizado" })]);
+    expect(gravacaoDe(visto)).toBeNull();
+  });
+
+  it("nada a gravar: já está, sem número, fora da estante, sem nome, várias", () => {
+    const casos = [
+      casarComEstante(DISNEY_EP, [obra("Cavaleiro da Lua", { chapter: 4 })]),
+      casarComEstante(MAX_EP, [obra("A Glória Eterna")]),
+      casarComEstante(DISNEY_EP, []),
+      casarComEstante(NETFLIX_EP, []),
+      casarComEstante(DISNEY_EP, [
+        obra("Cavaleiro da Lua", { id: "a" }),
+        obra("Cavaleiro da Lua", { id: "b", tipo: "anime" }),
+      ]),
+    ];
+    for (const c of casos) expect(gravacaoDe(c)).toBeNull();
   });
 });

@@ -28,6 +28,13 @@ export type ObraParaCasar = {
   volumes: Faixa[];
 };
 
+// O que o casamento lê: o que toca agora (Assistindo) ou o que já contou
+// (EpisodioVisto) — os dois trazem estes campos.
+export type OQueTocou = Pick<
+  Assistindo,
+  "streaming" | "tipo" | "filme" | "serie" | "temporada" | "episodio" | "tituloDoEpisodio"
+>;
+
 const DE_EPISODIO: NomeDeTipo[] = ["serie", "anime", "dorama"];
 
 export type Avanco =
@@ -66,7 +73,7 @@ export function episodioNaObra(
   return faixa ? faixa.de + episodio - 1 : null;
 }
 
-function avancoDe(a: Assistindo, obra: ObraParaCasar): Avanco {
+function avancoDe(a: OQueTocou, obra: ObraParaCasar): Avanco {
   if (a.tipo === "filme") return { tipo: "filme", jaVisto: obra.status === "finalizado" };
   if (a.episodio === null) {
     return { tipo: "sem-numero", motivo: "o app não diz o número do episódio" };
@@ -97,7 +104,7 @@ function procurar<O extends ObraParaCasar>(
 }
 
 export function casarComEstante<O extends ObraParaCasar>(
-  a: Assistindo,
+  a: OQueTocou,
   obras: readonly O[]
 ): Casamento<O> {
   let nome: string | null;
@@ -144,4 +151,31 @@ export function casarComEstante<O extends ObraParaCasar>(
 
   const obra = escolhidas[0]!;
   return { situacao: "casou", obra, certeza, avanco: avancoDe(a, obra) };
+}
+
+// ---------- o que gravar (passo 2) ----------
+// O casamento diz onde a obra está; isto diz o que o toque em "Marcar" faz.
+// Só grava quando há o que andar: o episódio vai pelo mesmo `avancar` do +
+// (com as regras de fim e a leitura da semana), e o filme vai para
+// "Finalizado". "Já está", "sem número" e o filme já visto não gravam nada.
+export type Gravacao =
+  | { tipo: "avancar"; obraId: string; quanto: number; para: number; rotulo: string }
+  | { tipo: "finalizar"; obraId: string; rotulo: string };
+
+export function gravacaoDe(casamento: Casamento): Gravacao | null {
+  if (casamento.situacao !== "casou") return null;
+  const { obra, avanco } = casamento;
+  if (avanco.tipo === "episodio") {
+    return {
+      tipo: "avancar",
+      obraId: obra.id,
+      quanto: avanco.para - avanco.de,
+      para: avanco.para,
+      rotulo: `Marcar o ep. ${avanco.para}`,
+    };
+  }
+  if (avanco.tipo === "filme" && !avanco.jaVisto) {
+    return { tipo: "finalizar", obraId: obra.id, rotulo: "Marcar como visto" };
+  }
+  return null;
 }

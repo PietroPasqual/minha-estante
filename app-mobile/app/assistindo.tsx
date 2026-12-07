@@ -2,6 +2,7 @@ import { Stack } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Pressable, Text, View } from "react-native";
 
+import { AvisoComDesfazer } from "@/componentes/AvisoComDesfazer";
 import { Cartao } from "@/componentes/Cartao";
 import { BotaoDeAcao } from "@/componentes/Formulario";
 import { IconeTV } from "@/componentes/Icones";
@@ -19,7 +20,12 @@ import {
   type Estado,
   type SessaoBruta,
 } from "@/nucleo/assistindo";
-import { casarComEstante, type Casamento } from "@/nucleo/casarComEstante";
+import {
+  casarComEstante,
+  gravacaoDe,
+  type Casamento,
+  type Gravacao,
+} from "@/nucleo/casarComEstante";
 import {
   acompanhar,
   contagemDe,
@@ -35,16 +41,19 @@ import {
   observarSessoes,
   temAcesso,
 } from "@/recursos/assistindo/nativo";
+import { avisoDoAvanco } from "@/recursos/estante/avisoDoAvanco";
 import { ouvirEstante } from "@/recursos/estante/avisos";
 import { obterRepositorio } from "@/recursos/estante/contexto";
-import type { Obra } from "@/recursos/estante/repositorio";
+import type { Obra, Volta } from "@/recursos/estante/repositorio";
 import { registrar } from "@/seguranca/logger";
 
 // ---------- O que está passando (ADR 0076) ----------
 // Um cartão por streaming tocando: o episódio, onde ele está e quanto falta
 // para contar como assistido. Os dados crus do app ficam atrás de um toque,
-// para conferir o que cada streaming publica. Ainda não grava nada na
-// estante: os episódios que passam do limite só aparecem numa lista.
+// para conferir o que cada streaming publica. Nada vai para a estante sem
+// um toque: quando o que toca casa com uma obra, o cartão oferece "Marcar",
+// que grava pelo mesmo caminho do + (ou leva o filme a Finalizado), e o
+// aviso que sai dali tem "Desfazer".
 export default function AssistindoAgora() {
   const { cor } = useTema();
   const [acesso, setAcesso] = useState(temAcesso);
@@ -54,23 +63,92 @@ export default function AssistindoAgora() {
   const [acompanhamento, setAcompanhamento] = useState<Acompanhamento>({});
   const [vistos, setVistos] = useState<EpisodioVisto[]>([]);
 
-  // A estante, só para ler: o casamento diz em que obra o que está tocando
-  // cairia, e nada é gravado nesta fase.
+  // A estante: o casamento diz em que obra o que está tocando cai.
   const userId = useUserId();
   const [obras, setObras] = useState<Obra[]>([]);
+  const lerEstante = useCallback(() => {
+    if (!userId) return;
+    obterRepositorio()
+      .then((repo) => repo.todas(userId))
+      .then(setObras)
+      .catch((erro: unknown) => registrar.erro("não foi possível ler a estante", erro));
+  }, [userId]);
   useEffect(() => {
     if (!userId) return;
-    const ler = () => {
-      obterRepositorio()
-        .then((repo) => repo.todas(userId))
-        .then(setObras)
-        .catch((erro: unknown) => registrar.erro("não foi possível ler a estante", erro));
-    };
-    ler();
+    lerEstante();
     return ouvirEstante((dono) => {
-      if (dono === userId) ler();
+      if (dono === userId) lerEstante();
     });
-  }, [userId]);
+  }, [userId, lerEstante]);
+
+  // ---------- marcar na estante (passo 2) ----------
+  // O episódio anda pelo `avancar` do + — as mesmas regras de fim, e a
+  // leitura entra na meta da semana. Desfazer anda de volta pelo mesmo
+  // caminho (o − desconta da semana). Se o avanço finalizou a obra, ou se
+  // foi um filme, desfazer volta a obra EXATAMENTE ao que era antes.
+  const [aviso, setAviso] = useState<{ texto: string; desfazer?: () => Promise<void> } | null>(
+    null
+  );
+  const [gravando, setGravando] = useState(false);
+
+  const marcar = async (g: Gravacao) => {
+    const obra = obras.find((o) => o.id === g.obraId);
+    if (!userId || !obra || gravando) return;
+    const antes: Volta = {
+      status: obra.status,
+      chapter: obra.chapter,
+      finalizacoes: obra.finalizacoes,
+    };
+    setGravando(true);
+    try {
+      const repo = await obterRepositorio();
+      if (g.tipo === "finalizar") {
+        await repo.mudarCampos(userId, obra.id, { status: "finalizado" });
+        setAviso({
+          texto: `"${obra.name}" ficou como visto.`,
+          desfazer: () => repo.desfazer(userId, obra.id, antes),
+        });
+      } else {
+        const r = await repo.avancar(userId, obra.id, g.quanto);
+        const andou = r.capitulo - obra.chapter;
+        if (!r.mudou) {
+          setAviso({ texto: avisoDoAvanco(obra, r)?.texto ?? "Nada mudou na estante." });
+        } else if (r.fim) {
+          setAviso({
+            texto: `🏁 "${obra.name}" chegou ao fim no ep. ${r.capitulo}.`,
+            desfazer: () => repo.desfazer(userId, obra.id, antes),
+          });
+        } else {
+          setAviso({
+            texto: `"${obra.name}" foi para o ep. ${r.capitulo}.`,
+            desfazer: async () => {
+              await repo.avancar(userId, obra.id, -andou);
+            },
+          });
+        }
+      }
+    } catch (erro) {
+      registrar.erro("não foi possível marcar na estante", erro);
+      const motivo = erro instanceof Error && "campo" in erro ? erro.message : null;
+      setAviso({ texto: motivo ?? "Não foi possível marcar na estante. Tente de novo." });
+    } finally {
+      setGravando(false);
+      lerEstante();
+    }
+  };
+
+  const desfazer = async () => {
+    if (!aviso?.desfazer) return;
+    try {
+      await aviso.desfazer();
+      setAviso(null);
+    } catch (erro) {
+      registrar.erro("não foi possível desfazer", erro);
+      setAviso({ texto: "Não foi possível desfazer. Tente de novo." });
+    } finally {
+      lerEstante();
+    }
+  };
 
   const reler = useCallback(() => {
     const ok = temAcesso();
@@ -146,6 +224,13 @@ export default function AssistindoAgora() {
         </View>
       ) : (
         <View style={{ gap: espaco.folgado }}>
+          {aviso ? (
+            <AvisoComDesfazer
+              texto={aviso.texto}
+              aoDesfazer={aviso.desfazer ? () => void desfazer() : undefined}
+              aoFechar={() => setAviso(null)}
+            />
+          ) : null}
           {lidas.length === 0 ? (
             <Vazio />
           ) : (
@@ -156,6 +241,8 @@ export default function AssistindoAgora() {
                 bruta={bruta}
                 contagem={contagemDe(a, acompanhamento)}
                 casamento={casarComEstante(a, obras)}
+                gravando={gravando}
+                aoMarcar={(g) => void marcar(g)}
               />
             ))
           )}
@@ -164,13 +251,19 @@ export default function AssistindoAgora() {
             <View style={{ gap: espaco.apertado }}>
               <TituloDeSecao>Contados agora</TituloDeSecao>
               {vistos.map((v, i) => (
-                <Visto key={i} v={v} />
+                <Visto
+                  key={i}
+                  v={v}
+                  gravacao={gravacaoDe(casarComEstante(v, obras))}
+                  gravando={gravando}
+                  aoMarcar={(g) => void marcar(g)}
+                />
               ))}
             </View>
           )}
 
           <Text style={fraco}>
-            {`Um episódio ou filme conta quando passa de ${Math.round(LIMITES_PADRAO.fracao * 100)}% e pelo menos ${Math.round(LIMITES_PADRAO.assistidoMinimo * 100)}% dele foi assistido de verdade. Avançar a barra não conta. Por enquanto nada vai para a estante.`}
+            {`Um episódio ou filme conta quando passa de ${Math.round(LIMITES_PADRAO.fracao * 100)}% e pelo menos ${Math.round(LIMITES_PADRAO.assistidoMinimo * 100)}% dele foi assistido de verdade. Avançar a barra não conta. Nada vai para a estante sem o seu toque em "Marcar".`}
           </Text>
         </View>
       )}
@@ -229,11 +322,15 @@ function CartaoDoStreaming({
   bruta,
   contagem,
   casamento,
+  gravando,
+  aoMarcar,
 }: {
   a: Assistindo;
   bruta: SessaoBruta;
   contagem: Contagem;
   casamento: Casamento<Obra>;
+  gravando: boolean;
+  aoMarcar: (g: Gravacao) => void;
 }) {
   const { cor } = useTema();
   const [abertos, setAbertos] = useState(false);
@@ -299,6 +396,12 @@ function CartaoDoStreaming({
         <Linha a={a} contagem={contagem} />
         <Situacao contagem={contagem} />
         <NaEstante casamento={casamento} />
+        <Marcar
+          gravacao={gravacaoDe(casamento)}
+          contado={contado}
+          gravando={gravando}
+          aoMarcar={aoMarcar}
+        />
 
         <Pressable
           accessibilityRole="button"
@@ -443,13 +546,13 @@ function NaEstante({ casamento }: { casamento: Casamento<Obra> }) {
       const temporada = obra.temporada !== null ? `T${obra.temporada} · ` : "";
       switch (avanco.tipo) {
         case "episodio":
-          detalhe = `${temporada}ep. ${avanco.de} → ep. ${avanco.para} quando contar`;
+          detalhe = `${temporada}está no ep. ${avanco.de}; este é o ep. ${avanco.para}`;
           break;
         case "ja-esta":
           detalhe = `${temporada}já está no ep. ${avanco.em}: nada muda`;
           break;
         case "filme":
-          detalhe = avanco.jaVisto ? "Já está como visto" : "Fica como visto quando contar";
+          detalhe = avanco.jaVisto ? "Já está como visto" : "Ainda não está como visto";
           break;
         case "sem-numero":
           detalhe = `Não dá para dizer o episódio: ${avanco.motivo}`;
@@ -493,6 +596,30 @@ function NaEstante({ casamento }: { casamento: Casamento<Obra> }) {
       </Text>
       <Text style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.muted }}>{detalhe}</Text>
     </View>
+  );
+}
+
+// O botão que grava. Forte quando o episódio já contou; antes disso,
+// discreto — para quem viu em outro lugar, ou não vai até o fim aqui.
+function Marcar({
+  gravacao,
+  contado,
+  gravando,
+  aoMarcar,
+}: {
+  gravacao: Gravacao | null;
+  contado: boolean;
+  gravando: boolean;
+  aoMarcar: (g: Gravacao) => void;
+}) {
+  if (!gravacao) return null;
+  return (
+    <BotaoDeAcao
+      rotulo={contado ? gravacao.rotulo : `Já vi: ${gravacao.rotulo.toLowerCase()}`}
+      aoTocar={() => aoMarcar(gravacao)}
+      ocupado={gravando}
+      discreto={!contado}
+    />
   );
 }
 
@@ -563,7 +690,17 @@ function Situacao({ contagem }: { contagem: Contagem }) {
   );
 }
 
-function Visto({ v }: { v: EpisodioVisto }) {
+function Visto({
+  v,
+  gravacao,
+  gravando,
+  aoMarcar,
+}: {
+  v: EpisodioVisto;
+  gravacao: Gravacao | null;
+  gravando: boolean;
+  aoMarcar: (g: Gravacao) => void;
+}) {
   const { cor } = useTema();
   const episodio = rotuloDoEpisodio(v);
   const nome = v.filme ?? v.serie ?? v.tituloDoEpisodio ?? (episodio || "Sem nome");
@@ -577,8 +714,6 @@ function Visto({ v }: { v: EpisodioVisto }) {
   return (
     <View
       style={{
-        flexDirection: "row",
-        alignItems: "center",
         gap: espaco.padrao,
         padding: espaco.padrao,
         borderRadius: raio.medio,
@@ -587,34 +722,43 @@ function Visto({ v }: { v: EpisodioVisto }) {
         backgroundColor: cor.surface,
       }}
     >
-      <View
-        style={{
-          width: 24,
-          height: 24,
-          borderRadius: 12,
-          backgroundColor: cor.green,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <Text style={{ color: cor.paper, fontFamily: familias.corpoExtrabold, fontSize: 14 }}>
-          ✓
-        </Text>
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text
-          numberOfLines={1}
-          style={{ fontFamily: familias.corpoBold, fontSize: 15, color: cor.ink }}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.padrao }}>
+        <View
+          style={{
+            width: 24,
+            height: 24,
+            borderRadius: 12,
+            backgroundColor: cor.green,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
         >
-          {nome}
-        </Text>
-        <Text
-          numberOfLines={1}
-          style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.muted }}
-        >
-          {`${detalhe} · ${relogio(v.assistidoMs)} de ${relogio(v.duracaoMs)}`}
-        </Text>
+          <Text style={{ color: cor.paper, fontFamily: familias.corpoExtrabold, fontSize: 14 }}>
+            ✓
+          </Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text
+            numberOfLines={1}
+            style={{ fontFamily: familias.corpoBold, fontSize: 15, color: cor.ink }}
+          >
+            {nome}
+          </Text>
+          <Text
+            numberOfLines={1}
+            style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.muted }}
+          >
+            {`${detalhe} · ${relogio(v.assistidoMs)} de ${relogio(v.duracaoMs)}`}
+          </Text>
+        </View>
       </View>
+      {gravacao ? (
+        <BotaoDeAcao
+          rotulo={gravacao.rotulo}
+          aoTocar={() => aoMarcar(gravacao)}
+          ocupado={gravando}
+        />
+      ) : null}
     </View>
   );
 }
