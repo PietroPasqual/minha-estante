@@ -37,7 +37,7 @@ import {
   type LeituraComData,
 } from "@/nucleo/releitura";
 import { agruparPorDia, interpretarTotal, porExtenso, type DiaDeLeitura } from "@/nucleo/historico";
-import { ORDEM_DOS_STATUS, STATUS, fmtChap, tipoDe, type NomeDeStatus } from "@/nucleo/tipos";
+import { ORDEM_DOS_STATUS, fmtChap, rotuloDoStatus, tipoDe, type NomeDeStatus } from "@/nucleo/tipos";
 import { seloDoVolume } from "@/nucleo/volumes";
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import {
@@ -259,6 +259,7 @@ export default function DetalheDaObra() {
             <ChipDeStatus
               key={nome}
               nome={nome}
+              rotulo={rotuloDoStatus(obra, nome)}
               ativo={obra.status === nome}
               travado={statusTravado(obra)}
               aoTocar={() => mudarStatus(nome)}
@@ -621,11 +622,13 @@ function CapituloFinal({ obra, aoMudar }: { obra: Obra; aoMudar: (n: number | nu
 
 function ChipDeStatus({
   nome,
+  rotulo,
   ativo,
   travado,
   aoTocar,
 }: {
   nome: NomeDeStatus;
+  rotulo: string;
   ativo: boolean;
   travado: boolean;
   aoTocar: () => void;
@@ -657,7 +660,7 @@ function ChipDeStatus({
           color: ativo ? cor.sobreStatus : cor.ink,
         }}
       >
-        {STATUS[nome].label}
+        {rotulo}
       </Text>
     </Pressable>
   );

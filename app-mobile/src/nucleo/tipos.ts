@@ -199,3 +199,12 @@ export const normalizar = (s: string | null | undefined): string =>
     .replace(/[^a-z0-9 ]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+
+// ---------- "Lendo" segue o tipo (como o `statusLabel` do site) ----------
+// O status guardado é sempre "lendo"; o que a tela escreve é o verbo do
+// tipo: um anime está "Vendo", um livro está "Lendo". Os outros status
+// têm um nome só.
+export const rotuloDoStatus = (
+  obra: { tipo?: string | null } | null | undefined,
+  status: NomeDeStatus
+): string => (status === "lendo" ? tipoDe(obra).verbo : STATUS[status].label);

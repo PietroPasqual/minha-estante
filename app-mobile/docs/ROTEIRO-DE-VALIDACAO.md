@@ -327,6 +327,10 @@ se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
       lupa; com capa, "✕ TIRAR A CAPA" com a borda vermelha.
 - [ ] Com a fonte do sistema no maior tamanho. **Deve:** o texto dos
       botões de apoio quebrar dentro da caixa, sem vazar.
+- [ ] (Passo 16ac) Nova obra, Anime: buscar e escolher uma obra, depois
+      buscar e escolher outra. **Deve:** o primeiro status diz "Vendo"; o
+      "Episódio final" é o da segunda, e não o da primeira. Um número
+      digitado à mão continua depois da troca.
 
 ## 1. Entrar
 

@@ -33,7 +33,7 @@ import {
 import {
   NOMES_DE_TIPO,
   ORDEM_DOS_STATUS,
-  STATUS,
+  rotuloDoStatus,
   TIPOS,
   TIPO_PADRAO,
   type NomeDeStatus,
@@ -191,6 +191,11 @@ export default function NovaObra() {
 
   // Escolher preenche o que a fonte sabe e NÃO apaga o que a pessoa já
   // digitou: um total que ela mesma escreveu vale mais que o do catálogo.
+  // Mas o total que a escolha ANTERIOR pôs não é da pessoa: trocar de
+  // sugestão troca ele também, senão os 201 capítulos de uma obra ficavam
+  // na seguinte (Passo 16ac). `totalDoCatalogo` guarda o que a última
+  // escolha escreveu; se o campo ainda tem isso, a pessoa não mexeu.
+  const totalDoCatalogo = useRef<string | null>(null);
   const escolher = (s: SugestaoComNota) => {
     void Haptics.selectionAsync();
     // O título escolhido entra no campo, e o campo pede sugestões: sem
@@ -198,7 +203,12 @@ export default function NovaObra() {
     jaEscolhido.current = { nome: s.titulo, tipo };
     setNome(s.titulo);
     if (s.capa) mudarDetalhe({ capa: s.capa });
-    if (s.total > 0 && total.trim() === "") setTotal(String(s.total));
+    const doCatalogo = total.trim() === "" || total === totalDoCatalogo.current;
+    if (doCatalogo) {
+      const novo = s.total > 0 ? String(s.total) : "";
+      setTotal(novo);
+      totalDoCatalogo.current = novo || null;
+    }
     setSugestoes(null);
     setRecusa(null);
     void vinculo.escolher(s, tipo);
@@ -444,7 +454,7 @@ export default function NovaObra() {
           <Chip
             grade
             key={nomeDoStatus}
-            rotulo={STATUS[nomeDoStatus].label}
+            rotulo={rotuloDoStatus({ tipo }, nomeDoStatus)}
             ativo={status === nomeDoStatus}
             corAtiva={cor[tokensDeStatus[nomeDoStatus].cor]}
             aoTocar={() => {

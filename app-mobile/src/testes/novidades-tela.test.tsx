@@ -55,7 +55,7 @@ describe("o selo de capítulo novo no card", () => {
     montar(obra({ tipo: "anime", lastChapter: 24 }), 1);
     expect(screen.getByText("🆕 1 novo")).toBeTruthy();
     expect(
-      screen.getByLabelText("Abrir Berserk, Lendo, 10 de 24 ep., 1 episódio novo")
+      screen.getByLabelText("Abrir Berserk, Vendo, 10 de 24 ep., 1 episódio novo")
     ).toBeTruthy();
   });
 
