@@ -25,6 +25,7 @@ import { ProvedorDeTema, useTema } from "@/design/tema";
 import type { EscolhaDeTema } from "@/nucleo/aparencia";
 import { gravarEscolha, lerEscolha } from "@/recursos/aparencia/preferencia";
 import { useConferida } from "@/recursos/novidades/useConferida";
+import { useGarantirPerfil } from "@/recursos/perfil/useGarantirPerfil";
 import { useSincronizacao } from "@/sync/useSincronizacao";
 import { registrar } from "@/seguranca/logger";
 
@@ -36,6 +37,8 @@ function Raiz() {
   useSincronizacao();
   // Passo 9f (ADR 0032): os capítulos novos, uma vez por dia.
   useConferida(userId);
+  // O perfil nasce na primeira sessão, com o nome e o @nick do cadastro.
+  useGarantirPerfil(userId);
 
   if (!config.ok) {
     return (

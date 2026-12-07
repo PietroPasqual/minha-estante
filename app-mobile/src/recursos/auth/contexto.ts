@@ -18,6 +18,15 @@ import { registrar } from "@/seguranca/logger";
 
 export const clienteDeAuth = (): ClienteDeAuth => obterCliente().auth as unknown as ClienteDeAuth;
 
+// A conferência do @nick ainda sem conta (`nick_disponivel`, aberta ao visitante
+// por supabase/nick-no-cadastro.sql). Se a função ainda não foi aberta, o erro
+// sobe e o `cadastrar` segue sem a conferência.
+export const nickLivre = async (nick: string): Promise<boolean> => {
+  const { data, error } = await obterCliente().rpc("nick_disponivel", { nick });
+  if (error) throw new Error(error.message);
+  return data !== false;
+};
+
 export const clienteDeExclusao = (): ClienteDeExclusao => ({
   async invocar(nome, corpo) {
     return obterCliente().functions.invoke(nome, { body: corpo });

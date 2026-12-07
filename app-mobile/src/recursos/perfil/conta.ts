@@ -2,6 +2,7 @@ import { selecao } from "@/dados/esquema";
 import { mensagemDeAuth } from "@/nucleo/auth/mensagens";
 import { recusaDeIdentidade } from "@/nucleo/auth/identidade";
 import { problemaNaSenha } from "@/nucleo/auth/senha";
+import { problemaNoNick } from "@/nucleo/auth/nick";
 
 // ---------- a conta: nome, @nick, bio, senha e os outros aparelhos (Passo 16n, ADR 0068) ----------
 // As regras são as do `useSalvarConta` do site, na mesma ordem:
@@ -73,6 +74,48 @@ export async function lerDadosDaConta(
   };
 }
 
+// ---------- todo usuário sai do cadastro com perfil ----------
+// A web cria a linha de `perfis` na primeira sessão (`reivindicarNick` +
+// `salvarPerfil`). O app faz o mesmo, para quem entra só pelo celular:
+//   - o @nick e o nome escolhidos no cadastro estão em `user_metadata`;
+//   - o @nick é conferido de novo (pode ter sido tomado entre o cadastro e a
+//     confirmação do e-mail); se não servir, o perfil nasce SEM @nick, e a
+//     pessoa o escolhe em "Sua conta" — perfil sem @nick é melhor que sem perfil.
+// Nunca lança: é um extra no caminho do login.
+export type MetadadosDoLogin = { username?: unknown; display_name?: unknown };
+
+export async function garantirPerfil(
+  cliente: ClienteDaConta,
+  userId: string,
+  meta: MetadadosDoLogin | null | undefined
+): Promise<"existia" | "criado" | "nao-deu"> {
+  try {
+    const lida = await cliente.lerConta(userId, "user_id");
+    if (lida.error) return "nao-deu";
+    if (lida.data) return "existia";
+
+    const nome = texto(meta?.display_name).trim().slice(0, LIMITE_NOME) || "Leitor";
+    const campos: CamposDaConta = { display_name: nome };
+    const nick = limparNick(texto(meta?.username));
+    if (nick && !problemaNoNick(nick)) {
+      try {
+        if (await cliente.nickDisponivel(nick)) campos.username = nick;
+      } catch {
+        // sem resposta: nasce sem @nick e a pessoa escolhe depois
+      }
+    }
+
+    let r = await cliente.gravarConta(userId, campos, "user_id");
+    if (r.error?.code === "23505" && campos.username) {
+      // alguém pegou o @nick entre a conferência e a gravação
+      r = await cliente.gravarConta(userId, { display_name: nome }, "user_id");
+    }
+    return r.error || !r.data ? "nao-deu" : "criado";
+  } catch {
+    return "nao-deu";
+  }
+}
+
 export type ResultadoDaConta =
   | { estado: "salvo"; dados: DadosDaConta }
   | { estado: "recusado"; mensagem: string }
@@ -140,10 +183,7 @@ export async function salvarDadosDaConta(
     return falhou("Não foi possível salvar. Nada mudou: confira a internet e tente de novo.");
   }
   if (!data) {
-    return falhou(
-      "O seu perfil ainda não existe no servidor: ele nasce na primeira vez que você o salva " +
-        "na web. Nada mudou."
-    );
+    return falhou("Não foi possível salvar o perfil. Nada mudou: tente de novo.");
   }
   const l = data as Record<string, unknown>;
   return {

@@ -90,7 +90,7 @@ export default function Personalizar() {
         } else {
           setSemPerfil(
             r.origem === "servidor"
-              ? "O seu perfil ainda não existe no servidor: ele nasce na primeira vez que você o salva na web."
+              ? "O seu perfil ainda está sendo criado. Confira a internet e volte em instantes."
               : "Para personalizar, o app precisa falar com o servidor. Confira a internet e volte."
           );
         }

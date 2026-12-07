@@ -216,10 +216,10 @@ describe("o status", () => {
 });
 
 describe("sem perfil", () => {
-  it("sem linha no servidor, explica onde ela nasce", async () => {
+  it("sem linha no servidor, diz que o perfil está sendo criado", async () => {
     mockLinha = null;
     await montar();
-    expect(screen.getByText(/ainda não existe no servidor/)).toBeTruthy();
+    expect(screen.getByText(/ainda está sendo criado/)).toBeTruthy();
   });
 
   it("sem rede, pede a internet", async () => {

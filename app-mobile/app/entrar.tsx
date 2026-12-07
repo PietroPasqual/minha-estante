@@ -17,8 +17,9 @@ import { useTema } from "@/design/tema";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import { DICA_SENHA } from "@/nucleo/auth/senha";
 import { urlDe } from "@/nucleo/sobre";
-import { clienteDeAuth } from "@/recursos/auth/contexto";
+import { clienteDeAuth, nickLivre } from "@/recursos/auth/contexto";
 import { cadastrar, entrar, recuperarSenha } from "@/recursos/auth/servico";
+import { limparNick } from "@/recursos/perfil/conta";
 import { registrar } from "@/seguranca/logger";
 
 type Modo = "entrar" | "cadastro" | "recuperar";
@@ -41,6 +42,7 @@ export default function Entrar() {
 
   const [modo, setModo] = useState<Modo>("entrar");
   const [nome, setNome] = useState("");
+  const [nick, setNick] = useState("");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [verSenha, setVerSenha] = useState(false);
@@ -71,7 +73,7 @@ export default function Entrar() {
         modo === "entrar"
           ? await entrar(cliente, email, senha)
           : modo === "cadastro"
-            ? await cadastrar(cliente, email, senha, nome)
+            ? await cadastrar(cliente, email, senha, nome, nick, nickLivre)
             : await recuperarSenha(cliente, email);
 
       if (r.erro) {
@@ -148,6 +150,17 @@ export default function Entrar() {
                 rotulo="Seu nome"
                 dica="Como quer ser chamado"
                 autoCapitalize="words"
+              />
+            ) : null}
+
+            {modo === "cadastro" ? (
+              <Campo
+                valor={nick}
+                aoMudar={(v) => setNick(limparNick(v))}
+                rotulo="@nick"
+                dica="Seu endereço: de 3 a 20 letras, números ou _"
+                autoCapitalize="none"
+                autoComplete="username-new"
               />
             ) : null}
 
@@ -361,7 +374,7 @@ function Campo({
   teclado?: "email-address";
   segredo?: boolean;
   autoCapitalize?: "none" | "words";
-  autoComplete?: "email" | "new-password" | "current-password";
+  autoComplete?: "email" | "new-password" | "current-password" | "username-new";
 }) {
   const { cor } = useTema();
 

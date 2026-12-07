@@ -216,8 +216,21 @@ describe("criar conta", () => {
     abrir();
     fireEvent.press(screen.getByRole("button", { name: "Criar uma conta" }));
     expect(screen.getByLabelText("Seu nome")).toBeTruthy();
+    expect(screen.getByLabelText("@nick")).toBeTruthy();
     expect(screen.getByText(DICA_SENHA)).toBeTruthy();
     expect(screen.getByLabelText("Senha").props.autoComplete).toBe("new-password");
+  });
+
+  it("sem @nick, não cria a conta", async () => {
+    abrir();
+    fireEvent.press(screen.getByRole("button", { name: "Criar uma conta" }));
+    digitar("E-mail", "ana@exemplo.invalid");
+    digitar("Senha", SENHA);
+    await act(async () => {
+      fireEvent.press(botao("Criar conta"));
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent("Escolha seu @nick para continuar.");
+    expect(mockAuth.signUp).not.toHaveBeenCalled();
   });
 
   it("a senha fraca é barrada antes da rede", async () => {
@@ -238,6 +251,7 @@ describe("criar conta", () => {
     abrir();
     fireEvent.press(screen.getByRole("button", { name: "Criar uma conta" }));
     digitar("Seu nome", "  Ana  ");
+    digitar("@nick", "Ána_1");
     digitar("E-mail", "Ana@Exemplo.invalid");
     digitar("Senha", SENHA);
     await act(async () => {
@@ -247,7 +261,7 @@ describe("criar conta", () => {
       expect.objectContaining({
         email: "ana@exemplo.invalid",
         password: SENHA,
-        options: { data: { display_name: "Ana" } },
+        options: { data: { display_name: "Ana", username: "ana_1" } },
       })
     );
     expect(screen.getByRole("alert")).toHaveTextContent(

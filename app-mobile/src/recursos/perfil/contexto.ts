@@ -41,6 +41,17 @@ export function fusoDoAparelho(): string {
   }
 }
 
+// Os metadados do login (nome e @nick escolhidos no cadastro).
+export async function metadadosDoLogin(): Promise<Record<string, unknown> | null> {
+  try {
+    const { data } = await obterCliente().auth.getSession();
+    return (data.session?.user.user_metadata as Record<string, unknown> | undefined) ?? null;
+  } catch (erro) {
+    registrar.aviso("não deu para ler os metadados da sessão", erro);
+    return null;
+  }
+}
+
 // O nome da conta mora no metadado do login, como na web.
 export async function nomeDaSessao(): Promise<unknown> {
   try {
@@ -103,11 +114,12 @@ export function clienteDaConta(): ClienteDaConta {
         .select(colunas)
         .eq("user_id", userId)
         .maybeSingle()) as RespostaDoBanco,
+    // `upsert`, como o `salvarPerfil` da web: a linha nasce no primeiro salvar.
+    // Numa linha que já existe, só as colunas enviadas mudam.
     gravarConta: async (userId, campos, colunas) =>
       (await cliente
         .from("perfis")
-        .update(campos)
-        .eq("user_id", userId)
+        .upsert({ ...campos, user_id: userId }, { onConflict: "user_id" })
         .select(colunas)
         .maybeSingle()) as RespostaDoBanco,
     nickDisponivel: async (nick) => {

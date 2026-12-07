@@ -66,7 +66,7 @@ describe("entrar", () => {
 describe("cadastrar", () => {
   it("a senha é conferida ANTES da rede", async () => {
     const c = clienteFalso();
-    const r = await cadastrar(c, "a@b.com", "abc", "Ana");
+    const r = await cadastrar(c, "a@b.com", "abc", "Ana", "ana_1");
     expect(r.erro).toContain("caracteres");
     expect(c.chamadas).toEqual([]);
   });
@@ -74,37 +74,73 @@ describe("cadastrar", () => {
   // O nome aparece para estranhos antes de qualquer conversa.
   it("o nome passa pela moderação, também antes da rede", async () => {
     const c = clienteFalso();
-    const r = await cadastrar(c, "a@b.com", "senha1", "euodeiomerda");
+    const r = await cadastrar(c, "a@b.com", "senha1", "euodeiomerda", "ana_1");
     expect(r.erro).toContain("O nome não pode conter");
     expect(c.chamadas).toEqual([]);
   });
 
   it("nome comum não é recusado", async () => {
     const c = clienteFalso();
-    expect((await cadastrar(c, "a@b.com", "senha1", "Maria Silva")).erro).toBe(null);
+    expect((await cadastrar(c, "a@b.com", "senha1", "Maria Silva", "ana_1")).erro).toBe(null);
   });
 
   it("o nome vai no display_name, aparado", async () => {
     const c = clienteFalso();
-    await cadastrar(c, "a@b.com", "senha1", "  Ana  ");
+    await cadastrar(c, "a@b.com", "senha1", "  Ana  ", "ana_1");
     expect(c.chamadas[0]?.args[0]).toMatchObject({
       email: "a@b.com",
       password: "senha1",
-      options: { data: { display_name: "Ana" } },
+      options: { data: { display_name: "Ana", username: "ana_1" } },
     });
   });
 
   it("sem nome, o padrão é o mesmo da web", async () => {
     const c = clienteFalso();
-    await cadastrar(c, "a@b.com", "senha1", "   ");
+    await cadastrar(c, "a@b.com", "senha1", "   ", "ana_1");
     expect(c.chamadas[0]?.args[0]).toMatchObject({
-      options: { data: { display_name: "Leitor" } },
+      options: { data: { display_name: "Leitor", username: "ana_1" } },
     });
+  });
+
+  it("o @nick é limpo e vai nos metadados, como na web", async () => {
+    const c = clienteFalso();
+    await cadastrar(c, "a@b.com", "senha1", "Ana", "Ána_Luz");
+    expect(c.chamadas[0]?.args[0]).toMatchObject({ options: { data: { username: "ana_luz" } } });
+  });
+
+  it("sem @nick, @nick curto, reservado ou grosseiro: recusa ANTES da rede", async () => {
+    for (const [nick, trecho] of [
+      ["", "Escolha seu @nick"],
+      ["ab", "ao menos 3"],
+      ["admin", "endereço do site"],
+      ["merda", "O @nick não pode conter"],
+    ] as const) {
+      const c = clienteFalso();
+      const r = await cadastrar(c, "a@b.com", "senha1", "Ana", nick);
+      expect(r.erro).toContain(trecho);
+      expect(c.chamadas).toEqual([]);
+    }
+  });
+
+  it("@nick ocupado recusa antes da rede; conferência que cai deixa passar", async () => {
+    const c = clienteFalso();
+    const r = await cadastrar(c, "a@b.com", "senha1", "Ana", "ana", async () => false);
+    expect(r.erro).toBe("O @ana já está em uso — escolha outro.");
+    expect(c.chamadas).toEqual([]);
+
+    const d = clienteFalso();
+    const ok = await cadastrar(d, "a@b.com", "senha1", "Ana", "ana", async () => {
+      throw new Error("rede");
+    });
+    expect(ok.erro).toBe(null);
+    expect(d.chamadas).toHaveLength(1);
   });
 
   it("e-mail já cadastrado sai traduzido", async () => {
     const c = clienteFalso({ message: "User already registered" });
-    expect((await cadastrar(c, "a@b.com", "senha1", "Ana")).erro).toContain("já tem conta");
+    expect((await cadastrar(c, "a@b.com", "senha1", "Ana", "ana_1")).erro).toContain(
+      "já tem conta"
+    );
   });
 });
 

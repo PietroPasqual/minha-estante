@@ -3,6 +3,8 @@ import { problemaNaSenha } from "@/nucleo/auth/senha";
 import { lerResultado } from "@/nucleo/auth/exclusao";
 import { recusaDeIdentidade } from "@/nucleo/auth/identidade";
 import { SITE } from "@/nucleo/compartilhar";
+import { problemaNoNick } from "@/nucleo/auth/nick";
+import { limparNick } from "@/recursos/perfil/conta";
 
 export type Resposta = { erro: string | null };
 
@@ -42,11 +44,22 @@ export async function entrar(
   return { erro: error ? mensagemDeAuth(error) : null };
 }
 
+// ---------- o @nick viaja nos metadados, como na web ----------
+// A linha de `perfis` só nasce com sessão, e no cadastro com confirmação por
+// e-mail a sessão só existe depois do link. O @nick vai em `user_metadata` e
+// é reivindicado na primeira sessão (`garantirPerfil`, recursos/perfil/conta).
+//
+// `nickLivre` é a conferência de disponibilidade (`nick_disponivel`, aberta ao
+// visitante por supabase/nick-no-cadastro.sql). Se ela não responder, o
+// cadastro segue: a reivindicação refaz a conferência com sessão, e quem
+// perder a corrida escolhe outro nas configurações.
 export async function cadastrar(
   cliente: ClienteDeAuth,
   email: string,
   senha: string,
-  nome: string
+  nome: string,
+  nick: string,
+  nickLivre?: (nick: string) => Promise<boolean>
 ): Promise<Resposta> {
   if (!email.trim()) return { erro: "Preencha o e-mail." };
 
@@ -57,13 +70,24 @@ export async function cadastrar(
   const recusa = recusaDeIdentidade("O nome", nome.trim());
   if (recusa) return { erro: recusa };
 
+  const username = limparNick(nick);
+  const doNick = problemaNoNick(username);
+  if (doNick) return { erro: doNick };
+  if (nickLivre) {
+    let livre = true;
+    try {
+      livre = await nickLivre(username);
+    } catch {
+      livre = true;
+    }
+    if (!livre) return { erro: `O @${username} já está em uso — escolha outro.` };
+  }
+
   const { error } = await cliente.signUp({
     email: limparEmail(email),
     password: senha,
-    // "Leitor" é o padrão da web para quem não quis dar nome. O @nick fica
-    // para depois: ele é opcional, precisa de consulta de disponibilidade, e
-    // a tela que o edita ainda não existe aqui.
-    options: { data: { display_name: nome.trim() || "Leitor" } },
+    // "Leitor" é o padrão da web para quem não quis dar nome.
+    options: { data: { display_name: nome.trim() || "Leitor", username } },
   });
   return { erro: error ? mensagemDeAuth(error) : null };
 }
