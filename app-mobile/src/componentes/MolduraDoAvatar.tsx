@@ -20,6 +20,18 @@ const SO_A_PAGINA = (r: { url: string }) => r.url === "about:blank" || r.url.sta
 // volta a apontar para a própria página. O iOS e o Chromium não mudam.
 const ENDERECO = "about:blank";
 
+// ---------- desenhada pela CPU (Passo 16aa, ADR 0067) ----------
+// No Galaxy S25 Ultra do dono (WebView 158, GPU Adreno 830), com a camada
+// de hardware a WebView perde partes da arte que passam por filtro do SVG:
+// a Kuromi e a cama da Soneca nunca aparecem, nem parada, e pedaços das
+// Orelhas congelam enquanto o resto anda. O Chrome do mesmo aparelho e o
+// emulador desenham certo. No aparelho, a mesma página com a camada de
+// software mostrou tudo e animou, e mexer no código da página não
+// resolvia (as poses copiadas antes do primeiro quadro falharam igual).
+// A moldura é pequena e anda a 12 ou 30 quadros por segundo, então a CPU
+// dá conta. O iOS ignora a prop.
+const CAMADA = "software" as const;
+
 const aoReceber = (e: WebViewMessageEvent) => {
   if (e.nativeEvent.data === "falhou") registrar.aviso("a moldura não abriu na WebView");
 };
@@ -48,6 +60,7 @@ export function MolduraDoAvatar(props: PropsDaMoldura) {
         originWhitelist={["about:*", "data:*"]}
         onShouldStartLoadWithRequest={SO_A_PAGINA}
         onMessage={aoReceber}
+        androidLayerType={CAMADA}
         scrollEnabled={false}
         bounces={false}
         overScrollMode="never"
