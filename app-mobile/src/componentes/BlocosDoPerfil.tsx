@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { Capa } from "@/componentes/Capa";
@@ -33,8 +33,9 @@ import type { Obra } from "@/recursos/estante/repositorio";
 // a alça já diz "sequência", e o número logo abaixo diz quantos dias.
 export function CartaoDaSequencia({ leituras }: { leituras: readonly Leitura[] }) {
   const { cor } = useTema();
-  const streak = calcularStreak(leituras);
-  const melhor = melhorStreak(leituras);
+  // Sobre a história inteira: calculado uma vez por leitura, não a cada render.
+  const streak = useMemo(() => calcularStreak(leituras), [leituras]);
+  const melhor = useMemo(() => melhorStreak(leituras), [leituras]);
   if (!streak.atual && !melhor && leituras.length === 0) return null;
   const dias = streak.atual === 1 ? "dia seguido" : "dias seguidos";
 

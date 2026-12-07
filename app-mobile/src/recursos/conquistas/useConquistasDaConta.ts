@@ -1,9 +1,9 @@
 import { useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { calcularStats, leuDeMadrugada, type Stats } from "@/nucleo/conquistas";
 import { filtrarObras } from "@/nucleo/filtros";
-import { resumirSemana } from "@/nucleo/resumo";
+import { semanaAtual } from "@/nucleo/meta";
 import { porSemana, type Leitura } from "@/nucleo/streak";
 import {
   backupMarcado,
@@ -29,6 +29,7 @@ import { registrar } from "@/seguranca/logger";
 // contagens (amigos, grupos, obras de amigo, o alvo da meta), do servidor,
 // com o que ficou guardado como reserva — e andam à parte: a tela não
 // espera a rede para abrir.
+const SEMANA_MS = 7 * 86_400_000;
 const JANELA_DA_HISTORIA = "1970-01-01T00:00:00.000Z";
 
 export const diaMes = (t: number) => {
@@ -92,8 +93,10 @@ export function useConquistasDaConta(userId: string | null): ConquistasDaConta {
       let releitura: ReturnType<typeof setTimeout> | null = null;
       void obterRepositorio()
         .then(async (repo) => {
-          const todas = await repo.todas(userId);
-          const historia = await repo.leituras.desde(userId, JANELA_DA_HISTORIA);
+          const [todas, historia] = await Promise.all([
+            repo.todas(userId),
+            repo.leituras.desde(userId, JANELA_DA_HISTORIA),
+          ]);
           if (!viva) return;
           setObras(filtrarObras(todas));
           setTodasAsObras(todas);
@@ -104,8 +107,10 @@ export function useConquistasDaConta(userId: string | null): ConquistasDaConta {
           // A Coruja que abriu não fecha: a marca fica, mesmo quando a
           // leitura da madrugada sair da janela de 182 dias.
           if (leuDeMadrugada(historia)) await marcarCoruja(userId);
-          const marcada = await corujaMarcada(userId);
-          const backup = await backupMarcado(userId);
+          const [marcada, backup] = await Promise.all([
+            corujaMarcada(userId),
+            backupMarcado(userId),
+          ]);
           if (viva) {
             setCoruja(marcada);
             setFezBackup(backup);
@@ -143,28 +148,53 @@ export function useConquistasDaConta(userId: string | null): ConquistasDaConta {
     [userId]
   );
 
-  const semanas = porSemana(leituras, agora);
+  // ---------- o que se deriva das leituras, uma vez por leitura ----------
+  // A história inteira vem do aparelho (a sequência do Perfil precisa dela),
+  // e o Perfil renderiza uma vez por cada resposta que chega — cinco ou
+  // seis. Refazer estas contas a cada render, sobre milhares de linhas, é
+  // o que deixava a tela lenta. Aqui elas só se refazem quando as leituras
+  // (ou o instante) mudam, e só olham as últimas semanas: o corte é por
+  // texto ISO, com folga de dois dias, e vale para as duas contas, que
+  // ignoram o que é anterior à janela de oito semanas.
+  const recentes = useMemo(() => {
+    const corte = new Date(agora.getTime() - 9 * SEMANA_MS - 2 * 86_400_000).toISOString();
+    return leituras.filter((l) => String(l.created_at) >= corte);
+  }, [leituras, agora]);
+  const semanas = useMemo(() => porSemana(recentes, agora), [recentes, agora]);
+  // A meta da semana: só o `lidos` — a sequência que o `resumirSemana`
+  // também calcula não entra aqui (o Perfil a mostra pelo próprio cartão).
+  const lidosDaSemana = useMemo(() => {
+    const semana = semanaAtual(agora);
+    return Math.max(
+      0,
+      recentes
+        .filter((l) => semanaAtual(new Date(l.created_at)) === semana)
+        .reduce((soma, l) => soma + Number(l.delta), 0)
+    );
+  }, [recentes, agora]);
   const doServidor = contagens?.contagens ?? null;
-  const stats = obras
-    ? calcularStats(
-        obras,
-        {
-          amigos: doServidor?.amigos,
-          grupos: doServidor?.grupos,
-          importadas: doServidor?.importadas,
-          maxSemana: Math.max(0, ...semanas.valores),
-          leituras,
-          meta: doServidor
-            ? { alvo: doServidor.alvo, lidos: resumirSemana(leituras, agora).lidos }
-            : null,
-          // O backup exportado NESTE aparelho (Passo 12f); o da web é do
-          // navegador e não chega aqui.
-          fezBackup,
-          coruja,
-        },
-        agora.getTime()
-      )
-    : null;
+  const stats = useMemo(
+    () =>
+      obras
+        ? calcularStats(
+            obras,
+            {
+              amigos: doServidor?.amigos,
+              grupos: doServidor?.grupos,
+              importadas: doServidor?.importadas,
+              maxSemana: Math.max(0, ...semanas.valores),
+              leituras,
+              meta: doServidor ? { alvo: doServidor.alvo, lidos: lidosDaSemana } : null,
+              // O backup exportado NESTE aparelho (Passo 12f); o da web é do
+              // navegador e não chega aqui.
+              fezBackup,
+              coruja,
+            },
+            agora.getTime()
+          )
+        : null,
+    [obras, doServidor, semanas, leituras, lidosDaSemana, fezBackup, coruja, agora]
+  );
 
   return {
     obras,
