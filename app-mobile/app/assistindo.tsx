@@ -1,19 +1,31 @@
 import { Stack } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, Text, View } from "react-native";
+import { AppState, Pressable, Text, View } from "react-native";
 
+import { Cartao } from "@/componentes/Cartao";
 import { BotaoDeAcao } from "@/componentes/Formulario";
+import { IconeTV } from "@/componentes/Icones";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useTema } from "@/design/tema";
-import { espaco, tipografia } from "@/design/tokens";
+import { tom } from "@/design/tom";
+import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import {
   interpretar,
   NOME_DO_STREAMING,
   relogio,
   rotuloDoEpisodio,
+  type Assistindo,
+  type Estado,
   type SessaoBruta,
 } from "@/nucleo/assistindo";
-import { acompanhar, type Acompanhamento, type EpisodioVisto } from "@/nucleo/episodioAssistido";
+import {
+  acompanhar,
+  contagemDe,
+  LIMITES_PADRAO,
+  type Acompanhamento,
+  type Contagem,
+  type EpisodioVisto,
+} from "@/nucleo/episodioAssistido";
 import {
   abrirAjustesDeAcesso,
   disponivel,
@@ -23,18 +35,17 @@ import {
 } from "@/recursos/assistindo/nativo";
 
 // ---------- O que está passando (ADR 0076) ----------
-// A primeira tela do visto automático: mostra o que os streamings publicam
-// agora, interpretado e em bruto. O bruto fica à vista de propósito nesta
-// fase — é com ele que se confere, no aparelho, em que chave cada app põe a
-// série e o episódio. Ainda não grava nada na estante: os episódios que
-// passam do limite só aparecem numa lista, enquanto a tela está aberta.
+// Um cartão por streaming tocando: o episódio, onde ele está e quanto falta
+// para contar como assistido. Os dados crus do app ficam atrás de um toque,
+// para conferir o que cada streaming publica. Ainda não grava nada na
+// estante: os episódios que passam do limite só aparecem numa lista.
 export default function AssistindoAgora() {
   const { cor } = useTema();
   const [acesso, setAcesso] = useState(temAcesso);
   // A primeira leitura já no estado inicial; depois, só por evento.
   const [sessoes, setSessoes] = useState<SessaoBruta[]>(() => (temAcesso() ? lerSessoes() : []));
-
-  const acompanhamento = useRef<Acompanhamento>({});
+  const acompanhamentoAtual = useRef<Acompanhamento>({});
+  const [acompanhamento, setAcompanhamento] = useState<Acompanhamento>({});
   const [vistos, setVistos] = useState<EpisodioVisto[]>([]);
 
   const reler = useCallback(() => {
@@ -43,13 +54,14 @@ export default function AssistindoAgora() {
     setAcesso(ok);
     setSessoes(lidas);
     const leituras = lidas.map(interpretar).filter((a) => a !== null);
-    const r = acompanhar(acompanhamento.current, leituras, Date.now());
-    acompanhamento.current = r.acompanhamento;
+    const r = acompanhar(acompanhamentoAtual.current, leituras, Date.now());
+    acompanhamentoAtual.current = r.acompanhamento;
+    setAcompanhamento(r.acompanhamento);
     if (r.vistos.length > 0) setVistos((v) => [...r.vistos, ...v]);
   }, []);
 
   // Relê ao voltar dos Ajustes (onde o acesso é concedido) e a cada mudança
-  // que o sistema avisa. Com algo tocando, relê a cada segundo só para a
+  // que o sistema avisa. Com algo tocando, relê a cada segundo para a
   // posição andar na tela.
   useEffect(() => {
     const estado = AppState.addEventListener("change", (s) => {
@@ -69,8 +81,22 @@ export default function AssistindoAgora() {
     return () => clearInterval(id);
   }, [tocando, reler]);
 
-  const fraco = { fontSize: tipografia.meta.tamanho, color: cor.muted, lineHeight: 20 };
-  const forte = { fontSize: tipografia.corpo.tamanho, color: cor.ink, lineHeight: 22 };
+  const fraco = {
+    fontFamily: familias.corpo,
+    fontSize: tipografia.meta.tamanho,
+    lineHeight: tipografia.meta.entrelinha,
+    color: cor.muted,
+  };
+  const forte = {
+    fontFamily: familias.corpo,
+    fontSize: tipografia.corpo.tamanho,
+    lineHeight: tipografia.corpo.entrelinha,
+    color: cor.ink,
+  };
+
+  const lidas = sessoes
+    .map((s) => ({ bruta: s, a: interpretar(s) }))
+    .filter((x): x is { bruta: SessaoBruta; a: Assistindo } => x.a !== null);
 
   return (
     <Tela titulo="Assistindo agora" contentContainerStyle={{ paddingBottom: espaco.bloco }}>
@@ -94,59 +120,399 @@ export default function AssistindoAgora() {
           </Text>
           <BotaoDeAcao rotulo="Abrir os Ajustes" aoTocar={abrirAjustesDeAcesso} />
         </View>
-      ) : sessoes.length === 0 ? (
-        <Text style={fraco}>Nada tocando nos streamings agora.</Text>
       ) : (
-        sessoes.map((s, i) => {
-          const a = interpretar(s);
-          if (!a) return null;
-          const episodio = rotuloDoEpisodio(a);
-          const posicao =
-            a.posicaoMs === null
-              ? "posição desconhecida"
-              : a.duracaoMs === null
-                ? relogio(a.posicaoMs)
-                : `${relogio(a.posicaoMs)} de ${relogio(a.duracaoMs)} (${Math.round((a.fracao ?? 0) * 100)}%)`;
-          return (
-            <View
-              key={`${s.pacote}-${i}`}
-              style={{ gap: espaco.apertado, marginBottom: espaco.padrao }}
-            >
-              <TituloDeSecao>{NOME_DO_STREAMING[a.streaming]}</TituloDeSecao>
-              <Text style={forte}>{a.serie ?? "Série não informada pelo app"}</Text>
-              <Text style={fraco}>
-                {[episodio, a.tituloDoEpisodio].filter(Boolean).join(" · ") ||
-                  "Episódio não informado pelo app"}
-              </Text>
-              <Text style={fraco}>{`${a.estado} · ${posicao}`}</Text>
-              <Text selectable style={{ ...fraco, fontFamily: "monospace", fontSize: 12 }}>
-                {Object.entries(s.metadata)
-                  .map(([k, v]) => `${k.replace("android.media.metadata.", "")} = ${String(v)}`)
-                  .join("\n") || "(sem metadata)"}
-              </Text>
-            </View>
-          );
-        })
-      )}
+        <View style={{ gap: espaco.folgado }}>
+          {lidas.length === 0 ? (
+            <Vazio />
+          ) : (
+            lidas.map(({ bruta, a }) => (
+              <CartaoDoStreaming
+                key={bruta.pacote}
+                a={a}
+                bruta={bruta}
+                contagem={contagemDe(a, acompanhamento)}
+              />
+            ))
+          )}
 
-      {vistos.length > 0 && (
-        <View style={{ gap: espaco.apertado, marginTop: espaco.padrao }}>
-          <TituloDeSecao>Contaria como assistido</TituloDeSecao>
-          {vistos.map((v, i) => (
-            <Text key={i} style={fraco}>
-              {[
-                NOME_DO_STREAMING[v.streaming],
-                v.serie,
-                rotuloDoEpisodio(v),
-                v.tituloDoEpisodio,
-                `${relogio(v.assistidoMs)} assistidos de ${relogio(v.duracaoMs)}`,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </Text>
-          ))}
+          {vistos.length > 0 && (
+            <View style={{ gap: espaco.apertado }}>
+              <TituloDeSecao>Contados agora</TituloDeSecao>
+              {vistos.map((v, i) => (
+                <Visto key={i} v={v} />
+              ))}
+            </View>
+          )}
+
+          <Text style={fraco}>
+            {`Um episódio conta quando passa de ${Math.round(LIMITES_PADRAO.fracao * 100)}% e pelo menos ${Math.round(LIMITES_PADRAO.assistidoMinimo * 100)}% dele foi assistido de verdade. Avançar a barra não conta. Por enquanto nada vai para a estante.`}
+          </Text>
         </View>
       )}
     </Tela>
+  );
+}
+
+function Vazio() {
+  const { cor } = useTema();
+  return (
+    <View
+      style={{
+        alignItems: "center",
+        gap: espaco.apertado,
+        paddingVertical: espaco.bloco,
+      }}
+    >
+      <IconeTV tamanho={32} cor={cor.muted} />
+      <Text
+        style={{
+          fontFamily: familias.corpoBold,
+          fontSize: tipografia.corpo.tamanho,
+          color: cor.ink,
+        }}
+      >
+        Nada tocando agora
+      </Text>
+      <Text
+        style={{
+          fontFamily: familias.corpo,
+          fontSize: tipografia.meta.tamanho,
+          color: cor.muted,
+          textAlign: "center",
+        }}
+      >
+        Dê play na Netflix, no HBO Max, no Disney+ ou no Crunchyroll e o episódio aparece aqui.
+      </Text>
+    </View>
+  );
+}
+
+const ROTULO_DO_ESTADO: Record<Estado, string> = {
+  tocando: "Tocando",
+  pausado: "Pausado",
+  parado: "Parado",
+  carregando: "Carregando",
+  outro: "—",
+};
+
+function CartaoDoStreaming({
+  a,
+  bruta,
+  contagem,
+}: {
+  a: Assistindo;
+  bruta: SessaoBruta;
+  contagem: Contagem;
+}) {
+  const { cor } = useTema();
+  const [abertos, setAbertos] = useState(false);
+
+  // O que o app disse, do mais forte ao mais fraco: a série manda; sem
+  // ela, o título do episódio sobe para o lugar dela.
+  const episodio = rotuloDoEpisodio(a);
+  const titulo = a.serie ?? a.tituloDoEpisodio ?? (episodio || "Episódio sem nome");
+  const detalhe = a.serie
+    ? [episodio, a.tituloDoEpisodio].filter(Boolean).join(" · ")
+    : a.tituloDoEpisodio && episodio
+      ? episodio
+      : "";
+
+  const contado = contagem.situacao === "contado";
+  const destaque = contado ? cor.green : a.estado === "tocando" ? cor.red : cor.linha;
+
+  return (
+    <Cartao cor={destaque}>
+      <View style={{ padding: espaco.folgado, gap: espaco.padrao }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}>
+          <Text
+            style={{
+              flex: 1,
+              fontFamily: familias.corpoExtrabold,
+              fontSize: tipografia.rotulo.tamanho,
+              letterSpacing: tipografia.rotulo.espacamento,
+              textTransform: "uppercase",
+              color: cor.muted,
+            }}
+          >
+            {NOME_DO_STREAMING[a.streaming]}
+          </Text>
+          <SeloDoEstado estado={a.estado} />
+        </View>
+
+        <View style={{ gap: espaco.respiro }}>
+          <Text
+            numberOfLines={2}
+            style={{
+              fontFamily: familias.display,
+              fontSize: tipografia.secao.tamanho,
+              lineHeight: tipografia.secao.entrelinha,
+              color: cor.ink,
+            }}
+          >
+            {titulo}
+          </Text>
+          {detalhe ? (
+            <Text
+              numberOfLines={1}
+              style={{
+                fontFamily: familias.corpo,
+                fontSize: tipografia.corpo.tamanho,
+                color: cor.muted,
+              }}
+            >
+              {detalhe}
+            </Text>
+          ) : null}
+        </View>
+
+        <Linha a={a} contagem={contagem} />
+        <Situacao contagem={contagem} />
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: abertos }}
+          onPress={() => setAbertos((v) => !v)}
+          hitSlop={8}
+          style={{ alignSelf: "flex-start", minHeight: 32, justifyContent: "center" }}
+        >
+          <Text
+            style={{
+              fontFamily: familias.corpoSemibold,
+              fontSize: tipografia.meta.tamanho,
+              color: cor.muted,
+              textDecorationLine: "underline",
+            }}
+          >
+            {abertos ? "Esconder o que o app publicou" : "Ver o que o app publicou"}
+          </Text>
+        </Pressable>
+        {abertos ? (
+          <Text
+            selectable
+            style={{
+              fontFamily: "monospace",
+              fontSize: 12,
+              lineHeight: 18,
+              color: cor.muted,
+              backgroundColor: cor.surface2,
+              borderRadius: raio.pequeno,
+              padding: espaco.apertado,
+            }}
+          >
+            {Object.entries(bruta.metadata)
+              .filter(([, v]) => String(v).trim() !== "")
+              .map(([k, v]) => `${k.replace("android.media.metadata.", "")} = ${String(v)}`)
+              .join("\n") || "(nada publicado)"}
+          </Text>
+        ) : null}
+      </View>
+    </Cartao>
+  );
+}
+
+function SeloDoEstado({ estado }: { estado: Estado }) {
+  const { cor } = useTema();
+  const ativo = estado === "tocando";
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        height: 24,
+        paddingHorizontal: 8,
+        borderRadius: raio.pequeno,
+        backgroundColor: ativo ? tom(cor.red, 0.14) : cor.surface2,
+      }}
+    >
+      <View
+        style={{
+          width: 7,
+          height: 7,
+          borderRadius: 4,
+          backgroundColor: ativo ? cor.red : cor.contorno,
+        }}
+      />
+      <Text style={{ fontFamily: familias.corpoSemibold, fontSize: 12, color: cor.ink }}>
+        {ROTULO_DO_ESTADO[estado]}
+      </Text>
+    </View>
+  );
+}
+
+// A posição no episódio, com a marca do limite em cima do trilho.
+function Linha({ a, contagem }: { a: Assistindo; contagem: Contagem }) {
+  const { cor } = useTema();
+  if (a.duracaoMs === null || a.posicaoMs === null) {
+    return a.posicaoMs === null ? null : (
+      <Text style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.muted }}>
+        {relogio(a.posicaoMs)}
+      </Text>
+    );
+  }
+  const parte = Math.max(0, Math.min(1, a.fracao ?? 0));
+  const contado = contagem.situacao === "contado";
+  return (
+    <View style={{ gap: 6 }}>
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={{ height: 10, justifyContent: "center" }}
+      >
+        <View
+          style={{
+            height: 8,
+            borderRadius: raio.pequeno,
+            backgroundColor: cor.surface2,
+            overflow: "hidden",
+          }}
+        >
+          <View
+            style={{
+              width: `${parte * 100}%`,
+              height: "100%",
+              backgroundColor: contado ? cor.green : cor.red,
+            }}
+          />
+        </View>
+        <View
+          style={{
+            position: "absolute",
+            left: `${LIMITES_PADRAO.fracao * 100}%`,
+            top: -2,
+            bottom: -2,
+            width: borda.padrao,
+            marginLeft: -1,
+            backgroundColor: cor.ink,
+          }}
+        />
+      </View>
+      <View style={{ flexDirection: "row" }}>
+        <Text style={{ flex: 1, fontFamily: familias.contador, fontSize: 13, color: cor.ink }}>
+          {`${relogio(a.posicaoMs)} / ${relogio(a.duracaoMs)}`}
+        </Text>
+        <Text style={{ fontFamily: familias.contador, fontSize: 13, color: cor.muted }}>
+          {`${Math.round(parte * 100)}%`}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+// O que importa: conta ou não, e quanto falta.
+function Situacao({ contagem }: { contagem: Contagem }) {
+  const { cor } = useTema();
+  let principal: string;
+  let secundario: string | null = null;
+  let corDoTom: string = cor.contorno;
+
+  switch (contagem.situacao) {
+    case "sem-duracao":
+      principal = "Não dá para contar";
+      secundario = "O app não informou a duração do episódio.";
+      break;
+    case "sem-identificacao":
+      principal = "Não dá para contar";
+      secundario = "O app não informou qual episódio é.";
+      break;
+    case "contado":
+      principal = "Conta como assistido";
+      secundario = `${relogio(contagem.assistidoMs)} assistidos de verdade`;
+      corDoTom = cor.green;
+      break;
+    case "falta":
+      principal =
+        contagem.faltaMs < 60_000
+          ? "Conta em menos de 1 min"
+          : `Conta em ${Math.ceil(contagem.faltaMs / 60_000)} min`;
+      secundario = `Assistido de verdade: ${relogio(contagem.assistidoMs)} de ${relogio(contagem.necessarioMs)}`;
+      corDoTom = cor.gold;
+      break;
+  }
+
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        gap: espaco.padrao,
+        alignItems: "center",
+        padding: espaco.padrao,
+        borderRadius: raio.medio,
+        backgroundColor: tom(corDoTom, 0.14),
+      }}
+    >
+      <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: corDoTom }} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text
+          style={{
+            fontFamily: familias.corpoBold,
+            fontSize: tipografia.corpo.tamanho,
+            color: cor.ink,
+          }}
+        >
+          {principal}
+        </Text>
+        {secundario ? (
+          <Text style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.muted }}>
+            {secundario}
+          </Text>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+function Visto({ v }: { v: EpisodioVisto }) {
+  const { cor } = useTema();
+  const episodio = rotuloDoEpisodio(v);
+  const nome = v.serie ?? v.tituloDoEpisodio ?? (episodio || "Episódio sem nome");
+  const detalhe = [
+    NOME_DO_STREAMING[v.streaming],
+    v.serie ? [episodio, v.tituloDoEpisodio].filter(Boolean).join(" · ") : episodio,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: espaco.padrao,
+        padding: espaco.padrao,
+        borderRadius: raio.medio,
+        borderWidth: borda.padrao,
+        borderColor: cor.green,
+        backgroundColor: cor.surface,
+      }}
+    >
+      <View
+        style={{
+          width: 24,
+          height: 24,
+          borderRadius: 12,
+          backgroundColor: cor.green,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <Text style={{ color: cor.paper, fontFamily: familias.corpoExtrabold, fontSize: 14 }}>
+          ✓
+        </Text>
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text
+          numberOfLines={1}
+          style={{ fontFamily: familias.corpoBold, fontSize: 15, color: cor.ink }}
+        >
+          {nome}
+        </Text>
+        <Text
+          numberOfLines={1}
+          style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.muted }}
+        >
+          {`${detalhe} · ${relogio(v.assistidoMs)} de ${relogio(v.duracaoMs)}`}
+        </Text>
+      </View>
+    </View>
   );
 }

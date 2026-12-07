@@ -124,3 +124,40 @@ export function acompanhar(
   // dele vai junto, e o mesmo episódio volta do zero se for reaberto.
   return { acompanhamento: depois, vistos };
 }
+
+// ---------- para a tela: quanto falta para contar ----------
+export type Contagem =
+  | { situacao: "sem-duracao" }
+  | { situacao: "sem-identificacao" }
+  | {
+      situacao: "contado" | "falta";
+      assistidoMs: number;
+      necessarioMs: number;
+      limiteMs: number;
+      // Tocando a 1x, quanto ainda falta para contar: a posição e o tempo
+      // assistido andam juntos, então falta o maior dos dois.
+      faltaMs: number;
+    };
+
+export function contagemDe(
+  a: Assistindo,
+  acompanhamento: Acompanhamento,
+  limites: Limites = LIMITES_PADRAO
+): Contagem {
+  if (a.duracaoMs === null) return { situacao: "sem-duracao" };
+  const chave = chaveDoEpisodio(a);
+  if (chave === null) return { situacao: "sem-identificacao" };
+  const acompanhado = acompanhamento[a.streaming];
+  const mesmo = acompanhado?.chave === chave ? acompanhado : undefined;
+  const assistidoMs = mesmo?.assistidoMs ?? 0;
+  const necessarioMs = Math.round(limites.assistidoMinimo * a.duracaoMs);
+  const limiteMs = Math.round(limites.fracao * a.duracaoMs);
+  const faltaMs = Math.max(0, limiteMs - (a.posicaoMs ?? 0), necessarioMs - assistidoMs);
+  return {
+    situacao: mesmo?.contado ? "contado" : "falta",
+    assistidoMs,
+    necessarioMs,
+    limiteMs,
+    faltaMs,
+  };
+}

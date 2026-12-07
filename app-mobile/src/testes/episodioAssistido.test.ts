@@ -2,6 +2,7 @@ import type { Assistindo } from "@/nucleo/assistindo";
 import {
   acompanhar,
   chaveDoEpisodio,
+  contagemDe,
   type Acompanhamento,
   type EpisodioVisto,
 } from "@/nucleo/episodioAssistido";
@@ -149,5 +150,31 @@ describe("chaveDoEpisodio", () => {
     const vazio = { serie: null, temporada: null, episodio: null, tituloDoEpisodio: null };
     expect(chaveDoEpisodio(lendo(0, vazio))).toBeNull();
     expect(rodar(assistindo(0, 40, vazio)).vistos).toHaveLength(0);
+  });
+});
+
+describe("contagemDe", () => {
+  it("diz quanto falta: o maior entre a posição e o tempo assistido", () => {
+    const { estado } = rodar(assistindo(20, 25));
+    const c = contagemDe(lendo(25 * MIN), estado);
+    // Posição: faltam 7 min para 32 (80%). Assistido: 5 de 10 (um quarto).
+    expect(c).toEqual({
+      situacao: "falta",
+      assistidoMs: 5 * MIN,
+      necessarioMs: 10 * MIN,
+      limiteMs: 32 * MIN,
+      faltaMs: 7 * MIN,
+    });
+  });
+
+  it("depois de contado", () => {
+    const { estado } = rodar(assistindo(0, 33));
+    expect(contagemDe(lendo(33 * MIN), estado)).toMatchObject({ situacao: "contado", faltaMs: 0 });
+  });
+
+  it("sem duração ou sem identificação", () => {
+    expect(contagemDe(lendo(0, { duracaoMs: null }), {}).situacao).toBe("sem-duracao");
+    const vazio = { serie: null, temporada: null, episodio: null, tituloDoEpisodio: null };
+    expect(contagemDe(lendo(0, vazio), {}).situacao).toBe("sem-identificacao");
   });
 });
