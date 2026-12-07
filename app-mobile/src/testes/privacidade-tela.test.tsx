@@ -1,5 +1,4 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { Alert, type AlertButton } from "react-native";
 
 import { ProvedorDeTema } from "@/design/tema";
 import { sumiu } from "@/testes/esperar";
@@ -267,15 +266,10 @@ describe("as anotações em lote", () => {
     { nota: "c", notaPublica: false },
     { nota: null, notaPublica: false },
   ];
-  // O Alert do sistema, de mentira: guarda o que foi perguntado e deixa o
-  // teste tocar um dos botões.
-  function alerta() {
-    const chamadas: { titulo: string; texto?: string; botoes?: AlertButton[] }[] = [];
-    jest.spyOn(Alert, "alert").mockImplementation((titulo, texto, botoes) => {
-      chamadas.push({ titulo, texto, botoes });
-    });
-    return chamadas;
-  }
+  // A pergunta é a `Confirmacao` do app: o título é o cabeçalho que a
+  // tela ganha quando ela abre.
+  const perguntaAberta = () =>
+    screen.queryAllByRole("header").find((h) => /^Mostrar/.test(String(h.props.children))) ?? null;
 
   it("diz quantas há e quantas estão no perfil", async () => {
     mockObras = TRES;
@@ -286,12 +280,11 @@ describe("as anotações em lote", () => {
   it("esconder não pergunta: vai direto, e diz quantas saíram", async () => {
     mockObras = TRES;
     mockLote.mockResolvedValueOnce(1);
-    const perguntas = alerta();
     await montar();
     await act(async () => {
       fireEvent.press(screen.getByRole("button", { name: "Esconder todas" }));
     });
-    expect(perguntas).toEqual([]);
+    expect(perguntaAberta()).toBeNull();
     expect(mockLote).toHaveBeenCalledWith("ana", false);
     await waitFor(() => expect(screen.getByText("1 anotação saiu do seu perfil.")).toBeTruthy());
   });
@@ -299,17 +292,21 @@ describe("as anotações em lote", () => {
   it("mostrar pergunta com o NÚMERO, e só publica no sim", async () => {
     mockObras = TRES;
     mockLote.mockResolvedValueOnce(2);
-    const perguntas = alerta();
     await montar();
     await waitFor(() => expect(screen.getByText(/^3 anotações/)).toBeTruthy());
-    fireEvent.press(screen.getByRole("button", { name: "Mostrar todas no perfil" }));
-    expect(perguntas[0]?.titulo).toBe("Mostrar 2 anotações no perfil?");
-    expect(perguntas[0]?.texto).toMatch(/^Quem abrir seu perfil no app passa a ler esses textos/);
+    const abrirPergunta = () =>
+      fireEvent.press(screen.getByRole("button", { name: "Mostrar todas no perfil" }));
+    abrirPergunta();
+    expect(screen.getByRole("header", { name: "Mostrar 2 anotações no perfil?" })).toBeTruthy();
+    expect(screen.getByText(/^Quem abrir seu perfil no app passa a ler esses textos/)).toBeTruthy();
     expect(mockLote).not.toHaveBeenCalled();
     // "Cancelar" não faz nada
-    expect(perguntas[0]?.botoes?.[0]).toMatchObject({ text: "Cancelar", style: "cancel" });
+    fireEvent.press(screen.getByRole("button", { name: "Cancelar" }));
+    expect(perguntaAberta()).toBeNull();
+    expect(mockLote).not.toHaveBeenCalled();
+    abrirPergunta();
     await act(async () => {
-      perguntas[0]?.botoes?.[1]?.onPress?.();
+      fireEvent.press(screen.getByRole("button", { name: "Mostrar" }));
     });
     expect(mockLote).toHaveBeenCalledWith("ana", true);
     await waitFor(() =>
@@ -319,31 +316,33 @@ describe("as anotações em lote", () => {
 
   it("uma só: a pergunta no singular", async () => {
     mockObras = [{ nota: "a", notaPublica: false }];
-    const perguntas = alerta();
     await montar();
     await waitFor(() => expect(screen.getByText("1 anotação; 0 no perfil agora.")).toBeTruthy());
     fireEvent.press(screen.getByRole("button", { name: "Mostrar todas no perfil" }));
-    expect(perguntas[0]?.titulo).toBe("Mostrar 1 anotação no perfil?");
+    expect(screen.getByRole("header", { name: "Mostrar 1 anotação no perfil?" })).toBeTruthy();
   });
 
   it("nada a publicar: a pergunta vira aviso, sem botão de publicar", async () => {
     mockObras = [{ nota: "a", notaPublica: true }];
-    const perguntas = alerta();
     await montar();
     await waitFor(() => expect(screen.getByText(/^1 anotação; 1 no perfil/)).toBeTruthy());
     fireEvent.press(screen.getByRole("button", { name: "Mostrar todas no perfil" }));
-    expect(perguntas[0]?.texto).toBe("Todas as suas anotações já aparecem no perfil.");
-    expect(perguntas[0]?.botoes).toEqual([{ text: "Fechar", style: "cancel" }]);
+    expect(screen.getByText("Todas as suas anotações já aparecem no perfil.")).toBeTruthy();
+    // um botão só, o de fechar
+    expect(screen.queryByRole("button", { name: "Mostrar" })).toBeNull();
+    fireEvent.press(screen.getByRole("button", { name: "Fechar" }));
+    expect(perguntaAberta()).toBeNull();
+    expect(mockLote).not.toHaveBeenCalled();
   });
 
   it("sem nenhuma anotação, a tela e o aviso dizem isso", async () => {
-    const perguntas = alerta();
     await montar();
     await waitFor(() =>
       expect(screen.getAllByText("Você ainda não escreveu nenhuma anotação.")).toHaveLength(1)
     );
     fireEvent.press(screen.getByRole("button", { name: "Mostrar todas no perfil" }));
-    expect(perguntas[0]?.texto).toBe("Você ainda não escreveu nenhuma anotação.");
+    // a mesma frase, agora também no aviso
+    expect(screen.getAllByText("Você ainda não escreveu nenhuma anotação.")).toHaveLength(2);
   });
 
   it("a falha diz que nada mudou, e o botão volta", async () => {
@@ -392,13 +391,12 @@ describe("as anotações em lote", () => {
         })
     );
     mockObras = TRES;
-    const perguntas = alerta();
     await montar();
     await waitFor(() => expect(screen.getByText(/^3 anotações/)).toBeTruthy());
     fireEvent.press(screen.getByRole("button", { name: "Mostrar todas no perfil" }));
     fireEvent.press(screen.getByRole("button", { name: "Esconder todas" }));
     await act(async () => {
-      perguntas[0]?.botoes?.[1]?.onPress?.();
+      fireEvent.press(screen.getByRole("button", { name: "Mostrar" }));
     });
     expect(mockLote).toHaveBeenCalledTimes(1);
     expect(mockLote).toHaveBeenCalledWith("ana", false);

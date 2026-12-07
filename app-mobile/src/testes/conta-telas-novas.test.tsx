@@ -1,5 +1,4 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { Alert, type AlertButton } from "react-native";
 
 import { ProvedorDeTema } from "@/design/tema";
 
@@ -168,13 +167,13 @@ describe("Segurança", () => {
   });
 
   it("sair dos outros pergunta antes, e diz em quanto tempo", async () => {
-    const alerta = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     desenhar(Seguranca);
     fireEvent.press(screen.getByRole("button", { name: "Sair de todos os outros aparelhos" }));
     expect(mockCliente.sairDosOutros).not.toHaveBeenCalled();
-    const botoes = alerta.mock.calls[0]?.[2] as AlertButton[];
+    // A pergunta é a `Confirmacao` do app, e não o Alert do sistema.
+    expect(screen.getByRole("header", { name: "Sair dos outros aparelhos?" })).toBeTruthy();
     await act(async () => {
-      botoes.find((b) => b.text === "Sair dos outros")?.onPress?.();
+      fireEvent.press(screen.getByRole("button", { name: "Sair dos outros" }));
     });
     expect(mockCliente.sairDosOutros).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.getByText(/em até uma hora\.$/)).toBeTruthy());

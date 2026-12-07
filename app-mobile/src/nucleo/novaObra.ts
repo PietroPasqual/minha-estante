@@ -8,6 +8,29 @@ import {
   conferirTemporada,
   type Recusa,
 } from "@/nucleo/limites";
+import { TIPOS, type NomeDeTipo } from "@/nucleo/tipos";
+
+// ---------- "não achei" e "não respondeu" são frases diferentes ----------
+// Antes as duas eram uma só, e o site já separava: dizer "não achei" com o
+// catálogo fora do ar manda a pessoa desistir da capa sem motivo, e dizer
+// "erro" quando a obra só não existe lá convida a tentar à toa. As duas
+// terminam no mesmo lugar: preencher à mão funciona igual.
+//
+// E cada uma muda entre o que se LÊ (mangá, livro) e o que se VÊ (série,
+// dorama, anime, filme), porque o catálogo e a saída são outros: série e
+// filme vêm do TMDB e anime do AniList, que acham melhor pelo título
+// original — a dica que o botão de busca do site já dá.
+export function fraseDaBusca(tipo: NomeDeTipo, nome: string, falhou: boolean): string {
+  const ver = TIPOS[tipo].infinitivo === "ver";
+  if (falhou) {
+    return ver
+      ? "O catálogo de séries, filmes e animes não respondeu agora. Tente de novo em instantes — ou preencha à mão, que funciona igual."
+      : "O catálogo de mangás e livros não respondeu agora. Tente de novo em instantes — ou preencha à mão, que funciona igual.";
+  }
+  return ver
+    ? `Não achei "${nome}" entre séries, filmes e animes. Eles aparecem melhor pelo título original — tente assim, ou preencha à mão (só não vem a capa nem a contagem).`
+    : `Não achei "${nome}" entre mangás e livros. Dá para preencher à mão — funciona igual, só não vem a capa nem a contagem.`;
+}
 
 // ---------- os detalhes de quem já sabe mais da obra (Passo 16o, ADR 0069) ----------
 // O "Adicionar" da web (`ObraForm.jsx`) aceita, já na criação, o favorito,

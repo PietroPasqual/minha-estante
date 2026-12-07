@@ -1,9 +1,10 @@
 import * as Haptics from "expo-haptics";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, Text } from "react-native";
+import { ActivityIndicator, Pressable, Text } from "react-native";
 
 import { AbasDoPerfil } from "@/componentes/CartoesDoPerfil";
+import { Confirmacao } from "@/componentes/Confirmacao";
 import {
   IconeBaixar,
   IconeBrilho,
@@ -34,8 +35,9 @@ export default function Conta() {
   const { userId, email } = useSessao();
   const [pendencia, setPendencia] = useState<string | null>(null);
   const [saindo, setSaindo] = useState(false);
-  // A trava é uma referência (ADR 0041 e 0050): o "Sair" do alerta guarda
-  // o `saindo` de quando o alerta abriu.
+  const [perguntando, setPerguntando] = useState(false);
+  // A trava é uma referência (ADR 0041 e 0050): o "Sair" da confirmação
+  // guarda o `saindo` de quando ela abriu.
   const emCurso = useRef(false);
   // Todas fechadas ao abrir: o índice cabe numa olhada.
   const [abertas, setAbertas] = useState<ReadonlySet<string>>(new Set());
@@ -57,21 +59,8 @@ export default function Conta() {
     }, [userId])
   );
 
-  const confirmarSaida = () => {
-    Alert.alert(
-      "Sair da conta?",
-      [
-        "A estante deste aparelho continua salva e volta quando você entrar de novo nesta conta.",
-        pendencia,
-      ]
-        .filter(Boolean)
-        .join("\n\n"),
-      [
-        { text: "Ficar", style: "cancel" },
-        { text: "Sair", style: "destructive", onPress: () => void executarSaida() },
-      ]
-    );
-  };
+  // A pergunta é a `Confirmacao` do app, e não o Alert do sistema.
+  const confirmarSaida = () => setPerguntando(true);
 
   const executarSaida = async () => {
     if (emCurso.current) return;
@@ -305,6 +294,24 @@ export default function Conta() {
           </>
         )}
       </Pressable>
+
+      <Confirmacao
+        visivel={perguntando}
+        titulo="Sair da conta?"
+        texto={[
+          "A estante deste aparelho continua salva e volta quando você entrar de novo nesta conta.",
+          pendencia,
+        ]
+          .filter(Boolean)
+          .join("\n\n")}
+        rotuloDaSaida="Ficar"
+        rotuloDaAcao="Sair"
+        aoConfirmar={() => {
+          setPerguntando(false);
+          void executarSaida();
+        }}
+        aoCancelar={() => setPerguntando(false)}
+      />
     </Tela>
   );
 }

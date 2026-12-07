@@ -1,7 +1,8 @@
 import { Stack, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 
+import { Confirmacao } from "@/componentes/Confirmacao";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
 import { useTema } from "@/design/tema";
@@ -30,7 +31,8 @@ export default function Bloqueados() {
   const [falhou, setFalhou] = useState<string | null>(null);
   const [soltando, setSoltando] = useState<string | null>(null);
   const [aviso, setAviso] = useState<Aviso | null>(null);
-  // A trava é uma referência (ADR 0041): o `Alert` guarda o fecho de
+  const [perguntando, setPerguntando] = useState<Bloqueado | null>(null);
+  // A trava é uma referência (ADR 0041): a confirmação guarda o fecho de
   // quando abriu, e dois toques não podem mandar dois pedidos.
   const emCurso = useRef(false);
 
@@ -81,16 +83,10 @@ export default function Bloqueados() {
     }
   };
 
+  // A pergunta é a `Confirmacao` do app, e não o Alert do sistema.
   const confirmar = (b: Bloqueado) => {
     if (emCurso.current) return;
-    Alert.alert(
-      "Desbloquear esta pessoa?",
-      "Vocês voltam a se ver. A amizade e o seguir não voltam — e bloquear de novo, por enquanto, só pela web.",
-      [
-        { text: "Cancelar", style: "cancel" },
-        { text: "Desbloquear", style: "destructive", onPress: () => void soltar(b) },
-      ]
-    );
+    setPerguntando(b);
   };
 
   return (
@@ -190,6 +186,19 @@ export default function Bloqueados() {
       <Text style={fraco}>
         Desbloquear devolve a visibilidade dos dois lados. A amizade e o seguir não voltam.
       </Text>
+
+      <Confirmacao
+        visivel={perguntando !== null}
+        titulo="Desbloquear esta pessoa?"
+        texto="Vocês voltam a se ver. A amizade e o seguir não voltam — e bloquear de novo, por enquanto, só pela web."
+        rotuloDaAcao="Desbloquear"
+        aoConfirmar={() => {
+          const b = perguntando;
+          setPerguntando(null);
+          if (b) void soltar(b);
+        }}
+        aoCancelar={() => setPerguntando(null)}
+      />
     </Tela>
   );
 }
