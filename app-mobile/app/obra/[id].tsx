@@ -37,7 +37,13 @@ import {
   type LeituraComData,
 } from "@/nucleo/releitura";
 import { agruparPorDia, interpretarTotal, porExtenso, type DiaDeLeitura } from "@/nucleo/historico";
-import { ORDEM_DOS_STATUS, fmtChap, rotuloDoStatus, tipoDe, type NomeDeStatus } from "@/nucleo/tipos";
+import {
+  ORDEM_DOS_STATUS,
+  fmtChap,
+  rotuloDoStatus,
+  tipoDe,
+  type NomeDeStatus,
+} from "@/nucleo/tipos";
 import { seloDoVolume } from "@/nucleo/volumes";
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import {
