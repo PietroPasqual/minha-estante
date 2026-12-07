@@ -56,7 +56,7 @@ jest.mock("@/recursos/perfil/contexto", () => ({
 }));
 const mockFotos = {
   lerBytes: jest.fn(async () => new ArrayBuffer(10)),
-  enviar: jest.fn(async () => ({ error: null })),
+  enviar: jest.fn(async (..._a: unknown[]) => ({ error: null })),
   urlPublica: jest.fn(
     (b: string, c: string) => `https://x.supabase.co/storage/v1/object/public/${b}/${c}`
   ),
