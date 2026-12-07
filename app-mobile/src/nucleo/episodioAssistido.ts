@@ -1,0 +1,114 @@
+// ---------- quando um episódio conta como assistido (ADR 0076) ----------
+// Recebe leituras sucessivas de `interpretar` e diz quando um episódio
+// passou do limite. Puro: quem chama guarda o estado e passa o relógio.
+// Não grava nada na estante; só aponta o episódio.
+//
+// Duas regras:
+// - a fração da duração chega ao limite (80% por padrão). Sem duração, o
+//   episódio nunca conta: o núcleo não inventa;
+// - e houve tempo real assistido (um quarto da duração, por padrão). Pular
+//   a barra até o fim não conta; continuar de onde parou conta, porque o
+//   tempo que falta ainda é assistido.
+//
+// O tempo real entre duas leituras é o menor entre o que o relógio andou e
+// o que a posição andou. Pausado, a posição não anda; avançando a barra, o
+// relógio quase não anda; voltando, a posição anda para trás e soma zero.
+
+import type { Assistindo, Streaming } from "@/nucleo/assistindo";
+
+export type Limites = {
+  // fração da duração a partir da qual o episódio conta.
+  fracao: number;
+  // fração da duração que precisa ter sido assistida de verdade.
+  assistidoMinimo: number;
+};
+
+export const LIMITES_PADRAO: Limites = { fracao: 0.8, assistidoMinimo: 0.25 };
+
+type Acompanhado = {
+  chave: string;
+  posicaoMs: number | null;
+  instante: number;
+  assistidoMs: number;
+  contado: boolean;
+};
+
+// Um por streaming: cada app toca um episódio por vez.
+export type Acompanhamento = Partial<Record<Streaming, Acompanhado>>;
+
+export type EpisodioVisto = {
+  streaming: Streaming;
+  serie: string | null;
+  temporada: number | null;
+  episodio: number | null;
+  tituloDoEpisodio: string | null;
+  idNoStreaming: string | null;
+  duracaoMs: number;
+  assistidoMs: number;
+};
+
+// O que identifica o episódio dentro do app. O id do streaming, quando há;
+// senão, tudo o que ele publicou. Sem nada que identifique, não há chave.
+export function chaveDoEpisodio(a: Assistindo): string | null {
+  if (a.idNoStreaming) return `${a.streaming}#${a.idNoStreaming}`;
+  const partes = [a.serie, a.temporada, a.episodio, a.tituloDoEpisodio];
+  if (partes.every((p) => p === null)) return null;
+  return `${a.streaming}|${partes.map((p) => p ?? "").join("|")}`;
+}
+
+export function acompanhar(
+  antes: Acompanhamento,
+  leituras: Assistindo[],
+  agora: number,
+  limites: Limites = LIMITES_PADRAO
+): { acompanhamento: Acompanhamento; vistos: EpisodioVisto[] } {
+  const depois: Acompanhamento = {};
+  const vistos: EpisodioVisto[] = [];
+
+  for (const a of leituras) {
+    const chave = chaveDoEpisodio(a);
+    if (chave === null) continue;
+
+    const anterior = antes[a.streaming];
+    const mesmo = anterior?.chave === chave ? anterior : undefined;
+
+    let assistidoMs = mesmo?.assistidoMs ?? 0;
+    if (
+      mesmo &&
+      a.estado === "tocando" &&
+      a.posicaoMs !== null &&
+      mesmo.posicaoMs !== null &&
+      agora > mesmo.instante
+    ) {
+      const andouPosicao = Math.max(0, a.posicaoMs - mesmo.posicaoMs);
+      assistidoMs += Math.min(agora - mesmo.instante, andouPosicao);
+    }
+
+    let contado = mesmo?.contado ?? false;
+    if (
+      !contado &&
+      a.duracaoMs !== null &&
+      a.fracao !== null &&
+      a.fracao >= limites.fracao &&
+      assistidoMs >= limites.assistidoMinimo * a.duracaoMs
+    ) {
+      contado = true;
+      vistos.push({
+        streaming: a.streaming,
+        serie: a.serie,
+        temporada: a.temporada,
+        episodio: a.episodio,
+        tituloDoEpisodio: a.tituloDoEpisodio,
+        idNoStreaming: a.idNoStreaming,
+        duracaoMs: a.duracaoMs,
+        assistidoMs,
+      });
+    }
+
+    depois[a.streaming] = { chave, posicaoMs: a.posicaoMs, instante: agora, assistidoMs, contado };
+  }
+
+  // Um streaming que sumiu das leituras fechou a sessão: o acompanhamento
+  // dele vai junto, e o mesmo episódio volta do zero se for reaberto.
+  return { acompanhamento: depois, vistos };
+}

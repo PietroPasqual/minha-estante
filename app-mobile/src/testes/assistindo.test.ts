@@ -6,10 +6,9 @@ import {
   type SessaoBruta,
 } from "@/nucleo/assistindo";
 
-// As metadatas de Netflix, HBO Max e Disney+ abaixo são as que o próprio
-// módulo leu num Galaxy S25 Ultra (dez/2026), chave por chave. A do
-// Crunchyroll ainda é a do `dumpsys media_session`, que só mostra a
-// descrição: a chave ali é a que o Android usa para montá-la (TITLE).
+// As metadatas abaixo são as que o próprio módulo leu num Galaxy S25 Ultra
+// (dez/2026), chave por chave, nos quatro streamings. Os casos genéricos
+// ("Episódio 11") vêm do `dumpsys media_session`.
 const T = (n: string) => `android.media.metadata.${n}`;
 
 function sessao(
@@ -137,7 +136,29 @@ describe("interpretar: o que cada streaming publica", () => {
     expect(a).toMatchObject({ serie: "Cavaleiro da Lua", episodio: null, tituloDoEpisodio: null });
   });
 
-  it("Crunchyroll: só o número do episódio", () => {
+  it("Crunchyroll: o título do episódio e o id, sem a série (o TITLE não vira série)", () => {
+    const a = interpretar(
+      sessao("com.crunchyroll.crunchyroid", {
+        [T("DISPLAY_TITLE")]: "Gerente Oji e as coisas fofinhas",
+        [T("ARTIST")]: "",
+        [T("DURATION")]: 1419960,
+        [T("DISPLAY_DESCRIPTION")]: "",
+        [T("MEDIA_ID")]: "GE00385447PTBR",
+        [T("TITLE")]: "Gerente Oji e as coisas fofinhas",
+      })
+    );
+    expect(a).toMatchObject({
+      streaming: "crunchyroll",
+      serie: null,
+      temporada: null,
+      episodio: null,
+      tituloDoEpisodio: "Gerente Oji e as coisas fofinhas",
+      duracaoMs: 1419960,
+      idNoStreaming: "GE00385447PTBR",
+    });
+  });
+
+  it("Crunchyroll: só o número, quando o título é genérico", () => {
     const a = interpretar(
       sessao("com.crunchyroll.crunchyroid", {
         [T("TITLE")]: "Episódio 11",
@@ -150,6 +171,11 @@ describe("interpretar: o que cada streaming publica", () => {
       episodio: 11,
       temporada: null,
     });
+  });
+
+  it("Netflix: o TITLE sozinho é o episódio, nunca a série", () => {
+    const a = interpretar(sessao("com.netflix.mediaclient", { [T("TITLE")]: "Piloto" }));
+    expect(a).toMatchObject({ serie: null, tituloDoEpisodio: "Piloto", idNoStreaming: null });
   });
 
   it("Crunchyroll: série e título quando vierem como na tela (E11 - …)", () => {

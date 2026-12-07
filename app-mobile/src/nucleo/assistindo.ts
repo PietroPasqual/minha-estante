@@ -8,10 +8,10 @@
 //   HBO Max   TITLE "Velhos Conhecidos" · DISPLAY_SUBTITLE "A Glória Eterna"
 //                                                         sem temporada e número
 //   Disney+   TITLE "Cavaleiro da Lua" · DISPLAY_SUBTITLE "T1:E2 Invoque o Traje"
-//   Crunchyroll  (só pelo dumpsys) "Episódio 11"                   sem a série
+//   Crunchyroll  TITLE "Gerente Oji e as coisas fofinhas" (o EPISÓDIO), MEDIA_ID
+//                                              sem a série e sem o número
 //
-// Os três primeiros publicam DURATION. O Crunchyroll ainda não foi lido pelo
-// módulo.
+// Os quatro publicam DURATION.
 //
 // Ninguém publica tudo. Por isso cada campo pode faltar, e quem consome
 // decide o que fazer com o que falta: o núcleo não inventa.
@@ -60,22 +60,25 @@ export type Assistindo = {
   duracaoMs: number | null;
   // posição / duração, entre 0 e 1; null sem as duas.
   fracao: number | null;
+  // o id do episódio no streaming (MEDIA_ID), quando publicado.
+  idNoStreaming: string | null;
 };
 
 const CHAVE = (nome: string) => `android.media.metadata.${nome}`;
 
-// A ordem em que um texto vira candidato a nome da série. Os campos de
-// "álbum" e "artista" vêm antes porque é neles que um player de vídeo
-// costuma pôr a série; o título vem por último porque, quando há episódio,
-// ele costuma ser o do episódio.
-const ORDEM_DA_SERIE = [
-  "ALBUM",
-  "ALBUM_ARTIST",
-  "ARTIST",
-  "DISPLAY_SUBTITLE",
-  "DISPLAY_TITLE",
-  "TITLE",
-].map(CHAVE);
+// Onde cada app pode pôr o nome da série, na ordem. Álbum e artista valem
+// para todos (é onde um player costuma pôr a série, e nenhum dos quatro os
+// usa hoje para outra coisa). O resto foi medido no aparelho, e muda de app
+// para app: o TITLE é a série no Disney+, mas é o título do EPISÓDIO na
+// Netflix, no HBO Max e no Crunchyroll — tomá-lo por série lá seria casar
+// "Gerente Oji e as coisas fofinhas" com uma obra que não existe.
+const COMUNS = ["ALBUM", "ALBUM_ARTIST", "ARTIST"];
+const ORDEM_DA_SERIE: Record<Streaming, string[]> = {
+  netflix: COMUNS.map(CHAVE),
+  max: [...COMUNS, "DISPLAY_SUBTITLE"].map(CHAVE),
+  disney: [...COMUNS, "TITLE", "DISPLAY_TITLE"].map(CHAVE),
+  crunchyroll: COMUNS.map(CHAVE),
+};
 
 const NOMES_DE_APP = new Set([
   "netflix",
@@ -195,7 +198,7 @@ export function interpretar(s: SessaoBruta): Assistindo | null {
     v.trim() !== tituloDoEpisodio &&
     !NOMES_DE_APP.has(v.trim().toLowerCase());
   let serie: string | null = null;
-  for (const chave of ORDEM_DA_SERIE) {
+  for (const chave of ORDEM_DA_SERIE[streaming]) {
     const v = md[chave];
     if (typeof v === "string" && v.trim() !== "" && ehCandidato(chave, v)) {
       serie = v.trim();
@@ -204,8 +207,8 @@ export function interpretar(s: SessaoBruta): Assistindo | null {
   }
 
   // Um TITLE que não é a série nem diz "Episódio N" é o título do episódio:
-  // o HBO Max publica "Velhos Conhecidos" ali e a série no subtítulo, sem
-  // número nenhum. No Disney+ o TITLE é a própria série, e fica de fora.
+  // o HBO Max publica "Velhos Conhecidos" ali e a série no subtítulo; o
+  // Crunchyroll, só o título. No Disney+ o TITLE é a série, e fica de fora.
   if (tituloDoEpisodio === null) {
     const titulo = md[CHAVE("TITLE")];
     if (
@@ -216,6 +219,12 @@ export function interpretar(s: SessaoBruta): Assistindo | null {
       tituloDoEpisodio = titulo.trim();
     }
   }
+
+  // O id do episódio no próprio streaming, quando ele publica (o Crunchyroll
+  // publica "GE00385447PTBR"; o HBO Max, vazio). Serve para casar depois.
+  const idBruto = md[CHAVE("MEDIA_ID")];
+  const idNoStreaming =
+    typeof idBruto === "string" && idBruto.trim() !== "" ? idBruto.trim() : null;
 
   const duracaoBruta = md[CHAVE("DURATION")];
   const duracaoMs = typeof duracaoBruta === "number" && duracaoBruta > 0 ? duracaoBruta : null;
@@ -232,6 +241,7 @@ export function interpretar(s: SessaoBruta): Assistindo | null {
     posicaoMs,
     duracaoMs,
     fracao,
+    idNoStreaming,
   };
 }
 

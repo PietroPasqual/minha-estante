@@ -6,7 +6,7 @@ Situação: proposta — primeira fase (ler e mostrar); gravar na estante fica p
 ## Contexto
 
 O visto automático de episódio precisa saber o que a pessoa está assistindo
-fora do app. No Android, todo player publica uma *sessão de mídia*
+fora do app. No Android, todo player publica uma _sessão de mídia_
 (`MediaSession`): estado, posição e um pacote de textos (metadata). No iOS
 não existe API pública que leia a sessão de outro app — o recurso é só
 Android.
@@ -15,26 +15,32 @@ Antes de escrever código, o que cada streaming publica foi medido num
 Galaxy S25 Ultra com `adb shell dumpsys media_session` (tocando, pausado,
 depois de avançar a barra, no próximo episódio e em segundo plano):
 
-| app | o que aparece | série | temporada | episódio | posição | próximo ep. |
-| --- | --- | --- | --- | --- | --- | --- |
-| Netflix | `Um Jogo de Fé` · `T1:E1 - Um Jogo de Fé` | não | sim | sim | sim, por evento | metadata troca, posição 0 |
-| HBO Max | `Episódio 1` · `Masterchef: Profissionais Brasil` | sim | não | sim | sim | metadata troca |
-| Disney+ | `Cavaleiro da Lua` | sim | não | não | sim | só a posição volta a 0 |
-| Crunchyroll | `Episódio 11` | não | não | sim | sim | não testado |
+| app         | o que aparece                                     | série | temporada | episódio | posição         | próximo ep.               |
+| ----------- | ------------------------------------------------- | ----- | --------- | -------- | --------------- | ------------------------- |
+| Netflix     | `Um Jogo de Fé` · `T1:E1 - Um Jogo de Fé`         | não   | sim       | sim      | sim, por evento | metadata troca, posição 0 |
+| HBO Max     | `Episódio 1` · `Masterchef: Profissionais Brasil` | sim   | não       | sim      | sim             | metadata troca            |
+| Disney+     | `Cavaleiro da Lua`                                | sim   | não       | não      | sim             | só a posição volta a 0    |
+| Crunchyroll | `Episódio 11`                                     | não   | não       | sim      | sim             | não testado               |
 
 O `dumpsys` mostra só três textos; os apps publicam mais chaves. Com o
 módulo instalado no mesmo aparelho, a leitura chave por chave mudou o
 quadro — o Disney+ publica o episódio, e todos publicam a duração:
 
-| app | chaves de texto | série | T / E | título do ep. | duração |
-| --- | --- | --- | --- | --- | --- |
-| Netflix | `TITLE`/`DISPLAY_TITLE` "Piloto", `DISPLAY_SUBTITLE` "T1:E1 - Piloto" | não | sim | sim | sim |
-| HBO Max | `TITLE`/`DISPLAY_TITLE` "Velhos Conhecidos", `DISPLAY_SUBTITLE` "A Glória Eterna", URIs de arte, `MEDIA_ID` vazio | sim | não | sim | sim |
-| Disney+ | `TITLE` "Cavaleiro da Lua", `DISPLAY_SUBTITLE` "T1:E2 Invoque o Traje" | sim | sim | sim | sim |
-| Crunchyroll | não lido pelo módulo ainda | — | — | — | — |
+| app         | chaves de texto                                                                                                                  | série | T / E | título do ep. | duração |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------- | ----- | ----- | ------------- | ------- |
+| Netflix     | `TITLE`/`DISPLAY_TITLE` "Piloto", `DISPLAY_SUBTITLE` "T1:E1 - Piloto"                                                            | não   | sim   | sim           | sim     |
+| HBO Max     | `TITLE`/`DISPLAY_TITLE` "Velhos Conhecidos", `DISPLAY_SUBTITLE` "A Glória Eterna", URIs de arte, `MEDIA_ID` vazio                | sim   | não   | sim           | sim     |
+| Disney+     | `TITLE` "Cavaleiro da Lua", `DISPLAY_SUBTITLE` "T1:E2 Invoque o Traje"                                                           | sim   | sim   | sim           | sim     |
+| Crunchyroll | `TITLE`/`DISPLAY_TITLE` "Gerente Oji e as coisas fofinhas", `MEDIA_ID` "GE00385447PTBR", `ARTIST` e `DISPLAY_DESCRIPTION` vazios | não   | não   | sim           | sim     |
 
 No HBO Max, quando o episódio não tem nome, o título vem genérico
 ("Episódio 1") e aí o número sai dele.
+
+O `TITLE` muda de sentido de app para app: é a série no Disney+ e o título
+do episódio nos outros três. Por isso a ordem em que o núcleo procura a
+série é por app, e o `TITLE` só entra nela no Disney+. O Crunchyroll é o
+único que publica um id do episódio (`MEDIA_ID`); o núcleo o entrega como
+`idNoStreaming`, para casar depois.
 
 ## A decisão
 
@@ -70,16 +76,27 @@ relógio desde o boot que o próprio módulo lê junto.
 as chaves cruas. É com ela que se confere, no aparelho, em que chave cada
 app põe a série — e os testes são ajustados com as chaves reais.
 
+**Quando um episódio conta como assistido.** `nucleo/episodioAssistido.ts`
+recebe as leituras em sequência e aponta o episódio quando duas coisas
+valem juntas: a posição chegou a 80% da duração, e um quarto da duração
+foi assistido de verdade. O tempo assistido entre duas leituras é o menor
+entre o que o relógio andou e o que a posição andou — pausar, avançar a
+barra ou voltar não somam. Continuar de onde parou conta. Sem duração,
+nunca conta. O episódio é identificado pelo `MEDIA_ID` quando há, senão
+por tudo o que o app publicou. A tela mostra os apontados numa lista,
+enquanto está aberta; nada é gravado.
+
 ## O que fica para depois
 
-- Gravar na estante: casar a série com uma obra, o limite do "visto"
-  (80% da duração, quando ela vier) e a troca de metadata como fim do
-  episódio anterior. Depende das decisões abertas no documento de
-  validação do visto automático.
+- Gravar na estante: casar o episódio apontado com uma obra, se o limite
+  de 80% fica fixo ou vira ajuste, e acompanhar com a tela fechada (hoje
+  só se acompanha com `/assistindo` aberta). Depende das decisões abertas
+  no documento de validação do visto automático.
 - A Netflix não publica a série, e o HBO Max não publica temporada nem
   número: nos dois, o episódio é casado pelo título, com a série vinda do
   catálogo (Netflix) ou o número vindo da lista de episódios (HBO Max).
-- Ler o Crunchyroll com o módulo.
+- O Crunchyroll só publica o título do episódio e o id: casar pede o
+  catálogo (pelo título ou pelo id).
 - A Play Store trata o acesso a notificações como permissão sensível; a
   justificativa precisa estar pronta antes de um build de loja.
 - Entrada no menu e texto final da tela.

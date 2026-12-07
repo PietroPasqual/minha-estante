@@ -1,5 +1,5 @@
 import { Stack } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Text, View } from "react-native";
 
 import { BotaoDeAcao } from "@/componentes/Formulario";
@@ -13,6 +13,7 @@ import {
   rotuloDoEpisodio,
   type SessaoBruta,
 } from "@/nucleo/assistindo";
+import { acompanhar, type Acompanhamento, type EpisodioVisto } from "@/nucleo/episodioAssistido";
 import {
   abrirAjustesDeAcesso,
   disponivel,
@@ -25,17 +26,26 @@ import {
 // A primeira tela do visto automático: mostra o que os streamings publicam
 // agora, interpretado e em bruto. O bruto fica à vista de propósito nesta
 // fase — é com ele que se confere, no aparelho, em que chave cada app põe a
-// série e o episódio. Ainda não grava nada na estante.
+// série e o episódio. Ainda não grava nada na estante: os episódios que
+// passam do limite só aparecem numa lista, enquanto a tela está aberta.
 export default function AssistindoAgora() {
   const { cor } = useTema();
   const [acesso, setAcesso] = useState(temAcesso);
   // A primeira leitura já no estado inicial; depois, só por evento.
   const [sessoes, setSessoes] = useState<SessaoBruta[]>(() => (temAcesso() ? lerSessoes() : []));
 
+  const acompanhamento = useRef<Acompanhamento>({});
+  const [vistos, setVistos] = useState<EpisodioVisto[]>([]);
+
   const reler = useCallback(() => {
     const ok = temAcesso();
+    const lidas = ok ? lerSessoes() : [];
     setAcesso(ok);
-    setSessoes(ok ? lerSessoes() : []);
+    setSessoes(lidas);
+    const leituras = lidas.map(interpretar).filter((a) => a !== null);
+    const r = acompanhar(acompanhamento.current, leituras, Date.now());
+    acompanhamento.current = r.acompanhamento;
+    if (r.vistos.length > 0) setVistos((v) => [...r.vistos, ...v]);
   }, []);
 
   // Relê ao voltar dos Ajustes (onde o acesso é concedido) e a cada mudança
@@ -117,6 +127,25 @@ export default function AssistindoAgora() {
             </View>
           );
         })
+      )}
+
+      {vistos.length > 0 && (
+        <View style={{ gap: espaco.apertado, marginTop: espaco.padrao }}>
+          <TituloDeSecao>Contaria como assistido</TituloDeSecao>
+          {vistos.map((v, i) => (
+            <Text key={i} style={fraco}>
+              {[
+                NOME_DO_STREAMING[v.streaming],
+                v.serie,
+                rotuloDoEpisodio(v),
+                v.tituloDoEpisodio,
+                `${relogio(v.assistidoMs)} assistidos de ${relogio(v.duracaoMs)}`,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </Text>
+          ))}
+        </View>
       )}
     </Tela>
   );
