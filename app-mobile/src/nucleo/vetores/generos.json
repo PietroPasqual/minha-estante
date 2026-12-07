@@ -145,72 +145,33 @@
   ],
   "oferecer": [
     {
-      "generos": [
-        "Action",
-        "Drama",
-        "Slice of Life"
-      ],
-      "tags": [
-        "ação",
-        "seinen"
-      ],
-      "oferecidos": [
-        "Drama",
-        "Cotidiano"
-      ]
+      "generos": ["Action", "Drama", "Slice of Life"],
+      "tags": ["ação", "seinen"],
+      "oferecidos": ["Drama", "Cotidiano"]
     },
     {
-      "generos": [
-        "Action",
-        "Ação",
-        "action"
-      ],
+      "generos": ["Action", "Ação", "action"],
       "tags": [],
-      "oferecidos": [
-        "Ação"
-      ]
+      "oferecidos": ["Ação"]
     },
     {
-      "generos": [
-        "Fantasia",
-        "Mistério"
-      ],
-      "tags": [
-        " FANTASIA ",
-        "misterio"
-      ],
+      "generos": ["Fantasia", "Mistério"],
+      "tags": [" FANTASIA ", "misterio"],
       "oferecidos": []
     },
     {
-      "generos": [
-        "Dark Fantasy",
-        "Isekai"
-      ],
+      "generos": ["Dark Fantasy", "Isekai"],
       "tags": [],
-      "oferecidos": [
-        "Dark Fantasy",
-        "Isekai"
-      ]
+      "oferecidos": ["Dark Fantasy", "Isekai"]
     },
     {
-      "generos": [
-        "",
-        null,
-        "Romance"
-      ],
-      "tags": [
-        null,
-        ""
-      ],
-      "oferecidos": [
-        "Romance"
-      ]
+      "generos": ["", null, "Romance"],
+      "tags": [null, ""],
+      "oferecidos": ["Romance"]
     },
     {
       "generos": [],
-      "tags": [
-        "x"
-      ],
+      "tags": ["x"],
       "oferecidos": []
     },
     {

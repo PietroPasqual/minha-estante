@@ -172,9 +172,7 @@
             "tags": []
           }
         ],
-        "notas": [
-          8
-        ],
+        "notas": [8],
         "histograma": {
           "barras": [
             {
@@ -258,12 +256,7 @@
             "tags": []
           }
         ],
-        "notas": [
-          7,
-          8,
-          9,
-          6
-        ],
+        "notas": [7, 8, 9, 6],
         "histograma": {
           "barras": [
             {
@@ -353,13 +346,7 @@
             "tags": []
           }
         ],
-        "notas": [
-          9.5,
-          10,
-          0.4,
-          7.5,
-          3
-        ],
+        "notas": [9.5, 10, 0.4, 7.5, 3],
         "histograma": {
           "barras": [
             {
@@ -449,13 +436,7 @@
             "tags": []
           }
         ],
-        "notas": [
-          9,
-          9,
-          9,
-          10,
-          9
-        ],
+        "notas": [9, 9, 9, 10, 9],
         "histograma": {
           "barras": [
             {
@@ -545,13 +526,7 @@
             "tags": []
           }
         ],
-        "notas": [
-          6,
-          6,
-          7,
-          6,
-          6
-        ],
+        "notas": [6, 6, 7, 6, 6],
         "histograma": {
           "barras": [
             {
@@ -647,14 +622,7 @@
             "tags": []
           }
         ],
-        "notas": [
-          1,
-          10,
-          2,
-          10,
-          1,
-          9
-        ],
+        "notas": [1, 10, 2, 10, 1, 9],
         "histograma": {
           "barras": [
             {
@@ -756,15 +724,7 @@
             "tags": []
           }
         ],
-        "notas": [
-          10,
-          10,
-          7,
-          6,
-          10,
-          10,
-          9
-        ],
+        "notas": [10, 10, 7, 6, 10, 10, 9],
         "histograma": {
           "barras": [
             {
@@ -854,13 +814,7 @@
             "tags": []
           }
         ],
-        "notas": [
-          4,
-          6,
-          8,
-          3,
-          5
-        ],
+        "notas": [4, 6, 8, 3, 5],
         "histograma": {
           "barras": [
             {
@@ -950,13 +904,7 @@
             "tags": []
           }
         ],
-        "notas": [
-          7,
-          5,
-          8,
-          9,
-          6
-        ],
+        "notas": [7, 5, 8, 9, 6],
         "histograma": {
           "barras": [
             {
@@ -1052,14 +1000,7 @@
             "tags": []
           }
         ],
-        "notas": [
-          6,
-          8,
-          6,
-          8,
-          6,
-          8
-        ],
+        "notas": [6, 8, 6, 8, 6, 8],
         "histograma": {
           "barras": [
             {
@@ -1155,14 +1096,7 @@
             "tags": []
           }
         ],
-        "notas": [
-          5,
-          9,
-          5,
-          9,
-          5,
-          9
-        ],
+        "notas": [5, 9, 5, 9, 5, 9],
         "histograma": {
           "barras": [
             {
@@ -1258,14 +1192,7 @@
             "tags": []
           }
         ],
-        "notas": [
-          10,
-          7,
-          10,
-          7,
-          10,
-          7
-        ],
+        "notas": [10, 7, 10, 7, 10, 7],
         "histograma": {
           "barras": [
             {
@@ -1355,13 +1282,7 @@
             "tags": []
           }
         ],
-        "notas": [
-          4,
-          8,
-          4,
-          8,
-          6
-        ],
+        "notas": [4, 8, 4, 8, 6],
         "histograma": {
           "barras": [
             {
@@ -1434,10 +1355,7 @@
           },
           null
         ],
-        "notas": [
-          8,
-          9
-        ],
+        "notas": [8, 9],
         "histograma": {
           "barras": [
             {
@@ -1536,15 +1454,10 @@
       {
         "obras": [
           {
-            "tags": [
-              "Ação",
-              "reler depois"
-            ]
+            "tags": ["Ação", "reler depois"]
           },
           {
-            "tags": [
-              "reler depois"
-            ]
+            "tags": ["reler depois"]
           },
           {
             "tags": []
@@ -1553,9 +1466,7 @@
             "tags": null
           },
           {
-            "tags": [
-              "romance"
-            ]
+            "tags": ["romance"]
           }
         ],
         "n": 3
@@ -1572,9 +1483,7 @@
         "chapter": 100,
         "last_chapter": 100,
         "created_at": "2026-01-01T12:00:00Z",
-        "finalizacoes": [
-          "2026-01-08T12:00:00Z"
-        ],
+        "finalizacoes": ["2026-01-08T12:00:00Z"],
         "releituras": []
       },
       {
@@ -1585,9 +1494,7 @@
         "chapter": 28,
         "last_chapter": 28,
         "created_at": "2026-02-01T10:00:00Z",
-        "finalizacoes": [
-          "2026-02-01T20:00:00Z"
-        ],
+        "finalizacoes": ["2026-02-01T20:00:00Z"],
         "releituras": []
       },
       {
@@ -1598,13 +1505,8 @@
         "chapter": 162,
         "last_chapter": 162,
         "created_at": "2025-01-01T12:00:00Z",
-        "finalizacoes": [
-          "2025-03-01T12:00:00Z",
-          "2025-06-10T12:00:00Z"
-        ],
-        "releituras": [
-          "2025-06-01T12:00:00Z"
-        ]
+        "finalizacoes": ["2025-03-01T12:00:00Z", "2025-06-10T12:00:00Z"],
+        "releituras": ["2025-06-01T12:00:00Z"]
       },
       {
         "id": "d",
@@ -1614,9 +1516,7 @@
         "chapter": 40,
         "last_chapter": 40,
         "created_at": "2026-05-01T12:00:00Z",
-        "finalizacoes": [
-          "2026-04-01T12:00:00Z"
-        ],
+        "finalizacoes": ["2026-04-01T12:00:00Z"],
         "releituras": []
       },
       {
@@ -1638,9 +1538,7 @@
         "chapter": 0,
         "last_chapter": 320,
         "created_at": "2026-06-01T12:00:00Z",
-        "finalizacoes": [
-          "2026-06-11T12:00:00Z"
-        ],
+        "finalizacoes": ["2026-06-11T12:00:00Z"],
         "releituras": []
       },
       {
@@ -1650,9 +1548,7 @@
         "status": "finalizado",
         "chapter": 120,
         "last_chapter": 120,
-        "finalizacoes": [
-          "2026-07-01T12:00:00Z"
-        ],
+        "finalizacoes": ["2026-07-01T12:00:00Z"],
         "releituras": []
       },
       {
@@ -1663,9 +1559,7 @@
         "chapter": 120,
         "last_chapter": 120,
         "created_at": "2026-08-01T12:00:00Z",
-        "finalizacoes": [
-          "2026-08-08T12:00:00Z"
-        ],
+        "finalizacoes": ["2026-08-08T12:00:00Z"],
         "releituras": []
       },
       {
@@ -1676,9 +1570,7 @@
         "chapter": 0,
         "last_chapter": null,
         "created_at": "2026-08-01T12:00:00Z",
-        "finalizacoes": [
-          "2026-08-03T12:00:00Z"
-        ],
+        "finalizacoes": ["2026-08-03T12:00:00Z"],
         "releituras": []
       },
       {
@@ -1689,13 +1581,8 @@
         "chapter": 30,
         "last_chapter": 30,
         "created_at": "2025-01-01T12:00:00Z",
-        "finalizacoes": [
-          "2025-03-01T12:00:00Z",
-          "2025-05-01T12:00:00Z"
-        ],
-        "releituras": [
-          "2025-06-01T12:00:00Z"
-        ]
+        "finalizacoes": ["2025-03-01T12:00:00Z", "2025-05-01T12:00:00Z"],
+        "releituras": ["2025-06-01T12:00:00Z"]
       },
       {
         "id": "l",
@@ -1705,9 +1592,7 @@
         "chapter": 60,
         "last_chapter": 60,
         "created_at": "2026-01-01T00:00:00Z",
-        "finalizacoes": [
-          "2026-01-03T20:00:00Z"
-        ],
+        "finalizacoes": ["2026-01-03T20:00:00Z"],
         "releituras": []
       },
       {
@@ -1718,11 +1603,7 @@
         "chapter": 5,
         "last_chapter": 5,
         "created_at": "não é data",
-        "finalizacoes": [
-          "também não",
-          42,
-          null
-        ],
+        "finalizacoes": ["também não", 42, null],
         "releituras": "nem lista"
       }
     ],
@@ -1855,20 +1736,7 @@
     "estantes": [
       {
         "nome": "toda",
-        "ids": [
-          "a",
-          "b",
-          "c",
-          "d",
-          "e",
-          "f",
-          "g",
-          "h",
-          "i",
-          "k",
-          "l",
-          "j"
-        ],
+        "ids": ["a", "b", "c", "d", "e", "f", "g", "h", "i", "k", "l", "j"],
         "resumo": {
           "n": 11,
           "mediana": 7,
@@ -1952,11 +1820,7 @@
             "capitulos": 30
           }
         ],
-        "tres": [
-          "b",
-          "f",
-          "l"
-        ]
+        "tres": ["b", "f", "l"]
       },
       {
         "nome": "vazia",
@@ -1975,10 +1839,7 @@
       },
       {
         "nome": "duas leituras: insuficiente",
-        "ids": [
-          "a",
-          "b"
-        ],
+        "ids": ["a", "b"],
         "resumo": {
           "n": 2,
           "mediana": 4,
@@ -2014,18 +1875,11 @@
             "capitulos": 100
           }
         ],
-        "tres": [
-          "b",
-          "a"
-        ]
+        "tres": ["b", "a"]
       },
       {
         "nome": "três leituras: o mínimo",
-        "ids": [
-          "a",
-          "b",
-          "h"
-        ],
+        "ids": ["a", "b", "h"],
         "resumo": {
           "n": 3,
           "mediana": 7,
@@ -2069,18 +1923,11 @@
             "capitulos": 100
           }
         ],
-        "tres": [
-          "b",
-          "h",
-          "a"
-        ]
+        "tres": ["b", "h", "a"]
       },
       {
         "nome": "só pisos",
-        "ids": [
-          "d",
-          "g"
-        ],
+        "ids": ["d", "g"],
         "resumo": {
           "n": 2,
           "mediana": 0,
@@ -2115,50 +1962,27 @@
         "mediana": null
       },
       {
-        "valores": [
-          3
-        ],
+        "valores": [3],
         "mediana": 3
       },
       {
-        "valores": [
-          1,
-          9
-        ],
+        "valores": [1, 9],
         "mediana": 5
       },
       {
-        "valores": [
-          5,
-          1,
-          3
-        ],
+        "valores": [5, 1, 3],
         "mediana": 3
       },
       {
-        "valores": [
-          0,
-          0,
-          7,
-          8
-        ],
+        "valores": [0, 0, 7, 8],
         "mediana": 4
       },
       {
-        "valores": [
-          2,
-          "NaN",
-          4
-        ],
+        "valores": [2, "NaN", 4],
         "mediana": 3
       },
       {
-        "valores": [
-          10,
-          1,
-          2,
-          3
-        ],
+        "valores": [10, 1, 2, 3],
         "mediana": 3
       }
     ],
@@ -2371,21 +2195,14 @@
       {
         "id": "a",
         "status": "finalizado",
-        "finalizacoes": [
-          "2022-05-01T12:00:00Z"
-        ],
+        "finalizacoes": ["2022-05-01T12:00:00Z"],
         "releituras": []
       },
       {
         "id": "b",
         "status": "finalizado",
-        "finalizacoes": [
-          "2025-01-01T02:00:00Z",
-          "2025-06-01T12:00:00Z"
-        ],
-        "releituras": [
-          "2025-03-01T12:00:00Z"
-        ]
+        "finalizacoes": ["2025-01-01T02:00:00Z", "2025-06-01T12:00:00Z"],
+        "releituras": ["2025-03-01T12:00:00Z"]
       },
       {
         "id": "c",
@@ -2396,37 +2213,26 @@
       {
         "id": "d",
         "status": "finalizado",
-        "finalizacoes": [
-          "2025-02-01T12:00:00Z"
-        ],
-        "releituras": [
-          "x",
-          "y"
-        ]
+        "finalizacoes": ["2025-02-01T12:00:00Z"],
+        "releituras": ["x", "y"]
       },
       {
         "id": "e",
         "status": "lendo",
-        "finalizacoes": [
-          "2024-07-01T12:00:00Z"
-        ],
+        "finalizacoes": ["2024-07-01T12:00:00Z"],
         "releituras": []
       },
       {
         "id": "f",
         "status": "finalizado",
-        "finalizacoes": [
-          "data ruim"
-        ],
+        "finalizacoes": ["data ruim"],
         "releituras": []
       },
       {
         "id": "g",
         "status": "lendo",
         "finalizacoes": [],
-        "releituras": [
-          "2025-08-01T12:00:00Z"
-        ]
+        "releituras": ["2025-08-01T12:00:00Z"]
       },
       null
     ],
@@ -2470,16 +2276,7 @@
     "tabelas": [
       {
         "nome": "a estante",
-        "ids": [
-          "a",
-          "b",
-          "c",
-          "d",
-          "e",
-          "f",
-          "g",
-          null
-        ],
+        "ids": ["a", "b", "c", "d", "e", "f", "g", null],
         "linhas": [
           {
             "ano": 2022,
@@ -2522,9 +2319,7 @@
       },
       {
         "nome": "um ano só",
-        "ids": [
-          "d"
-        ],
+        "ids": ["d"],
         "linhas": [
           {
             "ano": 2025,
@@ -2543,10 +2338,7 @@
       },
       {
         "nome": "empate fica com o mais recente",
-        "ids": [
-          "a",
-          "e"
-        ],
+        "ids": ["a", "e"],
         "linhas": [
           {
             "ano": 2022,
@@ -3924,16 +3716,7 @@
           "2026-09-21T03:00:00.000Z",
           "2026-09-28T03:00:00.000Z"
         ],
-        "valores": [
-          6,
-          0,
-          0,
-          0,
-          0,
-          0,
-          4,
-          4.3
-        ]
+        "valores": [6, 0, 0, 0, 0, 0, 4, 4.3]
       },
       {
         "agora": "2026-09-28T00:10:00-03:00",
@@ -3981,16 +3764,7 @@
           "2026-09-21T03:00:00.000Z",
           "2026-09-28T03:00:00.000Z"
         ],
-        "valores": [
-          6,
-          0,
-          0,
-          0,
-          0,
-          0,
-          4,
-          4.3
-        ]
+        "valores": [6, 0, 0, 0, 0, 0, 4, 4.3]
       },
       {
         "agora": "2026-10-04T23:59:00-03:00",
@@ -4038,16 +3812,7 @@
           "2026-09-21T03:00:00.000Z",
           "2026-09-28T03:00:00.000Z"
         ],
-        "valores": [
-          6,
-          0,
-          0,
-          0,
-          0,
-          0,
-          4,
-          4.3
-        ]
+        "valores": [6, 0, 0, 0, 0, 0, 4, 4.3]
       },
       {
         "agora": "2026-03-02T09:00:00-03:00",
@@ -4062,16 +3827,7 @@
           "2026-02-23T03:00:00.000Z",
           "2026-03-02T03:00:00.000Z"
         ],
-        "valores": [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ]
+        "valores": [0, 0, 0, 0, 0, 0, 0, 0]
       }
     ],
     "inicios": [

@@ -4,6 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 
 import { Capa } from "@/componentes/Capa";
+import { BotoesDeImagem, SEM_PERMISSAO_DA_CAMERA } from "@/componentes/BotoesDeImagem";
+import { clienteDeFotos } from "@/recursos/perfil/contexto";
+import { enviarCapaDaObra } from "@/recursos/perfil/fotos";
+import { escolherImagem, type Origem } from "@/recursos/perfil/seletor";
 import { Chip } from "@/componentes/FiltrosDaEstante";
 import { IconeBusca, IconeTipo } from "@/componentes/Icones";
 import { Cartao } from "@/componentes/Cartao";
@@ -67,6 +71,8 @@ export default function EditarObra() {
   const [buscando, setBuscando] = useState<"total" | "volumes" | "sugestoes" | null>(null);
   const [sugestoes, setSugestoes] = useState<SugestaoComNota[] | null>(null);
   const [generos, setGeneros] = useState<string[]>([]);
+  const [enviandoCapa, setEnviandoCapa] = useState(false);
+  const [avisoDaCapa, setAvisoDaCapa] = useState<string | null>(null);
   // Qual pergunta ao catálogo está valendo: a resposta de uma busca
   // anterior (ou de antes de trocar o tipo) não escreve na tela de agora.
   const vez = useRef(0);
@@ -166,6 +172,31 @@ export default function EditarObra() {
         setDica("Não consegui vincular agora. A obra salva do mesmo jeito.");
       }
     });
+  };
+
+  // ---------- a capa do aparelho ----------
+  // Sobe para o balde `capas` e põe a URL no campo, como se tivesse sido
+  // colada: ela só vale quando a pessoa salva a obra.
+  const trocarCapa = async (origem: Origem) => {
+    if (!userId || enviandoCapa) return;
+    setAvisoDaCapa(null);
+    setEnviandoCapa(true);
+    try {
+      const e = await escolherImagem(origem, [2, 3]);
+      if (e.estado === "cancelada") return;
+      if (e.estado === "sem-permissao") {
+        setAvisoDaCapa(SEM_PERMISSAO_DA_CAMERA);
+        return;
+      }
+      const r = await enviarCapaDaObra(clienteDeFotos(), userId, e.imagem);
+      if (r.estado === "erro") setAvisoDaCapa(r.mensagem);
+      else mudar({ capa: r.url ?? "" });
+    } catch (erro) {
+      registrar.aviso("não deu para enviar a capa", erro);
+      setAvisoDaCapa("Não foi possível enviar a capa. Tente de novo.");
+    } finally {
+      setEnviandoCapa(false);
+    }
   };
 
   // ---------- buscar total e capa ----------
@@ -520,6 +551,16 @@ export default function EditarObra() {
               erro={erroDe("capa")}
               semMaiuscula
             />
+            <BotoesDeImagem
+              desligado={enviandoCapa}
+              rotuloDaGaleria={enviandoCapa ? "Enviando…" : "Escolher da galeria"}
+              aoEscolher={(o) => void trocarCapa(o)}
+            />
+            {avisoDaCapa ? (
+              <Text style={{ fontSize: 13, color: cor.red }} accessibilityRole="alert">
+                {avisoDaCapa}
+              </Text>
+            ) : null}
             {f.capa ? (
               <BotaoDeApoio
                 jeito="limpar"

@@ -842,9 +842,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "primeira-pagina"
-      ],
+      "desbloqueadas": ["primeira-pagina"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -1079,9 +1077,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "primeira-pagina"
-      ],
+      "desbloqueadas": ["primeira-pagina"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -1316,9 +1312,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "primeira-pagina"
-      ],
+      "desbloqueadas": ["primeira-pagina"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -1553,10 +1547,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "primeira-pagina",
-        "colecionador"
-      ],
+      "desbloqueadas": ["primeira-pagina", "colecionador"],
       "quantas": 2,
       "progresso": {
         "primeira-pagina": {
@@ -1791,10 +1782,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "primeira-pagina",
-        "colecionador"
-      ],
+      "desbloqueadas": ["primeira-pagina", "colecionador"],
       "quantas": 2,
       "progresso": {
         "primeira-pagina": {
@@ -2264,9 +2252,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "centenario"
-      ],
+      "desbloqueadas": ["centenario"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -2501,9 +2487,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "centenario"
-      ],
+      "desbloqueadas": ["centenario"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -2738,9 +2722,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "centenario"
-      ],
+      "desbloqueadas": ["centenario"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -2975,10 +2957,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "centenario",
-        "devorador"
-      ],
+      "desbloqueadas": ["centenario", "devorador"],
       "quantas": 2,
       "progresso": {
         "primeira-pagina": {
@@ -3213,11 +3192,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "centenario",
-        "devorador",
-        "lendario"
-      ],
+      "desbloqueadas": ["centenario", "devorador", "lendario"],
       "quantas": 3,
       "progresso": {
         "primeira-pagina": {
@@ -3452,10 +3427,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "centenario",
-        "devorador"
-      ],
+      "desbloqueadas": ["centenario", "devorador"],
       "quantas": 2,
       "progresso": {
         "primeira-pagina": {
@@ -3690,11 +3662,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "centenario",
-        "devorador",
-        "lendario"
-      ],
+      "desbloqueadas": ["centenario", "devorador", "lendario"],
       "quantas": 3,
       "progresso": {
         "primeira-pagina": {
@@ -3929,11 +3897,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "centenario",
-        "devorador",
-        "lendario"
-      ],
+      "desbloqueadas": ["centenario", "devorador", "lendario"],
       "quantas": 3,
       "progresso": {
         "primeira-pagina": {
@@ -4403,9 +4367,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "fim-de-jornada"
-      ],
+      "desbloqueadas": ["fim-de-jornada"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -4640,9 +4602,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "fim-de-jornada"
-      ],
+      "desbloqueadas": ["fim-de-jornada"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -4877,9 +4837,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "fim-de-jornada"
-      ],
+      "desbloqueadas": ["fim-de-jornada"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -5114,10 +5072,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "fim-de-jornada",
-        "maratonista"
-      ],
+      "desbloqueadas": ["fim-de-jornada", "maratonista"],
       "quantas": 2,
       "progresso": {
         "primeira-pagina": {
@@ -5352,11 +5307,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "fim-de-jornada",
-        "maratonista",
-        "ponto-final"
-      ],
+      "desbloqueadas": ["fim-de-jornada", "maratonista", "ponto-final"],
       "quantas": 3,
       "progresso": {
         "primeira-pagina": {
@@ -5826,9 +5777,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "coracao-dividido"
-      ],
+      "desbloqueadas": ["coracao-dividido"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -6063,9 +6012,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "coracao-dividido"
-      ],
+      "desbloqueadas": ["coracao-dividido"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -6535,9 +6482,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "critico"
-      ],
+      "desbloqueadas": ["critico"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -6772,10 +6717,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "critico",
-        "juri-exigente"
-      ],
+      "desbloqueadas": ["critico", "juri-exigente"],
       "quantas": 2,
       "progresso": {
         "primeira-pagina": {
@@ -7245,9 +7187,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "velocista"
-      ],
+      "desbloqueadas": ["velocista"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -7482,9 +7422,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "velocista"
-      ],
+      "desbloqueadas": ["velocista"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -7954,9 +7892,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "organizado"
-      ],
+      "desbloqueadas": ["organizado"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -8191,9 +8127,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "organizado"
-      ],
+      "desbloqueadas": ["organizado"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -8428,10 +8362,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "primeira-pagina",
-        "colecionador"
-      ],
+      "desbloqueadas": ["primeira-pagina", "colecionador"],
       "quantas": 2,
       "progresso": {
         "primeira-pagina": {
@@ -8666,11 +8597,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "primeira-pagina",
-        "colecionador",
-        "biblioteca"
-      ],
+      "desbloqueadas": ["primeira-pagina", "colecionador", "biblioteca"],
       "quantas": 3,
       "progresso": {
         "primeira-pagina": {
@@ -8905,11 +8832,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "primeira-pagina",
-        "colecionador",
-        "biblioteca"
-      ],
+      "desbloqueadas": ["primeira-pagina", "colecionador", "biblioteca"],
       "quantas": 3,
       "progresso": {
         "primeira-pagina": {
@@ -9144,11 +9067,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "centenario",
-        "devorador",
-        "lendario"
-      ],
+      "desbloqueadas": ["centenario", "devorador", "lendario"],
       "quantas": 3,
       "progresso": {
         "primeira-pagina": {
@@ -9383,12 +9302,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "centenario",
-        "devorador",
-        "lendario",
-        "imortal"
-      ],
+      "desbloqueadas": ["centenario", "devorador", "lendario", "imortal"],
       "quantas": 4,
       "progresso": {
         "primeira-pagina": {
@@ -9623,13 +9537,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "centenario",
-        "devorador",
-        "lendario",
-        "imortal",
-        "alem-do-horizonte"
-      ],
+      "desbloqueadas": ["centenario", "devorador", "lendario", "imortal", "alem-do-horizonte"],
       "quantas": 5,
       "progresso": {
         "primeira-pagina": {
@@ -9864,10 +9772,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "fim-de-jornada",
-        "maratonista"
-      ],
+      "desbloqueadas": ["fim-de-jornada", "maratonista"],
       "quantas": 2,
       "progresso": {
         "primeira-pagina": {
@@ -10102,11 +10007,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "fim-de-jornada",
-        "maratonista",
-        "ponto-final"
-      ],
+      "desbloqueadas": ["fim-de-jornada", "maratonista", "ponto-final"],
       "quantas": 3,
       "progresso": {
         "primeira-pagina": {
@@ -10341,11 +10242,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "fim-de-jornada",
-        "maratonista",
-        "ponto-final"
-      ],
+      "desbloqueadas": ["fim-de-jornada", "maratonista", "ponto-final"],
       "quantas": 3,
       "progresso": {
         "primeira-pagina": {
@@ -10580,9 +10477,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "coracao-dividido"
-      ],
+      "desbloqueadas": ["coracao-dividido"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -10817,10 +10712,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "coracao-dividido",
-        "apaixonado"
-      ],
+      "desbloqueadas": ["coracao-dividido", "apaixonado"],
       "quantas": 2,
       "progresso": {
         "primeira-pagina": {
@@ -11055,10 +10947,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "coracao-dividido",
-        "apaixonado"
-      ],
+      "desbloqueadas": ["coracao-dividido", "apaixonado"],
       "quantas": 2,
       "progresso": {
         "primeira-pagina": {
@@ -11528,9 +11417,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "escalada"
-      ],
+      "desbloqueadas": ["escalada"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -11765,9 +11652,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "escalada"
-      ],
+      "desbloqueadas": ["escalada"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -12237,9 +12122,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "multimidia"
-      ],
+      "desbloqueadas": ["multimidia"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -12474,10 +12357,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "multimidia",
-        "sem-preferencia"
-      ],
+      "desbloqueadas": ["multimidia", "sem-preferencia"],
       "quantas": 2,
       "progresso": {
         "primeira-pagina": {
@@ -12712,9 +12592,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "multimidia"
-      ],
+      "desbloqueadas": ["multimidia"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -12949,10 +12827,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "multimidia",
-        "sem-preferencia"
-      ],
+      "desbloqueadas": ["multimidia", "sem-preferencia"],
       "quantas": 2,
       "progresso": {
         "primeira-pagina": {
@@ -13187,10 +13062,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "multimidia",
-        "sem-preferencia"
-      ],
+      "desbloqueadas": ["multimidia", "sem-preferencia"],
       "quantas": 2,
       "progresso": {
         "primeira-pagina": {
@@ -13660,9 +13532,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "cinefilo"
-      ],
+      "desbloqueadas": ["cinefilo"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -13897,9 +13767,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "cinefilo"
-      ],
+      "desbloqueadas": ["cinefilo"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -14369,9 +14237,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "rato-de-biblioteca"
-      ],
+      "desbloqueadas": ["rato-de-biblioteca"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -14606,9 +14472,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "rato-de-biblioteca"
-      ],
+      "desbloqueadas": ["rato-de-biblioteca"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -15078,9 +14942,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "estante-ilustrada"
-      ],
+      "desbloqueadas": ["estante-ilustrada"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -15315,9 +15177,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "estante-ilustrada"
-      ],
+      "desbloqueadas": ["estante-ilustrada"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -15787,9 +15647,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "anotador"
-      ],
+      "desbloqueadas": ["anotador"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -16024,9 +15882,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "anotador"
-      ],
+      "desbloqueadas": ["anotador"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -16496,9 +16352,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "arquivista"
-      ],
+      "desbloqueadas": ["arquivista"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -16733,9 +16587,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "arquivista"
-      ],
+      "desbloqueadas": ["arquivista"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -17205,9 +17057,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "sociavel"
-      ],
+      "desbloqueadas": ["sociavel"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -17442,9 +17292,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "sociavel"
-      ],
+      "desbloqueadas": ["sociavel"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -17679,9 +17527,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "sociavel"
-      ],
+      "desbloqueadas": ["sociavel"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -17916,10 +17762,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "sociavel",
-        "rede-formada"
-      ],
+      "desbloqueadas": ["sociavel", "rede-formada"],
       "quantas": 2,
       "progresso": {
         "primeira-pagina": {
@@ -18154,10 +17997,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "sociavel",
-        "rede-formada"
-      ],
+      "desbloqueadas": ["sociavel", "rede-formada"],
       "quantas": 2,
       "progresso": {
         "primeira-pagina": {
@@ -18627,9 +18467,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "boa-indicacao"
-      ],
+      "desbloqueadas": ["boa-indicacao"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -18864,9 +18702,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "boa-indicacao"
-      ],
+      "desbloqueadas": ["boa-indicacao"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -19336,9 +19172,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "fila-cheia"
-      ],
+      "desbloqueadas": ["fila-cheia"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -19573,9 +19407,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "fila-cheia"
-      ],
+      "desbloqueadas": ["fila-cheia"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -20045,9 +19877,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "malabarista"
-      ],
+      "desbloqueadas": ["malabarista"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -20282,9 +20112,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "malabarista"
-      ],
+      "desbloqueadas": ["malabarista"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -20519,9 +20347,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "escalada"
-      ],
+      "desbloqueadas": ["escalada"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -20756,10 +20582,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "escalada",
-        "saga-sem-fim"
-      ],
+      "desbloqueadas": ["escalada", "saga-sem-fim"],
       "quantas": 2,
       "progresso": {
         "primeira-pagina": {
@@ -20994,10 +20817,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "escalada",
-        "saga-sem-fim"
-      ],
+      "desbloqueadas": ["escalada", "saga-sem-fim"],
       "quantas": 2,
       "progresso": {
         "primeira-pagina": {
@@ -21232,12 +21052,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "centenario",
-        "devorador",
-        "lendario",
-        "imortal"
-      ],
+      "desbloqueadas": ["centenario", "devorador", "lendario", "imortal"],
       "quantas": 4,
       "progresso": {
         "primeira-pagina": {
@@ -21472,13 +21287,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "centenario",
-        "devorador",
-        "lendario",
-        "imortal",
-        "alem-do-horizonte"
-      ],
+      "desbloqueadas": ["centenario", "devorador", "lendario", "imortal", "alem-do-horizonte"],
       "quantas": 5,
       "progresso": {
         "primeira-pagina": {
@@ -21713,13 +21522,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "centenario",
-        "devorador",
-        "lendario",
-        "imortal",
-        "alem-do-horizonte"
-      ],
+      "desbloqueadas": ["centenario", "devorador", "lendario", "imortal", "alem-do-horizonte"],
       "quantas": 5,
       "progresso": {
         "primeira-pagina": {
@@ -22189,9 +21992,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "segunda-temporada"
-      ],
+      "desbloqueadas": ["segunda-temporada"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -22426,9 +22227,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "segunda-temporada"
-      ],
+      "desbloqueadas": ["segunda-temporada"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -22898,9 +22697,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "tudo-a-mao"
-      ],
+      "desbloqueadas": ["tudo-a-mao"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -23135,9 +22932,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "tudo-a-mao"
-      ],
+      "desbloqueadas": ["tudo-a-mao"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -23372,9 +23167,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "critico"
-      ],
+      "desbloqueadas": ["critico"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -23609,10 +23402,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "critico",
-        "juri-exigente"
-      ],
+      "desbloqueadas": ["critico", "juri-exigente"],
       "quantas": 2,
       "progresso": {
         "primeira-pagina": {
@@ -23847,10 +23637,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "critico",
-        "juri-exigente"
-      ],
+      "desbloqueadas": ["critico", "juri-exigente"],
       "quantas": 2,
       "progresso": {
         "primeira-pagina": {
@@ -24320,9 +24107,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "padrao-ouro"
-      ],
+      "desbloqueadas": ["padrao-ouro"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -24557,9 +24342,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "padrao-ouro"
-      ],
+      "desbloqueadas": ["padrao-ouro"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -24794,9 +24577,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "organizado"
-      ],
+      "desbloqueadas": ["organizado"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -25031,10 +24812,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "organizado",
-        "taxonomista"
-      ],
+      "desbloqueadas": ["organizado", "taxonomista"],
       "quantas": 2,
       "progresso": {
         "primeira-pagina": {
@@ -25269,10 +25047,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "organizado",
-        "taxonomista"
-      ],
+      "desbloqueadas": ["organizado", "taxonomista"],
       "quantas": 2,
       "progresso": {
         "primeira-pagina": {
@@ -25742,9 +25517,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "em-boa-companhia"
-      ],
+      "desbloqueadas": ["em-boa-companhia"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -25979,9 +25752,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "em-boa-companhia"
-      ],
+      "desbloqueadas": ["em-boa-companhia"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -26216,9 +25987,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "em-boa-companhia"
-      ],
+      "desbloqueadas": ["em-boa-companhia"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -26453,10 +26222,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "em-boa-companhia",
-        "comunidade"
-      ],
+      "desbloqueadas": ["em-boa-companhia", "comunidade"],
       "quantas": 2,
       "progresso": {
         "primeira-pagina": {
@@ -26691,10 +26457,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "em-boa-companhia",
-        "comunidade"
-      ],
+      "desbloqueadas": ["em-boa-companhia", "comunidade"],
       "quantas": 2,
       "progresso": {
         "primeira-pagina": {
@@ -27164,9 +26927,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "um-mes-de-estante"
-      ],
+      "desbloqueadas": ["um-mes-de-estante"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -27401,9 +27162,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "um-mes-de-estante"
-      ],
+      "desbloqueadas": ["um-mes-de-estante"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -27638,9 +27397,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "um-mes-de-estante"
-      ],
+      "desbloqueadas": ["um-mes-de-estante"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -27875,10 +27632,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "um-mes-de-estante",
-        "um-ano-juntos"
-      ],
+      "desbloqueadas": ["um-mes-de-estante", "um-ano-juntos"],
       "quantas": 2,
       "progresso": {
         "primeira-pagina": {
@@ -28113,10 +27867,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "um-mes-de-estante",
-        "um-ano-juntos"
-      ],
+      "desbloqueadas": ["um-mes-de-estante", "um-ano-juntos"],
       "quantas": 2,
       "progresso": {
         "primeira-pagina": {
@@ -28351,9 +28102,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "obra-prima"
-      ],
+      "desbloqueadas": ["obra-prima"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -28588,9 +28337,7 @@
         "fezBackup": false,
         "coruja": false
       },
-      "desbloqueadas": [
-        "meta-batida"
-      ],
+      "desbloqueadas": ["meta-batida"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -28825,9 +28572,7 @@
         "fezBackup": true,
         "coruja": false
       },
-      "desbloqueadas": [
-        "precavido"
-      ],
+      "desbloqueadas": ["precavido"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -29062,9 +28807,7 @@
         "fezBackup": false,
         "coruja": true
       },
-      "desbloqueadas": [
-        "coruja"
-      ],
+      "desbloqueadas": ["coruja"],
       "quantas": 1,
       "progresso": {
         "primeira-pagina": {
@@ -29549,10 +29292,7 @@
           "status": "finalizado",
           "favorite": true,
           "rating": 10,
-          "tags": [
-            "Ação",
-            "reler"
-          ],
+          "tags": ["Ação", "reler"],
           "tipo": "manga",
           "cover_url": "https://c/1.jpg",
           "notes": "li no ônibus",
@@ -29568,9 +29308,7 @@
           "status": "lendo",
           "favorite": false,
           "rating": 9.5,
-          "tags": [
-            "Ação"
-          ],
+          "tags": ["Ação"],
           "tipo": "anime",
           "cover_url": null,
           "notes": "",
@@ -29602,10 +29340,7 @@
           "status": "comecar",
           "favorite": false,
           "rating": null,
-          "tags": [
-            "Drama",
-            "Romance"
-          ],
+          "tags": ["Drama", "Romance"],
           "tipo": "livro",
           "cover_url": null,
           "notes": "",
@@ -29689,10 +29424,7 @@
           "status": "finalizado",
           "favorite": true,
           "rating": 10,
-          "tags": [
-            "Ação",
-            "reler"
-          ],
+          "tags": ["Ação", "reler"],
           "tipo": "manga",
           "cover_url": "https://c/1.jpg",
           "notes": "li no ônibus",
@@ -29708,9 +29440,7 @@
           "status": "lendo",
           "favorite": false,
           "rating": 9.5,
-          "tags": [
-            "Ação"
-          ],
+          "tags": ["Ação"],
           "tipo": "anime",
           "cover_url": null,
           "notes": "",
@@ -29742,10 +29472,7 @@
           "status": "comecar",
           "favorite": false,
           "rating": null,
-          "tags": [
-            "Drama",
-            "Romance"
-          ],
+          "tags": ["Drama", "Romance"],
           "tipo": "livro",
           "cover_url": null,
           "notes": "",
@@ -29834,10 +29561,7 @@
           "status": "finalizado",
           "favorite": true,
           "rating": 10,
-          "tags": [
-            "Ação",
-            "reler"
-          ],
+          "tags": ["Ação", "reler"],
           "tipo": "manga",
           "cover_url": "https://c/1.jpg",
           "notes": "li no ônibus",
@@ -29853,9 +29577,7 @@
           "status": "lendo",
           "favorite": false,
           "rating": 9.5,
-          "tags": [
-            "Ação"
-          ],
+          "tags": ["Ação"],
           "tipo": "anime",
           "cover_url": null,
           "notes": "",
@@ -29910,10 +29632,7 @@
           "status": "finalizado",
           "favorite": true,
           "rating": 10,
-          "tags": [
-            "Ação",
-            "reler"
-          ],
+          "tags": ["Ação", "reler"],
           "tipo": "manga",
           "cover_url": "https://c/1.jpg",
           "notes": "li no ônibus",
@@ -29929,9 +29648,7 @@
           "status": "lendo",
           "favorite": false,
           "rating": 9.5,
-          "tags": [
-            "Ação"
-          ],
+          "tags": ["Ação"],
           "tipo": "anime",
           "cover_url": null,
           "notes": "",
@@ -29986,10 +29703,7 @@
           "status": "finalizado",
           "favorite": true,
           "rating": 10,
-          "tags": [
-            "Ação",
-            "reler"
-          ],
+          "tags": ["Ação", "reler"],
           "tipo": "manga",
           "cover_url": "https://c/1.jpg",
           "notes": "li no ônibus",
@@ -30005,9 +29719,7 @@
           "status": "lendo",
           "favorite": false,
           "rating": 9.5,
-          "tags": [
-            "Ação"
-          ],
+          "tags": ["Ação"],
           "tipo": "anime",
           "cover_url": null,
           "notes": "",
@@ -30316,9 +30028,7 @@
       "madrugada": false
     },
     {
-      "leituras": [
-        null
-      ],
+      "leituras": [null],
       "madrugada": false
     },
     {

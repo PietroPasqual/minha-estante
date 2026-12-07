@@ -144,12 +144,15 @@ const cenarios = [
 ];
 
 // ---------- o executor (o teste do app tem uma cópia dele) ----------
-const b64url = (o) =>
-  Buffer.from(JSON.stringify(o)).toString("base64url");
+const b64url = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
 function fazerToken(descritor) {
   if (descritor === "publicavel") return "sb_publishable_de_teste";
   if (descritor === "anon") return `${b64url({ alg: "ES256" })}.${b64url({ role: "anon" })}.x`;
-  const carga = { sub: `conta-${descritor[0]}`, role: "authenticated", n: Number(descritor.slice(1)) };
+  const carga = {
+    sub: `conta-${descritor[0]}`,
+    role: "authenticated",
+    n: Number(descritor.slice(1)),
+  };
   return `${b64url({ alg: "ES256" })}.${b64url(carga)}.x`;
 }
 
@@ -196,7 +199,7 @@ async function rodar(criar, cenario) {
         const headers = { "x-pedido": String(i) };
         if (x.token !== null) headers.Authorization = `Bearer ${tk(x.token)}`;
         const corpo =
-          x.corpo === "stream" ? new ReadableStream() : x.corpo === "texto" ? "{\"a\":1}" : undefined;
+          x.corpo === "stream" ? new ReadableStream() : x.corpo === "texto" ? '{"a":1}' : undefined;
         const init = { method: corpo ? "POST" : "GET", headers, ...(corpo ? { body: corpo } : {}) };
         const url = `https://exemplo.supabase.co${x.url}`;
         return f(x.endereco === "request" ? new Request(url) : url, init);

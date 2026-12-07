@@ -22,7 +22,14 @@ import { writeFileSync } from "node:fs";
 import { criarPorteiro, segundosDeRetry } from "/tmp/claude-0/web/limite.js";
 import { lerBuscaOpenLibrary } from "/tmp/claude-0/web/openlibrary.js";
 import { limpar } from "/tmp/claude-0/web/sinopse.js";
-import { capaDe, estadoDe, lerFilme, lerLista, lerSerie, mapaDeTemporadas } from "/tmp/claude-0/web/tmdb.js";
+import {
+  capaDe,
+  estadoDe,
+  lerFilme,
+  lerLista,
+  lerSerie,
+  mapaDeTemporadas,
+} from "/tmp/claude-0/web/tmdb.js";
 
 const serie = {
   id: 1396,
@@ -61,15 +68,36 @@ const filme = {
 
 const lista = {
   resultados: [
-    { id: 1396, name: "Breaking Bad", poster_path: "/a.jpg", first_air_date: "2008-01-20", overview: "x", adult: false },
-    { id: 2, original_name: "Só o original", poster_path: null, first_air_date: "abcd", overview: "", adult: true },
+    {
+      id: 1396,
+      name: "Breaking Bad",
+      poster_path: "/a.jpg",
+      first_air_date: "2008-01-20",
+      overview: "x",
+      adult: false,
+    },
+    {
+      id: 2,
+      original_name: "Só o original",
+      poster_path: null,
+      first_air_date: "abcd",
+      overview: "",
+      adult: true,
+    },
     { id: 3, overview: "sem título nenhum" },
   ],
 };
 
 const listaDeFilme = {
   resultados: [
-    { id: 27205, title: "A Origem", poster_path: "/b.jpg", release_date: "2010-07-15", overview: "y", adult: false },
+    {
+      id: 27205,
+      title: "A Origem",
+      poster_path: "/b.jpg",
+      release_date: "2010-07-15",
+      overview: "y",
+      adult: false,
+    },
   ],
 };
 
@@ -99,7 +127,16 @@ const sinopses = [
   "&amp; &quot; &#39; &nbsp;fim",
 ];
 
-const cabecalhos = [null, "", "30", "0", "-5", "5.5", "Wed, 21 Oct 2015 07:28:00 GMT", "texto qualquer"];
+const cabecalhos = [
+  null,
+  "",
+  "30",
+  "0",
+  "-5",
+  "5.5",
+  "Wed, 21 Oct 2015 07:28:00 GMT",
+  "texto qualquer",
+];
 
 const AGORA = Date.parse("2015-10-21T07:27:30Z");
 
@@ -117,29 +154,67 @@ const saida = {
   gerado_de: "app-react/src/lib/{tmdb,openlibrary,limite,sinopse}.js",
   gerado_em: new Date().toISOString().slice(0, 10),
 
-  estadoDe: ["Ended", "Canceled", "Cancelled", "Returning Series", "In Production", "Planned",
-    "Pilot", "Released", "Post Production", "Rumored", "ENDED", " ended ", "", null, "nada disso"]
-    .map((entrada) => ({ entrada, saida: estadoDe(entrada) })),
+  estadoDe: [
+    "Ended",
+    "Canceled",
+    "Cancelled",
+    "Returning Series",
+    "In Production",
+    "Planned",
+    "Pilot",
+    "Released",
+    "Post Production",
+    "Rumored",
+    "ENDED",
+    " ended ",
+    "",
+    null,
+    "nada disso",
+  ].map((entrada) => ({ entrada, saida: estadoDe(entrada) })),
 
-  capaDe: ["/abc.jpg", "  /x.jpg  ", "", null, 42].map((entrada) => ({ entrada, saida: capaDe(entrada) })),
+  capaDe: ["/abc.jpg", "  /x.jpg  ", "", null, 42].map((entrada) => ({
+    entrada,
+    saida: capaDe(entrada),
+  })),
 
   mapaDeTemporadas: [
-    { nome: "com especiais e temporada vazia", entrada: serie.seasons, saida: mapaDeTemporadas(serie.seasons) },
-    { nome: "fora de ordem", entrada: [{ season_number: 2, episode_count: 10 }, { season_number: 1, episode_count: 5 }],
-      saida: mapaDeTemporadas([{ season_number: 2, episode_count: 10 }, { season_number: 1, episode_count: 5 }]) },
+    {
+      nome: "com especiais e temporada vazia",
+      entrada: serie.seasons,
+      saida: mapaDeTemporadas(serie.seasons),
+    },
+    {
+      nome: "fora de ordem",
+      entrada: [
+        { season_number: 2, episode_count: 10 },
+        { season_number: 1, episode_count: 5 },
+      ],
+      saida: mapaDeTemporadas([
+        { season_number: 2, episode_count: 10 },
+        { season_number: 1, episode_count: 5 },
+      ]),
+    },
     { nome: "nada", entrada: null, saida: mapaDeTemporadas(null) },
   ],
 
   lerSerie: [
     { nome: "com total oficial", entrada: serie, saida: lerSerie(serie) },
-    { nome: "sem total oficial, somado das temporadas", entrada: serieSemOficial, saida: lerSerie(serieSemOficial) },
+    {
+      nome: "sem total oficial, somado das temporadas",
+      entrada: serieSemOficial,
+      saida: lerSerie(serieSemOficial),
+    },
     { nome: "sem título", entrada: { id: 9 }, saida: lerSerie({ id: 9 }) },
     { nome: "nulo", entrada: null, saida: lerSerie(null) },
   ],
 
   lerFilme: [
     { nome: "normal", entrada: filme, saida: lerFilme(filme) },
-    { nome: "sem duração", entrada: { ...filme, runtime: 0 }, saida: lerFilme({ ...filme, runtime: 0 }) },
+    {
+      nome: "sem duração",
+      entrada: { ...filme, runtime: 0 },
+      saida: lerFilme({ ...filme, runtime: 0 }),
+    },
     { nome: "sem título", entrada: { id: 9 }, saida: lerFilme({ id: 9 }) },
   ],
 
@@ -150,14 +225,27 @@ const saida = {
   ],
 
   lerBuscaOpenLibrary: [
-    { nome: "três documentos", limite: 5, entrada: openLibrary, saida: lerBuscaOpenLibrary(openLibrary, 5) },
-    { nome: "limite corta", limite: 1, entrada: openLibrary, saida: lerBuscaOpenLibrary(openLibrary, 1) },
+    {
+      nome: "três documentos",
+      limite: 5,
+      entrada: openLibrary,
+      saida: lerBuscaOpenLibrary(openLibrary, 5),
+    },
+    {
+      nome: "limite corta",
+      limite: 1,
+      entrada: openLibrary,
+      saida: lerBuscaOpenLibrary(openLibrary, 1),
+    },
     { nome: "vazio", limite: 5, entrada: {}, saida: lerBuscaOpenLibrary({}, 5) },
   ],
 
   limpar: sinopses.map((entrada) => ({ entrada, saida: limpar(entrada) })),
 
-  segundosDeRetry: cabecalhos.map((entrada) => ({ entrada, saida: segundosDeRetry(entrada, AGORA) })),
+  segundosDeRetry: cabecalhos.map((entrada) => ({
+    entrada,
+    saida: segundosDeRetry(entrada, AGORA),
+  })),
 
   porteiro: { agora: AGORA, passos },
 };

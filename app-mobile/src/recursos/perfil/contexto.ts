@@ -2,6 +2,7 @@ import { selecao } from "@/dados/esquema";
 import { obterCliente } from "@/dados/supabase";
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import type { LinhaLocal } from "@/recursos/leituras/repositorio";
+import type { ClienteDeFotos } from "@/recursos/perfil/fotos";
 import type { ClienteDaConta, RespostaDoBanco } from "@/recursos/perfil/conta";
 import type { FonteDoPerfil, Resposta } from "@/recursos/perfil/servico";
 import { registrar } from "@/seguranca/logger";
@@ -152,5 +153,48 @@ export async function cedidasDaConta(userId: string): Promise<string[]> {
   } catch (erro) {
     registrar.aviso("não deu para ler as molduras de presente", erro);
     return [];
+  }
+}
+
+// ---------- o cliente das fotos (Storage + a linha de `perfis`) ----------
+// `update` e não `upsert`: a linha já existe (`garantirPerfil`), e a foto não
+// pode criar perfil sem nome.
+export function clienteDeFotos(): ClienteDeFotos {
+  const cliente = obterCliente();
+  return {
+    lerBytes: async (uri) => (await fetch(uri)).arrayBuffer(),
+    enviar: async (balde, caminho, bytes, tipo) =>
+      cliente.storage
+        .from(balde)
+        .upload(caminho, bytes, { cacheControl: "3600", upsert: false, contentType: tipo }),
+    urlPublica: (balde, caminho) =>
+      cliente.storage.from(balde).getPublicUrl(caminho).data.publicUrl,
+    listar: async (balde, pasta) => {
+      const { data } = await cliente.storage.from(balde).list(pasta);
+      return (data ?? []).map((f) => f.name);
+    },
+    remover: (balde, caminhos) => cliente.storage.from(balde).remove(caminhos),
+    gravar: async (userId, campo, url) =>
+      (await cliente
+        .from("perfis")
+        .update({ [campo]: url })
+        .eq("user_id", userId)
+        .select("user_id")
+        .maybeSingle()) as { error: { code?: string } | null; data: unknown },
+  };
+}
+
+// O banner não faz parte do `PerfilDaTela`; a tela de personalizar o lê daqui.
+export async function lerBanner(userId: string): Promise<string | null> {
+  try {
+    const { data } = await obterCliente()
+      .from("perfis")
+      .select("banner_url")
+      .eq("user_id", userId)
+      .maybeSingle();
+    const u = (data as { banner_url?: unknown } | null)?.banner_url;
+    return typeof u === "string" && u.startsWith("https://") ? u : null;
+  } catch {
+    return null;
   }
 }

@@ -6,11 +6,7 @@
     "ESPERA_BASE_MS": 30000,
     "ESPERA_TETO_MS": 1800000
   },
-  "permanentes": [
-    "rls",
-    "validacao",
-    "fk"
-  ],
+  "permanentes": ["rls", "validacao", "fk"],
   "classes": [
     {
       "nome": "nulo",

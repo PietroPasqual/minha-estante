@@ -147,26 +147,11 @@
       "minutos": 5,
       "inicio": 10000,
       "passos": [
-        [
-          "pausar",
-          70000
-        ],
-        [
-          "reconciliar",
-          9000000
-        ],
-        [
-          "retomar",
-          9000000
-        ],
-        [
-          "reconciliar",
-          9239999
-        ],
-        [
-          "reconciliar",
-          9240000
-        ]
+        ["pausar", 70000],
+        ["reconciliar", 9000000],
+        ["retomar", 9000000],
+        ["reconciliar", 9239999],
+        ["reconciliar", 9240000]
       ],
       "rastro": [
         {
@@ -241,18 +226,9 @@
       "minutos": 10,
       "inicio": 1000,
       "passos": [
-        [
-          "reconciliar",
-          121000
-        ],
-        [
-          "reconciliar",
-          601000
-        ],
-        [
-          "mais5",
-          700000
-        ]
+        ["reconciliar", 121000],
+        ["reconciliar", 601000],
+        ["mais5", 700000]
       ],
       "rastro": [
         {
@@ -301,30 +277,12 @@
       "minutos": 15,
       "inicio": 0,
       "passos": [
-        [
-          "mais5",
-          60000
-        ],
-        [
-          "pausar",
-          120000
-        ],
-        [
-          "mais5",
-          180000
-        ],
-        [
-          "retomar",
-          240000
-        ],
-        [
-          "reconciliar",
-          3600000
-        ],
-        [
-          "mais5",
-          3660000
-        ]
+        ["mais5", 60000],
+        ["pausar", 120000],
+        ["mais5", 180000],
+        ["retomar", 240000],
+        ["reconciliar", 3600000],
+        ["mais5", 3660000]
       ],
       "rastro": [
         {
@@ -412,18 +370,9 @@
       "minutos": 715,
       "inicio": 0,
       "passos": [
-        [
-          "mais5",
-          0
-        ],
-        [
-          "mais5",
-          0
-        ],
-        [
-          "mais10",
-          0
-        ]
+        ["mais5", 0],
+        ["mais5", 0],
+        ["mais10", 0]
       ],
       "rastro": [
         {
@@ -472,22 +421,10 @@
       "minutos": 25,
       "inicio": 0,
       "passos": [
-        [
-          "cancelar",
-          60000
-        ],
-        [
-          "retomar",
-          120000
-        ],
-        [
-          "pausar",
-          120000
-        ],
-        [
-          "mais5",
-          180000
-        ]
+        ["cancelar", 60000],
+        ["retomar", 120000],
+        ["pausar", 120000],
+        ["mais5", 180000]
       ],
       "rastro": [
         {
@@ -549,14 +486,8 @@
       "minutos": 1,
       "inicio": 0,
       "passos": [
-        [
-          "pausar",
-          60000
-        ],
-        [
-          "retomar",
-          120000
-        ]
+        ["pausar", 60000],
+        ["retomar", 120000]
       ],
       "rastro": [
         {

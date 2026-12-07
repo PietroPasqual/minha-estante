@@ -65,9 +65,21 @@ const saida = {
 
   venceu: [
     { nome: "agora mesmo", entrada: { em: AGORA }, saida: venceu({ em: AGORA }, AGORA) },
-    { nome: "23h atrás", entrada: { em: AGORA - 23 * 3600e3 }, saida: venceu({ em: AGORA - 23 * 3600e3 }, AGORA) },
-    { nome: "25h atrás", entrada: { em: AGORA - 25 * 3600e3 }, saida: venceu({ em: AGORA - 25 * 3600e3 }, AGORA) },
-    { nome: "no futuro", entrada: { em: AGORA + 3600e3 }, saida: venceu({ em: AGORA + 3600e3 }, AGORA) },
+    {
+      nome: "23h atrás",
+      entrada: { em: AGORA - 23 * 3600e3 },
+      saida: venceu({ em: AGORA - 23 * 3600e3 }, AGORA),
+    },
+    {
+      nome: "25h atrás",
+      entrada: { em: AGORA - 25 * 3600e3 },
+      saida: venceu({ em: AGORA - 25 * 3600e3 }, AGORA),
+    },
+    {
+      nome: "no futuro",
+      entrada: { em: AGORA + 3600e3 },
+      saida: venceu({ em: AGORA + 3600e3 }, AGORA),
+    },
     { nome: "sem carimbo", entrada: {}, saida: venceu({}, AGORA) },
     { nome: "carimbo zero", entrada: { em: 0 }, saida: venceu({ em: 0 }, AGORA) },
     { nome: "carimbo ilegível", entrada: { em: "ontem" }, saida: venceu({ em: "ontem" }, AGORA) },
@@ -75,8 +87,18 @@ const saida = {
   ],
 
   podar: [
-    { nome: "abaixo do teto", maximo: 3, entradas: entradas(3, AGORA), saida: podar(entradas(3, AGORA), 3) },
-    { nome: "acima do teto, os mais velhos saem", maximo: 3, entradas: entradas(6, AGORA), saida: podar(entradas(6, AGORA), 3) },
+    {
+      nome: "abaixo do teto",
+      maximo: 3,
+      entradas: entradas(3, AGORA),
+      saida: podar(entradas(3, AGORA), 3),
+    },
+    {
+      nome: "acima do teto, os mais velhos saem",
+      maximo: 3,
+      entradas: entradas(6, AGORA),
+      saida: podar(entradas(6, AGORA), 3),
+    },
     { nome: "vazio", maximo: 3, entradas: {}, saida: podar({}, 3) },
     { nome: "nulo", maximo: 3, entradas: null, saida: podar(null, 3) },
     {

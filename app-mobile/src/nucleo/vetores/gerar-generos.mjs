@@ -25,13 +25,17 @@ const FONTE = readFileSync(
   "utf8"
 );
 
-const bloco = FONTE.slice(FONTE.indexOf("const MAPA = {"), FONTE.indexOf("\n};", FONTE.indexOf("const MAPA = {")));
+const bloco = FONTE.slice(
+  FONTE.indexOf("const MAPA = {"),
+  FONTE.indexOf("\n};", FONTE.indexOf("const MAPA = {"))
+);
 const FORMAS = [];
 for (const linha of bloco.split("\n")) {
   const m = /^\s*(?:"([^"]+)"|([a-z0-9_$-]+))\s*:\s*"([^"]+)"/.exec(linha);
   if (m) FORMAS.push(m[1] ?? m[2], m[3]);
 }
-if (FORMAS.length < 40) throw new Error(`só ${FORMAS.length} formas lidas do MAPA — o formato mudou`);
+if (FORMAS.length < 40)
+  throw new Error(`só ${FORMAS.length} formas lidas do MAPA — o formato mudou`);
 
 const tabela = {};
 for (const forma of FORMAS) {

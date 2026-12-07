@@ -1,16 +1,8 @@
 {
   "gerado_de": "app-react/src/lib/relacao.js",
-  "VISIBILIDADES": [
-    "privado",
-    "amigos",
-    "publico"
-  ],
+  "VISIBILIDADES": ["privado", "amigos", "publico"],
   "VISIBILIDADE_PADRAO": "amigos",
-  "ESTANTES": [
-    "privado",
-    "amigos",
-    "publico"
-  ],
+  "ESTANTES": ["privado", "amigos", "publico"],
   "ESTANTE_PADRAO": "amigos",
   "relacoes": {
     "nenhuma": null,

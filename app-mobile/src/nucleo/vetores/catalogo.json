@@ -162,10 +162,7 @@
         "first_air_date": "2008-01-20",
         "overview": "Walter White, um professor <b>de química</b>, descobre que tem câncer.",
         "adult": false,
-        "genres": [
-          "Drama",
-          "Crime"
-        ],
+        "genres": ["Drama", "Crime"],
         "number_of_episodes": 62,
         "external_ids": {
           "imdb_id": "tt0903747"
@@ -198,10 +195,7 @@
         "ano": 2008,
         "sinopse": "Walter White, um professor de química, descobre que tem câncer.",
         "adulto": false,
-        "generos": [
-          "Drama",
-          "Crime"
-        ],
+        "generos": ["Drama", "Crime"],
         "temporadas": [
           {
             "v": 1,
@@ -231,10 +225,7 @@
         "first_air_date": "2008-01-20",
         "overview": "Walter White, um professor <b>de química</b>, descobre que tem câncer.",
         "adult": false,
-        "genres": [
-          "Drama",
-          "Crime"
-        ],
+        "genres": ["Drama", "Crime"],
         "number_of_episodes": 0,
         "external_ids": {
           "imdb_id": "tt0903747"
@@ -267,10 +258,7 @@
         "ano": 2008,
         "sinopse": "Walter White, um professor de química, descobre que tem câncer.",
         "adulto": false,
-        "generos": [
-          "Drama",
-          "Crime"
-        ],
+        "generos": ["Drama", "Crime"],
         "temporadas": [
           {
             "v": 1,
@@ -315,9 +303,7 @@
         "release_date": "2010-07-15",
         "overview": "Um ladrão que rouba segredos.",
         "adult": false,
-        "genres": [
-          "Ação"
-        ],
+        "genres": ["Ação"],
         "imdb_id": "tt1375666"
       },
       "saida": {
@@ -329,9 +315,7 @@
         "ano": 2010,
         "sinopse": "Um ladrão que rouba segredos.",
         "adulto": false,
-        "generos": [
-          "Ação"
-        ],
+        "generos": ["Ação"],
         "temporadas": [],
         "ids": {
           "tmdb": "27205",
@@ -351,9 +335,7 @@
         "release_date": "2010-07-15",
         "overview": "Um ladrão que rouba segredos.",
         "adult": false,
-        "genres": [
-          "Ação"
-        ],
+        "genres": ["Ação"],
         "imdb_id": "tt1375666"
       },
       "saida": {
@@ -365,9 +347,7 @@
         "ano": 2010,
         "sinopse": "Um ladrão que rouba segredos.",
         "adulto": false,
-        "generos": [
-          "Ação"
-        ],
+        "generos": ["Ação"],
         "temporadas": [],
         "ids": {
           "tmdb": "27205",
@@ -493,16 +473,11 @@
           {
             "key": "/works/OL27448W",
             "title": "O Senhor dos Anéis",
-            "author_name": [
-              "J. R. R. Tolkien"
-            ],
+            "author_name": ["J. R. R. Tolkien"],
             "first_publish_year": 1954,
             "cover_i": 8231851,
             "number_of_pages_median": 1216,
-            "subject": [
-              "Fantasy",
-              "Adventure"
-            ]
+            "subject": ["Fantasy", "Adventure"]
           },
           {
             "key": "/works/OL2",
@@ -522,10 +497,7 @@
           "capa": "https://covers.openlibrary.org/b/id/8231851-M.jpg",
           "ano": 1954,
           "sinopse": "",
-          "generos": [
-            "Fantasia",
-            "Aventura"
-          ],
+          "generos": ["Fantasia", "Aventura"],
           "altTitles": [],
           "adulto": false,
           "ids": {
@@ -557,16 +529,11 @@
           {
             "key": "/works/OL27448W",
             "title": "O Senhor dos Anéis",
-            "author_name": [
-              "J. R. R. Tolkien"
-            ],
+            "author_name": ["J. R. R. Tolkien"],
             "first_publish_year": 1954,
             "cover_i": 8231851,
             "number_of_pages_median": 1216,
-            "subject": [
-              "Fantasy",
-              "Adventure"
-            ]
+            "subject": ["Fantasy", "Adventure"]
           },
           {
             "key": "/works/OL2",
@@ -586,10 +553,7 @@
           "capa": "https://covers.openlibrary.org/b/id/8231851-M.jpg",
           "ano": 1954,
           "sinopse": "",
-          "generos": [
-            "Fantasia",
-            "Aventura"
-          ],
+          "generos": ["Fantasia", "Aventura"],
           "altTitles": [],
           "adulto": false,
           "ids": {

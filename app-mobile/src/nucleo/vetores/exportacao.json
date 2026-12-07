@@ -39,26 +39,17 @@
     {
       "chave": "amizades",
       "tabela": "amizades",
-      "ou": [
-        "de",
-        "para"
-      ]
+      "ou": ["de", "para"]
     },
     {
       "chave": "seguidores",
       "tabela": "seguidores",
-      "ou": [
-        "seguidor",
-        "seguido"
-      ]
+      "ou": ["seguidor", "seguido"]
     },
     {
       "chave": "mensagens",
       "tabela": "mensagens",
-      "ou": [
-        "de",
-        "para"
-      ]
+      "ou": ["de", "para"]
     },
     {
       "chave": "grupos",
@@ -172,9 +163,7 @@
           }
         ]
       },
-      "urls": [
-        "https://exemplo.supabase.co/storage/v1/object/public/capas/so.jpg"
-      ]
+      "urls": ["https://exemplo.supabase.co/storage/v1/object/public/capas/so.jpg"]
     }
   ],
   "quando": "2026-10-03T23:30:00.000Z",
@@ -231,9 +220,7 @@
           "mensagens": 0,
           "grupos": 0
         },
-        "arquivos_enviados": [
-          "https://exemplo.supabase.co/storage/v1/object/public/avatars/a.png"
-        ],
+        "arquivos_enviados": ["https://exemplo.supabase.co/storage/v1/object/public/avatars/a.png"],
         "dados": {
           "perfil": [
             {

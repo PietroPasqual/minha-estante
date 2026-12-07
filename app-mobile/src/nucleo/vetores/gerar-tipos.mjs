@@ -18,10 +18,34 @@ import { writeFileSync } from "node:fs";
 import { ABAS, STATUS, TIPOS, fmtChap, somaPorUnidade } from "/tmp/helpers-empacotada.mjs";
 
 const casosDeSoma = [
-  { nome: "só mangá", obras: [{ tipo: "manga", chapter: 10 }, { tipo: "manga", chapter: 5 }] },
-  { nome: "mangá e anime", obras: [{ tipo: "manga", chapter: 10 }, { tipo: "anime", chapter: 3 }] },
-  { nome: "com filme", obras: [{ tipo: "filme", chapter: 128 }, { tipo: "livro", chapter: 200 }] },
-  { nome: "zero não conta", obras: [{ tipo: "manga", chapter: 0 }, { tipo: "manga", chapter: 4 }] },
+  {
+    nome: "só mangá",
+    obras: [
+      { tipo: "manga", chapter: 10 },
+      { tipo: "manga", chapter: 5 },
+    ],
+  },
+  {
+    nome: "mangá e anime",
+    obras: [
+      { tipo: "manga", chapter: 10 },
+      { tipo: "anime", chapter: 3 },
+    ],
+  },
+  {
+    nome: "com filme",
+    obras: [
+      { tipo: "filme", chapter: 128 },
+      { tipo: "livro", chapter: 200 },
+    ],
+  },
+  {
+    nome: "zero não conta",
+    obras: [
+      { tipo: "manga", chapter: 0 },
+      { tipo: "manga", chapter: 4 },
+    ],
+  },
   { nome: "vazia", obras: [] },
 ];
 

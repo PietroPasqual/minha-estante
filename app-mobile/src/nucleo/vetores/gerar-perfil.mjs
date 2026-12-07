@@ -62,7 +62,8 @@ const constantes = {
 // O JSON não carrega NaN nem Infinity: eles viajam como texto e o teste os
 // desfaz. O resto vai como está.
 const ESPECIAIS = { NaN: Number.NaN, Infinity: Infinity, "-Infinity": -Infinity };
-const paraJson = (v) => (typeof v === "number" && !Number.isFinite(v) ? { especial: String(v) } : v);
+const paraJson = (v) =>
+  typeof v === "number" && !Number.isFinite(v) ? { especial: String(v) } : v;
 const deJson = (v) => (v && typeof v === "object" && "especial" in v ? ESPECIAIS[v.especial] : v);
 
 const niveis = [-1, 0, 1, 1.5, 2, 3, 10, 100, 998, 999, 1000, Number.NaN, Infinity];

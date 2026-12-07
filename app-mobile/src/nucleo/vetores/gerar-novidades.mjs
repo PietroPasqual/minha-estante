@@ -151,14 +151,23 @@ const pares = [
 }));
 
 const linhas = [
-  { buscado: "Solo Leveling", linha: { titulo: "Na Honjaman Level Up", titulo_alt: ["Solo Leveling"] } },
+  {
+    buscado: "Solo Leveling",
+    linha: { titulo: "Na Honjaman Level Up", titulo_alt: ["Solo Leveling"] },
+  },
   { buscado: "Solo Leveling", linha: { titulo: "Outra", titulo_alt: ["Mais outra", 3] } },
   { buscado: "Solo Leveling", linha: { titulo: "Solo Leveling", titulo_alt: "não é lista" } },
   { buscado: "Solo Leveling", linha: null },
 ].map((c) => ({ ...c, confere: linhaDoCatalogoConfere(c.buscado, c.linha) }));
 
 const midias = [
-  { titulo: "Berserk", total: 375, pub: "pausada", capa_url: "https://c", generos: ["Action", null, ""] },
+  {
+    titulo: "Berserk",
+    total: 375,
+    pub: "pausada",
+    capa_url: "https://c",
+    generos: ["Action", null, ""],
+  },
   { titulo: "Sem total", total: null, pub: null },
   { titulo: "Total texto", total: "12", pub: "finalizada", generos: "não é lista" },
   { titulo: "Negativo", total: -3 },
@@ -173,8 +182,19 @@ const termos = ["  One Piece!  ", "Dr. Stone", "", null, "나 혼자만 레벨�
 
 // ---------- o MangaUpdates ----------
 const series = [
-  { title: "Berserk", type: "Manga", status: "374 Chapters (Ongoing)", latest_chapter: 0, completed: false },
-  { title: "Vagabond", type: "Manga", status: "327 Chapters (Complete)\n37 Volumes", completed: true },
+  {
+    title: "Berserk",
+    type: "Manga",
+    status: "374 Chapters (Ongoing)",
+    latest_chapter: 0,
+    completed: false,
+  },
+  {
+    title: "Vagabond",
+    type: "Manga",
+    status: "327 Chapters (Complete)\n37 Volumes",
+    completed: true,
+  },
   { title: "Hunter x Hunter", type: "Manga", status: "400 Chapters (Hiatus)", latest_chapter: 401 },
   { title: "Cancelada", type: "Manhwa", status: "45 chapters (Cancelled)" },
   { title: "Light novel", type: "Novel", status: "100 Chapters (Ongoing)" },

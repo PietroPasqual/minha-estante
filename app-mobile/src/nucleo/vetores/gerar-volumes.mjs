@@ -112,7 +112,10 @@ const textos = [
 ].map((texto) => ({ texto, mapa: deTexto(texto) }));
 
 const escritos = [
-  [{ v: 1, de: 1, ate: 4 }, { v: 2, de: 5, ate: 5 }],
+  [
+    { v: 1, de: 1, ate: 4 },
+    { v: 2, de: 5, ate: 5 },
+  ],
   [{ v: 1.5, de: 4.6, ate: 6 }],
   [],
   null,
@@ -122,10 +125,37 @@ const escritos = [
 // que vale um aviso.
 const leituras = [
   ...Object.entries(mapas).map(([nome, mapa]) => ({ nome, mapa })),
-  { nome: "repetido", mapa: [{ v: 1, de: 1, ate: 4 }, { v: 1, de: 5, ate: 8 }, { v: 3, de: 9, ate: 10 }, { v: 3, de: 11, ate: 12 }] },
-  { nome: "sobreposto", mapa: [{ v: 1, de: 1, ate: 5 }, { v: 2, de: 5, ate: 10 }, { v: 3, de: 9, ate: 12 }] },
-  { nome: "repetido e sobreposto", mapa: [{ v: 2, de: 1, ate: 6 }, { v: 2, de: 3, ate: 8 }] },
-  { nome: "buraco não é problema", mapa: [{ v: 1, de: 1, ate: 4 }, { v: 3, de: 11, ate: 18 }] },
+  {
+    nome: "repetido",
+    mapa: [
+      { v: 1, de: 1, ate: 4 },
+      { v: 1, de: 5, ate: 8 },
+      { v: 3, de: 9, ate: 10 },
+      { v: 3, de: 11, ate: 12 },
+    ],
+  },
+  {
+    nome: "sobreposto",
+    mapa: [
+      { v: 1, de: 1, ate: 5 },
+      { v: 2, de: 5, ate: 10 },
+      { v: 3, de: 9, ate: 12 },
+    ],
+  },
+  {
+    nome: "repetido e sobreposto",
+    mapa: [
+      { v: 2, de: 1, ate: 6 },
+      { v: 2, de: 3, ate: 8 },
+    ],
+  },
+  {
+    nome: "buraco não é problema",
+    mapa: [
+      { v: 1, de: 1, ate: 4 },
+      { v: 3, de: 11, ate: 18 },
+    ],
+  },
 ].map(({ nome, mapa }) => ({
   nome,
   mapa,
@@ -144,23 +174,26 @@ const agregados = [
     agg: {
       volumes: {
         1: { volume: "1", count: 6, chapters: { 6: {}, 5: {}, 4: {}, 3: {}, 2: {}, 1: {} } },
-        2: { volume: "2", count: 4, chapters: { "10": {}, "9.5": {}, "8": {}, "7": {} } },
-        none: { volume: "none", chapters: { "11": {}, "12": {} } },
+        2: { volume: "2", count: 4, chapters: { 10: {}, 9.5: {}, 8: {}, 7: {} } },
+        none: { volume: "none", chapters: { 11: {}, 12: {} } },
       },
     },
   },
   {
     nome: "capítulo sem número",
-    agg: { volumes: { 3: { chapters: { none: {}, "20": {}, "18": {} } } } },
+    agg: { volumes: { 3: { chapters: { none: {}, 20: {}, 18: {} } } } },
   },
   { nome: "volume sem capítulo", agg: { volumes: { 4: { chapters: {} }, 5: {} } } },
   { nome: "a lista vazia do PHP", agg: { volumes: [] } },
-  { nome: "uma lista que não está vazia também não é mapa", agg: { volumes: [{ chapters: { 1: {} } }] } },
+  {
+    nome: "uma lista que não está vazia também não é mapa",
+    agg: { volumes: [{ chapters: { 1: {} } }] },
+  },
   { nome: "sem volumes", agg: {} },
   { nome: "nada", agg: null },
   {
     nome: "fora de ordem",
-    agg: { volumes: { 10: { chapters: { "90": {} } }, 2: { chapters: { "9": {}, "12": {} } } } },
+    agg: { volumes: { 10: { chapters: { 90: {} } }, 2: { chapters: { 9: {}, 12: {} } } } },
   },
 ].map((c) => ({ ...c, mapa: mapaDoAggregate(c.agg) }));
 

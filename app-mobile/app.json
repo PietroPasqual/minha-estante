@@ -41,7 +41,15 @@
           "faceIDPermission": false
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O Estanty usa suas fotos para a foto de perfil, o banner e as capas.",
+          "cameraPermission": "O Estanty usa a câmera para tirar a foto de perfil, o banner e as capas.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

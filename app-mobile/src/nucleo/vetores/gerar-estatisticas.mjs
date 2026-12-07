@@ -271,8 +271,16 @@ const estantes = [
     ids: (obras ?? []).map((o) => o.id),
     resumo: {
       ...r,
-      maisRapida: r.maisRapida && { id: r.maisRapida.obra.id, n: r.maisRapida.n, dias: r.maisRapida.dias },
-      maisLenta: r.maisLenta && { id: r.maisLenta.obra.id, n: r.maisLenta.n, dias: r.maisLenta.dias },
+      maisRapida: r.maisRapida && {
+        id: r.maisRapida.obra.id,
+        n: r.maisRapida.n,
+        dias: r.maisRapida.dias,
+      },
+      maisLenta: r.maisLenta && {
+        id: r.maisLenta.obra.id,
+        n: r.maisLenta.n,
+        dias: r.maisLenta.dias,
+      },
     },
     frase: fraseDeTempo(r),
     maratonas: maratonas(obras, {}, 10).map((m) => ({ ...m, obra: m.obra.id })),
@@ -414,7 +422,10 @@ const mapas = [
 // primeira semana. Aqui o banco é a lista do vetor, filtrada do mesmo jeito.
 let banco = [];
 globalThis.fetch = async (url) => {
-  const desde = String(new URL(String(url)).searchParams.get("created_at") ?? "").replace(/^gte\./, "");
+  const desde = String(new URL(String(url)).searchParams.get("created_at") ?? "").replace(
+    /^gte\./,
+    ""
+  );
   const data = banco
     .filter((l) => new DataReal(l.created_at) >= new DataReal(desde))
     .map(({ delta, created_at }) => ({ delta, created_at }));

@@ -5,9 +5,7 @@
   "cenarios": [
     {
       "nome": "token aceito passa direto, sem renovar",
-      "validos": [
-        "A1"
-      ],
+      "validos": ["A1"],
       "renovacoes": [],
       "pedidos": [
         {
@@ -20,9 +18,7 @@
       "esperado": {
         "pedidos": [
           {
-            "enviados": [
-              "A1"
-            ],
+            "enviados": ["A1"],
             "status": 200
           }
         ],
@@ -31,12 +27,8 @@
     },
     {
       "nome": "401 com token de usuário: renova uma vez e repete com o novo",
-      "validos": [
-        "A2"
-      ],
-      "renovacoes": [
-        "A2"
-      ],
+      "validos": ["A2"],
+      "renovacoes": ["A2"],
       "pedidos": [
         {
           "grupo": 1,
@@ -48,10 +40,7 @@
       "esperado": {
         "pedidos": [
           {
-            "enviados": [
-              "A1",
-              "A2"
-            ],
+            "enviados": ["A1", "A2"],
             "status": 200
           }
         ],
@@ -60,12 +49,8 @@
     },
     {
       "nome": "o corpo de um POST vai de novo na repetição",
-      "validos": [
-        "A2"
-      ],
-      "renovacoes": [
-        "A2"
-      ],
+      "validos": ["A2"],
+      "renovacoes": ["A2"],
       "pedidos": [
         {
           "grupo": 1,
@@ -78,10 +63,7 @@
       "esperado": {
         "pedidos": [
           {
-            "enviados": [
-              "A1",
-              "A2"
-            ],
+            "enviados": ["A1", "A2"],
             "status": 200
           }
         ],
@@ -90,12 +72,8 @@
     },
     {
       "nome": "renovação que devolve nada: fica o 401",
-      "validos": [
-        "A2"
-      ],
-      "renovacoes": [
-        null
-      ],
+      "validos": ["A2"],
+      "renovacoes": [null],
       "pedidos": [
         {
           "grupo": 1,
@@ -107,9 +85,7 @@
       "esperado": {
         "pedidos": [
           {
-            "enviados": [
-              "A1"
-            ],
+            "enviados": ["A1"],
             "status": 401
           }
         ],
@@ -118,12 +94,8 @@
     },
     {
       "nome": "renovação que estoura: fica o 401, sem estourar junto",
-      "validos": [
-        "A2"
-      ],
-      "renovacoes": [
-        "erro"
-      ],
+      "validos": ["A2"],
+      "renovacoes": ["erro"],
       "pedidos": [
         {
           "grupo": 1,
@@ -135,9 +107,7 @@
       "esperado": {
         "pedidos": [
           {
-            "enviados": [
-              "A1"
-            ],
+            "enviados": ["A1"],
             "status": 401
           }
         ],
@@ -147,9 +117,7 @@
     {
       "nome": "renovação que devolve o MESMO token: fica o 401",
       "validos": [],
-      "renovacoes": [
-        "A1"
-      ],
+      "renovacoes": ["A1"],
       "pedidos": [
         {
           "grupo": 1,
@@ -161,9 +129,7 @@
       "esperado": {
         "pedidos": [
           {
-            "enviados": [
-              "A1"
-            ],
+            "enviados": ["A1"],
             "status": 401
           }
         ],
@@ -172,13 +138,8 @@
     },
     {
       "nome": "vários pedidos recusados juntos esperam a MESMA renovação",
-      "validos": [
-        "A2"
-      ],
-      "renovacoes": [
-        "A2",
-        "A3"
-      ],
+      "validos": ["A2"],
+      "renovacoes": ["A2", "A3"],
       "pedidos": [
         {
           "grupo": 1,
@@ -202,24 +163,15 @@
       "esperado": {
         "pedidos": [
           {
-            "enviados": [
-              "A1",
-              "A2"
-            ],
+            "enviados": ["A1", "A2"],
             "status": 200
           },
           {
-            "enviados": [
-              "A1",
-              "A2"
-            ],
+            "enviados": ["A1", "A2"],
             "status": 200
           },
           {
-            "enviados": [
-              "A1",
-              "A2"
-            ],
+            "enviados": ["A1", "A2"],
             "status": 200
           }
         ],
@@ -228,13 +180,8 @@
     },
     {
       "nome": "pedido que saiu com o token já trocado usa a troca, sem renovar",
-      "validos": [
-        "A2"
-      ],
-      "renovacoes": [
-        "A2",
-        "A3"
-      ],
+      "validos": ["A2"],
+      "renovacoes": ["A2", "A3"],
       "pedidos": [
         {
           "grupo": 1,
@@ -252,17 +199,11 @@
       "esperado": {
         "pedidos": [
           {
-            "enviados": [
-              "A1",
-              "A2"
-            ],
+            "enviados": ["A1", "A2"],
             "status": 200
           },
           {
-            "enviados": [
-              "A1",
-              "A2"
-            ],
+            "enviados": ["A1", "A2"],
             "status": 200
           }
         ],
@@ -272,10 +213,7 @@
     {
       "nome": "o token recém-renovado que volta 401 não renova de novo (sem laço)",
       "validos": [],
-      "renovacoes": [
-        "A2",
-        "A3"
-      ],
+      "renovacoes": ["A2", "A3"],
       "pedidos": [
         {
           "grupo": 1,
@@ -293,16 +231,11 @@
       "esperado": {
         "pedidos": [
           {
-            "enviados": [
-              "A1",
-              "A2"
-            ],
+            "enviados": ["A1", "A2"],
             "status": 401
           },
           {
-            "enviados": [
-              "A2"
-            ],
+            "enviados": ["A2"],
             "status": 401
           }
         ],
@@ -311,13 +244,8 @@
     },
     {
       "nome": "passada a janela, o renovado que venceu pode renovar de novo",
-      "validos": [
-        "A3"
-      ],
-      "renovacoes": [
-        "A2",
-        "A3"
-      ],
+      "validos": ["A3"],
+      "renovacoes": ["A2", "A3"],
       "pedidos": [
         {
           "grupo": 1,
@@ -335,17 +263,11 @@
       "esperado": {
         "pedidos": [
           {
-            "enviados": [
-              "A1",
-              "A2"
-            ],
+            "enviados": ["A1", "A2"],
             "status": 401
           },
           {
-            "enviados": [
-              "A2",
-              "A3"
-            ],
+            "enviados": ["A2", "A3"],
             "status": 200
           }
         ],
@@ -354,14 +276,8 @@
     },
     {
       "nome": "B recusado depois da renovação de A renova a sessão de B",
-      "validos": [
-        "A2",
-        "B2"
-      ],
-      "renovacoes": [
-        "A2",
-        "B2"
-      ],
+      "validos": ["A2", "B2"],
+      "renovacoes": ["A2", "B2"],
       "pedidos": [
         {
           "grupo": 1,
@@ -379,17 +295,11 @@
       "esperado": {
         "pedidos": [
           {
-            "enviados": [
-              "A1",
-              "A2"
-            ],
+            "enviados": ["A1", "A2"],
             "status": 200
           },
           {
-            "enviados": [
-              "B1",
-              "B2"
-            ],
+            "enviados": ["B1", "B2"],
             "status": 200
           }
         ],
@@ -399,9 +309,7 @@
     {
       "nome": "pedido de A que volta depois da troca não é repetido com a sessão de B",
       "validos": [],
-      "renovacoes": [
-        "B2"
-      ],
+      "renovacoes": ["B2"],
       "pedidos": [
         {
           "grupo": 1,
@@ -413,9 +321,7 @@
       "esperado": {
         "pedidos": [
           {
-            "enviados": [
-              "A1"
-            ],
+            "enviados": ["A1"],
             "status": 401
           }
         ],
@@ -425,9 +331,7 @@
     {
       "nome": "renovação em voo de uma conta não serve ao pedido da outra",
       "validos": [],
-      "renovacoes": [
-        "A2"
-      ],
+      "renovacoes": ["A2"],
       "pedidos": [
         {
           "grupo": 1,
@@ -445,16 +349,11 @@
       "esperado": {
         "pedidos": [
           {
-            "enviados": [
-              "A1",
-              "A2"
-            ],
+            "enviados": ["A1", "A2"],
             "status": 401
           },
           {
-            "enviados": [
-              "B1"
-            ],
+            "enviados": ["B1"],
             "status": 401
           }
         ],
@@ -464,9 +363,7 @@
     {
       "nome": "as rotas de login não se renovam por este fetch",
       "validos": [],
-      "renovacoes": [
-        "A2"
-      ],
+      "renovacoes": ["A2"],
       "pedidos": [
         {
           "grupo": 1,
@@ -478,9 +375,7 @@
       "esperado": {
         "pedidos": [
           {
-            "enviados": [
-              "A1"
-            ],
+            "enviados": ["A1"],
             "status": 401
           }
         ],
@@ -490,9 +385,7 @@
     {
       "nome": "pedido anônimo (JWT de anon) não renova",
       "validos": [],
-      "renovacoes": [
-        "A2"
-      ],
+      "renovacoes": ["A2"],
       "pedidos": [
         {
           "grupo": 1,
@@ -504,9 +397,7 @@
       "esperado": {
         "pedidos": [
           {
-            "enviados": [
-              "anon"
-            ],
+            "enviados": ["anon"],
             "status": 401
           }
         ],
@@ -516,9 +407,7 @@
     {
       "nome": "chave publicável (nem é JWT) não renova",
       "validos": [],
-      "renovacoes": [
-        "A2"
-      ],
+      "renovacoes": ["A2"],
       "pedidos": [
         {
           "grupo": 1,
@@ -530,9 +419,7 @@
       "esperado": {
         "pedidos": [
           {
-            "enviados": [
-              "publicavel"
-            ],
+            "enviados": ["publicavel"],
             "status": 401
           }
         ],
@@ -542,9 +429,7 @@
     {
       "nome": "pedido sem token não renova",
       "validos": [],
-      "renovacoes": [
-        "A2"
-      ],
+      "renovacoes": ["A2"],
       "pedidos": [
         {
           "grupo": 1,
@@ -556,9 +441,7 @@
       "esperado": {
         "pedidos": [
           {
-            "enviados": [
-              null
-            ],
+            "enviados": [null],
             "status": 401
           }
         ],
@@ -567,12 +450,8 @@
     },
     {
       "nome": "corpo que não dá para mandar duas vezes (stream) não repete",
-      "validos": [
-        "A2"
-      ],
-      "renovacoes": [
-        "A2"
-      ],
+      "validos": ["A2"],
+      "renovacoes": ["A2"],
       "pedidos": [
         {
           "grupo": 1,
@@ -585,9 +464,7 @@
       "esperado": {
         "pedidos": [
           {
-            "enviados": [
-              "A1"
-            ],
+            "enviados": ["A1"],
             "status": 401
           }
         ],
@@ -596,12 +473,8 @@
     },
     {
       "nome": "um Request já montado não é repetido",
-      "validos": [
-        "A2"
-      ],
-      "renovacoes": [
-        "A2"
-      ],
+      "validos": ["A2"],
+      "renovacoes": ["A2"],
       "pedidos": [
         {
           "grupo": 1,
@@ -614,9 +487,7 @@
       "esperado": {
         "pedidos": [
           {
-            "enviados": [
-              "A1"
-            ],
+            "enviados": ["A1"],
             "status": 401
           }
         ],

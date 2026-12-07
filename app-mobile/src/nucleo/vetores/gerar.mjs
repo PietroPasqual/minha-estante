@@ -22,10 +22,13 @@ import { classeDoErro, ehDuplicata } from "/tmp/fila-empacotada.mjs";
 // Os casos vêm dos códigos que o cabeçalho do fila.js nomeia, mais os
 // formatos de erro que o Supabase devolve de verdade.
 const casosDeClasse = [
-  { nome: "nulo", erro: null, },
+  { nome: "nulo", erro: null },
   { nome: "rls por código", erro: { code: "42501", message: "permission denied" } },
   { nome: "rls por mensagem", erro: { message: "new row violates row-level security policy" } },
-  { nome: "chave estrangeira", erro: { code: "23503", message: "violates foreign key constraint" } },
+  {
+    nome: "chave estrangeira",
+    erro: { code: "23503", message: "violates foreign key constraint" },
+  },
   { nome: "check", erro: { code: "23514", message: "violates check constraint" } },
   { nome: "tipo inválido", erro: { code: "22P02", message: "invalid input syntax" } },
   { nome: "not null", erro: { code: "23502", message: "null value in column" } },
@@ -53,7 +56,9 @@ const classes = casosDeClasse.map((c) => ({
 // O backoff é interno ao fila.js. As constantes estão no cabeçalho dele e
 // são reproduzidas aqui; o teste da WEB confere que a implementação real
 // bate com estes números, para o vetor não virar ficção.
-const BASE = 30_000, TETO = 30 * 60_000, MAX = 7;
+const BASE = 30_000,
+  TETO = 30 * 60_000,
+  MAX = 7;
 const backoff = [];
 for (let t = 1; t <= MAX + 1; t += 1) {
   backoff.push({
@@ -73,4 +78,4 @@ const saida = {
 };
 writeFileSync(new URL("./fila.json", import.meta.url), JSON.stringify(saida, null, 2) + "\n");
 console.log("classes:", classes.length, "| backoff:", backoff.length);
-console.log("amostra:", JSON.stringify(classes.slice(1, 4).map(c => [c.nome, c.classe])));
+console.log("amostra:", JSON.stringify(classes.slice(1, 4).map((c) => [c.nome, c.classe])));
