@@ -8,6 +8,9 @@ import { registrar } from "@/seguranca/logger";
 // O reflexo do celular para "veja se tem novidade": sincroniza (a fila sobe,
 // o servidor desce) e relê o que a tela mostra. Um puxão enquanto o anterior
 // ainda corre não dispara outro.
+// TESTE: desligado para isolar a causa das telas quebradas (Estante, Home, Descobrir).
+export const PUXAR_LIGADO = false;
+
 export function usePuxarParaAtualizar(acao: () => Promise<void>) {
   const [atualizando, setAtualizando] = useState(false);
   const emCurso = useRef(false);

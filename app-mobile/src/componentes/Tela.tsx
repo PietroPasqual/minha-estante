@@ -5,7 +5,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AvatarDoTopo } from "@/componentes/AvatarDoTopo";
 import { IconeCasa, IconeVoltar } from "@/componentes/Icones";
 import { Marca } from "@/componentes/Marca";
-import { ControleDeAtualizar, usePuxarParaAtualizar } from "@/componentes/PuxarParaAtualizar";
+import {
+  ControleDeAtualizar,
+  PUXAR_LIGADO,
+  usePuxarParaAtualizar,
+} from "@/componentes/PuxarParaAtualizar";
 import { useTema } from "@/design/tema";
 import { ALVO_MINIMO, borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 
@@ -241,7 +245,9 @@ export function Tela({
       <Masthead titulo={titulo} naAba={naAba} comMarca={comMarca} />
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        refreshControl={aoAtualizar ? <ControleDeAtualizar {...puxar} /> : undefined}
+        refreshControl={
+          PUXAR_LIGADO && aoAtualizar ? <ControleDeAtualizar {...puxar} /> : undefined
+        }
         contentContainerStyle={{
           paddingHorizontal: espaco.margem,
           paddingTop: espaco.apertado,

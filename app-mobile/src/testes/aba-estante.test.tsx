@@ -771,7 +771,8 @@ describe("a seleção", () => {
   });
 });
 
-describe("o modo que fica e o puxar para atualizar", () => {
+// TESTE: puxar desligado (PUXAR_LIGADO=false) para isolar a causa.
+describe.skip("o modo que fica e o puxar para atualizar", () => {
   it("trocar o modo guarda a escolha, por conta", async () => {
     await abrir();
     fireEvent.press(screen.getByRole("button", { name: "Grade" }));

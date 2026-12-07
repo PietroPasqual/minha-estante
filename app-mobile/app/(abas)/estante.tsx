@@ -1,6 +1,10 @@
 import * as Haptics from "expo-haptics";
 import { gravarModo, lerModo, type ModoDaEstante } from "@/recursos/estante/modo";
-import { ControleDeAtualizar, usePuxarParaAtualizar } from "@/componentes/PuxarParaAtualizar";
+import {
+  ControleDeAtualizar,
+  PUXAR_LIGADO,
+  usePuxarParaAtualizar,
+} from "@/componentes/PuxarParaAtualizar";
 import { sincronizarAgora } from "@/sync/useSincronizacao";
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import {
@@ -504,7 +508,7 @@ export default function Estante() {
         numColumns={colunas}
         keyExtractor={(e) => (e.tipo === "pasta" ? `pasta:${e.serie}` : e.it.id)}
         keyboardShouldPersistTaps="handled"
-        refreshControl={<ControleDeAtualizar {...puxar} />}
+        refreshControl={PUXAR_LIGADO ? <ControleDeAtualizar {...puxar} /> : undefined}
         initialNumToRender={modo === "lombada" ? 60 : 10}
         // O "+" de adicionar saiu do canto da lista e foi para o meio da
         // barra de abas (ADR 0062): o fim da lista não guarda mais lugar
