@@ -7,8 +7,10 @@ import type { NomeDeStatus } from "@/nucleo/tipos";
 // (`Deslizavel`) só mede o dedo e pergunta.
 
 // Quantos pontos o dedo anda antes de o gesto ser do cartão. Abaixo disso
-// o toque ainda é um toque (abrir, segurar), e não um deslize.
-export const ARRANQUE_DO_DESLIZE = 12;
+// o toque ainda é um toque (abrir, segurar), e não um deslize. Tem de ficar
+// no limiar de toque do Android (~8 pontos): acima dele, a rolagem da lista
+// pega o gesto antes do cartão, e a obra sobe e desce junto com a lista.
+export const ARRANQUE_DO_DESLIZE = 8;
 
 // O deslize é de lado quando anda bem mais na horizontal do que na
 // vertical. Sem a folga de 1,5×, a rolagem da lista, que nunca é reta,
