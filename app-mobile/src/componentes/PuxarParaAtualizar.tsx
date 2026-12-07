@@ -8,7 +8,8 @@ import { registrar } from "@/seguranca/logger";
 // O reflexo do celular para "veja se tem novidade": sincroniza (a fila sobe,
 // o servidor desce) e relê o que a tela mostra. Um puxão enquanto o anterior
 // ainda corre não dispara outro.
-// TESTE: desligado para isolar a causa das telas quebradas (Estante, Home, Descobrir).
+// Desligado: com o puxar ligado, Estante, Home e Descobrir ficavam com a
+// tela preta (APK 26, testado no Galaxy). Religar só depois de achar a causa.
 export const PUXAR_LIGADO = false;
 
 export function usePuxarParaAtualizar(acao: () => Promise<void>) {

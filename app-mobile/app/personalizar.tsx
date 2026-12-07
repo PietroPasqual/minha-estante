@@ -274,7 +274,7 @@ export default function Personalizar() {
         }}
       >
         <View style={{ margin: perfil.moldura ? 19 : 0 }}>
-          <Avatar tamanho={76} nome={nome} aparencia={perfil} animar espessura={borda.enfase} />
+          <Avatar tamanho={76} nome={nome} aparencia={perfil} espessura={borda.enfase} />
         </View>
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={{ fontFamily: familias.display, fontSize: 24, color: cor.ink }}>{nome}</Text>

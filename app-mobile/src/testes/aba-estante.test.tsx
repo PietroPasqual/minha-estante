@@ -771,7 +771,7 @@ describe("a seleção", () => {
   });
 });
 
-// TESTE: puxar desligado (PUXAR_LIGADO=false) para isolar a causa.
+// Pulado enquanto o puxar estiver desligado (PUXAR_LIGADO=false): a tela ficava preta.
 describe.skip("o modo que fica e o puxar para atualizar", () => {
   it("trocar o modo guarda a escolha, por conta", async () => {
     await abrir();

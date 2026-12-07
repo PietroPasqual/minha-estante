@@ -121,10 +121,6 @@ function CorpoDoPerfil({ userId }: { userId: string | null }) {
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const [folhaAberta, setFolhaAberta] = useState(false);
   const [gradeEscolhida, setGradeAberta] = useState<boolean | null>(null);
-  // A moldura animada custa caro (uma WebView desenhada pela CPU): começa
-  // parada, a pessoa liga tocando no avatar, e ela para ao sair da tela.
-  const [molduraViva, setMolduraViva] = useState(false);
-  useFocusEffect(useCallback(() => () => setMolduraViva(false), []));
 
   useFocusEffect(
     useCallback(() => {
@@ -268,21 +264,9 @@ function CorpoDoPerfil({ userId }: { userId: string | null }) {
               (ADR 0067). Sem foto, a inicial; a letra é enfeite: o nome vem
               logo ao lado. A moldura passa 25% da foto para cada lado, e a
               margem guarda esse espaço dentro do cartão. */}
-          <Pressable
-            onPress={() => setMolduraViva((v) => !v)}
-            accessibilityRole="button"
-            accessibilityLabel={molduraViva ? "Parar a moldura" : "Animar a moldura"}
-            accessibilityState={{ selected: molduraViva }}
-            style={{ margin: linha?.moldura ? 19 : 0 }}
-          >
-            <Avatar
-              tamanho={76}
-              nome={nome}
-              aparencia={linha}
-              animar={molduraViva}
-              espessura={borda.enfase}
-            />
-          </Pressable>
+          <View style={{ margin: linha?.moldura ? 19 : 0 }}>
+            <Avatar tamanho={76} nome={nome} aparencia={linha} espessura={borda.enfase} />
+          </View>
           <View style={{ flex: 1, gap: 6 }}>
             <Text
               accessibilityRole="header"

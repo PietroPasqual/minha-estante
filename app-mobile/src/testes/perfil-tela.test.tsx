@@ -835,13 +835,3 @@ describe("o Perfil do site", () => {
     expect(mockPush).toHaveBeenCalledWith("/estatisticas");
   });
 });
-
-describe("a moldura do avatar", () => {
-  it("começa parada; tocar liga a animação, e tocar de novo para", async () => {
-    await montar();
-    fireEvent.press(screen.getByRole("button", { name: "Animar a moldura" }));
-    expect(screen.getByRole("button", { name: "Parar a moldura" })).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "Parar a moldura" }));
-    expect(screen.getByRole("button", { name: "Animar a moldura" })).toBeTruthy();
-  });
-});
