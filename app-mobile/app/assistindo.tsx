@@ -6,6 +6,7 @@ import { Cartao } from "@/componentes/Cartao";
 import { BotaoDeAcao } from "@/componentes/Formulario";
 import { IconeTV } from "@/componentes/Icones";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
+import { useUserId } from "@/dados/useUserId";
 import { useTema } from "@/design/tema";
 import { tom } from "@/design/tom";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
@@ -18,6 +19,7 @@ import {
   type Estado,
   type SessaoBruta,
 } from "@/nucleo/assistindo";
+import { casarComEstante, type Casamento } from "@/nucleo/casarComEstante";
 import {
   acompanhar,
   contagemDe,
@@ -33,6 +35,10 @@ import {
   observarSessoes,
   temAcesso,
 } from "@/recursos/assistindo/nativo";
+import { ouvirEstante } from "@/recursos/estante/avisos";
+import { obterRepositorio } from "@/recursos/estante/contexto";
+import type { Obra } from "@/recursos/estante/repositorio";
+import { registrar } from "@/seguranca/logger";
 
 // ---------- O que está passando (ADR 0076) ----------
 // Um cartão por streaming tocando: o episódio, onde ele está e quanto falta
@@ -47,6 +53,24 @@ export default function AssistindoAgora() {
   const acompanhamentoAtual = useRef<Acompanhamento>({});
   const [acompanhamento, setAcompanhamento] = useState<Acompanhamento>({});
   const [vistos, setVistos] = useState<EpisodioVisto[]>([]);
+
+  // A estante, só para ler: o casamento diz em que obra o que está tocando
+  // cairia, e nada é gravado nesta fase.
+  const userId = useUserId();
+  const [obras, setObras] = useState<Obra[]>([]);
+  useEffect(() => {
+    if (!userId) return;
+    const ler = () => {
+      obterRepositorio()
+        .then((repo) => repo.todas(userId))
+        .then(setObras)
+        .catch((erro: unknown) => registrar.erro("não foi possível ler a estante", erro));
+    };
+    ler();
+    return ouvirEstante((dono) => {
+      if (dono === userId) ler();
+    });
+  }, [userId]);
 
   const reler = useCallback(() => {
     const ok = temAcesso();
@@ -131,6 +155,7 @@ export default function AssistindoAgora() {
                 a={a}
                 bruta={bruta}
                 contagem={contagemDe(a, acompanhamento)}
+                casamento={casarComEstante(a, obras)}
               />
             ))
           )}
@@ -203,10 +228,12 @@ function CartaoDoStreaming({
   a,
   bruta,
   contagem,
+  casamento,
 }: {
   a: Assistindo;
   bruta: SessaoBruta;
   contagem: Contagem;
+  casamento: Casamento<Obra>;
 }) {
   const { cor } = useTema();
   const [abertos, setAbertos] = useState(false);
@@ -271,6 +298,7 @@ function CartaoDoStreaming({
 
         <Linha a={a} contagem={contagem} />
         <Situacao contagem={contagem} />
+        <NaEstante casamento={casamento} />
 
         <Pressable
           accessibilityRole="button"
@@ -399,6 +427,71 @@ function Linha({ a, contagem }: { a: Assistindo; contagem: Contagem }) {
           {`${Math.round(parte * 100)}%`}
         </Text>
       </View>
+    </View>
+  );
+}
+
+// Em que obra da estante isto cairia, e o que mudaria nela. Só leitura.
+function NaEstante({ casamento }: { casamento: Casamento<Obra> }) {
+  const { cor } = useTema();
+  let titulo: string;
+  let detalhe: string;
+  switch (casamento.situacao) {
+    case "casou": {
+      const { obra, avanco } = casamento;
+      titulo = `Na sua estante: ${obra.name}`;
+      const temporada = obra.temporada !== null ? `T${obra.temporada} · ` : "";
+      switch (avanco.tipo) {
+        case "episodio":
+          detalhe = `${temporada}ep. ${avanco.de} → ep. ${avanco.para} quando contar`;
+          break;
+        case "ja-esta":
+          detalhe = `${temporada}já está no ep. ${avanco.em}: nada muda`;
+          break;
+        case "filme":
+          detalhe = avanco.jaVisto ? "Já está como visto" : "Fica como visto quando contar";
+          break;
+        case "sem-numero":
+          detalhe = `Não dá para dizer o episódio: ${avanco.motivo}`;
+          break;
+      }
+      if (casamento.certeza === "titulo-do-crunchyroll") detalhe += " (pelo título)";
+      break;
+    }
+    case "varias":
+      titulo = `${casamento.obras.length} obras com esse nome na estante`;
+      detalhe = "Vai ser preciso escolher qual.";
+      break;
+    case "fora-da-estante":
+      titulo = "Não está na sua estante";
+      detalhe = `Nada com o nome "${casamento.nome}".`;
+      break;
+    case "sem-nome":
+      titulo = "Ainda não dá para achar na estante";
+      detalhe = `${casamento.motivo.charAt(0).toUpperCase()}${casamento.motivo.slice(1)}.`;
+      break;
+  }
+  return (
+    <View
+      style={{
+        gap: 2,
+        padding: espaco.padrao,
+        borderRadius: raio.medio,
+        borderWidth: 1,
+        borderColor: cor.linha,
+      }}
+    >
+      <Text
+        numberOfLines={2}
+        style={{
+          fontFamily: familias.corpoBold,
+          fontSize: tipografia.meta.tamanho + 1,
+          color: cor.ink,
+        }}
+      >
+        {titulo}
+      </Text>
+      <Text style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.muted }}>{detalhe}</Text>
     </View>
   );
 }
