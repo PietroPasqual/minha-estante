@@ -3,6 +3,7 @@ import {
   acompanhar,
   chaveDoEpisodio,
   contagemDe,
+  limiteDePosicao,
   type Acompanhamento,
   type EpisodioVisto,
 } from "@/nucleo/episodioAssistido";
@@ -25,6 +26,8 @@ function lendo(posicaoMs: number, extra: Partial<Assistindo> = {}): Assistindo {
     duracaoMs,
     fracao: duracaoMs === null ? null : posicaoMs / duracaoMs,
     idNoStreaming: null,
+    velocidade: 1,
+    arteUri: null,
     ...extra,
   };
 }
@@ -194,5 +197,102 @@ describe("contagemDe", () => {
     expect(contagemDe(lendo(0, { duracaoMs: null }), {}).situacao).toBe("sem-duracao");
     const vazio = { serie: null, temporada: null, episodio: null, tituloDoEpisodio: null };
     expect(contagemDe(lendo(0, vazio), {}).situacao).toBe("sem-identificacao");
+  });
+});
+
+const OUTRO = { episodio: 2, tituloDoEpisodio: "Outro" };
+
+describe("a troca de episódio e o streaming que some", () => {
+  // Visto do começo até 2 s antes dos 80% (32 min de 40).
+  const quase = (): [number, Assistindo[]][] => [
+    [0, [lendo(0)]],
+    [32 * MIN - 2000, [lendo(32 * MIN - 2000)]],
+  ];
+
+  it("troca logo depois (autoplay): o anterior ainda conta", () => {
+    const { vistos } = rodar([...quase(), [32 * MIN + 1000, [lendo(0, OUTRO)]]]);
+    expect(vistos).toHaveLength(1);
+    expect(vistos[0]).toMatchObject({ episodio: 1, tituloDoEpisodio: "Piloto" });
+  });
+
+  it("troca muito depois: não se projeta", () => {
+    const { vistos } = rodar([...quase(), [70 * MIN, [lendo(0, OUTRO)]]]);
+    expect(vistos).toHaveLength(0);
+  });
+
+  it("pausado antes da troca: não se projeta", () => {
+    const { vistos } = rodar([
+      [0, [lendo(0)]],
+      [32 * MIN - 2000, [lendo(32 * MIN - 2000, { estado: "pausado" })]],
+      [32 * MIN + 1000, [lendo(0, OUTRO)]],
+    ]);
+    expect(vistos).toHaveLength(0);
+  });
+
+  it("o streaming sumiu: não se projeta, nem logo depois", () => {
+    expect(rodar([...quase(), [32 * MIN + 1000, []]]).vistos).toHaveLength(0);
+  });
+
+  it("filme fechado na metade não conta uma hora depois", () => {
+    const filme = { tipo: "filme" as const, filme: "Duna", duracaoMs: 110 * MIN };
+    const { vistos } = rodar([
+      [0, [lendo(0, filme)]],
+      [55 * MIN, [lendo(55 * MIN, filme)]],
+      [115 * MIN, []],
+    ]);
+    expect(vistos).toHaveLength(0);
+  });
+
+  it("cada visto tem um id próprio", () => {
+    const { vistos } = rodar(assistindo(0, 40));
+    expect(vistos[0]!.id).toBe(`netflix||1|1|Piloto@${32 * MIN}`);
+  });
+});
+
+describe("velocidade", () => {
+  it("a 2x, retomado em 55% e visto até o fim, conta", () => {
+    // 40 min: de 22 a 40 em 9 min de relógio.
+    const dois = { velocidade: 2 };
+    const { vistos } = rodar([
+      [0, [lendo(22 * MIN, dois)]],
+      [9 * MIN, [lendo(40 * MIN, dois)]],
+    ]);
+    expect(vistos).toHaveLength(1);
+    expect(vistos[0]!.assistidoMs).toBe(18 * MIN);
+  });
+
+  it("o trecho que termina numa pausa usa a velocidade de quando começou", () => {
+    const { estado } = rodar([
+      [0, [lendo(0, { velocidade: 1.5 })]],
+      [10 * MIN, [lendo(15 * MIN, { estado: "pausado" })]],
+    ]);
+    expect(estado.netflix?.assistidoMs).toBe(15 * MIN);
+  });
+
+  it("o que falta é tempo de relógio", () => {
+    const c = contagemDe(lendo(0, { velocidade: 2 }), {});
+    expect(c).toMatchObject({ faltaMs: 16 * MIN, limiteMs: 32 * MIN });
+  });
+});
+
+describe("o limite do filme", () => {
+  it.each([
+    [15, 12],
+    [40, 32],
+    [90, 82],
+    [180, 165.6],
+  ])("filme de %i min conta em %s min", (duracao, limite) => {
+    expect(limiteDePosicao("filme", duracao * MIN)).toBe(limite * MIN);
+  });
+
+  it("filme longo: em 82% não conta, em 93% conta", () => {
+    const filme = { tipo: "filme" as const, filme: "Duna", duracaoMs: 150 * MIN };
+    const ate = (min: number) => rodar(assistindo(0, min, filme)).vistos.length;
+    expect(ate(123)).toBe(0);
+    expect(ate(140)).toBe(1);
+  });
+
+  it("sem tipo (o filme no Crunchyroll), vale a regra de episódio", () => {
+    expect(limiteDePosicao(null, 100 * MIN)).toBe(80 * MIN);
   });
 });

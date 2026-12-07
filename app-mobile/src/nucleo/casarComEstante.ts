@@ -14,6 +14,7 @@
 //   título é conferido contra os filmes e animes da estante.
 
 import type { Assistindo } from "@/nucleo/assistindo";
+import { capTravado } from "@/nucleo/releitura";
 import { normalizar, type NomeDeTipo } from "@/nucleo/tipos";
 import type { Faixa } from "@/nucleo/volumes";
 
@@ -44,6 +45,8 @@ export type Avanco =
   | { tipo: "ja-esta"; em: number }
   // o filme fica como visto
   | { tipo: "filme"; jaVisto: boolean }
+  // a obra está finalizada: o + não mexe nela
+  | { tipo: "travada"; em: number }
   // não dá para dizer o número na obra (sem número, ou sem o mapa da
   // temporada)
   | { tipo: "sem-numero"; motivo: string };
@@ -74,7 +77,9 @@ export function episodioNaObra(
 }
 
 function avancoDe(a: OQueTocou, obra: ObraParaCasar): Avanco {
-  if (a.tipo === "filme") return { tipo: "filme", jaVisto: obra.status === "finalizado" };
+  // a obra decide também: o Crunchyroll publica o filme sem dizer que é.
+  if (a.tipo === "filme" || obra.tipo === "filme")
+    return { tipo: "filme", jaVisto: obra.status === "finalizado" };
   if (a.episodio === null) {
     return { tipo: "sem-numero", motivo: "o app não diz o número do episódio" };
   }
@@ -88,9 +93,21 @@ function avancoDe(a: OQueTocou, obra: ObraParaCasar): Avanco {
           : `a obra não tem o mapa da temporada ${a.temporada}`,
     };
   }
-  return numero <= obra.chapter
-    ? { tipo: "ja-esta", em: obra.chapter }
-    : { tipo: "episodio", de: obra.chapter, para: numero };
+  if (numero <= obra.chapter) return { tipo: "ja-esta", em: obra.chapter };
+  // não oferecer o que o `avancar` vai recusar.
+  if (capTravado(obra)) return { tipo: "travada", em: obra.chapter };
+  return { tipo: "episodio", de: obra.chapter, para: numero };
+}
+
+// "Duna (Versão Estendida)" → "Duna": o que o catálogo do streaming pendura
+// no fim do nome e a estante não tem.
+const SUFIXO_DE_CATALOGO =
+  /\s*[([](?:dublado|legendado|vers[ãa]o estendida|director['’]s cut|4k|hd)[)\]]\s*$/i;
+
+export function semSufixoDeCatalogo(nome: string): string {
+  let atual = nome;
+  while (SUFIXO_DE_CATALOGO.test(atual)) atual = atual.replace(SUFIXO_DE_CATALOGO, "");
+  return atual;
 }
 
 function procurar<O extends ObraParaCasar>(
@@ -98,9 +115,13 @@ function procurar<O extends ObraParaCasar>(
   nome: string,
   tipos: NomeDeTipo[]
 ): O[] {
-  const alvo = normalizar(nome);
-  if (!alvo) return [];
-  return obras.filter((o) => tipos.includes(o.tipo) && normalizar(o.name) === alvo);
+  // primeiro o nome como veio; só então sem o sufixo.
+  for (const alvo of [normalizar(nome), normalizar(semSufixoDeCatalogo(nome))]) {
+    if (!alvo) continue;
+    const achadas = obras.filter((o) => tipos.includes(o.tipo) && normalizar(o.name) === alvo);
+    if (achadas.length > 0) return achadas;
+  }
+  return [];
 }
 
 export function casarComEstante<O extends ObraParaCasar>(
@@ -159,19 +180,34 @@ export function casarComEstante<O extends ObraParaCasar>(
 // (com as regras de fim e a leitura da semana), e o filme vai para
 // "Finalizado". "Já está", "sem número" e o filme já visto não gravam nada.
 export type Gravacao =
-  | { tipo: "avancar"; obraId: string; quanto: number; para: number; rotulo: string }
+  | {
+      tipo: "avancar";
+      obraId: string;
+      quanto: number;
+      para: number;
+      rotulo: string;
+      // a obra está na Fila ou em pausa: marcar a leva para Lendo.
+      promoverParaLendo?: true;
+    }
   | { tipo: "finalizar"; obraId: string; rotulo: string };
 
 export function gravacaoDe(casamento: Casamento): Gravacao | null {
   if (casamento.situacao !== "casou") return null;
   const { obra, avanco } = casamento;
   if (avanco.tipo === "episodio") {
+    const quanto = avanco.para - avanco.de;
+    const parada = obra.status === "comecar" || obra.status === "em_pausa";
     return {
       tipo: "avancar",
       obraId: obra.id,
-      quanto: avanco.para - avanco.de,
+      quanto,
       para: avanco.para,
-      rotulo: `Marcar o ep. ${avanco.para}`,
+      // pulando episódios, o rótulo diz quantos entram na meta da semana.
+      rotulo:
+        quanto > 1
+          ? `Avançar para o ep. ${avanco.para} (+${quanto})`
+          : `Marcar o ep. ${avanco.para}`,
+      ...(parada ? { promoverParaLendo: true as const } : {}),
     };
   }
   if (avanco.tipo === "filme" && !avanco.jaVisto) {

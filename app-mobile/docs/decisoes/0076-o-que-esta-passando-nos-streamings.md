@@ -135,6 +135,16 @@ finalizou e o filme voltam ao status, ao capítulo e às datas de antes. Os
 episódio seguinte quando o anterior conta. "Já está", "sem número" e o
 filme já visto não oferecem nada.
 
+**Ajustes da contagem e do casamento.** O limite de 80% passou a ser só do
+episódio: o filme conta quando o que falta cabe no maior entre 8 min e 8%
+da duração, nunca passando de 20% (o do Crunchyroll, sem tipo, segue o de
+episódio). O tempo assistido considera a velocidade (0,5x a 2x). Correr a
+barra é "buscando", não "tocando". Na troca de episódio, o anterior ganha o
+trecho desde a última leitura se ele for de até 5 s; se o streaming some,
+nada é projetado. A obra finalizada não oferece botão, a da Fila ou em
+pausa vai para Lendo ao marcar, e sufixos de catálogo ("(Dublado)", "(4K)")
+não atrapalham o nome.
+
 ## O que fica para depois
 
 - Acompanhar sem depender da tela (hoje só com `/assistindo` montada e o

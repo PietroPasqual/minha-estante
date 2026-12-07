@@ -34,6 +34,8 @@ function tocando(extra: Partial<Assistindo>): Assistindo {
     duracaoMs: 3_000_000,
     fracao: 0,
     idNoStreaming: null,
+    velocidade: 1,
+    arteUri: null,
     ...extra,
   };
 }
@@ -169,7 +171,11 @@ describe("gravacaoDe", () => {
       rotulo: "Marcar o ep. 2",
     });
     const zero = casarComEstante(DISNEY_EP, [obra("Cavaleiro da Lua")]);
-    expect(gravacaoDe(zero)).toMatchObject({ quanto: 2, para: 2 });
+    expect(gravacaoDe(zero)).toMatchObject({
+      quanto: 2,
+      para: 2,
+      rotulo: "Avançar para o ep. 2 (+2)",
+    });
   });
 
   it("filme não visto vai para Finalizado; o já visto não grava", () => {
@@ -194,5 +200,47 @@ describe("gravacaoDe", () => {
       ]),
     ];
     for (const c of casos) expect(gravacaoDe(c)).toBeNull();
+  });
+});
+
+describe("Fase 1", () => {
+  it("Crunchyroll: o filme da estante vai para Finalizado", () => {
+    const r = casarComEstante(CRUNCHY_FILME, [obra("Jujutsu Kaisen Zero", { tipo: "filme" })]);
+    expect(r).toMatchObject({ avanco: { tipo: "filme", jaVisto: false } });
+    expect(gravacaoDe(r)).toMatchObject({ tipo: "finalizar" });
+  });
+
+  it("série finalizada não oferece o que o + vai recusar", () => {
+    const r = casarComEstante(DISNEY_EP, [
+      obra("Cavaleiro da Lua", { status: "finalizado", chapter: 1 }),
+    ]);
+    expect(r).toMatchObject({ avanco: { tipo: "travada", em: 1 } });
+    expect(gravacaoDe(r)).toBeNull();
+  });
+
+  it.each(["comecar", "em_pausa"])("obra em %s: marcar leva para Lendo", (status) => {
+    const r = casarComEstante(DISNEY_EP, [obra("Cavaleiro da Lua", { status, chapter: 1 })]);
+    expect(gravacaoDe(r)).toMatchObject({ promoverParaLendo: true });
+  });
+
+  it("obra em Lendo não pede promoção", () => {
+    const r = casarComEstante(DISNEY_EP, [obra("Cavaleiro da Lua", { chapter: 1 })]);
+    expect(gravacaoDe(r)).not.toHaveProperty("promoverParaLendo");
+  });
+
+  it.each(["Duna (Versão Estendida)", "Duna [4K]", "Duna (Dublado) (HD)", "Duna (Director's Cut)"])(
+    "%s casa com Duna",
+    (filme) => {
+      const r = casarComEstante({ ...FILME, filme }, [obra("Duna", { tipo: "filme" })]);
+      expect(r).toMatchObject({ situacao: "casou" });
+    }
+  );
+
+  it("o nome exato ganha do nome sem o sufixo", () => {
+    const r = casarComEstante({ ...FILME, filme: "Duna (HD)" }, [
+      obra("Duna", { tipo: "filme" }),
+      obra("Duna (HD)", { tipo: "filme" }),
+    ]);
+    expect(r).toMatchObject({ obra: { id: "Duna (HD)" } });
   });
 });

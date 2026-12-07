@@ -54,7 +54,7 @@ export type SessaoBruta = {
   metadata: Record<string, string | number>;
 };
 
-export type Estado = "tocando" | "pausado" | "parado" | "carregando" | "outro";
+export type Estado = "tocando" | "buscando" | "pausado" | "parado" | "carregando" | "outro";
 
 export type Tipo = "episodio" | "filme";
 
@@ -75,6 +75,10 @@ export type Assistindo = {
   fracao: number | null;
   // o id do episódio no streaming (MEDIA_ID), quando publicado.
   idNoStreaming: string | null;
+  // 1, 1.5, 2…; 1 quando o app não diz (pausado, muitos publicam 0).
+  velocidade: number;
+  // o endereço da capa que o app publica, quando é https.
+  arteUri: string | null;
 };
 
 const CHAVE = (nome: string) => `android.media.metadata.${nome}`;
@@ -145,9 +149,12 @@ function partesDoEpisodio(texto: string): Partes {
 function estadoDe(codigo: number): Estado {
   switch (codigo) {
     case 3: // PLAYING
+      return "tocando";
+    // Correndo a barra não é assistir: a posição não é extrapolada nem o
+    // tempo somado.
     case 4: // FAST_FORWARDING
     case 5: // REWINDING
-      return "tocando";
+      return "buscando";
     case 2: // PAUSED
       return "pausado";
     case 0: // NONE
@@ -173,6 +180,14 @@ export function posicaoAgora(s: SessaoBruta, duracaoMs: number | null): number |
   }
   if (duracaoMs !== null) pos = Math.min(pos, duracaoMs);
   return Math.max(0, Math.round(pos));
+}
+
+function arteDe(md: Record<string, string | number>): string | null {
+  for (const nome of ["ART_URI", "ALBUM_ART_URI", "DISPLAY_ICON_URI"]) {
+    const v = md[CHAVE(nome)];
+    if (typeof v === "string" && v.startsWith("https://")) return v;
+  }
+  return null;
 }
 
 function textos(md: Record<string, string | number>): [string, string][] {
@@ -275,6 +290,8 @@ export function interpretar(s: SessaoBruta): Assistindo | null {
     duracaoMs,
     fracao,
     idNoStreaming,
+    velocidade: Number.isFinite(s.velocidade) && s.velocidade > 0 ? s.velocidade : 1,
+    arteUri: arteDe(md),
   };
 }
 

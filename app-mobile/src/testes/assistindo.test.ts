@@ -297,8 +297,8 @@ describe("interpretar: filmes", () => {
 describe("estado", () => {
   it.each([
     [3, "tocando"],
-    [4, "tocando"],
-    [5, "tocando"],
+    [4, "buscando"],
+    [5, "buscando"],
     [2, "pausado"],
     [1, "parado"],
     [0, "parado"],
@@ -378,5 +378,35 @@ describe("rótulos", () => {
     expect(relogio(677226)).toBe("11:17");
     expect(relogio(6319810)).toBe("1:45:19");
     expect(relogio(-5)).toBe("0:00");
+  });
+});
+
+describe("buscando, velocidade e arte", () => {
+  const netflix = (extra: Partial<SessaoBruta>, md: SessaoBruta["metadata"] = {}) =>
+    interpretar(sessao("com.netflix.mediaclient", md, extra));
+
+  it.each([4, 5])("código %i não faz a posição andar", (estado) => {
+    const a = netflix({ estado, posicaoMs: 5000, atualizadoEm: 1000, agora: 61_000 });
+    expect(a?.posicaoMs).toBe(5000);
+  });
+
+  it.each([
+    [1.5, 1.5],
+    [2, 2],
+    [0, 1],
+    [-1, 1],
+    [Number.NaN, 1],
+  ])("velocidade publicada %s vira %s", (velocidade, esperada) => {
+    expect(netflix({ velocidade })?.velocidade).toBe(esperada);
+  });
+
+  it("a arte é a primeira https, na ordem", () => {
+    const md = {
+      [T("ART_URI")]: "content://local/capa",
+      [T("ALBUM_ART_URI")]: "https://exemplo.test/album.jpg",
+      [T("DISPLAY_ICON_URI")]: "https://exemplo.test/icone.jpg",
+    };
+    expect(netflix({}, md)?.arteUri).toBe("https://exemplo.test/album.jpg");
+    expect(netflix({})?.arteUri).toBeNull();
   });
 });
