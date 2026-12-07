@@ -297,3 +297,143 @@ describe("as tags da estante", () => {
     expect(screen.getByLabelText("Tags, separadas por vírgula").props.value).toBe("ação, seinen, ");
   });
 });
+
+// ---------- as sugestões chegam enquanto se digita, como no site ----------
+// "Cavaleiro da Lua" entrou sem capa porque ninguém tocou em "Buscar": a
+// capa só vem de escolher uma sugestão. Agora a lista vem sozinha, com as
+// regras do `useSugestoes` da web: três letras e 600ms parado.
+describe("as sugestões ao digitar", () => {
+  const CAPA = "https://image.tmdb.org/t/p/w342/cavaleiro.jpg";
+  const daLua = {
+    id: "tmdb:92749",
+    titulo: "Cavaleiro da Lua",
+    capa: CAPA,
+    total: 6,
+    ids: { tmdb: "92749" },
+  } as unknown as SugestaoComNota;
+
+  const abrir = () =>
+    render(
+      <ProvedorDeTema>
+        <NovaObra />
+      </ProvedorDeTema>
+    );
+  const digitar = (texto: string) =>
+    fireEvent.changeText(screen.getByLabelText("Nome da obra"), texto);
+  const esperar = async (ms: number) => {
+    await act(async () => {
+      jest.advanceTimersByTime(ms);
+    });
+  };
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    mockRepo.adicionar.mockResolvedValue({ id: "tmp_1" });
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("série: parar de digitar traz a capa, e salvar leva a capa", async () => {
+    mockBuscar.mockResolvedValue([daLua]);
+    abrir();
+    fireEvent.press(screen.getByText("Série/TV"));
+    digitar("Cavaleiro da Lua");
+    await esperar(599);
+    expect(mockBuscar).not.toHaveBeenCalled();
+    await esperar(1);
+    expect(mockBuscar).toHaveBeenCalledWith("Cavaleiro da Lua", "serie", {});
+    fireEvent.press(await screen.findByLabelText("Usar Cavaleiro da Lua"));
+    expect(screen.getByText("Capa da obra.")).toBeTruthy();
+    // o título escolhido entrou no campo e não pergunta de novo
+    await esperar(600);
+    expect(mockBuscar).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      fireEvent.press(screen.getByText("Adicionar à estante"));
+    });
+    expect(mockRepo.adicionar).toHaveBeenCalledWith(
+      "ana",
+      expect.objectContaining({ name: "Cavaleiro da Lua", tipo: "serie", coverUrl: CAPA })
+    );
+  });
+
+  it.each([
+    ["Anime", "anime", "Frieren"],
+    ["Filme", "filme", "Akira"],
+  ])("%s: a consulta vai para o catálogo do tipo", async (rotulo, tipo, nome) => {
+    mockBuscar.mockResolvedValue([{ ...daLua, id: `x:${nome}`, titulo: nome }]);
+    abrir();
+    fireEvent.press(screen.getByText(rotulo));
+    digitar(nome);
+    await esperar(600);
+    expect(mockBuscar).toHaveBeenCalledWith(nome, tipo, {});
+    fireEvent.press(await screen.findByLabelText(`Usar ${nome}`));
+    await act(async () => {
+      fireEvent.press(screen.getByText("Adicionar à estante"));
+    });
+    expect(mockRepo.adicionar).toHaveBeenCalledWith(
+      "ana",
+      expect.objectContaining({ name: nome, tipo, coverUrl: CAPA })
+    );
+  });
+
+  it("nome que não bate: diz que não achou, e a obra entra sem capa", async () => {
+    mockBuscar.mockResolvedValue([]);
+    abrir();
+    digitar("xyzw qualquer coisa");
+    await esperar(600);
+    expect(await screen.findByText(/Não achei nada no catálogo/)).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByText("Adicionar à estante"));
+    });
+    expect(mockRepo.adicionar).toHaveBeenCalledWith(
+      "ana",
+      expect.objectContaining({ name: "xyzw qualquer coisa", coverUrl: null })
+    );
+  });
+
+  it("digitando: uma consulta só, com o nome do fim; menos de três letras, nenhuma", async () => {
+    abrir();
+    digitar("Be");
+    await esperar(600);
+    expect(mockBuscar).not.toHaveBeenCalled();
+    digitar("Ber");
+    await esperar(300);
+    digitar("Bers");
+    await esperar(300);
+    digitar("Berserk");
+    await esperar(600);
+    expect(mockBuscar).toHaveBeenCalledTimes(1);
+    expect(mockBuscar).toHaveBeenCalledWith("Berserk", "manga", {});
+  });
+
+  it("a resposta velha não cobre a nova", async () => {
+    let velha: (v: SugestaoComNota[]) => void = () => {};
+    mockBuscar
+      .mockReturnValueOnce(
+        new Promise((r) => {
+          velha = r;
+        })
+      )
+      .mockResolvedValueOnce([sugestao]);
+    abrir();
+    digitar("Cavaleiro");
+    await esperar(600);
+    digitar("Berserk");
+    await esperar(600);
+    expect(await screen.findByLabelText("Usar Berserk")).toBeTruthy();
+    await act(async () => velha([daLua]));
+    expect(screen.queryByLabelText("Usar Cavaleiro da Lua")).toBeNull();
+    expect(screen.getByLabelText("Usar Berserk")).toBeTruthy();
+  });
+
+  it("tocar em Buscar adianta a consulta e não deixa outra para depois", async () => {
+    abrir();
+    digitar("Berserk");
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("Buscar no catálogo"));
+    });
+    await esperar(600);
+    expect(mockBuscar).toHaveBeenCalledTimes(1);
+  });
+});

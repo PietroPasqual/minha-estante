@@ -54,6 +54,10 @@ const CAPITULO_INICIAL = "1";
 
 const ALTURA_DO_CAMPO = 48;
 
+// A pausa que separa "ainda digitando" de "terminei": o `ATRASO` do
+// `lib/buscaCache.js` do site. "berserk" seriam sete consultas sem ela.
+const ATRASO_DAS_SUGESTOES = 600;
+
 // Só para mostrar: quem decide o que vale é o `lerTags`, na hora de salvar.
 const previaDasTags = (texto: string) => [
   ...new Set(
@@ -94,6 +98,9 @@ export default function NovaObra() {
   const [buscando, setBuscando] = useState(false);
   // Uma busca por vez, com trava por referência (ADR 0041 e 0050).
   const emBusca = useRef(false);
+  const pedido = useRef(0);
+  const relogio = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const jaEscolhido = useRef<{ nome: string; tipo: NomeDeTipo } | null>(null);
 
   useEffect(() => {
     if (!userId) return;
@@ -118,31 +125,67 @@ export default function NovaObra() {
   };
   const podeBuscar = nome.trim().length >= MINIMO_DE_LETRAS;
 
-  // ---------- a busca é um toque, e não cada tecla ----------
-  // Buscar a cada pausa de digitação gasta cota alheia e bateria por uma
-  // resposta que a pessoa muitas vezes nem queria — ela já sabe o nome. O
-  // botão deixa a escolha com quem digita, e é o mesmo caminho quando a
-  // rede está ruim: quem não quiser esperar, não toca.
-  const buscar = async () => {
-    if (emBusca.current || !podeBuscar) return;
+  // ---------- as sugestões chegam enquanto se digita, como no site ----------
+  // Antes a busca era só um toque, e quem digitava o nome e ia direto em
+  // "Adicionar" salvava a obra sem capa: a capa só vem de escolher uma
+  // sugestão. O site nunca teve esse buraco porque a lista aparece sozinha
+  // (`useSugestoes`, na web). As regras são as de lá: três letras, 600ms
+  // parado, a resposta velha não cobre a nova, e o nome que a pessoa
+  // ACABOU de escolher não pergunta de novo. O "Buscar" continua: é o
+  // atalho de quem não quer esperar.
+  //
+  // `pedido` numera as consultas: só a última escreve na tela.
+  const consultar = async (oNome: string, oTipo: NomeDeTipo) => {
+    const meu = ++pedido.current;
     emBusca.current = true;
     setBuscando(true);
     setSugestoes(null);
     try {
-      setSugestoes(await buscarSugestoes(nome, tipo, await ambienteDoCatalogo()));
+      const achadas = await buscarSugestoes(oNome, oTipo, await ambienteDoCatalogo());
+      if (meu === pedido.current) setSugestoes(achadas);
     } catch (erro) {
       registrar.aviso("a busca no catálogo não respondeu", erro);
-      setSugestoes([]);
+      if (meu === pedido.current) setSugestoes([]);
     } finally {
-      emBusca.current = false;
-      setBuscando(false);
+      if (meu === pedido.current) {
+        emBusca.current = false;
+        setBuscando(false);
+      }
     }
+  };
+
+  // O nome ou o tipo mudou: a pergunta em curso deixou de valer.
+  const esquecerBusca = () => {
+    pedido.current++;
+    if (relogio.current) clearTimeout(relogio.current);
+    emBusca.current = false;
+    setBuscando(false);
+    setSugestoes(null);
+  };
+
+  useEffect(() => {
+    if (nome.trim().length < MINIMO_DE_LETRAS) return undefined;
+    const escolha = jaEscolhido.current;
+    if (escolha && escolha.nome === nome && escolha.tipo === tipo) return undefined;
+    const t = setTimeout(() => void consultar(nome, tipo), ATRASO_DAS_SUGESTOES);
+    relogio.current = t;
+    return () => clearTimeout(t);
+  }, [nome, tipo]);
+
+  // Uma busca por vez no botão (ADR 0050); tocar adianta a que esperava.
+  const buscar = () => {
+    if (emBusca.current || !podeBuscar) return;
+    if (relogio.current) clearTimeout(relogio.current);
+    void consultar(nome, tipo);
   };
 
   // Escolher preenche o que a fonte sabe e NÃO apaga o que a pessoa já
   // digitou: um total que ela mesma escreveu vale mais que o do catálogo.
   const escolher = (s: SugestaoComNota) => {
     void Haptics.selectionAsync();
+    // O título escolhido entra no campo, e o campo pede sugestões: sem
+    // isto a mesma lista voltaria 600ms depois.
+    jaEscolhido.current = { nome: s.titulo, tipo };
     setNome(s.titulo);
     if (s.capa) mudarDetalhe({ capa: s.capa });
     if (s.total > 0 && total.trim() === "") setTotal(String(s.total));
@@ -264,7 +307,11 @@ export default function NovaObra() {
             ativo={tipo === nomeDoTipo}
             aoTocar={() => {
               void Haptics.selectionAsync();
-              if (nomeDoTipo !== tipo) vinculo.esquecer();
+              if (nomeDoTipo !== tipo) {
+                vinculo.esquecer();
+                // a lista era do catálogo do tipo antigo
+                esquecerBusca();
+              }
               setTipo(nomeDoTipo);
             }}
           />
@@ -280,7 +327,7 @@ export default function NovaObra() {
             valor={nome}
             aoMudar={(t) => {
               setNome(t);
-              setSugestoes(null);
+              esquecerBusca();
               if (recusa?.campo === "nome") setRecusa(null);
             }}
             rotulo="Nome da obra"
@@ -290,7 +337,7 @@ export default function NovaObra() {
           />
         </View>
         <Pressable
-          onPress={() => void buscar()}
+          onPress={buscar}
           disabled={buscando || !podeBuscar}
           accessibilityRole="button"
           accessibilityLabel="Buscar no catálogo"
