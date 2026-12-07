@@ -148,4 +148,5 @@ filme já visto não oferecem nada.
   catálogo (pelo título ou pelo id).
 - A Play Store trata o acesso a notificações como permissão sensível; a
   justificativa precisa estar pronta antes de um build de loja.
-- Entrada no menu e texto final da tela.
+- Texto final da tela. A entrada já existe: Conta → Streamings → Assistindo
+  agora, só no Android.
