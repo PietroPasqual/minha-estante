@@ -5,6 +5,7 @@ import { Pressable, Text, TextInput, View } from "react-native";
 
 import { Capa } from "@/componentes/Capa";
 import { BotoesDeImagem, SEM_PERMISSAO_DA_CAMERA } from "@/componentes/BotoesDeImagem";
+import { EscolherCapa } from "@/componentes/EscolherCapa";
 import { clienteDeFotos } from "@/recursos/perfil/contexto";
 import { enviarCapaDaObra } from "@/recursos/perfil/fotos";
 import { escolherImagem, type Origem } from "@/recursos/perfil/seletor";
@@ -562,6 +563,12 @@ export default function EditarObra() {
               desligado={enviandoCapa}
               rotuloDaGaleria={enviandoCapa ? "Enviando…" : "Escolher da galeria"}
               aoEscolher={(o) => void trocarCapa(o)}
+            />
+            <EscolherCapa
+              nome={f.nome}
+              tipo={f.tipo}
+              atual={f.capa.trim()}
+              aoEscolher={(url) => mudar({ capa: url })}
             />
             {avisoDaCapa ? (
               <Text style={{ fontSize: 13, color: cor.red }} accessibilityRole="alert">

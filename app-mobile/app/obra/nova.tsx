@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-nativ
 
 import { BotoesDeImagem, SEM_PERMISSAO_DA_CAMERA } from "@/componentes/BotoesDeImagem";
 import { Capa } from "@/componentes/Capa";
+import { EscolherCapa } from "@/componentes/EscolherCapa";
 import { Estrelas } from "@/componentes/Estrelas";
 import { IconeBusca, IconeTipo } from "@/componentes/Icones";
 import { Cartao } from "@/componentes/Cartao";
@@ -1016,6 +1017,12 @@ export default function NovaObra() {
             desligado={enviandoCapa}
             rotuloDaGaleria={enviandoCapa ? "Enviando…" : "Escolher da galeria"}
             aoEscolher={(o) => void trocarCapa(o)}
+          />
+          <EscolherCapa
+            nome={nome}
+            tipo={tipo}
+            atual={detalhes.capa.trim()}
+            aoEscolher={(url) => mudarDetalhe({ capa: url })}
           />
           {avisoDaCapa ? (
             <Text style={{ fontSize: 13, color: cor.red }} accessibilityRole="alert">
