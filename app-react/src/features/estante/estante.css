@@ -165,10 +165,17 @@
     background: rgba(var(--ink-rgb), 0.08); color: var(--ink);
   }
   .form-aviso-duplicada {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
     margin-top: 8px; padding: 8px 10px; border-radius: 8px;
     border: 2px solid var(--acento); background: rgba(var(--acento-rgb), 0.07);
     font-size: 12px; font-weight: 700; color: var(--ink);
   }
+  .btn-abrir-duplicada {
+    flex-shrink: 0; min-height: 32px; padding: 4px 10px; border-radius: 6px;
+    border: 1.5px solid var(--acento); background: none; color: var(--acento);
+    font-size: 12px; font-weight: 800; cursor: pointer;
+  }
+  .btn-abrir-duplicada:hover { background: var(--acento); color: var(--paper); }
   .form-rascunho-aviso {
     margin: 0 0 8px; font-size: 12px; font-weight: 700; color: var(--muted);
   }

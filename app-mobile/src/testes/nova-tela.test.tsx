@@ -577,4 +577,23 @@ describe("as sugestões ao digitar", () => {
       })
     );
   });
+
+  it("adapta status para Vendo em série, salta para o total ao marcar Finalizado e oferece Suas pastas", async () => {
+    mockRepo.todas.mockResolvedValue([
+      { id: "o1", name: "Batman", tipo: "serie", tags: [], serie: "Universo DC" },
+    ]);
+    abrir();
+    fireEvent.press(screen.getByText("Série/TV"));
+    expect(screen.getByText("Vendo")).toBeTruthy();
+
+    fireEvent.changeText(screen.getByLabelText("Episódio final"), "24");
+    fireEvent.press(screen.getByText("Finalizado"));
+    expect(screen.getByLabelText("Episódio atual").props.value).toBe("24");
+
+    fireEvent.press(screen.getByLabelText("Mais detalhes"));
+    expect(await screen.findByText("Suas pastas")).toBeTruthy();
+    fireEvent.press(screen.getByText("Universo DC"));
+    expect(screen.getByLabelText("Pasta").props.value).toBe("Universo DC");
+    expect(screen.getByText("Situação da obra")).toBeTruthy();
+  });
 });

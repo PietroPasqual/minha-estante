@@ -46,18 +46,20 @@ const OBRAS_BASE = [
 ];
 
 function montar(formAberto = {}, obras = OBRAS_BASE) {
+  const abrirForm = vi.fn();
   useStore.setState({
     user: { id: "u1" },
     obras,
     colecoes: [],
     formAberto,
+    abrirForm,
     fecharForm: vi.fn(),
     salvarObra: vi.fn(() => Promise.resolve(true)),
     mostrarToast: vi.fn(),
     fecharToast: vi.fn(),
     carregarPastas: vi.fn(() => Promise.resolve(true)),
   });
-  return render(<ObraForm />);
+  return { ...render(<ObraForm />), abrirForm };
 }
 
 describe("ObraForm — melhorias alinhadas ao app mobile", () => {
@@ -65,11 +67,14 @@ describe("ObraForm — melhorias alinhadas ao app mobile", () => {
     localStorage.clear();
   });
 
-  it("avisa sobre obra duplicada (mesmo nome e tipo) e oferece Adicionar mesmo assim", () => {
-    montar({});
+  it("avisa sobre obra duplicada (mesmo nome e tipo), oferece Abrir e Adicionar mesmo assim", () => {
+    const { abrirForm } = montar({});
     fireEvent.change(screen.getByLabelText(/Nome/i), { target: { value: "solo leveling" } });
     expect(screen.getByRole("alert").textContent).toContain("Solo Leveling");
     expect(screen.getByRole("button", { name: "Adicionar mesmo assim" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Abrir" }));
+    expect(abrirForm).toHaveBeenCalledWith(OBRAS_BASE[0]);
 
     // Outro tipo não é duplicata (ex.: Anime vs Mangá)
     fireEvent.click(screen.getByRole("button", { name: /Anime/i }));
