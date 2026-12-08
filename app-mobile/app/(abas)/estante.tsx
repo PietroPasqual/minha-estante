@@ -1001,6 +1001,8 @@ function ChipDeAba({
   aoTocar: () => void;
 }) {
   const { cor } = useTema();
+  const { width } = useWindowDimensions();
+  const estreito = width < 360;
   const fundo = ativo ? (corAtiva ?? cor.ink) : cor.surface;
   const tinta = ativo ? (corAtiva ? cor.sobreStatus : cor.paper) : cor.ink;
   return (
@@ -1015,8 +1017,8 @@ function ChipDeAba({
         minHeight: 40,
         flexDirection: "row",
         alignItems: "center",
-        gap: 7,
-        paddingHorizontal: 14,
+        gap: estreito ? 5 : 7,
+        paddingHorizontal: estreito ? 10 : 14,
         borderRadius: raio.pequeno,
         borderWidth: borda.padrao,
         borderColor: cor.ink,
@@ -1027,7 +1029,7 @@ function ChipDeAba({
         style={{
           fontFamily: familias.corpoExtrabold,
           fontSize: 12.5,
-          letterSpacing: 0.4,
+          letterSpacing: estreito ? 0 : 0.4,
           textTransform: "uppercase",
           color: tinta,
         }}
@@ -1273,6 +1275,7 @@ function CabecalhoDaEstante({
             </Text>
           ) : null}
         </BotaoQuadrado>
+        {botaoSelecionar}
       </View>
 
       {contagem}
@@ -1306,7 +1309,6 @@ function CabecalhoDaEstante({
           ))}
         </ScrollView>
         {botaoModo}
-        {botaoSelecionar}
       </View>
 
       {/* Os filtros ativos ficam à vista, cada um com o próprio "tirar" —

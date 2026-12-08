@@ -35,10 +35,27 @@ escondida.
 
 ## O que fica para depois
 
-- Em 320, a fileira das abas mostra cerca de uma aba e meia de cada vez.
-  Se incomodar, a seleção pode ir para a fileira da busca.
+- Em 320, a fileira das abas mostrava cerca de uma aba e meia de cada vez.
+  Tratado no complemento abaixo.
 - A lupa da busca some quando o campo fica estreito na prévia web. É o
   ponto 2 do Passo 5.
+
+## Complemento: as abas em 320
+
+Em 320 a fileira das abas mostrava cerca de 190 pontos: "Todos" inteira,
+"Lendo" pela metade. O dono pediu para tratar.
+
+- **A seleção foi para a fileira da busca**, ao lado de "Filtros", em todas
+  as larguras. A fileira das abas fica só com as abas e o modo. Dentro de
+  uma pasta, nada muda: lá não há busca, e a seleção segue ao lado do modo.
+- **Abaixo de 360, as abas ficam mais justas**: folga lateral de 10 (era
+  14), 5 até a contagem (era 7) e a letra sem o espaçamento extra. Acima de
+  360, nada muda.
+
+Em 320, "Todos" e "Lendo" aparecem inteiras e "Fila" aponta a rolagem
+(antes, "Lendo" ficava pela metade). A busca perde 48 pontos de largura: o
+texto de exemplo, que já cortava, mostra "Buscar por nome" em 320 e "Buscar
+por nome, #tag ou pas…" em 412. O campo em si não muda.
 
 ## Testes
 
@@ -46,7 +63,8 @@ escondida.
   aparece com busca ("1 obra encontrada"); o botão de modo diz o modo
   aberto e o próximo e anda com o toque; modo, filtros e seleção têm 48.
   Os testes que tocavam em "Lista", "Grade" e "Lombadas" passam pelo botão
-  novo.
+  novo. No complemento: a seleção fica na fileira da busca, e abaixo de 360
+  a folga das abas é 10.
 
 ## Rollback
 

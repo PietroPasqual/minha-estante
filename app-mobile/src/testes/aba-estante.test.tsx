@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
-import { FlatList, StyleSheet, type TextStyle, type ViewStyle } from "react-native";
+import { Dimensions, FlatList, StyleSheet, type TextStyle, type ViewStyle } from "react-native";
 
 import { IconeClaquete } from "@/componentes/Icones";
 import { ProvedorDeTema } from "@/design/tema";
@@ -445,6 +445,37 @@ describe("os modos", () => {
     ]) {
       const estilo = StyleSheet.flatten(botao.props.style as ViewStyle);
       expect([estilo.width, estilo.height]).toEqual([48, 48]);
+    }
+  });
+
+  it("a seleção fica na fileira da busca, longe das abas", async () => {
+    await abrir();
+    const selecionar = screen.getByLabelText("Selecionar várias obras");
+    const filtros = screen.getByLabelText("Filtros e ordenação");
+    let fileira = selecionar.parent;
+    while (fileira && !within(fileira).queryByLabelText("Filtros e ordenação")) {
+      fileira = fileira.parent;
+    }
+    expect(fileira).not.toBeNull();
+    expect(within(fileira!).getByLabelText("Filtros e ordenação")).toBe(filtros);
+    expect(within(fileira!).queryAllByRole("button", { name: "Todos" })).toHaveLength(0);
+  });
+
+  it("abaixo de 360, as abas ficam mais justas", async () => {
+    const folga = () =>
+      StyleSheet.flatten(
+        screen.getAllByRole("button", { name: "Lendo" })[0]!.props.style as ViewStyle
+      ).paddingHorizontal;
+    const janela = Dimensions.get("window");
+    await abrir();
+    expect(folga()).toBe(14);
+    screen.unmount();
+    act(() => Dimensions.set({ window: { ...janela, width: 320 } }));
+    try {
+      await abrir();
+      expect(folga()).toBe(10);
+    } finally {
+      act(() => Dimensions.set({ window: janela }));
     }
   });
 });
