@@ -32,7 +32,7 @@ import {
   type Acompanhamento,
   type ProgressoSalvo,
 } from "@/nucleo/episodioAssistido";
-import { sincronizarCatalogoLocal } from "@/recursos/assistindo/catalogo";
+import { buscarCatalogoSobDemanda, sincronizarCatalogoLocal } from "@/recursos/assistindo/catalogo";
 import {
   configurarSegundoPlano,
   disponivel,
@@ -45,6 +45,7 @@ import {
 import {
   obterRepositorioDeAssistindo,
   type MidiaAliasLocal,
+  type TmdbObraLocal,
   type VistoPersistido,
 } from "@/recursos/assistindo/repositorio";
 import { fonteDaDescoberta } from "@/recursos/descobrir/contexto";
@@ -74,6 +75,7 @@ export type ContextoDeAssistindo = {
   vistosPendentes: VistoPersistido[];
   obras: Obra[];
   vinculos: VinculoDeStreaming[];
+  buscandoCatalogo: ReadonlySet<string>;
   aviso: AvisoDeAssistindo | null;
   gravando: boolean;
   casar: (alvo: OQueTocou) => Casamento<Obra>;
@@ -86,6 +88,8 @@ export type ContextoDeAssistindo = {
   reler: () => void;
 };
 
+const VAZIO_SET: ReadonlySet<string> = new Set();
+
 const VAZIO: ContextoDeAssistindo = {
   acesso: false,
   segundoPlano: false,
@@ -96,6 +100,7 @@ const VAZIO: ContextoDeAssistindo = {
   vistosPendentes: [],
   obras: [],
   vinculos: [],
+  buscandoCatalogo: VAZIO_SET,
   aviso: null,
   gravando: false,
   casar: (alvo) => casarComEstante(alvo, []),
@@ -148,11 +153,14 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
   const [obras, setObras] = useState<Obra[]>([]);
   const [vinculos, setVinculos] = useState<VinculoDeStreaming[]>([]);
   const [aliases, setAliases] = useState<Map<string, MidiaAliasLocal>>(() => new Map());
+  const [tmdbObras, setTmdbObras] = useState<Map<string, TmdbObraLocal>>(() => new Map());
   const [episodiosLocais, setEpisodiosLocais] = useState<EpisodioCatalogo[]>([]);
+  const [buscandoCatalogo, setBuscandoCatalogo] = useState<ReadonlySet<string>>(() => new Set());
   const [aviso, setAviso] = useState<AvisoDeAssistindo | null>(null);
   const [gravando, setGravando] = useState(false);
   const gravandoRef = useRef(false);
   const sincronizandoCatalogoRef = useRef(false);
+  const consultadosSobDemandaRef = useRef<Set<string>>(new Set());
 
   const lerEstante = useCallback(() => {
     obterRepositorio()
@@ -214,14 +222,16 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
             repo.listarVistos(userId),
             repo.listarVinculos(userId),
             repo.lerAliases(),
+            repo.lerTmdbObras(userId),
             repo.lerEpisodiosCatalogo(),
           ])
         )
-        .then(([progs, listaVistos, listaVinculos, mapaAliases, eps]) => {
+        .then(([progs, listaVistos, listaVinculos, mapaAliases, mapaTmdbObras, eps]) => {
           memoriasRef.current = progs;
           setVistos(listaVistos);
           setVinculos(listaVinculos);
           setAliases(mapaAliases);
+          setTmdbObras(mapaTmdbObras);
           setEpisodiosLocais(eps);
         })
         .catch((erro: unknown) =>
@@ -318,9 +328,10 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
     sincronizandoCatalogoRef.current = true;
     void obterRepositorioDeAssistindo()
       .then(async (repo) => {
-        const res = await sincronizarCatalogoLocal(obras, repo, fonteDaDescoberta());
+        const res = await sincronizarCatalogoLocal(userId, obras, repo, fonteDaDescoberta());
         if (!vivo) return;
         setAliases(res.aliases);
+        setTmdbObras(res.tmdbObras);
         if (res.atualizouEpisodios) {
           const eps = await repo.lerEpisodiosCatalogo();
           if (vivo) setEpisodiosLocais(eps);
@@ -335,7 +346,7 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
     return () => {
       vivo = false;
     };
-  }, [acesso, obras]);
+  }, [userId, acesso, obras]);
 
   useEffect(() => {
     if (!disponivel) return undefined;
@@ -356,13 +367,31 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
     return () => clearInterval(id);
   }, [acesso, tocando, reler]);
 
+  const lidas = useMemo(
+    () =>
+      sessoes
+        .map((s) => ({ bruta: s, a: interpretar(s) }))
+        .filter((x): x is SessaoInterpretada => x.a !== null),
+    [sessoes]
+  );
+
   const obrasEnriquecidas = useMemo(
     () =>
       obras.map((o) => {
-        const info = o.midiaId ? aliases.get(o.midiaId) : undefined;
-        return info ? { ...o, aliases: info.aliases, tmdbId: info.tmdbId } : o;
+        const daMidia = o.midiaId ? aliases.get(o.midiaId) : undefined;
+        const daObra = tmdbObras.get(o.id);
+        if (!daMidia && !daObra) return o;
+        const combinados = new Set<string>([
+          ...(daMidia?.aliases ?? []),
+          ...(daObra?.aliases ?? []),
+        ]);
+        return {
+          ...o,
+          aliases: [...combinados],
+          tmdbId: daObra?.tmdbId ?? daMidia?.tmdbId ?? null,
+        };
       }),
-    [obras, aliases]
+    [obras, aliases, tmdbObras]
   );
 
   const casar = useCallback(
@@ -374,6 +403,71 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
     [obrasEnriquecidas, episodiosLocais, vinculos]
   );
 
+  // Estágio 2 (sob demanda): quando o Estágio 1 síncrono ainda devolver
+  // `sem-numero` (HBO Max) ou `sem-nome` (Netflix / Crunchyroll), consulta
+  // o TMDB uma única vez por chave de episódio.
+  useEffect(() => {
+    if (!disponivel || !acesso || obras.length === 0 || lidas.length === 0) return undefined;
+    let vivo = true;
+    const pendentes: { a: Assistindo; chave: string; base: Casamento<Obra> }[] = [];
+    for (const { a } of lidas) {
+      const chave = chaveDoEpisodio(a);
+      if (!chave || consultadosSobDemandaRef.current.has(chave)) continue;
+      const atual = casar(a);
+      const precisa =
+        (atual.situacao === "casou" && atual.avanco.tipo === "sem-numero") ||
+        atual.situacao === "sem-nome";
+      if (precisa) {
+        consultadosSobDemandaRef.current.add(chave);
+        pendentes.push({ a, chave, base: atual });
+      }
+    }
+    if (pendentes.length === 0) return undefined;
+
+    for (const item of pendentes) {
+      void obterRepositorioDeAssistindo()
+        .then(async (repo) => {
+          if (!vivo) return;
+          setBuscandoCatalogo((prev) => {
+            const prox = new Set(prev);
+            prox.add(item.chave);
+            return prox;
+          });
+          const res = await buscarCatalogoSobDemanda(
+            userId,
+            item.a,
+            obras,
+            item.base,
+            repo,
+            fonteDaDescoberta()
+          );
+          if (!vivo) return;
+          setAliases(res.aliases);
+          setTmdbObras(res.tmdbObras);
+          if (res.atualizouEpisodios) {
+            const eps = await repo.lerEpisodiosCatalogo();
+            if (vivo) setEpisodiosLocais(eps);
+          }
+        })
+        .catch((erro: unknown) =>
+          registrar.aviso("não foi possível consultar o episódio no catálogo", erro)
+        )
+        .finally(() => {
+          if (!vivo) return;
+          setBuscandoCatalogo((prev) => {
+            if (!prev.has(item.chave)) return prev;
+            const prox = new Set(prev);
+            prox.delete(item.chave);
+            return prox;
+          });
+        });
+    }
+
+    return () => {
+      vivo = false;
+    };
+  }, [userId, acesso, obras, lidas, casar]);
+
   const registrarSequencia = useCallback(
     async (origem: OQueTocou | undefined, obraId: string) => {
       if (!origem || origem.temporada === null || origem.episodio === null) return;
@@ -384,6 +478,7 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
           chaveRemota: chaveDeSequencia(origem.temporada, origem.episodio),
           obraId,
           temporada: origem.temporada,
+          episodio: origem.episodio,
         });
         setVinculos(await repoAssistindo.listarVinculos(userId));
       } catch (erro) {
@@ -539,6 +634,7 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
             chaveRemota,
             obraId: obra.id,
             temporada: alvo.temporada,
+            episodio: alvo.episodio,
           },
           momento
         );
@@ -550,6 +646,7 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
               chaveRemota: chaveDeSequencia(alvo.temporada, alvo.episodio),
               obraId: obra.id,
               temporada: alvo.temporada,
+              episodio: alvo.episodio,
             },
             momento
           );
@@ -560,14 +657,6 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
       }
     },
     [userId]
-  );
-
-  const lidas = useMemo(
-    () =>
-      sessoes
-        .map((s) => ({ bruta: s, a: interpretar(s) }))
-        .filter((x): x is SessaoInterpretada => x.a !== null),
-    [sessoes]
   );
 
   const vistosPendentes = useMemo(() => vistos.filter((v) => v.status === "pendente"), [vistos]);
@@ -583,6 +672,7 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
       vistosPendentes,
       obras,
       vinculos,
+      buscandoCatalogo,
       aviso,
       gravando,
       casar,
@@ -604,6 +694,7 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
       vistosPendentes,
       obras,
       vinculos,
+      buscandoCatalogo,
       aviso,
       gravando,
       casar,

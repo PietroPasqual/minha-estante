@@ -15,6 +15,7 @@ import type { BancoLocal } from "@/sync/fila";
 export const TTL_PROGRESSO_MS = 48 * 3_600_000;
 export const TTL_VISTOS_RESOLVIDOS_MS = 7 * 86_400_000;
 export const TTL_CATALOGO_MS = 7 * 86_400_000;
+export const TTL_TMDB_OBRAS_MS = 30 * 86_400_000;
 const JANELA_DEDUP_VISTO_MS = 6 * 3_600_000;
 
 export const ESQUEMA_DE_ASSISTINDO = [
@@ -49,6 +50,7 @@ export const ESQUEMA_DE_ASSISTINDO = [
      chave_remota text not null,
      obra_id text not null,
      temporada integer,
+     episodio integer,
      atualizado_em integer not null,
      primary key (user_id, streaming, chave_remota)
    )`,
@@ -58,24 +60,42 @@ export const ESQUEMA_DE_ASSISTINDO = [
      tmdb_id text,
      atualizado_em integer not null
    )`,
+  `create table if not exists catalogo_tmdb_obras (
+     obra_id text primary key,
+     user_id text not null,
+     tmdb_id text,
+     aliases text not null default '[]',
+     atualizado_em integer not null
+   )`,
+  `create index if not exists catalogo_tmdb_obras_por_conta
+     on catalogo_tmdb_obras (user_id)`,
   `create table if not exists catalogo_episodios (
      tmdb_id text not null,
      temporada integer not null,
      episodio integer not null,
-     nome text not null,
-     nome_norm text not null,
+     nome_pt text not null,
+     nome_pt_norm text not null,
+     nome_en text,
+     nome_en_norm text,
      duracao_min integer,
      atualizado_em integer not null,
      primary key (tmdb_id, temporada, episodio)
    )`,
   `create index if not exists catalogo_episodios_por_nome
-     on catalogo_episodios (nome_norm, temporada, episodio)`,
+     on catalogo_episodios (nome_pt_norm, temporada, episodio)`,
 ];
 
 export type MidiaAliasLocal = {
   midiaId: string;
   aliases: string[];
   tmdbId: string | null;
+  atualizadoEm: number;
+};
+
+export type TmdbObraLocal = {
+  obraId: string;
+  tmdbId: string | null;
+  aliases: string[];
   atualizadoEm: number;
 };
 
@@ -118,6 +138,7 @@ type LinhaDeVinculo = {
   chave_remota: string;
   obra_id: string;
   temporada: number | null;
+  episodio: number | null;
   atualizado_em: number;
 };
 
@@ -163,7 +184,22 @@ export function criarRepositorioDeAssistindo(
   novoId: () => string = () => Crypto.randomUUID()
 ) {
   async function preparar(): Promise<void> {
+    // Migração segura de bancos locais antigos: catalogo_episodios é cache puro
+    // de 7 dias (sem dados do usuário), então recriamos se ainda tiver o esquema
+    // antigo sem `nome_pt`.
+    const colsEpisodios = await banco.todas<{ name: string }>(
+      "pragma table_info(catalogo_episodios)"
+    );
+    if (colsEpisodios.length > 0 && !colsEpisodios.some((c) => c.name === "nome_pt")) {
+      await banco.executar("drop table if exists catalogo_episodios");
+    }
     for (const sql of ESQUEMA_DE_ASSISTINDO) await banco.executar(sql);
+    const colsVinculos = await banco.todas<{ name: string }>(
+      "pragma table_info(assistindo_vinculos)"
+    );
+    if (colsVinculos.length > 0 && !colsVinculos.some((c) => c.name === "episodio")) {
+      await banco.executar("alter table assistindo_vinculos add column episodio integer");
+    }
     await limparAntigos();
   }
 
@@ -307,7 +343,7 @@ export function criarRepositorioDeAssistindo(
 
   async function listarVinculos(userId: string): Promise<VinculoDeStreaming[]> {
     const linhas = await banco.todas<LinhaDeVinculo>(
-      `select streaming, chave_remota, obra_id, temporada, atualizado_em
+      `select streaming, chave_remota, obra_id, temporada, episodio, atualizado_em
        from assistindo_vinculos
        where user_id = ?
        order by atualizado_em desc`,
@@ -322,6 +358,7 @@ export function criarRepositorioDeAssistindo(
         chaveRemota: l.chave_remota,
         obraId: l.obra_id,
         temporada: l.temporada ?? null,
+        episodio: l.episodio ?? null,
         atualizadoEm: l.atualizado_em,
       });
     }
@@ -335,20 +372,31 @@ export function criarRepositorioDeAssistindo(
       chaveRemota: string;
       obraId: string;
       temporada: number | null;
+      episodio?: number | null;
     },
     momento = agora()
   ): Promise<VinculoDeStreaming> {
+    const episodio = vinculo.episodio ?? null;
     await banco.executar(
       `insert into assistindo_vinculos
-         (user_id, streaming, chave_remota, obra_id, temporada, atualizado_em)
-       values (?, ?, ?, ?, ?, ?)
+         (user_id, streaming, chave_remota, obra_id, temporada, episodio, atualizado_em)
+       values (?, ?, ?, ?, ?, ?, ?)
        on conflict(user_id, streaming, chave_remota) do update set
          obra_id = excluded.obra_id,
          temporada = excluded.temporada,
+         episodio = excluded.episodio,
          atualizado_em = excluded.atualizado_em`,
-      [userId, vinculo.streaming, vinculo.chaveRemota, vinculo.obraId, vinculo.temporada, momento]
+      [
+        userId,
+        vinculo.streaming,
+        vinculo.chaveRemota,
+        vinculo.obraId,
+        vinculo.temporada,
+        episodio,
+        momento,
+      ]
     );
-    return { ...vinculo, atualizadoEm: momento };
+    return { ...vinculo, episodio, atualizadoEm: momento };
   }
 
   async function lerAliases(): Promise<Map<string, MidiaAliasLocal>> {
@@ -399,24 +447,83 @@ export function criarRepositorioDeAssistindo(
     });
   }
 
+  async function lerTmdbObras(userId: string): Promise<Map<string, TmdbObraLocal>> {
+    const linhas = await banco.todas<{
+      obra_id: string;
+      tmdb_id: string | null;
+      aliases: string;
+      atualizado_em: number;
+    }>(
+      `select obra_id, tmdb_id, aliases, atualizado_em
+       from catalogo_tmdb_obras
+       where user_id = ?`,
+      [userId]
+    );
+    const mapa = new Map<string, TmdbObraLocal>();
+    for (const l of linhas) {
+      let aliases: string[] = [];
+      try {
+        const bruto: unknown = JSON.parse(l.aliases);
+        if (Array.isArray(bruto)) {
+          aliases = bruto.filter((x): x is string => typeof x === "string" && x.trim() !== "");
+        }
+      } catch {
+        aliases = [];
+      }
+      mapa.set(l.obra_id, {
+        obraId: l.obra_id,
+        tmdbId: l.tmdb_id ?? null,
+        aliases,
+        atualizadoEm: l.atualizado_em,
+      });
+    }
+    return mapa;
+  }
+
+  async function salvarTmdbObras(
+    userId: string,
+    itens: readonly { obraId: string; tmdbId: string | null; aliases: readonly string[] }[],
+    momento = agora()
+  ): Promise<void> {
+    if (itens.length === 0) return;
+    await banco.transacao(async () => {
+      for (const item of itens) {
+        await banco.executar(
+          `insert into catalogo_tmdb_obras (obra_id, user_id, tmdb_id, aliases, atualizado_em)
+           values (?, ?, ?, ?, ?)
+           on conflict(obra_id) do update set
+             user_id = excluded.user_id,
+             tmdb_id = excluded.tmdb_id,
+             aliases = excluded.aliases,
+             atualizado_em = excluded.atualizado_em`,
+          [item.obraId, userId, item.tmdbId, JSON.stringify(item.aliases), momento]
+        );
+      }
+    });
+  }
+
   async function lerEpisodiosCatalogo(): Promise<EpisodioCatalogo[]> {
     const linhas = await banco.todas<{
       tmdb_id: string;
       temporada: number;
       episodio: number;
-      nome: string;
-      nome_norm: string;
+      nome_pt: string;
+      nome_pt_norm: string;
+      nome_en: string | null;
+      nome_en_norm: string | null;
       duracao_min: number | null;
     }>(
-      `select tmdb_id, temporada, episodio, nome, nome_norm, duracao_min
+      `select tmdb_id, temporada, episodio, nome_pt, nome_pt_norm, nome_en, nome_en_norm, duracao_min
        from catalogo_episodios`
     );
     return linhas.map((l) => ({
       tmdbId: l.tmdb_id,
       temporada: l.temporada,
       episodio: l.episodio,
-      nome: l.nome,
-      nomeNorm: l.nome_norm,
+      nomePt: l.nome_pt,
+      nomePtNorm: l.nome_pt_norm,
+      nomeEn: l.nome_en ?? null,
+      nomeEnNorm: l.nome_en_norm ?? null,
       duracaoMin: l.duracao_min ?? null,
     }));
   }
@@ -442,23 +549,42 @@ export function criarRepositorioDeAssistindo(
   async function salvarEpisodiosTemporada(
     tmdbId: string,
     temporada: number,
-    episodios: readonly { numero: number; nome: string; duracaoMin: number | null }[],
+    episodios: readonly {
+      numero: number;
+      nomePt: string;
+      nomeEn?: string | null;
+      duracaoMin: number | null;
+    }[],
     momento = agora()
   ): Promise<void> {
     await banco.transacao(async () => {
       for (const ep of episodios) {
-        const nomeNorm = normalizar(ep.nome);
-        if (!nomeNorm) continue;
+        const nomePtNorm = normalizar(ep.nomePt);
+        const nomeEn = ep.nomeEn && ep.nomeEn.trim() ? ep.nomeEn.trim() : null;
+        const nomeEnNorm = nomeEn ? normalizar(nomeEn) || null : null;
+        if (!nomePtNorm && !nomeEnNorm) continue;
         await banco.executar(
           `insert into catalogo_episodios
-             (tmdb_id, temporada, episodio, nome, nome_norm, duracao_min, atualizado_em)
-           values (?, ?, ?, ?, ?, ?, ?)
+             (tmdb_id, temporada, episodio, nome_pt, nome_pt_norm, nome_en, nome_en_norm, duracao_min, atualizado_em)
+           values (?, ?, ?, ?, ?, ?, ?, ?, ?)
            on conflict(tmdb_id, temporada, episodio) do update set
-             nome = excluded.nome,
-             nome_norm = excluded.nome_norm,
+             nome_pt = excluded.nome_pt,
+             nome_pt_norm = excluded.nome_pt_norm,
+             nome_en = excluded.nome_en,
+             nome_en_norm = excluded.nome_en_norm,
              duracao_min = excluded.duracao_min,
              atualizado_em = excluded.atualizado_em`,
-          [tmdbId, temporada, ep.numero, ep.nome, nomeNorm, ep.duracaoMin, momento]
+          [
+            tmdbId,
+            temporada,
+            ep.numero,
+            ep.nomePt,
+            nomePtNorm,
+            nomeEn,
+            nomeEnNorm,
+            ep.duracaoMin,
+            momento,
+          ]
         );
       }
     });
@@ -478,6 +604,8 @@ export function criarRepositorioDeAssistindo(
     salvarVinculo,
     lerAliases,
     salvarAliases,
+    lerTmdbObras,
+    salvarTmdbObras,
     lerEpisodiosCatalogo,
     temporadaFresca,
     salvarEpisodiosTemporada,

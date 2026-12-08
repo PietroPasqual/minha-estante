@@ -1,22 +1,22 @@
-import type { ObraParaCasar, OQueTocou } from "@/nucleo/casarComEstante";
+import { casarComEstante, type ObraParaCasar, type OQueTocou } from "@/nucleo/casarComEstante";
 import {
   casarPorCatalogo,
+  resolverCrunchyroll,
+  resolverEpisodioDaObra,
+  resolverObraPorEpisodio,
   temporadasParaCache,
   type EpisodioCatalogo,
 } from "@/nucleo/casarPorCatalogo";
 import { normalizar } from "@/nucleo/tipos";
-import { sincronizarCatalogoLocal } from "@/recursos/assistindo/catalogo";
-import { criarRepositorioDeAssistindo, TTL_CATALOGO_MS } from "@/recursos/assistindo/repositorio";
+import { buscarCatalogoSobDemanda, sincronizarCatalogoLocal } from "@/recursos/assistindo/catalogo";
+import { criarRepositorioDeAssistindo } from "@/recursos/assistindo/repositorio";
 import type { FonteDaDescoberta } from "@/recursos/descobrir/servico";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { bancoDeTeste } from "@/testes/banco-de-teste";
-import { uuidDeTeste } from "@/testes/uuid-de-teste";
 
-const MIN = 60_000;
-
-function obra(id: string, name: string, extra: Partial<ObraParaCasar> = {}): ObraParaCasar {
+function obra(name: string, extra: Partial<ObraParaCasar> = {}): ObraParaCasar {
   return {
-    id,
+    id: `obra-${normalizar(name).replace(/\s+/g, "-")}`,
     name,
     tipo: "serie",
     status: "lendo",
@@ -24,7 +24,6 @@ function obra(id: string, name: string, extra: Partial<ObraParaCasar> = {}): Obr
     lastChapter: null,
     temporada: null,
     volumes: [],
-    midiaId: null,
     tmdbId: null,
     aliases: [],
     ...extra,
@@ -35,15 +34,25 @@ function ep(
   tmdbId: string,
   temporada: number,
   episodio: number,
-  nome: string,
-  duracaoMin: number | null = 45
+  nomePt: string,
+  duracaoMin: number | null = null,
+  nomeEn: string | null = null
 ): EpisodioCatalogo {
-  return { tmdbId, temporada, episodio, nome, nomeNorm: normalizar(nome), duracaoMin };
+  return {
+    tmdbId,
+    temporada,
+    episodio,
+    nomePt,
+    nomePtNorm: normalizar(nomePt),
+    nomeEn,
+    nomeEnNorm: nomeEn ? normalizar(nomeEn) : null,
+    duracaoMin,
+  };
 }
 
-function tocou(extra: Partial<OQueTocou>): OQueTocou {
+function toque(parcial: Partial<OQueTocou>): OQueTocou {
   return {
-    streaming: "netflix",
+    streaming: "max",
     tipo: "episodio",
     filme: null,
     serie: null,
@@ -51,312 +60,510 @@ function tocou(extra: Partial<OQueTocou>): OQueTocou {
     episodio: null,
     tituloDoEpisodio: null,
     idNoStreaming: null,
-    duracaoMs: 45 * MIN,
-    ...extra,
+    duracaoMs: null,
+    ...parcial,
   };
 }
 
-describe("casarPorCatalogo", () => {
-  it("HBO Max: resolve temporada e episódio pelo título do episódio no catálogo local", () => {
-    const gloria = obra("g1", "A Glória Eterna", { chapter: 2, tmdbId: "12345" });
+describe("casarPorCatalogo — bateria obrigatória (Seção 6.1)", () => {
+  test("1. HBO Max — match exato em PT-BR resolve T1:E4 com catalogo-exato", () => {
+    const serie = obra("A Glória Eterna", { tmdbId: "501", chapter: 2 });
+    const episodios = [ep("501", 1, 3, "O Começo", 30), ep("501", 1, 4, "Velhos Conhecidos", 30)];
+    const r = casarPorCatalogo(
+      toque({
+        streaming: "max",
+        serie: "A Glória Eterna",
+        tituloDoEpisodio: "Velhos Conhecidos",
+        duracaoMs: 30 * 60_000,
+      }),
+      [serie],
+      episodios
+    );
+    expect(r).toMatchObject({
+      situacao: "casou",
+      obra: serie,
+      certeza: "catalogo-exato",
+      avanco: { tipo: "episodio", de: 2, para: 4 },
+    });
+  });
+
+  test("2. HBO Max — match exato em EN-US resolve quando TMDB só tem título em inglês", () => {
+    const serie = obra("Moon Knight", { tmdbId: "92749", chapter: 1 });
     const episodios = [
-      ep("12345", 1, 2, "O Chamado", 30),
-      ep("12345", 1, 3, "Velhos Conhecidos", 30),
+      ep("92749", 1, 1, "Episódio 1", 47, "The Goldfish Problem"),
+      ep("92749", 1, 2, "Episódio 2", 53, "Summon the Suit"),
     ];
-    const max = tocou({
-      streaming: "max",
-      serie: "A Glória Eterna",
-      tituloDoEpisodio: "Velhos Conhecidos",
-      duracaoMs: 30 * MIN,
-    });
-
-    const r = casarPorCatalogo(max, [gloria], episodios);
+    const r = casarPorCatalogo(
+      toque({
+        streaming: "max",
+        serie: "Moon Knight",
+        tituloDoEpisodio: "Summon the Suit",
+        duracaoMs: 53 * 60_000,
+      }),
+      [serie],
+      episodios
+    );
     expect(r).toMatchObject({
       situacao: "casou",
-      obra: { id: "g1" },
-      certeza: "catalogo-episodio",
-      avanco: { tipo: "episodio", de: 2, para: 3 },
-    });
-  });
-
-  it("HBO Max: casa por alias (Moon Knight vs Cavaleiro da Lua) e resolve episódio pelo catálogo", () => {
-    const mk = obra("mk", "Cavaleiro da Lua", {
-      chapter: 1,
-      tmdbId: "92749",
-      aliases: ["Moon Knight"],
-    });
-    const episodios = [ep("92749", 1, 2, "Invoque o Traje", 53)];
-    const max = tocou({
-      streaming: "max",
-      serie: "Moon Knight",
-      tituloDoEpisodio: "Invoque o Traje",
-      duracaoMs: 53 * MIN,
-    });
-
-    const r = casarPorCatalogo(max, [mk], episodios);
-    expect(r).toMatchObject({
-      situacao: "casou",
-      obra: { id: "mk" },
-      certeza: "catalogo-episodio",
+      obra: serie,
+      certeza: "catalogo-exato",
       avanco: { tipo: "episodio", de: 1, para: 2 },
     });
   });
 
-  it("Netflix: encontra a série em 'lendo' por T/E + título do episódio, e faz fallback para Fila", () => {
-    const sLendo = obra("s1", "Breaking Bad", { status: "lendo", chapter: 0, tmdbId: "1396" });
-    const sFila = obra("s2", "Dark", { status: "comecar", chapter: 0, tmdbId: "70523" });
-    const episodios = [ep("1396", 1, 1, "Piloto", 58), ep("70523", 1, 1, "Segredos", 51)];
-
-    const rLendo = casarPorCatalogo(
-      tocou({ temporada: 1, episodio: 1, tituloDoEpisodio: "Piloto", duracaoMs: 58 * MIN }),
-      [sLendo, sFila],
+  test("3. HBO Max — tradução levemente diferente + duração resolve como catalogo-provavel", () => {
+    const serie = obra("A Glória Eterna", { tmdbId: "501", chapter: 3 });
+    const episodios = [ep("501", 1, 3, "Outro Caminho", 45), ep("501", 1, 4, "Velhos Amigos", 30)];
+    const r = casarPorCatalogo(
+      toque({
+        streaming: "max",
+        serie: "A Glória Eterna",
+        tituloDoEpisodio: "Velhos Conhecidos",
+        duracaoMs: 30 * 60_000,
+      }),
+      [serie],
       episodios
     );
-    expect(rLendo).toMatchObject({
+    expect(r).toMatchObject({
       situacao: "casou",
-      obra: { id: "s1" },
-      certeza: "catalogo-episodio",
-      avanco: { tipo: "episodio", de: 0, para: 1 },
+      obra: serie,
+      certeza: "catalogo-provavel",
+      avanco: { tipo: "episodio", de: 3, para: 4 },
     });
+  });
 
-    const rFila = casarPorCatalogo(
-      tocou({ temporada: 1, episodio: 1, tituloDoEpisodio: "Segredos", duracaoMs: 51 * MIN }),
-      [sLendo, sFila],
+  test("4. HBO Max — episódio genérico 'Episódio 1' em série multi-temporada usa temporada atual como catalogo-provavel", () => {
+    const serie = obra("The Last of Us", {
+      tmdbId: "100088",
+      chapter: 9,
+      volumes: [
+        { v: 1, de: 1, ate: 9 },
+        { v: 2, de: 10, ate: 16 },
+      ],
+    });
+    const episodios = [ep("100088", 2, 1, "Dias Futuros", 59)];
+    const r = casarPorCatalogo(
+      toque({
+        streaming: "max",
+        serie: "The Last of Us",
+        episodio: 1,
+        tituloDoEpisodio: "Episódio 1",
+        duracaoMs: 60 * 60_000,
+      }),
+      [serie],
       episodios
     );
-    expect(rFila).toMatchObject({
+    expect(r).toMatchObject({
       situacao: "casou",
-      obra: { id: "s2" },
-      certeza: "catalogo-episodio",
+      obra: serie,
+      certeza: "catalogo-provavel",
+      avanco: { tipo: "episodio", de: 9, para: 10 },
+    });
+  });
+
+  test("5. Netflix — match único entre séries em 'lendo' encontra a série certa com catalogo-exato", () => {
+    const s1 = obra("Blue Box", { tmdbId: "801", status: "lendo", chapter: 1 });
+    const s2 = obra("Dark", { tmdbId: "802", status: "lendo", chapter: 1 });
+    const episodios = [
+      ep("801", 1, 2, "Arremessador Secundário", 24),
+      ep("802", 1, 2, "Mentiras", 45),
+    ];
+    const r = casarPorCatalogo(
+      toque({
+        streaming: "netflix",
+        temporada: 1,
+        episodio: 2,
+        tituloDoEpisodio: "Arremessador Secundário",
+        duracaoMs: 24 * 60_000,
+      }),
+      [s1, s2],
+      episodios
+    );
+    expect(r).toMatchObject({
+      situacao: "casou",
+      obra: s1,
+      certeza: "catalogo-exato",
+      avanco: { tipo: "episodio", de: 1, para: 2 },
+    });
+  });
+
+  test("6. Netflix — empate de 'Piloto' desempatado por duração (±3 min) com catalogo-exato", () => {
+    const curta = obra("Comédia Curta", { tmdbId: "901", status: "lendo" });
+    const longa = obra("Drama Longo", { tmdbId: "902", status: "lendo" });
+    const episodios = [ep("901", 1, 1, "Piloto", 24), ep("902", 1, 1, "Piloto", 55)];
+    const r = casarPorCatalogo(
+      toque({
+        streaming: "netflix",
+        temporada: 1,
+        episodio: 1,
+        tituloDoEpisodio: "Piloto",
+        duracaoMs: 56 * 60_000,
+      }),
+      [curta, longa],
+      episodios
+    );
+    expect(r).toMatchObject({
+      situacao: "casou",
+      obra: longa,
+      certeza: "catalogo-exato",
       avanco: { tipo: "episodio", de: 0, para: 1 },
     });
   });
 
-  it("Netflix: título genérico ('Piloto') desempata por duração (±3 min) ou devolve 'varias'", () => {
-    const bb = obra("bb", "Breaking Bad", { status: "lendo", tmdbId: "1396" });
-    const lost = obra("lost", "Lost", { status: "lendo", tmdbId: "4607" });
-    const episodios = [ep("1396", 1, 1, "Piloto", 58), ep("4607", 1, 1, "Piloto", 42)];
-
-    const desempatou = casarPorCatalogo(
-      tocou({ temporada: 1, episodio: 1, tituloDoEpisodio: "Piloto", duracaoMs: 57 * MIN }),
-      [bb, lost],
+  test("7. Netflix — empate de 'Piloto' com mesma duração devolve situacao: 'varias'", () => {
+    const a = obra("Série A", { tmdbId: "911", status: "lendo" });
+    const b = obra("Série B", { tmdbId: "912", status: "lendo" });
+    const episodios = [ep("911", 1, 1, "Piloto", 45), ep("912", 1, 1, "Piloto", 46)];
+    const r = casarPorCatalogo(
+      toque({
+        streaming: "netflix",
+        temporada: 1,
+        episodio: 1,
+        tituloDoEpisodio: "Piloto",
+        duracaoMs: 45 * 60_000,
+      }),
+      [a, b],
       episodios
     );
-    expect(desempatou).toMatchObject({
-      situacao: "casou",
-      obra: { id: "bb" },
-      certeza: "catalogo-episodio",
-    });
-
-    const ambiguo = casarPorCatalogo(
-      tocou({ temporada: 1, episodio: 1, tituloDoEpisodio: "Piloto", duracaoMs: null }),
-      [bb, lost],
-      episodios
-    );
-    expect(ambiguo).toMatchObject({ situacao: "varias" });
+    expect(r.situacao).toBe("varias");
+    if (r.situacao === "varias") {
+      expect(r.obras.map((o) => o.id)).toEqual([a.id, b.id]);
+    }
   });
 
-  it("Crunchyroll: prioriza vínculo por idNoStreaming e depois casa por catálogo com validação de duração (±3 min)", () => {
-    const anime = obra("an1", "Frieren", {
+  test("8. Netflix — ignora obras em 'finalizado' e 'dropado' (sem poluir nem empatar)", () => {
+    const finalizada = obra("Série Finalizada", { tmdbId: "921", status: "finalizado" });
+    const dropada = obra("Série Dropada", { tmdbId: "922", status: "dropado" });
+    const lendo = obra("Série Ativa", { tmdbId: "923", status: "lendo" });
+    const episodios = [
+      ep("921", 1, 1, "Piloto", 45),
+      ep("922", 1, 1, "Piloto", 45),
+      ep("923", 1, 1, "Piloto", 45),
+    ];
+    const r = casarPorCatalogo(
+      toque({
+        streaming: "netflix",
+        temporada: 1,
+        episodio: 1,
+        tituloDoEpisodio: "Piloto",
+        duracaoMs: 45 * 60_000,
+      }),
+      [finalizada, dropada, lendo],
+      episodios
+    );
+    expect(r).toMatchObject({
+      situacao: "casou",
+      obra: lendo,
+      certeza: "catalogo-exato",
+    });
+  });
+
+  test("9. Crunchyroll — anime com título em inglês no TMDB + duração compatível resolve anime e episódio", () => {
+    const anime = obra("Frieren", {
       tipo: "anime",
-      status: "lendo",
-      chapter: 1,
       tmdbId: "209867",
+      status: "lendo",
+      chapter: 0,
     });
-    const episodios = [ep("209867", 1, 2, "Não Precisava Ser Magia", 24)];
-
-    const crunchy = tocou({
-      streaming: "crunchyroll",
-      tipo: null,
-      tituloDoEpisodio: "Não Precisava Ser Magia",
-      idNoStreaming: "GE999",
-      duracaoMs: 24 * MIN,
-    });
-
-    // Pelo catálogo com duração compatível (24 min vs 24 min)
-    const rCatalogo = casarPorCatalogo(crunchy, [anime], episodios);
-    expect(rCatalogo).toMatchObject({
-      situacao: "casou",
-      obra: { id: "an1" },
-      certeza: "catalogo-episodio",
-      avanco: { tipo: "episodio", de: 1, para: 2 },
-    });
-
-    // Duração incompatível (40 min vs 24 min) não casa falso positivo
-    const rDuracaoDiferente = casarPorCatalogo(
-      { ...crunchy, duracaoMs: 40 * MIN },
+    const episodios = [
+      ep("209867", 1, 1, "O Fim da Jornada", 28, "The Journey's End"),
+      ep("209867", 1, 2, "Não Precisava Ser Magia", 24, "It Didn't Have to Be Magic"),
+    ];
+    const r = casarPorCatalogo(
+      toque({
+        streaming: "crunchyroll",
+        tipo: null,
+        tituloDoEpisodio: "The Journey's End",
+        idNoStreaming: "GRMG8Z2ZR",
+        duracaoMs: 28 * 60_000,
+      }),
       [anime],
       episodios
     );
-    expect(rDuracaoDiferente).toMatchObject({ situacao: "sem-nome" });
+    expect(r).toMatchObject({
+      situacao: "casou",
+      obra: anime,
+      certeza: "catalogo-exato",
+      avanco: { tipo: "episodio", de: 0, para: 1 },
+    });
+  });
 
-    // Vínculo manual salvo por idNoStreaming prevalece
-    const rVinculo = casarPorCatalogo(crunchy, [anime], [], {
-      vinculos: [
+  test("10. Crunchyroll — vínculo salvo por idNoStreaming resolve imediatamente com vinculo-salvo", () => {
+    const anime = obra("Jujutsu Kaisen", { tipo: "anime", status: "lendo", chapter: 4 });
+    const res = resolverCrunchyroll(
+      toque({
+        streaming: "crunchyroll",
+        tipo: null,
+        tituloDoEpisodio: "Qualquer Título",
+        idNoStreaming: "GYQ4MW246",
+      }),
+      [anime],
+      [],
+      [
         {
           streaming: "crunchyroll",
-          chaveRemota: "id:GE999",
-          obraId: "an1",
-          temporada: null,
+          chaveRemota: "id:GYQ4MW246",
+          obraId: anime.id,
+          temporada: 1,
+          episodio: 5,
           atualizadoEm: 1_000,
         },
-      ],
+      ]
+    );
+    expect(res).toMatchObject({
+      situacao: "resolvido",
+      obra: anime,
+      temporada: 1,
+      episodio: 5,
+      certeza: "vinculo-salvo",
     });
-    expect(rVinculo).toMatchObject({ situacao: "casou", obra: { id: "an1" }, certeza: "vinculo" });
+  });
+
+  test("11. Disney+ / geral — alias de idioma (titulo_alt) casa no casarComEstante sem chamar catálogo", () => {
+    const serie = obra("Moon Knight", {
+      aliases: ["Cavaleiro da Lua"],
+      chapter: 0,
+    });
+    const r = casarComEstante(
+      toque({
+        streaming: "disney",
+        serie: "Cavaleiro da Lua",
+        temporada: 1,
+        episodio: 2,
+        tituloDoEpisodio: "Invoque o Traje",
+      }),
+      [serie]
+    );
+    expect(r).toMatchObject({
+      situacao: "casou",
+      obra: serie,
+      certeza: "nome",
+      avanco: { tipo: "episodio", de: 0, para: 2 },
+    });
   });
 });
 
-describe("temporadasParaCache", () => {
-  it("usa a temporada da obra quando definida, ou o mapa de volumes (com próxima perto do fim)", () => {
-    expect(temporadasParaCache({ temporada: 3, volumes: [], chapter: 2 })).toEqual([3]);
-    expect(temporadasParaCache({ temporada: null, volumes: [], chapter: 5 })).toEqual([1]);
-    const volumes = [
-      { v: 1, de: 1, ate: 12 },
-      { v: 2, de: 13, ate: 24 },
+describe("casarPorCatalogo — níveis auxiliares e temporadas", () => {
+  test("Nível 3b — próximo episódio esperado com duração única resolve como catalogo-provavel", () => {
+    const serie = obra("Série Rara", { tmdbId: "777", chapter: 2 });
+    const episodios = [
+      ep("777", 1, 1, "Ep 1", 40),
+      ep("777", 1, 2, "Ep 2", 42),
+      ep("777", 1, 3, "Ep 3", 58),
     ];
-    expect(temporadasParaCache({ temporada: null, volumes, chapter: 5 })).toEqual([1]);
-    expect(temporadasParaCache({ temporada: null, volumes, chapter: 11 })).toEqual([1, 2]);
+    const r = resolverEpisodioDaObra(
+      toque({
+        streaming: "max",
+        serie: "Série Rara",
+        tituloDoEpisodio: "Título Completamente Diferente",
+        duracaoMs: 58 * 60_000,
+      }),
+      serie,
+      episodios
+    );
+    expect(r).toMatchObject({
+      situacao: "resolvido",
+      temporada: 1,
+      episodio: 3,
+      certeza: "catalogo-provavel",
+    });
+  });
+
+  test("Netflix — tradução divergente em 'lendo' usa fallback aproximado + duração como catalogo-provavel", () => {
+    const serie = obra("Dark", { tmdbId: "802", status: "lendo" });
+    const episodios = [ep("802", 1, 2, "Segredos Sombrios", 45)];
+    const r = resolverObraPorEpisodio(
+      toque({
+        streaming: "netflix",
+        temporada: 1,
+        episodio: 2,
+        tituloDoEpisodio: "Segredos Ocultos",
+        duracaoMs: 46 * 60_000,
+      }),
+      [serie],
+      episodios
+    );
+    expect(r).toMatchObject({
+      situacao: "resolvido",
+      obra: serie,
+      certeza: "catalogo-provavel",
+    });
+  });
+
+  test("temporadasParaCache escolhe temporada atual e inclui a próxima perto do fim", () => {
+    expect(temporadasParaCache({ temporada: 3, volumes: [], chapter: 2 })).toEqual([3]);
+    expect(
+      temporadasParaCache({
+        temporada: null,
+        volumes: [
+          { v: 1, de: 1, ate: 10 },
+          { v: 2, de: 11, ate: 20 },
+        ],
+        chapter: 4,
+      })
+    ).toEqual([1]);
+    expect(
+      temporadasParaCache({
+        temporada: null,
+        volumes: [
+          { v: 1, de: 1, ate: 10 },
+          { v: 2, de: 11, ate: 20 },
+        ],
+        chapter: 9,
+      })
+    ).toEqual([1, 2]);
   });
 });
 
-describe("sincronizarCatalogoLocal", () => {
-  it("baixa aliases e episódios só de obras 'lendo' com tmdbId e respeita TTL de 7 dias", async () => {
+describe("sincronizarCatalogoLocal e buscarCatalogoSobDemanda", () => {
+  function obraCompleta(parcial: Partial<Obra> & { id: string; name: string }): Obra {
+    return {
+      chapter: 0,
+      lastChapter: null,
+      status: "lendo",
+      tipo: "serie",
+      coverUrl: null,
+      favorite: false,
+      rating: null,
+      tags: [],
+      serie: null,
+      primeiroCapitulo: null,
+      releituras: [],
+      finalizacoes: [],
+      criadaEm: null,
+      resenha: null,
+      resenhaSpoiler: false,
+      nota: null,
+      notaPublica: false,
+      volumes: [],
+      temporada: null,
+      midiaId: null,
+      pubStatus: null,
+      link: null,
+      atualizadaEm: 1_000,
+      ...parcial,
+    };
+  }
+
+  test("resolve tmdbId de anime sem midiaId via buscar-tmdb uma única vez e baixa pt-BR + en-US", async () => {
     const banco = bancoDeTeste();
-    const agora = Date.parse("2026-12-07T12:00:00.000Z");
-    const repo = criarRepositorioDeAssistindo(banco, () => agora);
+    const repo = criarRepositorioDeAssistindo(banco, () => 10_000);
     await repo.preparar();
 
-    const m1 = uuidDeTeste(1);
-    const m2 = uuidDeTeste(2);
-
-    const obras: Obra[] = [
-      {
-        id: "o1",
-        name: "Cavaleiro da Lua",
-        chapter: 1,
-        lastChapter: 6,
-        status: "lendo",
-        tipo: "serie",
-        coverUrl: null,
-        favorite: false,
-        rating: null,
-        tags: [],
-        serie: null,
-        primeiroCapitulo: null,
-        releituras: [],
-        finalizacoes: [],
-        criadaEm: null,
-        resenha: null,
-        resenhaSpoiler: false,
-        nota: null,
-        notaPublica: false,
-        volumes: [],
-        temporada: 1,
-        midiaId: m1,
-        pubStatus: null,
-        link: null,
-        atualizadaEm: 1_000,
-      },
-      {
-        id: "o2",
-        name: "Berserk",
-        chapter: 100,
-        lastChapter: 375,
-        status: "lendo",
-        tipo: "manga",
-        coverUrl: null,
-        favorite: false,
-        rating: null,
-        tags: [],
-        serie: null,
-        primeiroCapitulo: null,
-        releituras: [],
-        finalizacoes: [],
-        criadaEm: null,
-        resenha: null,
-        resenhaSpoiler: false,
-        nota: null,
-        notaPublica: false,
-        volumes: [],
-        temporada: null,
-        midiaId: m2,
-        pubStatus: null,
-        link: null,
-        atualizadaEm: 1_000,
-      },
-    ];
-
-    const midiasMock = jest.fn(async () => ({
-      data: [
-        {
-          id: m1,
-          titulo: "Cavaleiro da Lua",
-          titulo_alt: ["Moon Knight"],
-          ids_externos: { tmdb: "92749" },
-        },
-        {
-          id: m2,
-          titulo: "Berserk",
-          titulo_alt: [],
-          ids_externos: { anilist: "30002" },
-        },
-      ],
-      error: null,
-    }));
-    const invocarMock = jest.fn(async () => ({
-      data: {
-        tmdbId: "92749",
-        temporada: 1,
-        episodios: [
-          { numero: 1, nome: "O Problema do Peixinho Dourado", duracaoMin: 47 },
-          { numero: 2, nome: "Invoque o Traje", duracaoMin: 53 },
-        ],
-      },
-      error: null,
-    }));
-
+    const chamadas: Record<string, unknown>[] = [];
     const fonte: FonteDaDescoberta = {
-      rpc: jest.fn(),
-      midia: jest.fn(),
-      midias: midiasMock,
-      invocar: invocarMock,
+      rpc: async () => ({ data: null, error: null }),
+      midia: async () => ({ data: null, error: null }),
+      midias: async () => ({ data: [], error: null }),
+      invocar: async (_fn, corpo) => {
+        chamadas.push(corpo);
+        if ("nome" in corpo) {
+          return {
+            data: {
+              id: 209867,
+              name: "Frieren e a Jornada para o Além",
+              original_name: "葬送のフリーレン",
+            },
+            error: null,
+          };
+        }
+        return {
+          data: {
+            tmdbId: "209867",
+            temporada: 1,
+            episodios: [
+              {
+                numero: 1,
+                nomePt: "O Fim da Jornada",
+                nomeEn: "The Journey's End",
+                duracaoMin: 28,
+              },
+            ],
+          },
+          error: null,
+        };
+      },
     };
 
-    const r1 = await sincronizarCatalogoLocal(obras, repo, fonte, () => agora);
+    const anime = obraCompleta({ id: "a1", name: "Frieren", tipo: "anime", status: "lendo" });
+    const r1 = await sincronizarCatalogoLocal("u1", [anime], repo, fonte, () => 10_000);
     expect(r1.atualizouEpisodios).toBe(true);
-    expect(r1.aliases.get(m1)).toMatchObject({
-      tmdbId: "92749",
-      aliases: ["Cavaleiro da Lua", "Moon Knight"],
-    });
-    expect(invocarMock).toHaveBeenCalledTimes(1);
-    expect(invocarMock).toHaveBeenCalledWith("buscar-tmdb", { tmdbId: "92749", temporada: 1 });
+    expect(r1.tmdbObras.get("a1")?.tmdbId).toBe("209867");
 
     const eps = await repo.lerEpisodiosCatalogo();
-    expect(eps).toHaveLength(2);
-    expect(eps[1]).toMatchObject({
-      tmdbId: "92749",
-      temporada: 1,
-      episodio: 2,
-      nomeNorm: "invoque o traje",
-      duracaoMin: 53,
+    expect(eps).toHaveLength(1);
+    expect(eps[0]).toMatchObject({
+      tmdbId: "209867",
+      nomePt: "O Fim da Jornada",
+      nomeEn: "The Journey's End",
+      nomeEnNorm: "the journey s end",
+      duracaoMin: 28,
     });
 
-    // Dentro dos 7 dias de TTL, não refaz nenhuma requisição de rede.
-    const r2 = await sincronizarCatalogoLocal(obras, repo, fonte, () => agora + 24 * 3_600_000);
+    // Segunda chamada dentro do TTL não chama rede novamente.
+    chamadas.length = 0;
+    const r2 = await sincronizarCatalogoLocal("u1", [anime], repo, fonte, () => 20_000);
     expect(r2.atualizouEpisodios).toBe(false);
-    expect(midiasMock).toHaveBeenCalledTimes(1);
-    expect(invocarMock).toHaveBeenCalledTimes(1);
+    expect(chamadas).toHaveLength(0);
+  });
 
-    // Depois de 7 dias, atualiza novamente.
-    const r3 = await sincronizarCatalogoLocal(
-      obras,
+  test("buscarCatalogoSobDemanda expande para a próxima temporada na HBO Max e para assim que acha", async () => {
+    const banco = bancoDeTeste();
+    const repo = criarRepositorioDeAssistindo(banco, () => 10_000);
+    await repo.preparar();
+    await repo.salvarTmdbObras("u1", [{ obraId: "s1", tmdbId: "501", aliases: [] }], 10_000);
+
+    const temporadasChamadas: number[] = [];
+    const fonte: FonteDaDescoberta = {
+      rpc: async () => ({ data: null, error: null }),
+      midia: async () => ({ data: null, error: null }),
+      midias: async () => ({ data: [], error: null }),
+      invocar: async (_fn, corpo) => {
+        const t = Number(corpo.temporada);
+        temporadasChamadas.push(t);
+        if (t === 1) {
+          return {
+            data: { episodios: [{ numero: 1, nomePt: "Início", duracaoMin: 40 }] },
+            error: null,
+          };
+        }
+        return {
+          data: { episodios: [{ numero: 2, nomePt: "O Retorno", duracaoMin: 42 }] },
+          error: null,
+        };
+      },
+    };
+
+    const serie = obraCompleta({
+      id: "s1",
+      name: "Série Multi",
+      volumes: [
+        { v: 1, de: 1, ate: 10 },
+        { v: 2, de: 11, ate: 20 },
+        { v: 3, de: 21, ate: 30 },
+      ],
+      chapter: 2,
+    });
+    const leitura = toque({
+      streaming: "max",
+      serie: "Série Multi",
+      tituloDoEpisodio: "O Retorno",
+      duracaoMs: 42 * 60_000,
+    });
+    const base = casarComEstante(leitura, [serie]);
+    expect(base.situacao).toBe("casou");
+
+    const res = await buscarCatalogoSobDemanda(
+      "u1",
+      leitura,
+      [serie],
+      base,
       repo,
       fonte,
-      () => agora + TTL_CATALOGO_MS + 1
+      () => 10_000
     );
-    expect(r3.atualizouEpisodios).toBe(true);
-    expect(invocarMock).toHaveBeenCalledTimes(2);
-
-    banco.fechar();
+    expect(res.atualizouEpisodios).toBe(true);
+    // Buscou T1, não achou, buscou T2, achou e parou antes de T3!
+    expect(temporadasChamadas).toEqual([1, 2]);
   });
 });

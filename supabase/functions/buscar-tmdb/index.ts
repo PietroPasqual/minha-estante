@@ -67,13 +67,15 @@ const API = "https://api.themoviedb.org/3";
 // e corrigir, e não cobre um laço acidental.
 const JANELA_MS = 60_000;
 const permitir = criarLimite({ janelaMs: JANELA_MS, maximo: 30 });
+// Sincronizar temporadas em "lendo" não consome a cota de busca do formulário.
+const permitirTemporada = criarLimite({ janelaMs: JANELA_MS, maximo: 60 });
 
 // Meia hora. Catálogo de filme e série muda de mês em mês, e a mesma
 // obra é procurada muitas vezes pela mesma pessoa.
 const cache = criarCache<unknown>({ ttlMs: 30 * 60_000 });
 
-// Episódios de uma temporada mudam raramente: 12 horas em memória da função.
-const cacheTemporada = criarCache<unknown>({ ttlMs: 12 * 3_600_000 });
+// Episódios de uma temporada mudam raramente: 6 horas em memória da função.
+const cacheTemporada = criarCache<unknown>({ ttlMs: 6 * 60 * 60_000 });
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -83,33 +85,65 @@ const CORS = {
 
 const json = (corpo: unknown, status = 200) => resposta(corpo, status, CORS);
 
+type EpisodioTemporada = {
+  numero: number;
+  nomePt: string;
+  nomeEn?: string;
+  duracaoMin: number | null;
+};
+
 async function buscarTemporada(chave: string, tmdbId: string, temporada: number) {
   const chaveDoCache = `temporada:${tmdbId}:${temporada}`;
   const naMemoria = cacheTemporada.ler(chaveDoCache);
   if (naMemoria !== undefined) return json(naMemoria);
 
-  const res = await fetch(
-    `${API}/tv/${encodeURIComponent(tmdbId)}/season/${temporada}?api_key=${chave}&language=${IDIOMA}`
-  );
-  if (res.status === 429) return json({ limite: true }, 429);
-  if (res.status === 404) return json({ tmdbId, temporada, episodios: [] });
-  if (!res.ok) return erroDaFonte(CORS);
+  const base = `${API}/tv/${encodeURIComponent(tmdbId)}/season/${temporada}?api_key=${chave}`;
+  const [resPt, resEn] = await Promise.all([
+    fetch(`${base}&language=pt-BR`),
+    fetch(`${base}&language=en-US`).catch(() => null),
+  ]);
 
-  const dados = await res.json();
-  const lista = Array.isArray(dados?.episodes) ? dados.episodes : [];
-  const episodios = lista
-    .map((ep: Record<string, unknown>) => {
-      const numero = Number(ep?.episode_number);
-      const nome = typeof ep?.name === "string" ? ep.name.trim() : "";
-      const duracao = Number(ep?.runtime);
-      if (!Number.isInteger(numero) || numero < 1 || !nome) return null;
-      return {
-        numero,
-        nome,
-        duracaoMin: Number.isFinite(duracao) && duracao > 0 ? Math.round(duracao) : null,
-      };
-    })
-    .filter((e: unknown): e is { numero: number; nome: string; duracaoMin: number | null } => e !== null);
+  if (resPt.status === 429) return json({ limite: true }, 429);
+  if (resPt.status === 404) return json({ tmdbId, temporada, episodios: [] });
+  if (!resPt.ok) return erroDaFonte(CORS);
+
+  const dadosPt = await resPt.json();
+  const listaPt = Array.isArray(dadosPt?.episodes) ? dadosPt.episodes : [];
+
+  const nomesEn = new Map<number, string>();
+  if (resEn && resEn.ok) {
+    try {
+      const dadosEn = await resEn.json();
+      const listaEn = Array.isArray(dadosEn?.episodes) ? dadosEn.episodes : [];
+      for (const ep of listaEn as Record<string, unknown>[]) {
+        const numero = Number(ep?.episode_number);
+        const nome = typeof ep?.name === "string" ? ep.name.trim() : "";
+        if (Number.isInteger(numero) && numero >= 1 && nome) {
+          nomesEn.set(numero, nome);
+        }
+      }
+    } catch {
+      // Degrada graciosamente para pt-BR se a leitura de en-US falhar.
+    }
+  }
+
+  const episodios: EpisodioTemporada[] = [];
+  for (const ep of listaPt as Record<string, unknown>[]) {
+    const numero = Number(ep?.episode_number);
+    const nomePt = typeof ep?.name === "string" ? ep.name.trim() : "";
+    const duracao = Number(ep?.runtime);
+    if (!Number.isInteger(numero) || numero < 1 || !nomePt) continue;
+    const nomeEn = nomesEn.get(numero);
+    const item: EpisodioTemporada = {
+      numero,
+      nomePt,
+      duracaoMin: Number.isFinite(duracao) && duracao > 0 ? Math.round(duracao) : null,
+    };
+    if (nomeEn && nomeEn !== nomePt) {
+      item.nomeEn = nomeEn;
+    }
+    episodios.push(item);
+  }
 
   const saida = { tmdbId, temporada, episodios };
   cacheTemporada.gravar(chaveDoCache, saida);
@@ -200,7 +234,7 @@ Deno.serve(async (req) => {
   const metodoRuim = recusarMetodo(req, ["GET", "POST", "OPTIONS"], CORS);
   if (metodoRuim) return metodoRuim;
 
-  if (!permitir(identificarChamador(req))) return recusarExcesso(CORS, JANELA_MS);
+  const chamador = identificarChamador(req);
 
   const chave = Deno.env.get("TMDB_KEY");
   // Resposta explícita, e não erro: o app precisa distinguir "não achei"
@@ -247,12 +281,15 @@ Deno.serve(async (req) => {
         ? String(tmdbIdBruto).trim()
         : "";
     if (/^\d{1,10}$/.test(tmdbIdLimpo) && temporadaBruta !== null && temporadaBruta !== undefined) {
+      if (!permitirTemporada(chamador)) return recusarExcesso(CORS, JANELA_MS);
       const numTemporada = Number(temporadaBruta);
       if (Number.isInteger(numTemporada) && numTemporada >= 1 && numTemporada <= 99) {
         return await buscarTemporada(chave, tmdbIdLimpo, numTemporada);
       }
       return json({ erro: "temporada inválida" }, 400);
     }
+
+    if (!permitir(chamador)) return recusarExcesso(CORS, JANELA_MS);
 
     // ---------- descobrir por GÊNERO, e não por nome ----------
     // A recomendação não sabe o nome do que vai sugerir — é justamente

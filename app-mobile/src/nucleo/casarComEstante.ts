@@ -46,6 +46,7 @@ export type VinculoDeStreaming = {
   chaveRemota: string;
   obraId: string;
   temporada: number | null;
+  episodio?: number | null;
   atualizadoEm: number;
 };
 
@@ -59,7 +60,13 @@ export const JANELA_SESSAO_ANTERIOR_MS = 60 * 60_000;
 const DE_EPISODIO: NomeDeTipo[] = ["serie", "anime", "dorama"];
 
 export type CertezaDoCasamento =
-  "nome" | "titulo-do-crunchyroll" | "vinculo" | "sessao-anterior" | "catalogo-episodio";
+  | "nome"
+  | "titulo-do-crunchyroll"
+  | "vinculo"
+  | "vinculo-salvo"
+  | "sessao-anterior"
+  | "catalogo-exato"
+  | "catalogo-provavel";
 
 export type Avanco =
   // vai para este episódio (contado do jeito que a obra conta)
@@ -75,7 +82,13 @@ export type Avanco =
   | { tipo: "sem-numero"; motivo: string };
 
 export type Casamento<O extends ObraParaCasar = ObraParaCasar> =
-  | { situacao: "casou"; obra: O; certeza: CertezaDoCasamento; avanco: Avanco }
+  | {
+      situacao: "casou";
+      obra: O;
+      certeza: CertezaDoCasamento;
+      avanco: Avanco;
+      motivoCatalogo?: string;
+    }
   | { situacao: "varias"; obras: O[] }
   | { situacao: "fora-da-estante"; nome: string; tipos: NomeDeTipo[] }
   | { situacao: "sem-nome"; motivo: string };

@@ -136,6 +136,7 @@ describe("repositorio de assistindo (SQLite)", () => {
         chaveRemota: "id:GE1",
         obraId: "o2",
         temporada: 1,
+        episodio: null,
         atualizadoEm: relogio + 1_000,
       },
     ]);

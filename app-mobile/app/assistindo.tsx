@@ -28,6 +28,7 @@ import {
   type OQueTocou,
 } from "@/nucleo/casarComEstante";
 import {
+  chaveDoEpisodio,
   contagemDe,
   fracaoLimiteDe,
   LIMITES_PADRAO,
@@ -60,6 +61,7 @@ export default function AssistindoAgora() {
     acompanhamento,
     vistos,
     obras,
+    buscandoCatalogo,
     aviso,
     gravando,
     casar,
@@ -140,19 +142,25 @@ export default function AssistindoAgora() {
           {lidas.length === 0 ? (
             <Vazio />
           ) : (
-            lidas.map(({ bruta, a }) => (
-              <CartaoDoStreaming
-                key={bruta.pacote}
-                a={a}
-                bruta={bruta}
-                contagem={contagemDe(a, acompanhamento)}
-                casamento={casar(a)}
-                gravando={gravando}
-                aoMarcar={(g) => void marcar(g, { origem: a })}
-                aoAdicionar={(nome, tipo, filmeContado) => abrirNovaObra(nome, tipo, filmeContado)}
-                aoVincular={() => setAlvoParaVincular(a)}
-              />
-            ))
+            lidas.map(({ bruta, a }) => {
+              const chave = chaveDoEpisodio(a);
+              return (
+                <CartaoDoStreaming
+                  key={bruta.pacote}
+                  a={a}
+                  bruta={bruta}
+                  contagem={contagemDe(a, acompanhamento)}
+                  casamento={casar(a)}
+                  buscandoNoCatalogo={Boolean(chave && buscandoCatalogo.has(chave))}
+                  gravando={gravando}
+                  aoMarcar={(g) => void marcar(g, { origem: a })}
+                  aoAdicionar={(nome, tipo, filmeContado) =>
+                    abrirNovaObra(nome, tipo, filmeContado)
+                  }
+                  aoVincular={() => setAlvoParaVincular(a)}
+                />
+              );
+            })
           )}
 
           {vistos.length > 0 && (
@@ -275,6 +283,7 @@ function CartaoDoStreaming({
   bruta,
   contagem,
   casamento,
+  buscandoNoCatalogo,
   gravando,
   aoMarcar,
   aoAdicionar,
@@ -284,6 +293,7 @@ function CartaoDoStreaming({
   bruta: SessaoBruta;
   contagem: Contagem;
   casamento: Casamento<Obra>;
+  buscandoNoCatalogo: boolean;
   gravando: boolean;
   aoMarcar: (g: Gravacao) => void;
   aoAdicionar: (nome: string, tipo: NomeDeTipo, filmeContado: boolean) => void;
@@ -353,6 +363,7 @@ function CartaoDoStreaming({
         <NaEstante
           alvo={a}
           casamento={casamento}
+          buscandoNoCatalogo={buscandoNoCatalogo}
           contado={contado}
           gravando={gravando}
           aoMarcar={aoMarcar}
@@ -499,17 +510,22 @@ function Linha({ a, contagem }: { a: Assistindo; contagem: Contagem }) {
 }
 
 function sufixoDeCerteza(
-  certeza: Extract<Casamento<Obra>, { situacao: "casou" }>["certeza"]
+  certeza: Extract<Casamento<Obra>, { situacao: "casou" }>["certeza"],
+  motivoCatalogo?: string
 ): string {
   switch (certeza) {
+    case "nome":
+    case "catalogo-exato":
+      return "";
+    case "catalogo-provavel":
+      return motivoCatalogo ? ` (${motivoCatalogo})` : " (sugestão pelo catálogo)";
     case "titulo-do-crunchyroll":
       return " (pelo título)";
     case "vinculo":
-      return " (vinculada por você)";
+    case "vinculo-salvo":
+      return " (vínculo salvo)";
     case "sessao-anterior":
       return " (pelo episódio anterior)";
-    case "catalogo-episodio":
-      return " (pelo catálogo)";
     default:
       return "";
   }
@@ -520,6 +536,7 @@ function sufixoDeCerteza(
 function NaEstante({
   alvo,
   casamento,
+  buscandoNoCatalogo = false,
   contado,
   gravando,
   aoMarcar,
@@ -528,6 +545,7 @@ function NaEstante({
 }: {
   alvo: OQueTocou;
   casamento: Casamento<Obra>;
+  buscandoNoCatalogo?: boolean;
   contado: boolean;
   gravando: boolean;
   aoMarcar: (g: Gravacao) => void;
@@ -556,10 +574,12 @@ function NaEstante({
           detalhe = avanco.jaVisto ? "Já está como visto" : "Ainda não está como visto";
           break;
         case "sem-numero":
-          detalhe = `Não dá para dizer o episódio: ${avanco.motivo}`;
+          detalhe = buscandoNoCatalogo
+            ? "Procurando o episódio no catálogo…"
+            : `Não dá para dizer o episódio: ${avanco.motivo}`;
           break;
       }
-      detalhe += sufixoDeCerteza(casamento.certeza);
+      detalhe += sufixoDeCerteza(casamento.certeza, casamento.motivoCatalogo);
       break;
     }
     case "varias":
@@ -571,8 +591,12 @@ function NaEstante({
       detalhe = `Nada com o nome "${casamento.nome}".`;
       break;
     case "sem-nome":
-      titulo = "Ainda não dá para achar na estante";
-      detalhe = `${casamento.motivo.charAt(0).toUpperCase()}${casamento.motivo.slice(1)}.`;
+      titulo = buscandoNoCatalogo
+        ? "Procurando o episódio no catálogo…"
+        : "Ainda não dá para achar na estante";
+      detalhe = buscandoNoCatalogo
+        ? "Consultando os episódios das obras que você está assistindo."
+        : `${casamento.motivo.charAt(0).toUpperCase()}${casamento.motivo.slice(1)}.`;
       break;
   }
 

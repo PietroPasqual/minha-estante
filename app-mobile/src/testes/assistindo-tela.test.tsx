@@ -323,7 +323,7 @@ describe("ProvedorDeAssistindo, BannerAssistindo e fluxos de /assistindo", () =>
     });
 
     expect(await screen.findByText("Na sua estante: Round 6")).toBeTruthy();
-    expect(screen.getByText(/vinculada por você/)).toBeTruthy();
+    expect(screen.getByText(/vínculo salvo/)).toBeTruthy();
 
     mockRepoEstante.avancar.mockResolvedValueOnce({ capitulo: 1, mudou: true });
     await act(async () => {
