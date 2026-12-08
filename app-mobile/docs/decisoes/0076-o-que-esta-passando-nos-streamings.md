@@ -154,6 +154,12 @@ filme já visto não oferecem nada.
   - `MonitorDeSessoes.kt` concentra o `OnActiveSessionsChangedListener` e `MediaController.Callback`, conectado pelo `OuvinteDeMidia.kt` (`onNotificationPosted` e `onNotificationRemoved` continuam `= Unit`).
   - Opt-in explícito ("Acompanhar em segundo plano", desligado por padrão) em `/assistindo`, gravando eventos `EpisodioVistoBruto` em `SharedPreferences` e enviando notificação local no canal `"assistindo-concluido"` com deep link `estanty://assistindo`. Ao abrir o app, `drenarVistosEmSegundoPlano()` passa tudo por `interpretar()` e grava em `assistindo_vistos`.
 
+- **Fase 5 (Preenchimento automático com Desfazer e pop-up para obra fora da estante):**
+  - Quando um episódio ou filme concluído casa com uma obra da estante (`situacao === "casou"` e `gravacaoDe` válido), `ProvedorDeAssistindo` atualiza o progresso automaticamente (ligado por padrão, com opção de desligar em `/assistindo` persistida em `assistindo_preferencias`).
+  - O aviso com **Desfazer** aparece tanto em `/assistindo` quanto no `BannerAssistindo` (Home/Estante), e desfazer nunca remarca o mesmo episódio automaticamente.
+  - O Estágio 2 sob demanda (TMDB) também roda para `vistosPendentes`, garantindo que episódios concluídos em segundo plano no HBO Max ou Netflix sejam resolvidos e marcados automaticamente ao abrir o app.
+  - Quando o filme ou série finalizado não está na estante (`situacao === "fora-da-estante"`), `PopupForaDaEstante` no layout raiz abre um pop-up ao entrar no app oferecendo adicionar a obra direto em `/obra/nova` já pré-preenchida (como `finalizado` para filmes, ou `lendo` com o episódio concluído para séries).
+
 ## O que fica para depois
 
 - **Novos streamings (medição real obrigatória antes de ativar em `STREAMINGS`):**
@@ -162,6 +168,5 @@ filme já visto não oferecem nada.
   - Stremio (`com.stremio.one`)
   - Apple TV / Paramount+ (confirmar package name exato da Play Store BR)
   - Para cada novo app, coletar as chaves reais via "Ver o que o app publicou" / `adb shell dumpsys media_session` em aparelho físico e incluir ao menos 2 fixtures reais (1 episódio + 1 filme) em `src/testes/assistindo.test.ts` antes de ativá-lo.
-- Marcar automaticamente sem confirmação de 1 toque continua fora de escopo até decisão explícita.
 - Revisão final da justificativa da permissão `BIND_NOTIFICATION_LISTENER_SERVICE` no console da Google Play Store antes do build de loja.
 

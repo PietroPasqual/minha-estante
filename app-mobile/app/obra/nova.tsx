@@ -93,7 +93,12 @@ export default function NovaObra() {
   const { cor } = useTema();
   const router = useRouter();
   const userId = useUserId();
-  const params = useLocalSearchParams<{ nome?: string; tipo?: string; status?: string }>();
+  const params = useLocalSearchParams<{
+    nome?: string;
+    tipo?: string;
+    status?: string;
+    capitulo?: string;
+  }>();
 
   const nomeInicial =
     typeof params.nome === "string" && params.nome.trim() !== "" ? params.nome.trim() : null;
@@ -106,13 +111,20 @@ export default function NovaObra() {
     (ORDEM_DOS_STATUS as readonly string[]).includes(params.status)
       ? (params.status as NomeDeStatus)
       : null;
+  const capituloInicial =
+    typeof params.capitulo === "string" && /^[1-9]\d{0,4}$/.test(params.capitulo.trim())
+      ? params.capitulo.trim()
+      : null;
   const veioPrePreenchido = useRef(
-    nomeInicial !== null || tipoInicial !== null || statusInicial !== null
+    nomeInicial !== null ||
+      tipoInicial !== null ||
+      statusInicial !== null ||
+      capituloInicial !== null
   );
 
   const [tipo, setTipo] = useState<NomeDeTipo>(() => tipoInicial ?? TIPO_PADRAO);
   const [nome, setNome] = useState(() => nomeInicial ?? "");
-  const [capitulo, setCapitulo] = useState(CAPITULO_INICIAL);
+  const [capitulo, setCapitulo] = useState(() => capituloInicial ?? CAPITULO_INICIAL);
   const [total, setTotal] = useState("");
   const [status, setStatus] = useState<NomeDeStatus>(() => statusInicial ?? "lendo");
   const [tags, setTags] = useState("");

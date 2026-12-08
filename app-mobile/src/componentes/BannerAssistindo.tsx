@@ -28,9 +28,10 @@ export function BannerAssistindo() {
   });
 
   const principal = candidatos[0];
+  const mostrarAviso = Boolean(aviso && (marcouDaqui || aviso.automatico));
 
   if (!principal) {
-    if (marcouDaqui && aviso) {
+    if (mostrarAviso && aviso) {
       return (
         <AvisoComDesfazer
           texto={aviso.texto}
@@ -58,7 +59,7 @@ export function BannerAssistindo() {
 
   return (
     <View style={{ gap: espaco.apertado }}>
-      {marcouDaqui && aviso ? (
+      {mostrarAviso && aviso ? (
         <AvisoComDesfazer
           texto={aviso.texto}
           aoDesfazer={aviso.desfazer ? () => void desfazer() : undefined}

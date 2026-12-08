@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import { BannerAssistindo } from "@/componentes/BannerAssistindo";
+import { PopupForaDaEstante } from "@/componentes/PopupForaDaEstante";
 import { ProvedorDeTema } from "@/design/tema";
 import type { SessaoBruta } from "@/nucleo/assistindo";
 import { ProvedorDeAssistindo } from "@/recursos/assistindo/contexto";
@@ -10,9 +11,11 @@ import { bancoDeTeste } from "@/testes/banco-de-teste";
 import { uuidDeTeste } from "@/testes/uuid-de-teste";
 
 const mockPush = jest.fn();
+let mockPathname = "/";
 jest.mock("expo-router", () => ({
   Stack: { Screen: () => null },
   useRouter: () => ({ push: mockPush, back: jest.fn() }),
+  usePathname: () => mockPathname,
 }));
 jest.mock(
   "react-native-safe-area-context",
@@ -134,13 +137,63 @@ describe("ProvedorDeAssistindo, BannerAssistindo e fluxos de /assistindo", () =>
     mockSegundoPlano = false;
     mockFilaBg = [];
     mockObras = [];
+    mockPathname = "/";
   });
 
   afterEach(() => banco.fechar());
 
-  it("BannerAssistindo mostra o episódio pendente, marca com 1 toque + Desfazer e dispensa", async () => {
+  it("marca automaticamente o ep. concluído, mostra aviso com Desfazer no BannerAssistindo e não remarca após desfazer", async () => {
+    mockObras = [
+      criarObra("mentalista", "O Mentalista", {
+        chapter: 7,
+        lastChapter: 151,
+        temporada: 1,
+        status: "lendo",
+      }),
+    ];
+    mockRepoEstante.avancar.mockResolvedValueOnce({ capitulo: 8, mudou: true });
+
+    await mockRepoAssistindo.registrarVisto("ana", {
+      streaming: "disney",
+      tipo: "episodio",
+      filme: null,
+      serie: "O Mentalista",
+      temporada: 1,
+      episodio: 8,
+      tituloDoEpisodio: "A Linha Fina Vermelha",
+      idNoStreaming: null,
+      duracaoMs: 2_600_000,
+      assistidoMs: 2_300_000,
+      contadoEm: 1_000,
+    });
+
+    render(
+      <ProvedorDeTema>
+        <ProvedorDeAssistindo userId="ana">
+          <BannerAssistindo />
+        </ProvedorDeAssistindo>
+      </ProvedorDeTema>
+    );
+
+    expect(
+      await screen.findByText('"O Mentalista" foi para o ep. 8 automaticamente.')
+    ).toBeTruthy();
+    expect(mockRepoEstante.avancar).toHaveBeenCalledTimes(1);
+    expect(mockRepoEstante.avancar).toHaveBeenCalledWith("ana", "mentalista", 1);
+
+    await act(async () => {
+      fireEvent.press(screen.getByText("Desfazer"));
+    });
+    expect(mockRepoEstante.avancar).toHaveBeenCalledWith("ana", "mentalista", -1);
+    // Após desfazer, volta a oferecer confirmação manual em vez de remarcar em loop.
+    expect(await screen.findByText("Você terminou O Mentalista · T1:E8")).toBeTruthy();
+    expect(mockRepoEstante.avancar).toHaveBeenCalledTimes(2);
+  });
+
+  it("com marcação automática desligada, BannerAssistindo mostra o episódio pendente, marca com 1 toque + Desfazer e dispensa", async () => {
     mockObras = [criarObra("mk", "Cavaleiro da Lua", { chapter: 1, status: "comecar" })];
     mockRepoEstante.avancar.mockResolvedValueOnce({ capitulo: 2, mudou: true });
+    await mockRepoAssistindo.salvarMarcarAutomatico("ana", false);
 
     await mockRepoAssistindo.registrarVisto("ana", {
       streaming: "disney",
@@ -276,8 +329,9 @@ describe("ProvedorDeAssistindo, BannerAssistindo e fluxos de /assistindo", () =>
     });
   });
 
-  it("em /assistindo, vincula manualmente sessão sem nome (Netflix) e exibe selo de marcado", async () => {
+  it("em /assistindo, vincula manualmente sessão sem nome (Netflix) e marca automaticamente", async () => {
     mockObras = [criarObra("r6", "Round 6", { tipo: "serie", chapter: 0, status: "lendo" })];
+    mockRepoEstante.avancar.mockResolvedValueOnce({ capitulo: 1, mudou: true });
     await mockRepoAssistindo.registrarVisto("ana", {
       streaming: "netflix",
       tipo: "episodio",
@@ -324,16 +378,13 @@ describe("ProvedorDeAssistindo, BannerAssistindo e fluxos de /assistindo", () =>
 
     expect(await screen.findByText("Na sua estante: Round 6")).toBeTruthy();
     expect(screen.getByText(/vínculo salvo/)).toBeTruthy();
-
-    mockRepoEstante.avancar.mockResolvedValueOnce({ capitulo: 1, mudou: true });
-    await act(async () => {
-      fireEvent.press(screen.getAllByText("Marcar o ep. 1")[0]!);
-    });
     expect(await screen.findByText("Marcado na estante ✓")).toBeTruthy();
+    expect(mockRepoEstante.avancar).toHaveBeenCalledWith("ana", "r6", 1);
   });
 
-  it("importa episódios detectados em segundo plano e permite ligar o interruptor opt-in", async () => {
+  it("importa episódios detectados em segundo plano, marca automaticamente e permite ajustar interruptores", async () => {
     mockObras = [criarObra("mk", "Cavaleiro da Lua", { chapter: 1 })];
+    mockRepoEstante.avancar.mockResolvedValueOnce({ capitulo: 2, mudou: true });
     mockFilaBg = [
       {
         sessao: {
@@ -364,6 +415,18 @@ describe("ProvedorDeAssistindo, BannerAssistindo e fluxos de /assistindo", () =>
 
     expect(await screen.findByText("Contados agora")).toBeTruthy();
     expect(await screen.findByText("Cavaleiro da Lua")).toBeTruthy();
+    expect(await screen.findByText("Marcado na estante ✓")).toBeTruthy();
+    expect(mockRepoEstante.avancar).toHaveBeenCalledWith("ana", "mk", 1);
+
+    const interruptorAuto = screen.getByLabelText("Marcar automaticamente na estante");
+    expect(interruptorAuto.props.value).toBe(true);
+    await act(async () => {
+      fireEvent(interruptorAuto, "valueChange", false);
+    });
+    expect(screen.getByLabelText("Marcar automaticamente na estante").props.value).toBe(false);
+    await waitFor(async () => {
+      expect(await mockRepoAssistindo.lerMarcarAutomatico("ana")).toBe(false);
+    });
 
     const interruptor = screen.getByLabelText("Acompanhar em segundo plano");
     expect(interruptor.props.value).toBe(false);
@@ -372,5 +435,124 @@ describe("ProvedorDeAssistindo, BannerAssistindo e fluxos de /assistindo", () =>
     });
     expect(mockConfigurarSegundoPlano).toHaveBeenCalledWith(true);
     expect(screen.getByLabelText("Acompanhar em segundo plano").props.value).toBe(true);
+  });
+
+  it("PopupForaDaEstante abre pop-up para filme concluído fora da estante e pré-preenche /obra/nova como finalizado", async () => {
+    await mockRepoAssistindo.registrarVisto("ana", {
+      streaming: "max",
+      tipo: "filme",
+      filme: "Duna: Parte Dois",
+      serie: null,
+      temporada: null,
+      episodio: null,
+      tituloDoEpisodio: null,
+      idNoStreaming: null,
+      duracaoMs: 9_000_000,
+      assistidoMs: 8_200_000,
+      contadoEm: 2_000,
+    });
+
+    render(
+      <ProvedorDeTema>
+        <ProvedorDeAssistindo userId="ana">
+          <PopupForaDaEstante />
+        </ProvedorDeAssistindo>
+      </ProvedorDeTema>
+    );
+
+    expect(await screen.findByText("Adicionar filme à estante?")).toBeTruthy();
+    expect(screen.getByText(/Duna: Parte Dois/)).toBeTruthy();
+
+    await act(async () => {
+      fireEvent.press(screen.getByText("Adicionar à estante"));
+    });
+
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: "/obra/nova",
+      params: { nome: "Duna: Parte Dois", tipo: "filme", status: "finalizado" },
+    });
+    await waitFor(() => expect(screen.queryByText("Adicionar filme à estante?")).toBeNull());
+  });
+
+  it("PopupForaDaEstante abre pop-up para série concluída fora da estante, passa capítulo e permite dispensar", async () => {
+    await mockRepoAssistindo.registrarVisto("ana", {
+      streaming: "disney",
+      tipo: "episodio",
+      filme: null,
+      serie: "Andor",
+      temporada: 1,
+      episodio: 3,
+      tituloDoEpisodio: "Reckoning",
+      idNoStreaming: null,
+      duracaoMs: 2_500_000,
+      assistidoMs: 2_200_000,
+      contadoEm: 3_000,
+    });
+
+    render(
+      <ProvedorDeTema>
+        <ProvedorDeAssistindo userId="ana">
+          <PopupForaDaEstante />
+        </ProvedorDeAssistindo>
+      </ProvedorDeTema>
+    );
+
+    expect(await screen.findByText("Adicionar série à estante?")).toBeTruthy();
+    expect(screen.getByText(/Andor.*T1:E3/)).toBeTruthy();
+
+    await act(async () => {
+      fireEvent.press(screen.getByText("Adicionar à estante"));
+    });
+
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: "/obra/nova",
+      params: { nome: "Andor", tipo: "serie", status: "lendo", capitulo: "3" },
+    });
+  });
+
+  it("PopupForaDaEstante não aparece quando o usuário já está em /obra/nova e fecha ao tocar em Agora não", async () => {
+    mockPathname = "/obra/nova";
+    await mockRepoAssistindo.registrarVisto("ana", {
+      streaming: "max",
+      tipo: "filme",
+      filme: "Interestelar",
+      serie: null,
+      temporada: null,
+      episodio: null,
+      tituloDoEpisodio: null,
+      idNoStreaming: null,
+      duracaoMs: 10_000_000,
+      assistidoMs: 9_100_000,
+      contadoEm: 4_000,
+    });
+
+    const { unmount } = render(
+      <ProvedorDeTema>
+        <ProvedorDeAssistindo userId="ana">
+          <PopupForaDaEstante />
+        </ProvedorDeAssistindo>
+      </ProvedorDeTema>
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.queryByText("Adicionar filme à estante?")).toBeNull();
+    unmount();
+
+    mockPathname = "/";
+    render(
+      <ProvedorDeTema>
+        <ProvedorDeAssistindo userId="ana">
+          <PopupForaDaEstante />
+        </ProvedorDeAssistindo>
+      </ProvedorDeTema>
+    );
+
+    expect(await screen.findByText("Adicionar filme à estante?")).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByText("Agora não"));
+    });
+    await waitFor(() => expect(screen.queryByText("Adicionar filme à estante?")).toBeNull());
   });
 });

@@ -399,9 +399,9 @@ internal object MonitorDeSessoes {
       val subtitulo = (md[MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE] as? String)?.trim().orEmpty()
       val resumo = listOf(titulo, subtitulo).filter { it.isNotEmpty() }.joinToString(" · ")
       val texto = if (resumo.isNotEmpty()) {
-        "Terminou $resumo — Toque para marcar na estante"
+        "Terminou $resumo — Abra o Estanty para atualizar a estante"
       } else {
-        "Você terminou de assistir — Toque para marcar na estante"
+        "Você terminou de assistir — Abra o Estanty para atualizar a estante"
       }
 
       val intent = Intent(Intent.ACTION_VIEW, Uri.parse("estanty://assistindo")).apply {

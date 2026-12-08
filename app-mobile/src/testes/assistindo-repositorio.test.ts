@@ -141,4 +141,15 @@ describe("repositorio de assistindo (SQLite)", () => {
       },
     ]);
   });
+
+  it("marcação automática vem ligada por padrão e persiste alterações por conta", async () => {
+    const repo = montar();
+    await repo.preparar();
+
+    expect(await repo.lerMarcarAutomatico(ANA)).toBe(true);
+    await repo.salvarMarcarAutomatico(ANA, false, relogio);
+    expect(await repo.lerMarcarAutomatico(ANA)).toBe(false);
+    await repo.salvarMarcarAutomatico(ANA, true, relogio + 1_000);
+    expect(await repo.lerMarcarAutomatico(ANA)).toBe(true);
+  });
 });
