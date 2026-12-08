@@ -108,6 +108,9 @@ const MODOS: readonly { id: Modo; rotulo: string }[] = [
   { id: "grade", rotulo: "Grade" },
   { id: "lombada", rotulo: "Lombadas" },
 ];
+const rotuloDoModo = (m: Modo) => MODOS.find((x) => x.id === m)?.rotulo ?? "Lista";
+const proximoModo = (m: Modo): Modo =>
+  m === "lista" ? "grade" : m === "grade" ? "lombada" : "lista";
 
 const LARGURA_DA_LOMBADA = 36;
 
@@ -953,8 +956,8 @@ function BotaoQuadrado({
       accessibilityRole="button"
       accessibilityLabel={rotulo}
       style={({ pressed }) => ({
-        width: 46,
-        height: 46,
+        width: 48,
+        height: 48,
         alignItems: "center",
         justifyContent: "center",
         borderWidth: borda.padrao,
@@ -1093,50 +1096,6 @@ function CabecalhoDaEstante({
   const tagsAtivas = criterios.tags ?? [];
   const notaMin = criterios.notaMin ?? 0;
 
-  // ---------- os três modos, num controle só (o `.segmentado` da web) ----------
-  const segmentado = (
-    <View
-      accessibilityLabel="Modo de ver a estante"
-      style={{
-        flexDirection: "row",
-        gap: 2,
-        padding: 3,
-        borderWidth: borda.padrao,
-        borderColor: cor.ink,
-        borderRadius: raio.medio,
-        backgroundColor: cor.surface,
-      }}
-    >
-      {MODOS.map((m) => {
-        const ativo = modo === m.id;
-        const Icone = m.id === "lista" ? IconeLista : m.id === "grade" ? IconeGrade : IconeLombadas;
-        return (
-          <Pressable
-            key={m.id}
-            onPress={() => aoModo(m.id)}
-            accessibilityRole="button"
-            accessibilityLabel={m.rotulo}
-            accessibilityState={{ selected: ativo }}
-            // 38 de desenho dentro da trilha; o toque vai até a borda dela, 48
-            hitSlop={{ top: 5, bottom: 5 }}
-            style={{
-              width: 44,
-              height: 38,
-              alignItems: "center",
-              justifyContent: "center",
-              borderRadius: raio.pequeno,
-              // a marca do escolhido é a tinta, com o ícone no papel (o
-              // `.seg-marca` do site): a `surface2` mal se via no escuro
-              backgroundColor: ativo ? cor.ink : "transparent",
-            }}
-          >
-            <Icone tamanho={20} cor={ativo ? cor.paper : cor.muted} />
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-
   const botaoSelecionar =
     !selecionando && total > 0 ? (
       <BotaoQuadrado rotulo="Selecionar várias obras" aoTocar={aoSelecionar}>
@@ -1144,9 +1103,34 @@ function CabecalhoDaEstante({
       </BotaoQuadrado>
     ) : null;
 
+  const proximo = proximoModo(modo);
+  const IconeAtual = modo === "lista" ? IconeLista : modo === "grade" ? IconeGrade : IconeLombadas;
+  const botaoModo = (
+    <BotaoQuadrado
+      rotulo={`Ver em ${rotuloDoModo(proximo).toLowerCase()}, agora em ${rotuloDoModo(modo).toLowerCase()}`}
+      aoTocar={() => aoModo(proximo)}
+    >
+      <IconeAtual tamanho={20} cor={cor.ink} />
+    </BotaoQuadrado>
+  );
+  const buscando = (criterios.busca ?? "").trim().length > 0 || filtrosAtivos > 0;
+  const contagem =
+    carregando || naoLida || buscando ? (
+      <Text
+        numberOfLines={1}
+        style={{ fontFamily: familias.corpo, fontSize: 14, color: cor.muted }}
+      >
+        {carregando
+          ? "Carregando…"
+          : naoLida
+            ? "Estante não lida"
+            : `${total} ${total === 1 ? "obra encontrada" : "obras encontradas"}`}
+      </Text>
+    ) : null;
+
   const modos = (
     <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}>
-      {segmentado}
+      {botaoModo}
       {botaoSelecionar}
     </View>
   );
@@ -1261,45 +1245,39 @@ function CabecalhoDaEstante({
         </BotaoQuadrado>
       </View>
 
-      <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}>
-        <Text
-          numberOfLines={1}
-          style={{ flex: 1, fontFamily: familias.corpo, fontSize: 14, color: cor.muted }}
-        >
-          {carregando
-            ? "Carregando…"
-            : naoLida
-              ? "Estante não lida"
-              : `${total} ${total === 1 ? "obra" : "obras"}`}
-        </Text>
-        {segmentado}
-        {botaoSelecionar}
-      </View>
-
+      {contagem}
       {/* As abas numa fileira que corre de lado, como a `.tabs` da web: em
           duas linhas, elas empurravam a primeira obra para o meio da tela. */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ marginHorizontal: -espaco.folgado }}
-        contentContainerStyle={{ paddingHorizontal: espaco.folgado, gap: espaco.apertado }}
-      >
-        {ABAS.map((a) => (
-          <ChipDeAba
-            key={a.id}
-            rotulo={a.label}
-            contagem={contagens[a.id] ?? 0}
-            ativo={a.id === aba}
-            corAtiva={
-              a.id === "todos" || a.id === "favoritos" ? null : cor[tokensDeStatus[a.id].cor]
-            }
-            aoTocar={() => {
-              void Haptics.selectionAsync();
-              aoMudar({ aba: a.id });
-            }}
-          />
-        ))}
-      </ScrollView>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ flex: 1, marginLeft: -espaco.margem }}
+          contentContainerStyle={{
+            paddingLeft: espaco.margem,
+            paddingRight: espaco.apertado,
+            gap: espaco.apertado,
+          }}
+        >
+          {ABAS.map((a) => (
+            <ChipDeAba
+              key={a.id}
+              rotulo={a.label}
+              contagem={contagens[a.id] ?? 0}
+              ativo={a.id === aba}
+              corAtiva={
+                a.id === "todos" || a.id === "favoritos" ? null : cor[tokensDeStatus[a.id].cor]
+              }
+              aoTocar={() => {
+                void Haptics.selectionAsync();
+                aoMudar({ aba: a.id });
+              }}
+            />
+          ))}
+        </ScrollView>
+        {botaoModo}
+        {botaoSelecionar}
+      </View>
 
       {/* Os filtros ativos ficam à vista, cada um com o próprio "tirar" —
           o mesmo papel da Tagbar da web. */}

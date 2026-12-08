@@ -155,11 +155,17 @@ beforeEach(() => {
   mockRepo.avancar.mockResolvedValue({ capitulo: 11, mudou: true });
 });
 
+const naAbaTodos = () =>
+  screen.getAllByRole("button", { name: "Todos" })[0]!.props.accessibilityValue?.text;
+
 describe("a leitura", () => {
+  // A contagem é a da aba Todos (Passo 4, ADR 0081): a linha "3 obras"
+  // repetia o número e empurrava a primeira obra para baixo.
   it("lê a estante da conta e conta as obras", async () => {
     await abrir();
     expect(mockRepo.todas).toHaveBeenCalledWith("ana");
-    expect(screen.getByText("3 obras")).toBeTruthy();
+    expect(naAbaTodos()).toBe("3 obras");
+    expect(screen.queryByText("3 obras")).toBeNull();
     for (const nome of ["Berserk", "Vagabond", "Monster"]) expect(cartao(nome)).toBeTruthy();
   });
 
@@ -175,7 +181,7 @@ describe("a leitura", () => {
       )
     ).toBeTruthy();
     expect(StyleSheet.flatten(caixa.props.style as ViewStyle).borderStyle).toBe("dashed");
-    expect(screen.getByText("0 obras")).toBeTruthy();
+    expect(naAbaTodos()).toBe("0 obras");
   });
 
   it("a leitura que falha diz isso, e não que a estante está vazia", async () => {
@@ -261,7 +267,7 @@ describe("a leitura", () => {
     await act(async () => avisarEstante("ana"));
     expect(screen.getByText("Não foi possível ler a estante deste aparelho.")).toBeTruthy();
     expect(cartao("Berserk")).toBeTruthy();
-    expect(screen.getByText("3 obras")).toBeTruthy();
+    expect(naAbaTodos()).toBe("3 obras");
   });
 
   it("depois da falha, a leitura que acha a estante vazia diz que está vazia", async () => {
@@ -274,7 +280,7 @@ describe("a leitura", () => {
     await screen.findByText("Estante não lida");
     mockRepo.todas.mockResolvedValue([]);
     await act(async () => avisarEstante("ana"));
-    expect(screen.getByText("0 obras")).toBeTruthy();
+    expect(naAbaTodos()).toBe("0 obras");
     expect(screen.getByText(/^Estante vazia/)).toBeTruthy();
   });
 
@@ -295,7 +301,7 @@ describe("buscar e filtrar", () => {
     fireEvent.changeText(screen.getByLabelText("Buscar na estante"), "berserk");
     expect(cartao("Berserk")).toBeTruthy();
     semCartao("Vagabond");
-    expect(screen.getByText("1 obra")).toBeTruthy();
+    expect(screen.getByText("1 obra encontrada")).toBeTruthy();
     expect(mockRepo.todas).not.toHaveBeenCalled();
     // a busca não é um filtro do painel: o botão não acende
     expect(screen.getByLabelText("Filtros e ordenação")).toBeTruthy();
@@ -387,37 +393,42 @@ describe("o painel de filtros", () => {
   });
 });
 
+// ---------- um botão para os três modos (Passo 4, ADR 0081) ----------
+// Ele mostra o modo aberto e, a cada toque, passa ao próximo: lista, grade,
+// lombadas e de volta à lista. O nome diz os dois.
+const botaoDoModo = (proximo: string) =>
+  screen.getByRole("button", { name: new RegExp(`^Ver em ${proximo},`) });
+
 describe("os modos", () => {
   it("lista, grade e lombadas mostram as mesmas obras", async () => {
     await abrir();
-    fireEvent.press(screen.getByRole("button", { name: "Grade" }));
+    fireEvent.press(botaoDoModo("grade"));
     expect(cartao("Berserk")).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "Lombadas" }));
+    fireEvent.press(botaoDoModo("lombadas"));
     expect(screen.getByLabelText("Berserk, Lendo")).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "Lista" }));
+    fireEvent.press(botaoDoModo("lista"));
     expect(screen.getByLabelText("Avançar um capítulo de Berserk")).toBeTruthy();
   });
 
-  // O escolhido tem a marca de tinta do `.seg-marca` do site; com a
-  // `surface2`, no escuro, não se via qual modo estava aberto.
-  it("o modo aberto tem a marca de tinta, e ela anda com o toque", async () => {
+  it("o botão diz o modo aberto e o próximo, e anda com o toque", async () => {
     await abrir();
-    const fundo = (nome: string) =>
-      StyleSheet.flatten(screen.getByRole("button", { name: nome }).props.style).backgroundColor;
-    expect(fundo("Lista")).toBe(cores.claro.ink);
-    expect(fundo("Grade")).toBe("transparent");
-    fireEvent.press(screen.getByRole("button", { name: "Grade" }));
-    expect(fundo("Grade")).toBe(cores.claro.ink);
-    expect(fundo("Lista")).toBe("transparent");
+    expect(screen.getByLabelText("Ver em grade, agora em lista")).toBeTruthy();
+    fireEvent.press(botaoDoModo("grade"));
+    expect(screen.getByLabelText("Ver em lombadas, agora em grade")).toBeTruthy();
+    fireEvent.press(botaoDoModo("lombadas"));
+    expect(screen.getByLabelText("Ver em lista, agora em lombadas")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Grade" })).toBeNull();
   });
 
-  it("cada modo alcança 48 de altura: 38 de desenho e a folga até a borda da trilha", async () => {
+  it("o modo, os filtros e a seleção têm 48 de alvo", async () => {
     await abrir();
-    for (const nome of ["Lista", "Grade", "Lombadas"]) {
-      const botao = screen.getByRole("button", { name: nome });
-      const altura = Number(StyleSheet.flatten(botao.props.style).height);
-      const folga = botao.props.hitSlop as { top: number; bottom: number };
-      expect(altura + folga.top + folga.bottom).toBe(48);
+    for (const botao of [
+      botaoDoModo("grade"),
+      screen.getByLabelText("Filtros e ordenação"),
+      screen.getByLabelText("Selecionar várias obras"),
+    ]) {
+      const estilo = StyleSheet.flatten(botao.props.style as ViewStyle);
+      expect([estilo.width, estilo.height]).toEqual([48, 48]);
     }
   });
 });
@@ -449,20 +460,6 @@ describe("tocar numa obra", () => {
     expect(valor("Fila")).toMatchObject({ text: "1 obra" });
     expect(valor("Finalizados")).toMatchObject({ text: "1 obra" });
     expect(valor("Em pausa")).toMatchObject({ text: "0 obras" });
-  });
-
-  it("o modo de ver em uso fica marcado", async () => {
-    await abrir();
-    expect(screen.getByRole("button", { name: "Lista" }).props.accessibilityState).toEqual({
-      selected: true,
-    });
-    fireEvent.press(screen.getByRole("button", { name: "Grade" }));
-    expect(screen.getByRole("button", { name: "Grade" }).props.accessibilityState).toEqual({
-      selected: true,
-    });
-    expect(screen.getByRole("button", { name: "Lista" }).props.accessibilityState).toEqual({
-      selected: false,
-    });
   });
 
   it("o + avança e relê", async () => {
@@ -637,9 +634,9 @@ describe("deslizar o cartão", () => {
 
   it("na grade e nas lombadas não há deslize", async () => {
     await abrir();
-    fireEvent.press(screen.getByRole("button", { name: "Grade" }));
+    fireEvent.press(botaoDoModo("grade"));
     sumiu(screen.queryByTestId("deslize-o1"));
-    fireEvent.press(screen.getByRole("button", { name: "Lombadas" }));
+    fireEvent.press(botaoDoModo("lombadas"));
     sumiu(screen.queryByTestId("deslize-o1"));
   });
 
@@ -689,7 +686,8 @@ describe("a pasta", () => {
 
   it("nas lombadas não há pasta", async () => {
     await abrir(PASTA);
-    fireEvent.press(screen.getByRole("button", { name: "Lombadas" }));
+    fireEvent.press(botaoDoModo("grade"));
+    fireEvent.press(botaoDoModo("lombadas"));
     expect(screen.getByLabelText("Fullmetal 1, Lendo")).toBeTruthy();
   });
 });
