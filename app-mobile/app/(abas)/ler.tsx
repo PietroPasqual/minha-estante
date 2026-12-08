@@ -226,7 +226,9 @@ export default function Ler() {
               <Text
                 style={{ fontFamily: familias.corpo, fontSize: 16, lineHeight: 24, color: cor.ink }}
               >
-                Comece o cronômetro agora ou toque numa obra abaixo.
+                {mesa.length || busca.trim()
+                  ? "Comece o cronômetro agora ou toque numa obra abaixo."
+                  : "Comece o cronômetro agora."}
               </Text>
               <Botao
                 rotulo="Começar a ler"

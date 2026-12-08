@@ -172,6 +172,7 @@ describe("sem sessão", () => {
     mockEstante.listar.mockResolvedValue([]);
     abrir();
     expect(await screen.findByText("Nenhuma obra para ler agora.")).toBeTruthy();
+    expect(screen.getByText("Comece o cronômetro agora.")).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "Adicionar obra" }));
     expect(mockPush).toHaveBeenCalledWith("/obra/nova");
   });

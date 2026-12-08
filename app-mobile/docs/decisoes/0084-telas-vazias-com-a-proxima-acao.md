@@ -37,8 +37,8 @@ Contexto do passo: Passo E4 do roteiro "Estanty mobile: o essencial".
   "Busque no catálogo ou digite o nome, com o capítulo em que você está."
   Os dois botões continuam.
 
-## O que fica para depois
+## Complemento: o cartão do topo do Ler
 
-No Ler sem obras, o cartão do topo ainda diz "…ou toque numa obra
-abaixo", e não há obra abaixo. Fica para o dono decidir se o cartão muda
-de frase nesse caso.
+No Ler sem obras, o cartão do topo dizia "…ou toque numa obra abaixo", e
+não havia obra abaixo. Nesse caso ele diz só "Comece o cronômetro agora.".
+Com obras, ou com uma busca na mesa, a frase continua a de antes.
