@@ -34,6 +34,7 @@ jest.mock(
 jest.mock("@/dados/useUserId", () => ({ useUserId: () => "ana" }));
 const mockRepo = {
   porId: jest.fn(),
+  avancar: jest.fn(),
   apagar: jest.fn(async () => undefined),
   leituras: { todasDaObra: jest.fn(async () => []) },
 };
@@ -145,6 +146,56 @@ describe("o detalhe", () => {
     expect(screen.getByText("Onde: a banca da esquina")).toBeTruthy();
     expect(screen.queryByText(/Ler ↗/)).toBeNull();
     await waitFor(() => expect(abrirUrl).not.toHaveBeenCalled());
+  });
+
+  it("adapta o chip de andamento para Vendo em séries e Lendo em mangás", async () => {
+    await abrir({ tipo: "serie" });
+    expect(screen.getByRole("button", { name: "Vendo" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Lendo" })).toBeNull();
+  });
+
+  it("mostra o estado de publicação no cabeçalho quando preenchido", async () => {
+    await abrir({ tipo: "manga", pubStatus: "finalizada" });
+    expect(screen.getByText(/Mangá\/Manhwa · Finalizada/)).toBeTruthy();
+  });
+
+  it("atalhos de temporada avançam direto para o fim da faixa escolhida", async () => {
+    const atualizada = obra({
+      tipo: "serie",
+      chapter: 20,
+      lastChapter: 20,
+      volumes: [
+        { v: 1, de: 1, ate: 10 },
+        { v: 2, de: 11, ate: 20 },
+      ],
+    });
+    mockRepo.avancar.mockResolvedValue({ obra: atualizada, virou: "nada" });
+    await abrir({
+      tipo: "serie",
+      chapter: 5,
+      lastChapter: 20,
+      volumes: [
+        { v: 1, de: 1, ate: 10 },
+        { v: 2, de: 11, ate: 20 },
+      ],
+    });
+    expect(screen.getByText("Terminei a temporada:")).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Terminei a temporada 2: episódio 20" }));
+    await waitFor(() => expect(mockRepo.avancar).toHaveBeenCalledWith("ana", "o1", 15));
+  });
+
+  it("oculta atalhos de volume quando o capítulo está travado em obra finalizada", async () => {
+    await abrir({
+      tipo: "manga",
+      status: "finalizado",
+      chapter: 20,
+      lastChapter: 20,
+      volumes: [
+        { v: 1, de: 1, ate: 10 },
+        { v: 2, de: 11, ate: 20 },
+      ],
+    });
+    expect(screen.queryByText("Terminei o volume:")).toBeNull();
   });
 });
 

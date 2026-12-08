@@ -9,6 +9,7 @@ import { BotaoFavorito } from "@/componentes/BotaoFavorito";
 import { BotaoMaisUm } from "@/componentes/BotaoMaisUm";
 import { Estrelas } from "@/componentes/Estrelas";
 import { BotaoReler, VezesQueLeu } from "@/componentes/FimDaLeitura";
+import { Chip } from "@/componentes/FiltrosDaEstante";
 import { Capa } from "@/componentes/Capa";
 import { IconeLapis, IconePasta, IconeTipo } from "@/componentes/Icones";
 import { Cartao } from "@/componentes/Cartao";
@@ -37,8 +38,9 @@ import {
   type LeituraComData,
 } from "@/nucleo/releitura";
 import { agruparPorDia, interpretarTotal, porExtenso, type DiaDeLeitura } from "@/nucleo/historico";
+import { ehPublicacao, PUB } from "@/nucleo/publicacao";
 import { ORDEM_DOS_STATUS, STATUS, fmtChap, tipoDe, type NomeDeStatus } from "@/nucleo/tipos";
-import { seloDoVolume } from "@/nucleo/volumes";
+import { normalizar as normalizarMapa, rotuloDe, seloDoVolume } from "@/nucleo/volumes";
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import {
   avisoDoAvanco,
@@ -250,6 +252,7 @@ export default function DetalheDaObra() {
                 })
               }
             />
+            <AtalhosDeVolumes obra={obra} aoMover={mover} />
           </View>
         </Cartao>
 
@@ -259,6 +262,7 @@ export default function DetalheDaObra() {
             <ChipDeStatus
               key={nome}
               nome={nome}
+              rotulo={nome === "lendo" ? tipo.verbo : STATUS[nome].label}
               ativo={obra.status === nome}
               travado={statusTravado(obra)}
               aoTocar={() => mudarStatus(nome)}
@@ -432,6 +436,9 @@ function Cabecalho({
             {tipo.label}
             {tipo.temporadas && obra.temporada ? ` · T${obra.temporada}` : ""}
             {seloDoVolume(obra) ? ` · ${seloDoVolume(obra)}` : ""}
+            {obra.pubStatus && ehPublicacao(obra.pubStatus)
+              ? ` · ${PUB[obra.pubStatus].label}`
+              : ""}
             {seloDeReleitura(obra) ? ` · ${seloDeReleitura(obra)}` : ""}
           </Text>
         </View>
@@ -619,13 +626,56 @@ function CapituloFinal({ obra, aoMudar }: { obra: Obra; aoMudar: (n: number | nu
   );
 }
 
+function AtalhosDeVolumes({ obra, aoMover }: { obra: Obra; aoMover: (n: number) => void }) {
+  const { cor } = useTema();
+  if (capTravado(obra)) return null;
+  const mapa = normalizarMapa(obra.volumes);
+  if (mapa.length === 0) return null;
+  const tipo = tipoDe(obra);
+  const rotulo = rotuloDe(obra.tipo);
+
+  return (
+    <View
+      style={{
+        gap: espaco.respiro,
+        borderTopWidth: borda.padrao,
+        borderColor: cor.linha,
+        paddingTop: espaco.apertado,
+      }}
+    >
+      <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
+        Terminei {rotulo.oUm}:
+      </Text>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.apertado }}>
+        {mapa.map((faixa) => {
+          const concluida = obra.chapter >= faixa.ate;
+          const delta = faixa.ate - obra.chapter;
+          return (
+            <Chip
+              key={`${faixa.v}-${faixa.de}`}
+              rotulo={String(faixa.v)}
+              rotuloAcessivel={`Terminei ${rotulo.oUm} ${faixa.v}: ${tipo.unidadeLonga.toLowerCase()} ${faixa.ate}`}
+              ativo={concluida}
+              aoTocar={() => {
+                if (delta !== 0) aoMover(delta);
+              }}
+            />
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 function ChipDeStatus({
   nome,
+  rotulo,
   ativo,
   travado,
   aoTocar,
 }: {
   nome: NomeDeStatus;
+  rotulo: string;
   ativo: boolean;
   travado: boolean;
   aoTocar: () => void;
@@ -657,7 +707,7 @@ function ChipDeStatus({
           color: ativo ? cor.sobreStatus : cor.ink,
         }}
       >
-        {STATUS[nome].label}
+        {rotulo}
       </Text>
     </Pressable>
   );
