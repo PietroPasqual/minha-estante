@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
+import { Capa } from "@/componentes/Capa";
 import { ProvedorDeTema } from "@/design/tema";
 import { criarSessaoLeitura } from "@/nucleo/sessaoLeitura";
 import type { Obra } from "@/recursos/estante/repositorio";
@@ -146,6 +147,24 @@ describe("sem sessão", () => {
     expect(mockEstante.listar).toHaveBeenCalledWith(ANA, { ordem: "recent" });
     expect(screen.getAllByLabelText(/^Ler /)).toHaveLength(12);
     expect(screen.queryByLabelText("Ler Obra 13, cap. 10")).toBeNull();
+  });
+
+  it("cada obra da mesa tem capa, status e capítulo; a barra só com total", async () => {
+    estante.o2 = { ...obra("o2", "Vagabond", 29), lastChapter: 421, status: "em_pausa" };
+    abrir();
+    expect(
+      await screen.findByText("Comece o cronômetro agora ou toque numa obra abaixo.")
+    ).toBeTruthy();
+    expect(await screen.findByLabelText("Ler Vagabond, cap. 29")).toBeTruthy();
+    expect(screen.UNSAFE_getAllByType(Capa)).toHaveLength(2);
+    expect(screen.getByText("Lendo · cap. 10")).toBeTruthy();
+    expect(screen.getByText("Em pausa · cap. 29 de 421")).toBeTruthy();
+    expect(
+      screen.getByTestId("progresso-da-mesa-o2", { includeHiddenElements: true })
+    ).toBeTruthy();
+    expect(
+      screen.queryByTestId("progresso-da-mesa-o1", { includeHiddenElements: true })
+    ).toBeNull();
   });
 
   it("sem obra nenhuma, diz isso", async () => {
