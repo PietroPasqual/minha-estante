@@ -131,7 +131,9 @@ as $$
   select e.tmdb_id, e.serie_nome_pt, e.serie_nome_en, e.serie_tipo,
          e.temporada, e.episodio, e.nome_pt, e.nome_en, e.duracao_min
   from public.midias_episodios e
-  where p_titulo_norm ~ '^[a-z0-9 ]{2,300}$'
+  where length(p_titulo_norm) between 2 and 300
+    -- `{2,300}` não serve: o regex do Postgres para em 255 repetições.
+    and p_titulo_norm ~ '^[a-z0-9 ]+$'
     and (e.nome_pt_norm = p_titulo_norm or e.nome_en_norm = p_titulo_norm)
     and (p_temporada is null or e.temporada = p_temporada)
     and (p_episodio  is null or e.episodio  = p_episodio)
