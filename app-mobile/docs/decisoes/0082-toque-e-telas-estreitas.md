@@ -30,3 +30,11 @@ causa é outra, e o assunto volta.
 Os outros alvos que revisamos já tinham 44 ou mais com folga: o `+1`, o
 Reler, a estrela, os botões do topo da Estante (48 desde a ADR 0081) e as
 fileiras da mesa do Ler.
+
+## Complemento: o campo de minutos do cronômetro
+
+Nos prints do E3 apareceu outro corte em 320: o botão "Iniciar" do
+cronômetro saía pela borda do cartão. O campo de minutos não tinha largura
+própria e, na prévia web, ocupava a largura padrão de um campo de texto.
+Agora tem 88 de largura, o que basta para os três dígitos que ele aceita
+(até 720). No aparelho, ele também deixa de variar com o texto digitado.

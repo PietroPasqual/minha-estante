@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 
 import { PainelDoCronometro } from "@/componentes/Cronometro";
 import { ProvedorDeTema } from "@/design/tema";
@@ -83,5 +84,11 @@ describe("o painel do cronômetro", () => {
     fireEvent.changeText(screen.getByLabelText(/minutos personalizados/), "40");
     fireEvent.press(screen.getByLabelText("Iniciar"));
     expect(iniciar).toHaveBeenCalledWith("40");
+  });
+
+  it("o campo dos minutos tem largura própria e não empurra o Iniciar em tela estreita", () => {
+    montar(timerInativo());
+    const campo = StyleSheet.flatten(screen.getByLabelText(/minutos personalizados/).props.style);
+    expect(campo.width).toBe(88);
   });
 });

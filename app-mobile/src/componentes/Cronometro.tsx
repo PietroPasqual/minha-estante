@@ -140,7 +140,7 @@ export function PainelDoCronometro({
                 maxLength={3}
                 style={{
                   minHeight: 44,
-                  minWidth: 64,
+                  width: 88,
                   borderWidth: borda.padrao,
                   borderColor: cor.ink,
                   borderRadius: raio.pequeno,
