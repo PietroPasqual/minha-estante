@@ -333,7 +333,7 @@ function MetaDaSemana({
   const bateu = resumo.lidos >= alvo;
 
   return (
-    <Cartao>
+    <Cartao discreto>
       <View style={{ padding: espaco.padrao, gap: espaco.apertado }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.respiro }}>
           {/* O alvo da "Meta semanal" da web; batida, o troféu de "Meta

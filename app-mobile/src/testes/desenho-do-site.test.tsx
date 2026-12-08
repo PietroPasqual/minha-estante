@@ -469,6 +469,19 @@ describe("o cartão chapado (ADR 0062)", () => {
       borderColor: cores.claro.red,
     });
   });
+
+  it("o discreto, para o que só informa, tem a borda de 1 no contorno (ADR 0078)", () => {
+    comTema(
+      <Cartao discreto>
+        <Text>Dentro</Text>
+      </Cartao>
+    );
+    expect(caixa()).toMatchObject({
+      backgroundColor: cores.claro.surface,
+      borderWidth: 1,
+      borderColor: cores.claro.contorno,
+    });
+  });
 });
 
 // ---------- a escolha é a tinta, como no site (ADR 0075) ----------

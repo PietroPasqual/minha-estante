@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import type { ReactTestInstance } from "react-test-renderer";
 
+import { Cartao } from "@/componentes/Cartao";
 import { IconeChama } from "@/componentes/Icones";
 import { ProvedorDeTema } from "@/design/tema";
 import type { Obra } from "@/recursos/estante/repositorio";
@@ -100,6 +102,23 @@ it("com estante, o caminho para as estatísticas aparece e leva até elas", asyn
   expect(within(atalho).getByText("Estatísticas")).toBeTruthy();
   fireEvent.press(atalho);
   expect(mockPush).toHaveBeenCalledWith("/estatisticas");
+});
+
+it("a meta só informa: o cartão dela é o discreto, e o da mesa, não (ADR 0078)", async () => {
+  mockObras = [obra];
+  montar();
+  const atalho = await screen.findByRole("button", { name: "Ver estatísticas" });
+  const cartoes = screen.UNSAFE_getAllByType(Cartao);
+  const daMeta = cartoes.filter((c) =>
+    within(c).queryByRole("button", { name: "Ver estatísticas" })
+  );
+  expect(daMeta).toHaveLength(1);
+  const [meta] = daMeta as [ReactTestInstance];
+  expect(meta.props.discreto).toBe(true);
+  expect(within(meta).getByRole("button", { name: "Ver estatísticas" })).toBe(atalho);
+  const outros = cartoes.filter((c) => c !== meta);
+  expect(outros.length).toBeGreaterThan(0);
+  for (const c of outros) expect(c.props.discreto).toBeFalsy();
 });
 
 it("no primeiro uso, não: não há o que contar", async () => {

@@ -137,6 +137,7 @@ export const espaco = {
 } as const;
 
 export const borda = {
+  fina: 1,
   padrao: 2,
   enfase: 3,
 } as const;
