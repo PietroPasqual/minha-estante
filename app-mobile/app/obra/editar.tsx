@@ -967,7 +967,7 @@ function Sugestoes({
                 {s.sinopse ? (
                   <Text
                     numberOfLines={2}
-                    style={{ fontSize: 12, lineHeight: 16, color: cor.muted }}
+                    style={{ fontSize: 13, lineHeight: 18, color: cor.muted }}
                   >
                     {s.sinopse}
                   </Text>

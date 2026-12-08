@@ -422,10 +422,8 @@ function CartaoDoStreaming({
           <Text
             style={{
               flex: 1,
-              fontFamily: familias.corpoExtrabold,
-              fontSize: tipografia.rotulo.tamanho,
-              letterSpacing: tipografia.rotulo.espacamento,
-              textTransform: "uppercase",
+              fontFamily: familias.corpoBold,
+              fontSize: tipografia.meta.tamanho,
               color: cor.muted,
             }}
           >
@@ -505,7 +503,7 @@ function CartaoDoStreaming({
             selectable
             style={{
               fontFamily: "monospace",
-              fontSize: 12,
+              fontSize: 13,
               lineHeight: 18,
               color: cor.muted,
               backgroundColor: cor.surface2,
@@ -547,7 +545,7 @@ function SeloDoEstado({ estado }: { estado: Estado }) {
           backgroundColor: ativo ? cor.red : cor.contorno,
         }}
       />
-      <Text style={{ fontFamily: familias.corpoSemibold, fontSize: 12, color: cor.ink }}>
+      <Text style={{ fontFamily: familias.corpoSemibold, fontSize: 13, color: cor.ink }}>
         {ROTULO_DO_ESTADO[estado]}
       </Text>
     </View>
@@ -772,7 +770,7 @@ function NaEstante({
                   >
                     {obra.name}
                   </Text>
-                  <Text style={{ fontFamily: familias.corpo, fontSize: 12, color: cor.muted }}>
+                  <Text style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.muted }}>
                     {meta}
                   </Text>
                 </View>
@@ -1229,7 +1227,7 @@ function SeletorDeVinculo({
                     >
                       {obra.name}
                     </Text>
-                    <Text style={{ fontFamily: familias.corpo, fontSize: 12, color: cor.muted }}>
+                    <Text style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.muted }}>
                       {info}
                     </Text>
                   </Pressable>

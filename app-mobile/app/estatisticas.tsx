@@ -211,7 +211,7 @@ function Quadro({ numero, rotulo }: { numero: string; rotulo: string }) {
               numberOfLines={1}
               adjustsFontSizeToFit
               style={{
-                fontFamily: familias.display,
+                fontFamily: familias.corpoExtrabold,
                 fontSize: varias ? 21 : 26,
                 lineHeight: varias ? 25 : 31,
                 color: cor.ink,
@@ -223,9 +223,7 @@ function Quadro({ numero, rotulo }: { numero: string; rotulo: string }) {
           <Text
             style={{
               fontFamily: familias.corpoBold,
-              fontSize: tipografia.rotulo.tamanho,
-              letterSpacing: 1.1,
-              textTransform: "uppercase",
+              fontSize: tipografia.meta.tamanho,
               color: cor.muted,
             }}
           >

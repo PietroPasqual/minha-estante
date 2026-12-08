@@ -624,7 +624,7 @@ function SeloDeMembro({ desde }: { desde: string }) {
           Leitor
         </Text>
         <Text
-          style={{ flexShrink: 1, fontFamily: familias.corpoBold, fontSize: 11, color: cor.muted }}
+          style={{ flexShrink: 1, fontFamily: familias.corpoBold, fontSize: 13, color: cor.muted }}
         >
           desde {desde}
         </Text>
@@ -750,7 +750,7 @@ function BotaoPequeno({
     >
       <Text
         maxFontSizeMultiplier={ESCALA_MAXIMA_DO_SIMBOLO}
-        style={{ fontFamily: familias.display, fontSize: 18, color: cor.ink }}
+        style={{ fontFamily: familias.corpoBold, fontSize: 18, color: cor.ink }}
       >
         {rotulo}
       </Text>
@@ -811,7 +811,7 @@ function FolhaDoTitulo({
               accessibilityRole="header"
               style={{ fontFamily: familias.display, fontSize: 22, color: cor.ink }}
             >
-              TÍTULO DA CONTA
+              Título da conta
             </Text>
             <View accessibilityRole="radiogroup" style={{ gap: espaco.apertado }}>
               {titulos.map((t) => {

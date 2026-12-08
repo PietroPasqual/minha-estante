@@ -848,7 +848,7 @@ export default function NovaObra() {
         if (generosOferecidos.length === 0) return null;
         return (
           <View style={{ gap: espaco.respiro, marginTop: -espaco.apertado }}>
-            <Text style={{ fontFamily: familias.corpoBold, fontSize: 12, color: cor.muted }}>
+            <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.muted }}>
               Do catálogo
             </Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
@@ -870,7 +870,7 @@ export default function NovaObra() {
       })()}
       {oferecidas.length > 0 ? (
         <View style={{ gap: espaco.respiro, marginTop: -espaco.apertado }}>
-          <Text style={{ fontFamily: familias.corpoBold, fontSize: 12, color: cor.muted }}>
+          <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.muted }}>
             Suas tags
           </Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
@@ -991,7 +991,7 @@ export default function NovaObra() {
           />
           {pastasOferecidas.length > 0 ? (
             <View style={{ gap: espaco.respiro, marginTop: -espaco.apertado }}>
-              <Text style={{ fontFamily: familias.corpoBold, fontSize: 12, color: cor.muted }}>
+              <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.muted }}>
                 Suas pastas
               </Text>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
@@ -1154,7 +1154,7 @@ function Campo({
   return (
     <View style={{ gap: espaco.respiro }}>
       {mostrarRotulo ? (
-        <Text style={{ fontFamily: familias.corpoBold, fontSize: 12, color: cor.muted }}>
+        <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.muted }}>
           {rotulo}
         </Text>
       ) : null}
@@ -1208,7 +1208,7 @@ function Linha({
     <View style={{ flex: 1, gap: 6 }}>
       <Text
         numberOfLines={1}
-        style={{ fontFamily: familias.corpoBold, fontSize: 12, color: cor.muted }}
+        style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.muted }}
       >
         {rotulo}
       </Text>
@@ -1308,7 +1308,7 @@ function Sugestoes({
                 {s.sinopse ? (
                   <Text
                     numberOfLines={2}
-                    style={{ fontSize: 12, lineHeight: 16, color: cor.muted }}
+                    style={{ fontSize: 13, lineHeight: 18, color: cor.muted }}
                   >
                     {s.sinopse}
                   </Text>

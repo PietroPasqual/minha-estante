@@ -1,9 +1,9 @@
 # 0083 — Uma fonte para cada papel
 
 Data: 2026-12-08
-Situação: aceita no código nas quatro abas, na página da obra e nos
-componentes que elas usam; perfil, estatísticas e formulários ficam para
-um segundo passo. Falta o olho do dono no aparelho (regra 11).
+Situação: aceita no código no app inteiro, em duas partes (as abas e a
+página da obra; depois perfil, estatísticas e formulários). Falta o olho
+do dono no aparelho (regra 11).
 Contexto do passo: Passo E3 do roteiro "Estanty mobile: o essencial".
 
 ## A regra
@@ -54,3 +54,36 @@ Contexto do passo: Passo E3 do roteiro "Estanty mobile: o essencial".
   da barra de baixo (12).
 - **O botão das Populares** continua com 12. Com mais, "Ver na estante"
   quebra em duas linhas no cartão estreito (ADR 0057).
+
+## Segunda parte: perfil, estatísticas e formulários
+
+- **Números grandes saíram do Space Grotesk para o Archivo ExtraBold:**
+  os dias seguidos do perfil, os números das estatísticas, as caixas de
+  número do perfil e as contagens da sincronização.
+- **Outros textos que não são título passaram para o Archivo:** o nome da
+  obra na lista do perfil, o texto do botão de entrar e o símbolo dos
+  botões de subir e descer do perfil.
+- **Saíram da caixa alta e foram a 13:** os rótulos dos cartões do perfil
+  ("Diário", "Favoritos", "Estatísticas"), os rótulos das caixas de
+  número, "Últimos 6 meses", os rótulos das estatísticas, os rótulos dos
+  campos do entrar e o rótulo do cartão do assistindo. O título da folha
+  "TÍTULO DA CONTA" virou "Título da conta".
+- **Foram a 13:** os textos de apoio do perfil (recorde, diário, meses,
+  dias, nomes sob as capas, legenda das estatísticas), as dicas e os
+  rótulos da nova obra, a sinopse da busca na nova obra e no editar, o
+  assistindo, a dica do personalizar, o progresso das conquistas e o "Ver"
+  da senha. A coluna dos dias no diário passou de 44 para 52 de largura,
+  para o dia caber com a letra maior.
+
+### O que ficou como estava
+
+- **Os rótulos dos gráficos das estatísticas** (valores, semanas, notas,
+  "menos" e "mais") continuam com 11. Com 13, os rótulos das colunas
+  estreitas se encavalariam em 320. Cada coluna já é lida por inteiro no
+  leitor de tela.
+- **Selos:** "Leitor", o título ao lado do nome no perfil e as tags na
+  prévia da nova obra e do editar.
+- **A escolha "Busca / Manual" do editar**, que funciona como abas.
+- **Títulos em Space Grotesk:** o nome da pessoa no perfil e no
+  personalizar, "Acervo", os títulos de seção do assistindo e do entrar e
+  o título do aviso de configuração.
