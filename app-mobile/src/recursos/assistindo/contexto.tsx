@@ -25,17 +25,21 @@ import {
   type OQueTocou,
   type VinculoDeStreaming,
 } from "@/nucleo/casarComEstante";
+import { casarPorCatalogo, type EpisodioCatalogo } from "@/nucleo/casarPorCatalogo";
 import {
   acompanhar,
   chaveDoEpisodio,
   type Acompanhamento,
   type ProgressoSalvo,
 } from "@/nucleo/episodioAssistido";
+import { sincronizarCatalogoLocal } from "@/recursos/assistindo/catalogo";
 import { disponivel, lerSessoes, observarSessoes, temAcesso } from "@/recursos/assistindo/nativo";
 import {
   obterRepositorioDeAssistindo,
+  type MidiaAliasLocal,
   type VistoPersistido,
 } from "@/recursos/assistindo/repositorio";
+import { fonteDaDescoberta } from "@/recursos/descobrir/contexto";
 import { avisoDoAvanco } from "@/recursos/estante/avisoDoAvanco";
 import { avisarEstante, ouvirEstante } from "@/recursos/estante/avisos";
 import { obterRepositorio } from "@/recursos/estante/contexto";
@@ -130,9 +134,12 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
   const [vistos, setVistos] = useState<VistoPersistido[]>([]);
   const [obras, setObras] = useState<Obra[]>([]);
   const [vinculos, setVinculos] = useState<VinculoDeStreaming[]>([]);
+  const [aliases, setAliases] = useState<Map<string, MidiaAliasLocal>>(() => new Map());
+  const [episodiosLocais, setEpisodiosLocais] = useState<EpisodioCatalogo[]>([]);
   const [aviso, setAviso] = useState<AvisoDeAssistindo | null>(null);
   const [gravando, setGravando] = useState(false);
   const gravandoRef = useRef(false);
+  const sincronizandoCatalogoRef = useRef(false);
 
   const lerEstante = useCallback(() => {
     obterRepositorio()
@@ -149,12 +156,16 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
             repo.lerProgressos(),
             repo.listarVistos(userId),
             repo.listarVinculos(userId),
+            repo.lerAliases(),
+            repo.lerEpisodiosCatalogo(),
           ])
         )
-        .then(([progs, listaVistos, listaVinculos]) => {
+        .then(([progs, listaVistos, listaVinculos, mapaAliases, eps]) => {
           memoriasRef.current = progs;
           setVistos(listaVistos);
           setVinculos(listaVinculos);
+          setAliases(mapaAliases);
+          setEpisodiosLocais(eps);
         })
         .catch((erro: unknown) =>
           registrar.aviso("não foi possível ler o histórico local de assistindo", erro)
@@ -235,6 +246,33 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
   }, [userId, lerEstante, recarregarPersistidos, reler]);
 
   useEffect(() => {
+    if (!disponivel || !acesso || obras.length === 0 || sincronizandoCatalogoRef.current) {
+      return undefined;
+    }
+    let vivo = true;
+    sincronizandoCatalogoRef.current = true;
+    void obterRepositorioDeAssistindo()
+      .then(async (repo) => {
+        const res = await sincronizarCatalogoLocal(obras, repo, fonteDaDescoberta());
+        if (!vivo) return;
+        setAliases(res.aliases);
+        if (res.atualizouEpisodios) {
+          const eps = await repo.lerEpisodiosCatalogo();
+          if (vivo) setEpisodiosLocais(eps);
+        }
+      })
+      .catch((erro: unknown) =>
+        registrar.aviso("não foi possível atualizar o catálogo local de episódios", erro)
+      )
+      .finally(() => {
+        sincronizandoCatalogoRef.current = false;
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [acesso, obras]);
+
+  useEffect(() => {
     if (!disponivel) return undefined;
     const estado = AppState.addEventListener("change", (s) => {
       if (s === "active") reler();
@@ -253,10 +291,22 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
     return () => clearInterval(id);
   }, [acesso, tocando, reler]);
 
+  const obrasEnriquecidas = useMemo(
+    () =>
+      obras.map((o) => {
+        const info = o.midiaId ? aliases.get(o.midiaId) : undefined;
+        return info ? { ...o, aliases: info.aliases, tmdbId: info.tmdbId } : o;
+      }),
+    [obras, aliases]
+  );
+
   const casar = useCallback(
     (alvo: OQueTocou): Casamento<Obra> =>
-      casarComEstante(alvo, obras, { vinculos, agora: Date.now() }),
-    [obras, vinculos]
+      casarPorCatalogo(alvo, obrasEnriquecidas, episodiosLocais, {
+        vinculos,
+        agora: Date.now(),
+      }),
+    [obrasEnriquecidas, episodiosLocais, vinculos]
   );
 
   const registrarSequencia = useCallback(

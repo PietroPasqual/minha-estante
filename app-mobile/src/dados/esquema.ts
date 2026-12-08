@@ -232,6 +232,8 @@ export const COLUNAS = {
     // O "Para você" (Passo 9g, ADR 0033) só precisa do id do AniList de
     // cada obra vinculada: a pergunta "quem gostou desta" é feita lá.
     vinculo: ["id", "ids_externos"],
+    // Para o casamento de streamings (ADR 0076): títulos alternativos e id do TMDB.
+    aliases: ["id", "titulo", "titulo_alt", "ids_externos"],
     publicas: [
       "id",
       "tipo",
@@ -278,7 +280,14 @@ export const COLUNAS = {
 }>;
 
 export type Escopo =
-  "proprias" | "deAmigo" | "publicas" | "vinculo" | "cabecalho" | "privacidade" | "conta";
+  | "proprias"
+  | "deAmigo"
+  | "publicas"
+  | "vinculo"
+  | "aliases"
+  | "cabecalho"
+  | "privacidade"
+  | "conta";
 
 export type TabelaComColunas = keyof typeof COLUNAS;
 

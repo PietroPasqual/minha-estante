@@ -72,6 +72,9 @@ const permitir = criarLimite({ janelaMs: JANELA_MS, maximo: 30 });
 // obra é procurada muitas vezes pela mesma pessoa.
 const cache = criarCache<unknown>({ ttlMs: 30 * 60_000 });
 
+// Episódios de uma temporada mudam raramente: 12 horas em memória da função.
+const cacheTemporada = criarCache<unknown>({ ttlMs: 12 * 3_600_000 });
+
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -79,6 +82,39 @@ const CORS = {
 };
 
 const json = (corpo: unknown, status = 200) => resposta(corpo, status, CORS);
+
+async function buscarTemporada(chave: string, tmdbId: string, temporada: number) {
+  const chaveDoCache = `temporada:${tmdbId}:${temporada}`;
+  const naMemoria = cacheTemporada.ler(chaveDoCache);
+  if (naMemoria !== undefined) return json(naMemoria);
+
+  const res = await fetch(
+    `${API}/tv/${encodeURIComponent(tmdbId)}/season/${temporada}?api_key=${chave}&language=${IDIOMA}`
+  );
+  if (res.status === 429) return json({ limite: true }, 429);
+  if (res.status === 404) return json({ tmdbId, temporada, episodios: [] });
+  if (!res.ok) return erroDaFonte(CORS);
+
+  const dados = await res.json();
+  const lista = Array.isArray(dados?.episodes) ? dados.episodes : [];
+  const episodios = lista
+    .map((ep: Record<string, unknown>) => {
+      const numero = Number(ep?.episode_number);
+      const nome = typeof ep?.name === "string" ? ep.name.trim() : "";
+      const duracao = Number(ep?.runtime);
+      if (!Number.isInteger(numero) || numero < 1 || !nome) return null;
+      return {
+        numero,
+        nome,
+        duracaoMin: Number.isFinite(duracao) && duracao > 0 ? Math.round(duracao) : null,
+      };
+    })
+    .filter((e: unknown): e is { numero: number; nome: string; duracaoMin: number | null } => e !== null);
+
+  const saida = { tmdbId, temporada, episodios };
+  cacheTemporada.gravar(chaveDoCache, saida);
+  return json(saida);
+}
 
 // ---------- a descoberta por gênero ----------
 // A busca responde "quem se chama assim?"; esta responde "o que é bom
@@ -184,12 +220,16 @@ Deno.serve(async (req) => {
     let tipo: unknown;
     let genero: unknown;
     let pagina: unknown;
+    let tmdbIdBruto: unknown;
+    let temporadaBruta: unknown;
     if (req.method === "GET") {
       const q = new URL(req.url).searchParams;
       bruto = q.get("nome");
       tipo = q.get("tipo");
       genero = q.get("genero");
       pagina = q.get("pagina");
+      tmdbIdBruto = q.get("tmdbId");
+      temporadaBruta = q.get("temporada");
     } else {
       const corpo = await lerCorpo(req);
       if ("excedeu" in corpo) return json({ erro: "pedido grande demais" }, 413);
@@ -197,6 +237,21 @@ Deno.serve(async (req) => {
       tipo = corpo.dados.tipo;
       genero = corpo.dados.genero;
       pagina = corpo.dados.pagina;
+      tmdbIdBruto = corpo.dados.tmdbId;
+      temporadaBruta = corpo.dados.temporada;
+    }
+
+    // ---------- modo temporada: lista de episódios de uma série ----------
+    const tmdbIdLimpo =
+      typeof tmdbIdBruto === "string" || typeof tmdbIdBruto === "number"
+        ? String(tmdbIdBruto).trim()
+        : "";
+    if (/^\d{1,10}$/.test(tmdbIdLimpo) && temporadaBruta !== null && temporadaBruta !== undefined) {
+      const numTemporada = Number(temporadaBruta);
+      if (Number.isInteger(numTemporada) && numTemporada >= 1 && numTemporada <= 99) {
+        return await buscarTemporada(chave, tmdbIdLimpo, numTemporada);
+      }
+      return json({ erro: "temporada inválida" }, 400);
     }
 
     // ---------- descobrir por GÊNERO, e não por nome ----------

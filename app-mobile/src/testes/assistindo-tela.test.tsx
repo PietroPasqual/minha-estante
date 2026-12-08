@@ -47,6 +47,14 @@ const mockRepoEstante = {
 jest.mock("@/recursos/estante/contexto", () => ({
   obterRepositorio: async () => mockRepoEstante,
 }));
+jest.mock("@/recursos/descobrir/contexto", () => ({
+  fonteDaDescoberta: () => ({
+    rpc: async () => ({ data: [], error: null }),
+    midia: async () => ({ data: null, error: null }),
+    midias: async () => ({ data: [], error: null }),
+    invocar: async () => ({ data: null, error: null }),
+  }),
+}));
 
 let mockRepoAssistindo: ReturnType<typeof criarRepositorioDeAssistindo>;
 jest.mock("@/recursos/assistindo/repositorio", () => {

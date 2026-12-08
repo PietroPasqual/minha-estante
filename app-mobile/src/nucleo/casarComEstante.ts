@@ -27,6 +27,7 @@ export type ObraParaCasar = {
   temporada: number | null;
   volumes: Faixa[];
   midiaId?: string | null;
+  tmdbId?: string | null;
   aliases?: readonly string[];
 };
 
