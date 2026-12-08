@@ -83,6 +83,11 @@ export const ESQUEMA_DE_ASSISTINDO = [
    )`,
   `create index if not exists catalogo_episodios_por_nome
      on catalogo_episodios (nome_pt_norm, temporada, episodio)`,
+  `create table if not exists assistindo_preferencias (
+     user_id text primary key,
+     marcar_automatico integer not null default 1,
+     atualizado_em integer not null
+   )`,
 ];
 
 export type MidiaAliasLocal = {
@@ -590,6 +595,31 @@ export function criarRepositorioDeAssistindo(
     });
   }
 
+  async function lerMarcarAutomatico(userId: string): Promise<boolean> {
+    const linha = await banco.primeira<{ marcar_automatico: number }>(
+      `select marcar_automatico
+       from assistindo_preferencias
+       where user_id = ?`,
+      [userId]
+    );
+    return linha ? linha.marcar_automatico === 1 : true;
+  }
+
+  async function salvarMarcarAutomatico(
+    userId: string,
+    ativado: boolean,
+    momento = agora()
+  ): Promise<void> {
+    await banco.executar(
+      `insert into assistindo_preferencias (user_id, marcar_automatico, atualizado_em)
+       values (?, ?, ?)
+       on conflict(user_id) do update set
+         marcar_automatico = excluded.marcar_automatico,
+         atualizado_em = excluded.atualizado_em`,
+      [userId, ativado ? 1 : 0, momento]
+    );
+  }
+
   return {
     preparar,
     limparAntigos,
@@ -609,6 +639,8 @@ export function criarRepositorioDeAssistindo(
     lerEpisodiosCatalogo,
     temporadaFresca,
     salvarEpisodiosTemporada,
+    lerMarcarAutomatico,
+    salvarMarcarAutomatico,
   };
 }
 

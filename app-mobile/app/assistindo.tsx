@@ -46,16 +46,17 @@ const TIPOS_DE_STREAMING: readonly NomeDeTipo[] = ["serie", "anime", "dorama", "
 // ---------- O que está passando (ADR 0076) ----------
 // Um cartão por streaming tocando: o episódio, onde ele está e quanto falta
 // para contar como assistido. Os dados crus do app ficam atrás de um toque,
-// para conferir o que cada streaming publica. Nada vai para a estante sem
-// um toque: quando o que toca casa com uma obra, o cartão oferece "Marcar",
-// que grava pelo mesmo caminho do + (ou leva o filme a Finalizado), e o
-// aviso que sai dali tem "Desfazer".
+// para conferir o que cada streaming publica. Por padrão, quando um episódio
+// ou filme termina e casa com uma obra da estante, o progresso é atualizado
+// automaticamente (com opção de "Desfazer"); dá para desligar o modo
+// automático nesta tela e voltar à confirmação de 1 toque.
 export default function AssistindoAgora() {
   const { cor } = useTema();
   const router = useRouter();
   const {
     acesso,
     segundoPlano,
+    marcarAutomatico,
     sessoes,
     lidas,
     acompanhamento,
@@ -71,6 +72,7 @@ export default function AssistindoAgora() {
     dispensar,
     vincularManualmente,
     mudarSegundoPlano,
+    mudarMarcarAutomatico,
     reler,
   } = useAssistindo();
 
@@ -182,7 +184,30 @@ export default function AssistindoAgora() {
           )}
 
           <Cartao>
-            <View style={{ padding: espaco.padrao, gap: espaco.apertado }}>
+            <View style={{ padding: espaco.padrao, gap: espaco.padrao }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.padrao }}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text
+                    style={{
+                      fontFamily: familias.corpoBold,
+                      fontSize: tipografia.corpo.tamanho,
+                      color: cor.ink,
+                    }}
+                  >
+                    Marcar automaticamente na estante
+                  </Text>
+                  <Text style={fraco}>
+                    Quando um episódio ou filme terminar, atualiza o progresso na estante sozinho
+                    (com opção de desfazer).
+                  </Text>
+                </View>
+                <Interruptor
+                  value={marcarAutomatico}
+                  onValueChange={mudarMarcarAutomatico}
+                  accessibilityLabel="Marcar automaticamente na estante"
+                />
+              </View>
+              <View style={{ height: 1, backgroundColor: cor.linha }} />
               <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.padrao }}>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text
@@ -195,8 +220,8 @@ export default function AssistindoAgora() {
                     Acompanhar em segundo plano
                   </Text>
                   <Text style={fraco}>
-                    Detecta episódios e filmes concluídos mesmo com o Estanty fechado e envia um
-                    aviso para marcar com 1 toque.
+                    Detecta episódios e filmes concluídos mesmo com o Estanty fechado e atualiza a
+                    estante ao abrir o app.
                   </Text>
                 </View>
                 <Interruptor
@@ -214,7 +239,11 @@ export default function AssistindoAgora() {
           </Cartao>
 
           <Text style={fraco}>
-            {`Um episódio conta quando passa de ${Math.round(LIMITES_PADRAO.fracao * 100)}% (filmes, ${Math.round((LIMITES_PADRAO.fracaoFilme ?? 0.88) * 100)}%) e pelo menos ${Math.round(LIMITES_PADRAO.assistidoMinimo * 100)}% dele foi assistido de verdade. Avançar a barra não conta. Nada vai para a estante sem o seu toque em "Marcar".`}
+            {`Um episódio conta quando passa de ${Math.round(LIMITES_PADRAO.fracao * 100)}% (filmes, ${Math.round((LIMITES_PADRAO.fracaoFilme ?? 0.88) * 100)}%) e pelo menos ${Math.round(LIMITES_PADRAO.assistidoMinimo * 100)}% dele foi assistido de verdade. Avançar a barra não conta. ${
+              marcarAutomatico
+                ? "Quando o episódio casa com uma obra da sua estante, o progresso é atualizado automaticamente (com opção de desfazer)."
+                : 'Nada vai para a estante sem o seu toque em "Marcar".'
+            }`}
           </Text>
         </View>
       )}

@@ -17,6 +17,7 @@ import { AppState, type AppStateStatus } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AvisoConfig } from "@/componentes/AvisoConfig";
+import { PopupForaDaEstante } from "@/componentes/PopupForaDaEstante";
 import { useSessao } from "@/dados/useSessao";
 import { arrancar } from "@/dados/arranque";
 import { config } from "@/dados/config";
@@ -94,6 +95,7 @@ function Raiz() {
             <Stack.Screen name="entrar" />
           </Stack.Protected>
         </Stack>
+        {userId ? <PopupForaDaEstante /> : null}
       </GestureHandlerRootView>
     </ProvedorDeAssistindo>
   );

@@ -20,6 +20,7 @@ import {
   casarComEstante,
   chaveDeSequencia,
   chaveRemotaDe,
+  gravacaoDe,
   type Casamento,
   type Gravacao,
   type OQueTocou,
@@ -62,12 +63,15 @@ export type SessaoInterpretada = {
 
 export type AvisoDeAssistindo = {
   texto: string;
+  automatico?: boolean;
   desfazer?: () => Promise<void>;
 };
 
 export type ContextoDeAssistindo = {
   acesso: boolean;
   segundoPlano: boolean;
+  marcarAutomatico: boolean;
+  estanteCarregada: boolean;
   sessoes: SessaoBruta[];
   lidas: SessaoInterpretada[];
   acompanhamento: Acompanhamento;
@@ -79,12 +83,16 @@ export type ContextoDeAssistindo = {
   aviso: AvisoDeAssistindo | null;
   gravando: boolean;
   casar: (alvo: OQueTocou) => Casamento<Obra>;
-  marcar: (g: Gravacao, opcoes?: { vistoId?: string; origem?: OQueTocou }) => Promise<void>;
+  marcar: (
+    g: Gravacao,
+    opcoes?: { vistoId?: string; origem?: OQueTocou; automatico?: boolean }
+  ) => Promise<void>;
   desfazer: () => Promise<void>;
   fecharAviso: () => void;
   dispensar: (id: string) => Promise<void>;
   vincularManualmente: (alvo: OQueTocou, obra: Obra) => Promise<void>;
   mudarSegundoPlano: (ativado: boolean) => void;
+  mudarMarcarAutomatico: (ativado: boolean) => void;
   reler: () => void;
 };
 
@@ -93,6 +101,8 @@ const VAZIO_SET: ReadonlySet<string> = new Set();
 const VAZIO: ContextoDeAssistindo = {
   acesso: false,
   segundoPlano: false,
+  marcarAutomatico: true,
+  estanteCarregada: false,
   sessoes: [],
   lidas: [],
   acompanhamento: {},
@@ -110,6 +120,7 @@ const VAZIO: ContextoDeAssistindo = {
   dispensar: async () => undefined,
   vincularManualmente: async () => undefined,
   mudarSegundoPlano: () => undefined,
+  mudarMarcarAutomatico: () => undefined,
   reler: () => undefined,
 };
 
@@ -140,6 +151,9 @@ export function ProvedorDeAssistindo({
 function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNode }) {
   const [acesso, setAcesso] = useState(() => disponivel && temAcesso());
   const [segundoPlano, setSegundoPlano] = useState(() => disponivel && segundoPlanoAtivo());
+  const [marcarAutomatico, setMarcarAutomatico] = useState(true);
+  const [persistidosCarregados, setPersistidosCarregados] = useState(false);
+  const [estanteCarregada, setEstanteCarregada] = useState(false);
   const [sessoes, setSessoes] = useState<SessaoBruta[]>(() =>
     disponivel && temAcesso() ? lerSessoes() : []
   );
@@ -161,12 +175,14 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
   const gravandoRef = useRef(false);
   const sincronizandoCatalogoRef = useRef(false);
   const consultadosSobDemandaRef = useRef<Set<string>>(new Set());
+  const tentadosAutoRef = useRef<Set<string>>(new Set());
 
   const lerEstante = useCallback(() => {
     obterRepositorio()
       .then((repo) => repo.todas(userId))
       .then(setObras)
-      .catch((erro: unknown) => registrar.erro("não foi possível ler a estante", erro));
+      .catch((erro: unknown) => registrar.erro("não foi possível ler a estante", erro))
+      .finally(() => setEstanteCarregada(true));
   }, [userId]);
 
   const drenarSegundoPlano = useCallback(async () => {
@@ -224,19 +240,24 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
             repo.lerAliases(),
             repo.lerTmdbObras(userId),
             repo.lerEpisodiosCatalogo(),
+            repo.lerMarcarAutomatico(userId),
           ])
         )
-        .then(([progs, listaVistos, listaVinculos, mapaAliases, mapaTmdbObras, eps]) => {
+        .then(([progs, listaVistos, listaVinculos, mapaAliases, mapaTmdbObras, eps, auto]) => {
           memoriasRef.current = progs;
           setVistos(listaVistos);
           setVinculos(listaVinculos);
           setAliases(mapaAliases);
           setTmdbObras(mapaTmdbObras);
           setEpisodiosLocais(eps);
+          setMarcarAutomatico(auto);
         })
         .catch((erro: unknown) =>
           registrar.aviso("não foi possível ler o histórico local de assistindo", erro)
-        ),
+        )
+        .finally(() => {
+          setPersistidosCarregados(true);
+        }),
     [userId]
   );
 
@@ -308,6 +329,18 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
     configurarSegundoPlano(ativado);
     setSegundoPlano(ativado);
   }, []);
+
+  const mudarMarcarAutomatico = useCallback(
+    (ativado: boolean) => {
+      setMarcarAutomatico(ativado);
+      void obterRepositorioDeAssistindo()
+        .then((repo) => repo.salvarMarcarAutomatico(userId, ativado))
+        .catch((erro: unknown) =>
+          registrar.aviso("não foi possível salvar a preferência de marcação automática", erro)
+        );
+    },
+    [userId]
+  );
 
   useEffect(() => {
     lerEstante();
@@ -403,15 +436,34 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
     [obrasEnriquecidas, episodiosLocais, vinculos]
   );
 
+  const vistosPendentes = useMemo(() => vistos.filter((v) => v.status === "pendente"), [vistos]);
+
   // Estágio 2 (sob demanda): quando o Estágio 1 síncrono ainda devolver
   // `sem-numero` (HBO Max) ou `sem-nome` (Netflix / Crunchyroll), consulta
-  // o TMDB uma única vez por chave de episódio.
+  // o TMDB uma única vez por chave de episódio (tanto para o que toca agora
+  // quanto para episódios concluídos pendentes, ex.: drenados do segundo plano).
   useEffect(() => {
-    if (!disponivel || !acesso || obras.length === 0 || lidas.length === 0) return undefined;
+    if (
+      !disponivel ||
+      !acesso ||
+      obras.length === 0 ||
+      (lidas.length === 0 && vistosPendentes.length === 0)
+    ) {
+      return undefined;
+    }
     let vivo = true;
-    const pendentes: { a: Assistindo; chave: string; base: Casamento<Obra> }[] = [];
-    for (const { a } of lidas) {
-      const chave = chaveDoEpisodio(a);
+    const alvos: OQueTocou[] = [...lidas.map((x) => x.a), ...vistosPendentes];
+    const pendentes: { a: OQueTocou; chave: string; base: Casamento<Obra> }[] = [];
+    for (const a of alvos) {
+      const chave = chaveDoEpisodio({
+        streaming: a.streaming,
+        idNoStreaming: a.idNoStreaming ?? null,
+        filme: a.filme,
+        serie: a.serie,
+        temporada: a.temporada,
+        episodio: a.episodio,
+        tituloDoEpisodio: a.tituloDoEpisodio,
+      });
       if (!chave || consultadosSobDemandaRef.current.has(chave)) continue;
       const atual = casar(a);
       const precisa =
@@ -466,7 +518,7 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
     return () => {
       vivo = false;
     };
-  }, [userId, acesso, obras, lidas, casar]);
+  }, [userId, acesso, obras, lidas, vistosPendentes, casar]);
 
   const registrarSequencia = useCallback(
     async (origem: OQueTocou | undefined, obraId: string) => {
@@ -489,9 +541,14 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
   );
 
   const marcar = useCallback(
-    async (g: Gravacao, opcoes?: { vistoId?: string; origem?: OQueTocou }) => {
+    async (
+      g: Gravacao,
+      opcoes?: { vistoId?: string; origem?: OQueTocou; automatico?: boolean }
+    ) => {
       const obra = obras.find((o) => o.id === g.obraId);
       if (!obra || gravandoRef.current) return;
+      const automatico = Boolean(opcoes?.automatico);
+      const sufixoAuto = automatico ? " automaticamente" : "";
       const antes: Volta = {
         status: obra.status,
         chapter: obra.chapter,
@@ -536,7 +593,8 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
           await repo.mudarCampos(userId, obra.id, { status: "finalizado" });
           await concluirVisto();
           setAviso({
-            texto: `"${obra.name}" ficou como visto.`,
+            texto: `"${obra.name}" ficou como visto${sufixoAuto}.`,
+            automatico,
             desfazer: async () => {
               await repo.desfazer(userId, obra.id, antes);
               await reabrirVistoSeMarcado();
@@ -551,7 +609,8 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
             await concluirVisto();
             await registrarSequencia(opcoes?.origem, obra.id);
             setAviso({
-              texto: `🏁 "${obra.name}" chegou ao fim no ep. ${r.capitulo}.`,
+              texto: `🏁 "${obra.name}" chegou ao fim no ep. ${r.capitulo}${sufixoAuto}.`,
+              automatico,
               desfazer: async () => {
                 await repo.desfazer(userId, obra.id, r.fim!.volta);
                 await repo.avancar(userId, obra.id, -andou);
@@ -566,7 +625,8 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
             await concluirVisto();
             await registrarSequencia(opcoes?.origem, obra.id);
             setAviso({
-              texto: `"${obra.name}" foi para o ep. ${r.capitulo}.`,
+              texto: `"${obra.name}" foi para o ep. ${r.capitulo}${sufixoAuto}.`,
+              automatico,
               desfazer: async () => {
                 await repo.avancar(userId, obra.id, -andou);
                 if (g.promoverParaLendo) {
@@ -590,6 +650,41 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
     },
     [obras, userId, vistos, lerEstante, registrarSequencia]
   );
+
+  // Marcação automática: assim que um episódio ou filme concluído casa com uma
+  // obra da estante, atualiza o progresso sozinho (mantendo o aviso com Desfazer).
+  // Processa do mais antigo para o mais recente, um por vez, e nunca remarca o
+  // mesmo visto caso o usuário clique em Desfazer ou haja falha de gravação.
+  useEffect(() => {
+    if (
+      !persistidosCarregados ||
+      !marcarAutomatico ||
+      obras.length === 0 ||
+      vistosPendentes.length === 0 ||
+      gravando ||
+      gravandoRef.current
+    ) {
+      return;
+    }
+    let vivo = true;
+    for (const v of [...vistosPendentes].reverse()) {
+      if (tentadosAutoRef.current.has(v.id)) continue;
+      const casamento = casar(v);
+      const gravacao = gravacaoDe(casamento);
+      if (casamento.situacao === "casou" && gravacao) {
+        tentadosAutoRef.current.add(v.id);
+        void Promise.resolve().then(() => {
+          if (vivo) {
+            void marcar(gravacao, { vistoId: v.id, origem: v, automatico: true });
+          }
+        });
+        break;
+      }
+    }
+    return () => {
+      vivo = false;
+    };
+  }, [persistidosCarregados, marcarAutomatico, obras, vistosPendentes, gravando, casar, marcar]);
 
   const desfazer = useCallback(async () => {
     if (!aviso?.desfazer) return;
@@ -659,12 +754,12 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
     [userId]
   );
 
-  const vistosPendentes = useMemo(() => vistos.filter((v) => v.status === "pendente"), [vistos]);
-
   const valor = useMemo<ContextoDeAssistindo>(
     () => ({
       acesso,
       segundoPlano,
+      marcarAutomatico,
+      estanteCarregada,
       sessoes,
       lidas,
       acompanhamento,
@@ -682,11 +777,14 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
       dispensar,
       vincularManualmente,
       mudarSegundoPlano,
+      mudarMarcarAutomatico,
       reler,
     }),
     [
       acesso,
       segundoPlano,
+      marcarAutomatico,
+      estanteCarregada,
       sessoes,
       lidas,
       acompanhamento,
@@ -704,6 +802,7 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
       dispensar,
       vincularManualmente,
       mudarSegundoPlano,
+      mudarMarcarAutomatico,
       reler,
     ]
   );
