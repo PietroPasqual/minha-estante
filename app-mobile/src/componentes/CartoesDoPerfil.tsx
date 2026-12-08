@@ -53,10 +53,8 @@ export function CartaoDoPerfil({
             accessibilityRole={titulo ? undefined : "header"}
             style={{
               fontFamily: familias.corpoBold,
-              fontSize: 11,
-              lineHeight: 14,
-              letterSpacing: 0.6,
-              textTransform: "uppercase",
+              fontSize: 13,
+              lineHeight: 18,
               color: identidade ? cor.red : cor.muted,
             }}
           >
@@ -181,9 +179,7 @@ export function CaixaDeAtividade({ rotulo, valor }: { rotulo: string; valor: str
       <Text
         style={{
           fontFamily: familias.corpoBold,
-          fontSize: 11,
-          letterSpacing: 0.6,
-          textTransform: "uppercase",
+          fontSize: 13,
           color: cor.muted,
         }}
       >
@@ -213,13 +209,13 @@ export function CaixaDeNumero({ rotulo, valor }: { rotulo: string; valor: string
         gap: 4,
       }}
     >
-      <Text style={{ fontFamily: familias.display, fontSize: 22, color: cor.ink }}>{valor}</Text>
+      <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 22, color: cor.ink }}>
+        {valor}
+      </Text>
       <Text
         style={{
           fontFamily: familias.corpoBold,
-          fontSize: 11,
-          letterSpacing: 0.4,
-          textTransform: "uppercase",
+          fontSize: 13,
           color: cor.muted,
         }}
       >

@@ -3,8 +3,11 @@ import { Linking, StyleSheet } from "react-native";
 
 import { IconeLapis } from "@/componentes/Icones";
 import { ProvedorDeTema } from "@/design/tema";
-import { ALTURA_DO_CONTROLE } from "@/design/tokens";
+import { ALTURA_DO_CONTROLE, familias } from "@/design/tokens";
+import { criarSessaoLeitura } from "@/nucleo/sessaoLeitura";
 import type { Obra } from "@/recursos/estante/repositorio";
+import { criarRepositorioDaSessao, type RepositorioDaSessao } from "@/recursos/sessao/repositorio";
+import { bancoDeTeste } from "@/testes/banco-de-teste";
 
 // ---------- o detalhe leva à edição e abre o link (ADR 0034) ----------
 const mockEmpurrar = jest.fn();
@@ -39,6 +42,13 @@ const mockRepo = {
   leituras: { todasDaObra: jest.fn(async () => []) },
 };
 jest.mock("@/recursos/estante/contexto", () => ({ obterRepositorio: async () => mockRepo }));
+let mockRepoSessao: RepositorioDaSessao;
+jest.mock("@/recursos/sessao/contexto", () => ({
+  obterRepositorioDaSessao: async () => mockRepoSessao,
+}));
+jest.mock("@/recursos/sessao/avisosDoSistema", () => ({
+  avisosDoSistema: { garantirPermissao: async () => true, aplicar: async () => undefined },
+}));
 
 const obra = (campos: Partial<Obra> = {}): Obra =>
   ({
@@ -86,6 +96,13 @@ async function abrir(campos: Partial<Obra> = {}) {
 beforeEach(() => jest.clearAllMocks());
 
 describe("o detalhe", () => {
+  it("o nome da obra e o capítulo são Anton, como no cartão (ADR 0083)", async () => {
+    await abrir({ name: "Berserk", chapter: 375 });
+    const [, nome] = screen.getAllByText("Berserk");
+    expect(StyleSheet.flatten(nome?.props.style).fontFamily).toBe(familias.marca);
+    expect(StyleSheet.flatten(screen.getByText("375").props.style).fontFamily).toBe(familias.marca);
+  });
+
   // Medidos na prévia com 43: um ponto abaixo do alvo. Agora têm o piso do
   // controle (Passo 16t, ADR 0070).
   it("arquivar e apagar têm a altura do controle", async () => {
@@ -235,5 +252,54 @@ describe("a obra que não pôde ser lida", () => {
     expect(
       await screen.findByText("Esta obra não está mais na estante deste aparelho.")
     ).toBeTruthy();
+  });
+});
+
+// ---------- "Ler agora" começa a leitura pela obra (Passo 3, ADR 0080) ----------
+describe("ler agora", () => {
+  const obraDaSessao = async () => (await mockRepoSessao.ler("ana", Date.now())).sessao?.obraId;
+
+  beforeEach(async () => {
+    mockRepoSessao = criarRepositorioDaSessao(bancoDeTeste());
+    await mockRepoSessao.preparar();
+  });
+
+  it("sem sessão, começa a sessão com a obra e abre a aba Ler", async () => {
+    await abrir();
+    fireEvent.press(screen.getByRole("button", { name: "Ler agora" }));
+    await waitFor(() => expect(mockEmpurrar).toHaveBeenCalledWith("/ler"));
+    expect(await obraDaSessao()).toBe("o1");
+  });
+
+  it("com a sessão de outra obra, pergunta antes de trocar", async () => {
+    await mockRepoSessao.gravar("ana", criarSessaoLeitura("o2", Date.now() - 60_000, "ana"));
+    await abrir();
+    fireEvent.press(screen.getByRole("button", { name: "Ler agora" }));
+    expect(
+      await screen.findByRole("header", { name: "Trocar a leitura para Berserk?" })
+    ).toBeTruthy();
+    expect(mockEmpurrar).not.toHaveBeenCalledWith("/ler");
+    expect(await obraDaSessao()).toBe("o2");
+    fireEvent.press(screen.getByRole("button", { name: "Trocar" }));
+    await waitFor(() => expect(mockEmpurrar).toHaveBeenCalledWith("/ler"));
+    expect(await obraDaSessao()).toBe("o1");
+  });
+
+  it("cancelar a troca deixa a sessão como estava", async () => {
+    await mockRepoSessao.gravar("ana", criarSessaoLeitura("o2", Date.now() - 60_000, "ana"));
+    await abrir();
+    fireEvent.press(screen.getByRole("button", { name: "Ler agora" }));
+    await screen.findByRole("header", { name: "Trocar a leitura para Berserk?" });
+    fireEvent.press(screen.getByRole("button", { name: "Cancelar" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("header", { name: "Trocar a leitura para Berserk?" })).toBeNull()
+    );
+    expect(mockEmpurrar).not.toHaveBeenCalledWith("/ler");
+    expect(await obraDaSessao()).toBe("o2");
+  });
+
+  it("obra finalizada não tem 'Ler agora': o caminho é o Reler", async () => {
+    await abrir({ status: "finalizado", chapter: 380 });
+    expect(screen.queryByRole("button", { name: "Ler agora" })).toBeNull();
   });
 });

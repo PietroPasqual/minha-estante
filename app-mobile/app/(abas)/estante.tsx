@@ -90,7 +90,12 @@ import { ESPERAS_DA_RELEITURA } from "@/recursos/conquistas/useConquistasDaConta
 import { ouvirEstante, versaoDaEstante } from "@/recursos/estante/avisos";
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import type { Obra } from "@/recursos/estante/repositorio";
-import { PASTA_VAZIA, mensagemDeVazio, type Vazio } from "@/recursos/estante/vazio";
+import {
+  PASTA_VAZIA,
+  mensagemDeVazio,
+  type AcaoDoVazio,
+  type Vazio,
+} from "@/recursos/estante/vazio";
 import { registrar } from "@/seguranca/logger";
 
 // ---------- a Estante (Passo 9a, ADR 0027) ----------
@@ -108,6 +113,9 @@ const MODOS: readonly { id: Modo; rotulo: string }[] = [
   { id: "grade", rotulo: "Grade" },
   { id: "lombada", rotulo: "Lombadas" },
 ];
+const rotuloDoModo = (m: Modo) => MODOS.find((x) => x.id === m)?.rotulo ?? "Lista";
+const proximoModo = (m: Modo): Modo =>
+  m === "lista" ? "grade" : m === "grade" ? "lombada" : "lista";
 
 const LARGURA_DA_LOMBADA = 36;
 
@@ -722,6 +730,7 @@ export default function Estante() {
             aoAbrirFiltros={abrirFiltros}
             aoSelecionar={entrarEmSelecao}
             aoFecharPasta={fecharPasta}
+            aoAdicionar={() => router.push("/obra/nova")}
           />
         }
         renderItem={renderItem}
@@ -771,9 +780,9 @@ const SeparadorCurto = () => <View style={{ height: espaco.apertado }} />;
 function EsqueletoDaEstante() {
   return (
     <View style={{ gap: espaco.padrao }}>
-      <Esqueleto altura={132} arredondamento={raio.grande} />
-      <Esqueleto altura={132} arredondamento={raio.grande} />
-      <Esqueleto altura={132} arredondamento={raio.grande} />
+      <Esqueleto altura={146} arredondamento={raio.grande} />
+      <Esqueleto altura={146} arredondamento={raio.grande} />
+      <Esqueleto altura={146} arredondamento={raio.grande} />
     </View>
   );
 }
@@ -953,8 +962,8 @@ function BotaoQuadrado({
       accessibilityRole="button"
       accessibilityLabel={rotulo}
       style={({ pressed }) => ({
-        width: 46,
-        height: 46,
+        width: 48,
+        height: 48,
         alignItems: "center",
         justifyContent: "center",
         borderWidth: borda.padrao,
@@ -992,6 +1001,8 @@ function ChipDeAba({
   aoTocar: () => void;
 }) {
   const { cor } = useTema();
+  const { width } = useWindowDimensions();
+  const estreito = width < 360;
   const fundo = ativo ? (corAtiva ?? cor.ink) : cor.surface;
   const tinta = ativo ? (corAtiva ? cor.sobreStatus : cor.paper) : cor.ink;
   return (
@@ -1006,8 +1017,8 @@ function ChipDeAba({
         minHeight: 40,
         flexDirection: "row",
         alignItems: "center",
-        gap: 7,
-        paddingHorizontal: 14,
+        gap: estreito ? 5 : 7,
+        paddingHorizontal: estreito ? 10 : 14,
         borderRadius: raio.pequeno,
         borderWidth: borda.padrao,
         borderColor: cor.ink,
@@ -1018,7 +1029,7 @@ function ChipDeAba({
         style={{
           fontFamily: familias.corpoExtrabold,
           fontSize: 12.5,
-          letterSpacing: 0.4,
+          letterSpacing: estreito ? 0 : 0.4,
           textTransform: "uppercase",
           color: tinta,
         }}
@@ -1069,6 +1080,7 @@ function CabecalhoDaEstante({
   aoAbrirFiltros,
   aoSelecionar,
   aoFecharPasta,
+  aoAdicionar,
 }: {
   criterios: Criterios;
   modo: Modo;
@@ -1086,56 +1098,36 @@ function CabecalhoDaEstante({
   aoAbrirFiltros: () => void;
   aoSelecionar: () => void;
   aoFecharPasta: () => void;
+  aoAdicionar: () => void;
 }) {
   const { cor } = useTema();
   const aba = criterios.aba ?? "todos";
+  const acoesDoVazio: Record<AcaoDoVazio["tipo"], () => void> = {
+    adicionar: aoAdicionar,
+    limpar: aoLimpar,
+    todas: () => aoMudar({ aba: "todos" }),
+    sairDoArquivo: () => aoMudar({ mostrarArquivadas: false }),
+    sairDaPasta: aoFecharPasta,
+  };
+  const caixaVazia = vazio ? (
+    <CaixaVazia
+      titulo={vazio.titulo}
+      texto={vazio.texto}
+      rosto={vazio.rosto}
+      acao={
+        vazio.acao
+          ? {
+              rotulo: vazio.acao.rotulo,
+              principal: vazio.acao.tipo === "adicionar",
+              aoTocar: acoesDoVazio[vazio.acao.tipo],
+            }
+          : undefined
+      }
+    />
+  ) : null;
   const tipo = criterios.tipo ?? "";
   const tagsAtivas = criterios.tags ?? [];
   const notaMin = criterios.notaMin ?? 0;
-
-  // ---------- os três modos, num controle só (o `.segmentado` da web) ----------
-  const segmentado = (
-    <View
-      accessibilityLabel="Modo de ver a estante"
-      style={{
-        flexDirection: "row",
-        gap: 2,
-        padding: 3,
-        borderWidth: borda.padrao,
-        borderColor: cor.ink,
-        borderRadius: raio.medio,
-        backgroundColor: cor.surface,
-      }}
-    >
-      {MODOS.map((m) => {
-        const ativo = modo === m.id;
-        const Icone = m.id === "lista" ? IconeLista : m.id === "grade" ? IconeGrade : IconeLombadas;
-        return (
-          <Pressable
-            key={m.id}
-            onPress={() => aoModo(m.id)}
-            accessibilityRole="button"
-            accessibilityLabel={m.rotulo}
-            accessibilityState={{ selected: ativo }}
-            // 38 de desenho dentro da trilha; o toque vai até a borda dela, 48
-            hitSlop={{ top: 5, bottom: 5 }}
-            style={{
-              width: 44,
-              height: 38,
-              alignItems: "center",
-              justifyContent: "center",
-              borderRadius: raio.pequeno,
-              // a marca do escolhido é a tinta, com o ícone no papel (o
-              // `.seg-marca` do site): a `surface2` mal se via no escuro
-              backgroundColor: ativo ? cor.ink : "transparent",
-            }}
-          >
-            <Icone tamanho={20} cor={ativo ? cor.paper : cor.muted} />
-          </Pressable>
-        );
-      })}
-    </View>
-  );
 
   const botaoSelecionar =
     !selecionando && total > 0 ? (
@@ -1144,9 +1136,34 @@ function CabecalhoDaEstante({
       </BotaoQuadrado>
     ) : null;
 
+  const proximo = proximoModo(modo);
+  const IconeAtual = modo === "lista" ? IconeLista : modo === "grade" ? IconeGrade : IconeLombadas;
+  const botaoModo = (
+    <BotaoQuadrado
+      rotulo={`Ver em ${rotuloDoModo(proximo).toLowerCase()}, agora em ${rotuloDoModo(modo).toLowerCase()}`}
+      aoTocar={() => aoModo(proximo)}
+    >
+      <IconeAtual tamanho={20} cor={cor.ink} />
+    </BotaoQuadrado>
+  );
+  const buscando = (criterios.busca ?? "").trim().length > 0 || filtrosAtivos > 0;
+  const contagem =
+    carregando || naoLida || buscando ? (
+      <Text
+        numberOfLines={1}
+        style={{ fontFamily: familias.corpo, fontSize: 14, color: cor.muted }}
+      >
+        {carregando
+          ? "Carregando…"
+          : naoLida
+            ? "Estante não lida"
+            : `${total} ${total === 1 ? "obra encontrada" : "obras encontradas"}`}
+      </Text>
+    ) : null;
+
   const modos = (
     <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}>
-      {segmentado}
+      {botaoModo}
       {botaoSelecionar}
     </View>
   );
@@ -1177,9 +1194,7 @@ function CabecalhoDaEstante({
           </Text>
         </View>
         {modos}
-        {vazio ? (
-          <CaixaVazia titulo={vazio.titulo} texto={vazio.texto} rosto={vazio.rosto} />
-        ) : null}
+        {caixaVazia}
       </View>
     );
   }
@@ -1213,6 +1228,7 @@ function CabecalhoDaEstante({
             autoCorrect={false}
             style={{
               flex: 1,
+              minWidth: 0,
               fontFamily: familias.corpo,
               fontSize: tipografia.corpo.tamanho,
               color: cor.ink,
@@ -1259,47 +1275,41 @@ function CabecalhoDaEstante({
             </Text>
           ) : null}
         </BotaoQuadrado>
-      </View>
-
-      <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}>
-        <Text
-          numberOfLines={1}
-          style={{ flex: 1, fontFamily: familias.corpo, fontSize: 14, color: cor.muted }}
-        >
-          {carregando
-            ? "Carregando…"
-            : naoLida
-              ? "Estante não lida"
-              : `${total} ${total === 1 ? "obra" : "obras"}`}
-        </Text>
-        {segmentado}
         {botaoSelecionar}
       </View>
 
+      {contagem}
       {/* As abas numa fileira que corre de lado, como a `.tabs` da web: em
           duas linhas, elas empurravam a primeira obra para o meio da tela. */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ marginHorizontal: -espaco.folgado }}
-        contentContainerStyle={{ paddingHorizontal: espaco.folgado, gap: espaco.apertado }}
-      >
-        {ABAS.map((a) => (
-          <ChipDeAba
-            key={a.id}
-            rotulo={a.label}
-            contagem={contagens[a.id] ?? 0}
-            ativo={a.id === aba}
-            corAtiva={
-              a.id === "todos" || a.id === "favoritos" ? null : cor[tokensDeStatus[a.id].cor]
-            }
-            aoTocar={() => {
-              void Haptics.selectionAsync();
-              aoMudar({ aba: a.id });
-            }}
-          />
-        ))}
-      </ScrollView>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ flex: 1, marginLeft: -espaco.margem }}
+          contentContainerStyle={{
+            paddingLeft: espaco.margem,
+            paddingRight: espaco.apertado,
+            gap: espaco.apertado,
+          }}
+        >
+          {ABAS.map((a) => (
+            <ChipDeAba
+              key={a.id}
+              rotulo={a.label}
+              contagem={contagens[a.id] ?? 0}
+              ativo={a.id === aba}
+              corAtiva={
+                a.id === "todos" || a.id === "favoritos" ? null : cor[tokensDeStatus[a.id].cor]
+              }
+              aoTocar={() => {
+                void Haptics.selectionAsync();
+                aoMudar({ aba: a.id });
+              }}
+            />
+          ))}
+        </ScrollView>
+        {botaoModo}
+      </View>
 
       {/* Os filtros ativos ficam à vista, cada um com o próprio "tirar" —
           o mesmo papel da Tagbar da web. */}
@@ -1356,7 +1366,7 @@ function CabecalhoDaEstante({
         </View>
       ) : null}
 
-      {vazio ? <CaixaVazia titulo={vazio.titulo} texto={vazio.texto} rosto={vazio.rosto} /> : null}
+      {caixaVazia}
     </View>
   );
 }

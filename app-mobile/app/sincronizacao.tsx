@@ -90,7 +90,7 @@ export default function Sincronizacao() {
       <View style={{ flexDirection: "row", alignItems: "baseline", gap: espaco.apertado }}>
         <Text
           style={{
-            fontFamily: familias.display,
+            fontFamily: familias.corpoExtrabold,
             fontSize: 26,
             color: valor > 0 ? cor.ink : cor.muted,
             minWidth: 44,

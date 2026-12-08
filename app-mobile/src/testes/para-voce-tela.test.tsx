@@ -383,10 +383,10 @@ describe("sem base: o convite", () => {
     expect(screen.getByLabelText("Terror")).toBeTruthy();
   });
 
-  // Passo 16c, ADR 0058: o chip leve, com o toque de 44 de altura mesmo
+  // Passo 16c, ADR 0058: o chip leve, com o toque de 48 de altura mesmo
   // com o desenho menor. Desde a ADR 0062 é o `.chip` do Steely: a
   // superfície com a linha fina, e cheio de vermelho quando escolhido.
-  it("o chip do gênero acende quando é escolhido, e o toque continua com 44", async () => {
+  it("o chip do gênero acende quando é escolhido, e o toque continua com 48", async () => {
     mockRepo.todas.mockResolvedValue([]);
     mockFontes = fontes({ "manga:Horror": [sug("h1", "Uzumaki")] }).f;
     montar();
@@ -404,8 +404,14 @@ describe("sem base: o convite", () => {
       hitSlop: { top: number; bottom: number };
     };
     expect((estilo().minHeight as number) + hitSlop.top + hitSlop.bottom).toBeGreaterThanOrEqual(
-      44
+      48
     );
+    let fileira = screen.getByLabelText("Terror").parent;
+    while (fileira && StyleSheet.flatten(fileira.props.style as ViewStyle)?.rowGap === undefined) {
+      fileira = fileira.parent;
+    }
+    const { rowGap } = StyleSheet.flatten(fileira?.props.style as ViewStyle);
+    expect(hitSlop.top + hitSlop.bottom).toBeLessThanOrEqual(rowGap as number);
     fireEvent.press(screen.getByLabelText("Terror"));
     await screen.findByText("Uzumaki");
     // Acende na tinta, como o `.chip.on` do site — e não no vermelho, que

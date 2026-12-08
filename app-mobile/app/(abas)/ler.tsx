@@ -1,16 +1,24 @@
 import * as Haptics from "expo-haptics";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { AvisoComDesfazer } from "@/componentes/AvisoComDesfazer";
 import { Confirmacao } from "@/componentes/Confirmacao";
 import { Botao, PainelDoCronometro, Preferencia } from "@/componentes/Cronometro";
+import { Capa } from "@/componentes/Capa";
 import { Cartao } from "@/componentes/Cartao";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
 import { useTema } from "@/design/tema";
-import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
+import {
+  borda,
+  espaco,
+  familias,
+  raio,
+  status as tokensDeStatus,
+  tipografia,
+} from "@/design/tokens";
 import { obrasParaFoco } from "@/nucleo/obrasParaFoco";
 import { fmtChap, tipoDe } from "@/nucleo/tipos";
 import { Campo } from "@/componentes/Formulario";
@@ -218,8 +226,9 @@ export default function Ler() {
               <Text
                 style={{ fontFamily: familias.corpo, fontSize: 16, lineHeight: 24, color: cor.ink }}
               >
-                O cronômetro começa agora; a obra você escolhe depois — ou comece por uma delas,
-                logo abaixo.
+                {mesa.length || busca.trim()
+                  ? "Comece o cronômetro agora ou toque numa obra abaixo."
+                  : "Comece o cronômetro agora."}
               </Text>
               <Botao
                 rotulo="Começar a ler"
@@ -236,12 +245,11 @@ export default function Ler() {
             accessibilityRole="header"
             style={{
               fontFamily: familias.corpoBold,
-              fontSize: tipografia.rotulo.tamanho,
-              letterSpacing: tipografia.rotulo.espacamento,
+              fontSize: tipografia.meta.tamanho,
               color: cor.ink,
             }}
           >
-            {ROTULO_DO_ESTADO[sessao.estado].toUpperCase()}
+            {ROTULO_DO_ESTADO[sessao.estado]}
           </Text>
 
           <Cartao>
@@ -250,7 +258,7 @@ export default function Ler() {
                 <>
                   <Text
                     numberOfLines={2}
-                    style={{ fontFamily: familias.display, fontSize: 18, color: cor.ink }}
+                    style={{ fontFamily: familias.corpoBold, fontSize: 18, color: cor.ink }}
                   >
                     {s.obra.name}
                   </Text>
@@ -262,9 +270,23 @@ export default function Ler() {
                     />
                     <Text
                       accessibilityLabel={`${tipoDe(s.obra).unidade} ${fmtChap(s.obra.chapter)}`}
-                      style={{ fontFamily: familias.contador, fontSize: 22, color: cor.ink }}
+                      style={{
+                        fontFamily: familias.marca,
+                        fontSize: 26,
+                        lineHeight: 32,
+                        color: cor.ink,
+                      }}
                     >
-                      {tipoDe(s.obra).unidade} {fmtChap(s.obra.chapter)}
+                      <Text
+                        style={{
+                          fontFamily: familias.corpoBold,
+                          fontSize: tipografia.meta.tamanho,
+                          color: cor.muted,
+                        }}
+                      >
+                        {`${tipoDe(s.obra).unidade} `}
+                      </Text>
+                      {fmtChap(s.obra.chapter)}
                     </Text>
                     <Botao
                       rotulo="+1"
@@ -395,12 +417,16 @@ function ListaDaMesa({
   aoEscolher: (o: Obra) => void;
 }) {
   const { cor } = useTema();
+  const router = useRouter();
   // Sem obra nenhuma E sem busca: a estante está vazia (ou só tem finalizadas).
   if (!obras.length && !busca.trim()) {
     return (
-      <Text style={{ fontFamily: familias.corpo, color: cor.muted }}>
-        Nenhuma obra para ler agora. Adicione uma na estante.
-      </Text>
+      <View style={{ gap: espaco.padrao }}>
+        <Text style={{ fontFamily: familias.corpo, color: cor.muted }}>
+          Nenhuma obra para ler agora.
+        </Text>
+        <Botao rotulo="Adicionar obra" aoTocar={() => router.push("/obra/nova")} />
+      </View>
     );
   }
   return (
@@ -420,37 +446,71 @@ function ListaDaMesa({
           Nenhuma obra com esse nome.
         </Text>
       ) : null}
-      {obras.map((obra) => (
-        <Pressable
-          key={obra.id}
-          onPress={() => aoEscolher(obra)}
-          accessibilityRole="button"
-          accessibilityLabel={`Ler ${obra.name}, ${tipoDe(obra).unidade} ${fmtChap(obra.chapter)}`}
-          style={{
-            minHeight: 48,
-            borderWidth: borda.padrao,
-            borderColor: cor.ink,
-            borderRadius: raio.pequeno,
-            backgroundColor: cor.surface,
-            paddingHorizontal: espaco.padrao,
-            paddingVertical: espaco.apertado,
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: espaco.padrao,
-          }}
-        >
-          <Text
-            numberOfLines={1}
-            style={{ flex: 1, fontFamily: familias.corpoBold, color: cor.ink }}
+      {obras.map((obra) => {
+        const unidade = tipoDe(obra).unidade;
+        const parte = obra.lastChapter
+          ? Math.max(0, Math.min(1, obra.chapter / obra.lastChapter))
+          : null;
+        return (
+          <Pressable
+            key={obra.id}
+            onPress={() => aoEscolher(obra)}
+            accessibilityRole="button"
+            accessibilityLabel={`Ler ${obra.name}, ${unidade} ${fmtChap(obra.chapter)}`}
+            style={({ pressed }) => ({
+              minHeight: 48,
+              borderWidth: borda.padrao,
+              borderColor: cor.ink,
+              borderRadius: raio.pequeno,
+              backgroundColor: pressed ? cor.surface2 : cor.surface,
+              padding: espaco.apertado,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: espaco.padrao,
+            })}
           >
-            {obra.name}
-          </Text>
-          <Text style={{ fontFamily: familias.corpoSemibold, color: cor.ink }}>
-            {tipoDe(obra).unidade} {fmtChap(obra.chapter)}
-          </Text>
-        </Pressable>
-      ))}
+            <Capa url={obra.coverUrl} nome={obra.name} largura={44} altura={64} />
+            <View style={{ flex: 1, gap: espaco.respiro }}>
+              <Text
+                numberOfLines={2}
+                style={{ fontFamily: familias.corpoBold, fontSize: 15, color: cor.ink }}
+              >
+                {obra.name}
+              </Text>
+              <Text
+                numberOfLines={1}
+                style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.muted }}
+              >
+                {`${tokensDeStatus[obra.status].rotulo} · ${unidade} ${fmtChap(obra.chapter)}${
+                  obra.lastChapter ? ` de ${fmtChap(obra.lastChapter)}` : ""
+                }`}
+              </Text>
+              {parte !== null ? (
+                <View
+                  testID={`progresso-da-mesa-${obra.id}`}
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  style={{
+                    marginTop: espaco.respiro,
+                    height: 4,
+                    borderRadius: 2,
+                    backgroundColor: cor.surface2,
+                    overflow: "hidden",
+                  }}
+                >
+                  <View
+                    style={{
+                      width: `${Math.round(parte * 100)}%`,
+                      height: "100%",
+                      backgroundColor: parte >= 1 ? cor.green : cor.red,
+                    }}
+                  />
+                </View>
+              ) : null}
+            </View>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }

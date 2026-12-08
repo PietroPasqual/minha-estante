@@ -103,7 +103,7 @@ export function Conquistas({
                           }}
                         />
                       </View>
-                      <Text style={{ fontFamily: familias.corpo, fontSize: 11, color: cor.muted }}>
+                      <Text style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.muted }}>
                         {progresso.atual}/{progresso.alvo}
                       </Text>
                     </View>

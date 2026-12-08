@@ -47,7 +47,12 @@ export function CartaoDaSequencia({ leituras }: { leituras: readonly Leitura[] }
       >
         <IconeChama tamanho={40} acesa={streak.hojeLido} />
         <Text
-          style={{ fontFamily: familias.display, fontSize: 40, lineHeight: 46, color: cor.ink }}
+          style={{
+            fontFamily: familias.corpoExtrabold,
+            fontSize: 40,
+            lineHeight: 46,
+            color: cor.ink,
+          }}
         >
           {streak.atual}
         </Text>
@@ -56,7 +61,7 @@ export function CartaoDaSequencia({ leituras }: { leituras: readonly Leitura[] }
             {dias}
           </Text>
           {melhor > streak.atual ? (
-            <Text style={{ fontFamily: familias.corpo, fontSize: 12, color: cor.muted }}>
+            <Text style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.muted }}>
               recorde: {melhor}
             </Text>
           ) : null}
@@ -67,9 +72,7 @@ export function CartaoDaSequencia({ leituras }: { leituras: readonly Leitura[] }
           <Text
             style={{
               fontFamily: familias.corpoBold,
-              fontSize: 11,
-              letterSpacing: 0.6,
-              textTransform: "uppercase",
+              fontSize: 13,
               color: cor.muted,
             }}
           >
@@ -107,17 +110,17 @@ export function CartaoLendoAgora({ obra }: { obra: Obra | null }) {
         <View style={{ flex: 1, gap: 5 }}>
           <Text
             numberOfLines={2}
-            style={{ fontFamily: familias.display, fontSize: 16, color: cor.ink }}
+            style={{ fontFamily: familias.corpoBold, fontSize: 16, color: cor.ink }}
           >
             {obra.name}
           </Text>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
             <IconeTipo tipo={obra.tipo} tamanho={14} cor={cor.muted} />
-            <Text style={{ fontFamily: familias.corpoBold, fontSize: 12, color: cor.muted }}>
+            <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.muted }}>
               {t.label}
             </Text>
           </View>
-          <Text style={{ fontFamily: familias.corpo, fontSize: 12.5, color: cor.ink }}>
+          <Text style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.ink }}>
             {posicao}
           </Text>
         </View>
@@ -274,15 +277,13 @@ export function CartaoDeNumeros({
                 style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}
               >
                 <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: s.cor }} />
-                <Text
-                  style={{ flex: 1, fontFamily: familias.corpo, fontSize: 12.5, color: cor.ink }}
-                >
+                <Text style={{ flex: 1, fontFamily: familias.corpo, fontSize: 13, color: cor.ink }}>
                   {s.rotulo}
                 </Text>
                 <Text
                   style={{
                     fontFamily: familias.corpo,
-                    fontSize: 12.5,
+                    fontSize: 13,
                     fontWeight: "700",
                     color: cor.ink,
                   }}
@@ -306,7 +307,7 @@ export function CartaoDeNumeros({
               <Text
                 style={{
                   fontFamily: familias.corpo,
-                  fontSize: 12.5,
+                  fontSize: 13,
                   fontWeight: "800",
                   color: cor.social,
                 }}
@@ -320,14 +321,14 @@ export function CartaoDeNumeros({
                 >
                   <Text
                     numberOfLines={1}
-                    style={{ flex: 1, fontFamily: familias.corpo, fontSize: 12.5, color: cor.ink }}
+                    style={{ flex: 1, fontFamily: familias.corpo, fontSize: 13, color: cor.ink }}
                   >
                     {obra.name}
                   </Text>
                   <Text
                     style={{
                       fontFamily: familias.corpo,
-                      fontSize: 12.5,
+                      fontSize: 13,
                       fontWeight: "700",
                       color: cor.ink,
                     }}
@@ -404,14 +405,14 @@ export function CartaoDoDiario({ obras }: { obras: readonly Obra[] }) {
                     accessibilityRole="header"
                     style={{
                       fontFamily: familias.corpoBold,
-                      fontSize: 12,
+                      fontSize: 13,
                       letterSpacing: 0.8,
                       color: cor.ink,
                     }}
                   >
                     {m.label}
                   </Text>
-                  <Text style={{ fontFamily: familias.corpo, fontSize: 11, color: cor.muted }}>
+                  <Text style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.muted }}>
                     {resumoDoMes(m.eventos)}
                   </Text>
                 </View>
@@ -436,10 +437,10 @@ export function CartaoDoDiario({ obras }: { obras: readonly Obra[] }) {
                       >
                         <Text
                           style={{
-                            width: 44,
+                            width: 52,
                             textAlign: "right",
                             fontFamily: familias.corpo,
-                            fontSize: 11,
+                            fontSize: 13,
                             color: cor.muted,
                           }}
                         >
@@ -535,8 +536,8 @@ export function CartaoDasFavoritas({ obras }: { obras: readonly Obra[] }) {
                   numberOfLines={2}
                   style={{
                     fontFamily: familias.corpoBold,
-                    fontSize: 11,
-                    lineHeight: 13,
+                    fontSize: 13,
+                    lineHeight: 16,
                     textAlign: "center",
                     color: cor.ink,
                   }}

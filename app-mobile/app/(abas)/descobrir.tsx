@@ -361,8 +361,9 @@ export default function Descobrir() {
             // A semana vazia é o normal num app pequeno: o texto diz o que
             // falta ACONTECER, e aponta o que continua havendo na tela.
             <CaixaVazia
+              compacta
               titulo="Ainda sem nada em alta"
-              texto="Quando três ou mais pessoas mexerem na mesma obra numa semana, ela aparece aqui."
+              texto="Aparece quando três pessoas mexem na mesma obra na semana."
             />
           }
         />
@@ -531,7 +532,7 @@ function CartaoPopular({
 }) {
   const { cor } = useTema();
   const textoMenor = {
-    fontSize: 11.5,
+    fontSize: tipografia.meta.tamanho,
     fontFamily: familias.corpo,
     color: cor.muted,
   } as const;
@@ -567,7 +568,9 @@ function CartaoPopular({
                 alignItems: "center",
               }}
             >
-              <Text style={{ fontFamily: familias.display, fontSize: 14, color: cor.sobreRed }}>
+              <Text
+                style={{ fontFamily: familias.corpoExtrabold, fontSize: 14, color: cor.sobreRed }}
+              >
                 {posicao}
               </Text>
             </View>
@@ -575,7 +578,7 @@ function CartaoPopular({
           <Text
             numberOfLines={2}
             style={{
-              fontFamily: familias.display,
+              fontFamily: familias.corpoBold,
               fontSize: 15,
               lineHeight: 18,
               color: cor.ink,

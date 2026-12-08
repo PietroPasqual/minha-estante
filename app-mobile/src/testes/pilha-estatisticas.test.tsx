@@ -1,7 +1,11 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { StyleSheet, View, type ViewStyle } from "react-native";
+import type { ReactTestInstance } from "react-test-renderer";
 
+import { Cartao } from "@/componentes/Cartao";
 import { IconeChama } from "@/componentes/Icones";
 import { ProvedorDeTema } from "@/design/tema";
+import { borda } from "@/design/tokens";
 import type { Obra } from "@/recursos/estante/repositorio";
 
 // ---------- a Pilha leva às Estatísticas (Passo 12a, ADR 0037) ----------
@@ -100,6 +104,49 @@ it("com estante, o caminho para as estatísticas aparece e leva até elas", asyn
   expect(within(atalho).getByText("Estatísticas")).toBeTruthy();
   fireEvent.press(atalho);
   expect(mockPush).toHaveBeenCalledWith("/estatisticas");
+});
+
+it("a meta só informa: o cartão dela é o discreto, e o da mesa, não (ADR 0078)", async () => {
+  mockObras = [obra];
+  montar();
+  const atalho = await screen.findByRole("button", { name: "Ver estatísticas" });
+  const cartoes = screen.UNSAFE_getAllByType(Cartao);
+  const daMeta = cartoes.filter((c) =>
+    within(c).queryByRole("button", { name: "Ver estatísticas" })
+  );
+  expect(daMeta).toHaveLength(1);
+  const [meta] = daMeta as [ReactTestInstance];
+  expect(meta.props.discreto).toBe(true);
+  expect(within(meta).getByRole("button", { name: "Ver estatísticas" })).toBe(atalho);
+  const outros = cartoes.filter((c) => c !== meta);
+  expect(outros.length).toBeGreaterThan(0);
+  for (const c of outros) expect(c.props.discreto).toBeFalsy();
+});
+
+it("dentro da meta, nada mais grosso que a borda do cartão", async () => {
+  mockObras = [obra];
+  mockHistoria = [{ delta: 1, created_at: new Date().toISOString() }];
+  montar();
+  await screen.findByLabelText(/^Sequência de /);
+  const [meta] = screen
+    .UNSAFE_getAllByType(Cartao)
+    .filter((c) => within(c).queryByRole("button", { name: "Ver estatísticas" })) as [
+    ReactTestInstance,
+  ];
+  const estilo = (no: ReactTestInstance) => StyleSheet.flatten(no.props.style as ViewStyle) ?? {};
+  const barra = within(meta).getByLabelText(/capítulos nesta semana$/);
+  expect(estilo(barra).borderWidth).toBeUndefined();
+  expect(estilo(barra).height).toBe(10);
+  const selo = within(meta).getByLabelText(/^Sequência de /);
+  expect(estilo(selo).borderWidth).toBe(borda.fina);
+  const vistas = meta.findAll((n) => n.type === View).slice(1);
+  for (const v of vistas) expect(estilo(v).borderWidth ?? 0).toBeLessThanOrEqual(borda.fina);
+  const divisorias = vistas.filter((v) => {
+    const { height } = estilo(v);
+    return typeof height === "number" && height <= borda.padrao && !v.props.children;
+  });
+  expect(divisorias.length).toBeGreaterThan(0);
+  for (const d of divisorias) expect(estilo(d).height).toBe(borda.fina);
 });
 
 it("no primeiro uso, não: não há o que contar", async () => {

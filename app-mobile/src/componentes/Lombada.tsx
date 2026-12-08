@@ -82,7 +82,12 @@ export const Lombada = memo(function Lombada({
       >
         <Text
           numberOfLines={1}
-          style={{ fontFamily: familias.display, fontSize: 13, letterSpacing: 0.3, color: cor.ink }}
+          style={{
+            fontFamily: familias.corpoBold,
+            fontSize: 13,
+            letterSpacing: 0.3,
+            color: cor.ink,
+          }}
         >
           {obra.name}
         </Text>

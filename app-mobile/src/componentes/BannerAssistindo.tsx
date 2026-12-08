@@ -81,10 +81,8 @@ export function BannerAssistindo() {
             <View style={{ flex: 1, gap: 2 }}>
               <Text
                 style={{
-                  fontFamily: familias.corpoExtrabold,
-                  fontSize: tipografia.rotulo.tamanho,
-                  letterSpacing: tipografia.rotulo.espacamento,
-                  textTransform: "uppercase",
+                  fontFamily: familias.corpoBold,
+                  fontSize: tipografia.meta.tamanho,
                   color: cor.muted,
                 }}
               >

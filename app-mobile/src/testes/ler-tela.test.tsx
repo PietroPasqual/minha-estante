@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
+import { Capa } from "@/componentes/Capa";
 import { ProvedorDeTema } from "@/design/tema";
 import { criarSessaoLeitura } from "@/nucleo/sessaoLeitura";
 import type { Obra } from "@/recursos/estante/repositorio";
@@ -12,8 +13,9 @@ import { sumiu } from "@/testes/esperar";
 // O que só ela faz: a mesa, o + e o desfazer, o "nesta sessão" derivado
 // das leituras, o encerrar que pergunta, a sessão antiga, a obra que saiu
 // da estante e o aviso da permissão negada.
+const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
-  useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
+  useRouter: () => ({ push: mockPush, back: jest.fn() }),
   useFocusEffect: (efeito: () => void | (() => void)) => {
     (jest.requireActual("react") as typeof import("react")).useEffect(efeito, [efeito]);
   },
@@ -148,10 +150,31 @@ describe("sem sessão", () => {
     expect(screen.queryByLabelText("Ler Obra 13, cap. 10")).toBeNull();
   });
 
-  it("sem obra nenhuma, diz isso", async () => {
+  it("cada obra da mesa tem capa, status e capítulo; a barra só com total", async () => {
+    estante.o2 = { ...obra("o2", "Vagabond", 29), lastChapter: 421, status: "em_pausa" };
+    abrir();
+    expect(
+      await screen.findByText("Comece o cronômetro agora ou toque numa obra abaixo.")
+    ).toBeTruthy();
+    expect(await screen.findByLabelText("Ler Vagabond, cap. 29")).toBeTruthy();
+    expect(screen.UNSAFE_getAllByType(Capa)).toHaveLength(2);
+    expect(screen.getByText("Lendo · cap. 10")).toBeTruthy();
+    expect(screen.getByText("Em pausa · cap. 29 de 421")).toBeTruthy();
+    expect(
+      screen.getByTestId("progresso-da-mesa-o2", { includeHiddenElements: true })
+    ).toBeTruthy();
+    expect(
+      screen.queryByTestId("progresso-da-mesa-o1", { includeHiddenElements: true })
+    ).toBeNull();
+  });
+
+  it("sem obra nenhuma, diz isso e leva a adicionar uma", async () => {
     mockEstante.listar.mockResolvedValue([]);
     abrir();
-    expect(await screen.findByText(/Nenhuma obra para ler agora/)).toBeTruthy();
+    expect(await screen.findByText("Nenhuma obra para ler agora.")).toBeTruthy();
+    expect(screen.getByText("Comece o cronômetro agora.")).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Adicionar obra" }));
+    expect(mockPush).toHaveBeenCalledWith("/obra/nova");
   });
 
   it("quem tem tudo na Fila vê a Fila, e a busca acha qualquer obra", async () => {
@@ -171,7 +194,7 @@ describe("sem sessão", () => {
   it("tocar uma obra da mesa começa a sessão com ela", async () => {
     abrir();
     fireEvent.press(await screen.findByLabelText("Ler Berserk, cap. 10"));
-    expect(await screen.findByText("LENDO")).toBeTruthy();
+    expect(await screen.findByRole("header", { name: "Lendo" })).toBeTruthy();
     expect(await screen.findByText("Berserk")).toBeTruthy();
     expect(await screen.findByText("Nada registrado nesta sessão ainda.")).toBeTruthy();
     expect((await mockRepoSessao.ler(ANA, Date.now())).sessao?.obraId).toBe("o1");
@@ -339,9 +362,9 @@ describe("a sessão em curso", () => {
     await gravada();
     abrir();
     fireEvent.press(await screen.findByLabelText("Pausar a sessão"));
-    expect(await screen.findByText("SESSÃO PAUSADA")).toBeTruthy();
+    expect(await screen.findByRole("header", { name: "Sessão pausada" })).toBeTruthy();
     fireEvent.press(screen.getByLabelText("Retomar a sessão"));
-    expect(await screen.findByText("LENDO")).toBeTruthy();
+    expect(await screen.findByRole("header", { name: "Lendo" })).toBeTruthy();
   });
 
   it("a obra que saiu da estante é dita", async () => {
@@ -366,7 +389,7 @@ describe("a sessão em curso", () => {
     await gravada();
     abrir();
     // a permissão ainda nem foi pedida: não há o que avisar
-    expect(await screen.findByText("LENDO")).toBeTruthy();
+    expect(await screen.findByRole("header", { name: "Lendo" })).toBeTruthy();
     sumiu(screen.queryByText(/As notificações estão desligadas/));
     fireEvent.press(screen.getByLabelText("25 min"));
     await waitFor(() => expect(mockGarantir).toHaveBeenCalled());
@@ -381,7 +404,7 @@ describe("a sessão de mais de 24 horas", () => {
     expect(await screen.findByText("Há uma sessão de mais de 24 horas.")).toBeTruthy();
     sumiu(screen.queryByLabelText("Encerrar"));
     fireEvent.press(screen.getByLabelText("Retomar"));
-    expect(await screen.findByText("LENDO")).toBeTruthy();
+    expect(await screen.findByRole("header", { name: "Lendo" })).toBeTruthy();
   });
 
   it("descartar a tira do aparelho", async () => {

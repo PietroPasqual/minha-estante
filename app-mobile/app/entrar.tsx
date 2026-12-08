@@ -212,7 +212,7 @@ export default function Entrar() {
                     <Text
                       style={{
                         fontFamily: familias.corpoBold,
-                        fontSize: 12,
+                        fontSize: 13,
                         color: cor.ink,
                       }}
                     >
@@ -279,7 +279,7 @@ export default function Entrar() {
               ) : (
                 <Text
                   style={{
-                    fontFamily: familias.display,
+                    fontFamily: familias.corpoBold,
                     fontSize: 16,
                     color: cor.sobreRed,
                   }}
@@ -383,9 +383,7 @@ function Campo({
       <Text
         style={{
           fontFamily: familias.corpoBold,
-          fontSize: tipografia.rotulo.tamanho,
-          letterSpacing: 1.1,
-          textTransform: "uppercase",
+          fontSize: tipografia.meta.tamanho,
           color: cor.muted,
         }}
       >

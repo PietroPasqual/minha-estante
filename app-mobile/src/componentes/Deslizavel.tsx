@@ -150,7 +150,7 @@ export function Deslizavel({
           lado === "direita" ? estiloDireita : estiloEsquerda,
         ]}
       >
-        <Text style={{ fontFamily: familias.display, fontSize: 18, color: acao.tinta }}>
+        <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 18, color: acao.tinta }}>
           {acao.rotulo}
         </Text>
       </Animated.View>

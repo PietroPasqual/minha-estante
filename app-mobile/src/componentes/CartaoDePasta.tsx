@@ -168,7 +168,7 @@ export const PastaDeGrade = memo(function PastaDeGrade({
       </Text>
       <Text
         numberOfLines={1}
-        style={{ fontFamily: familias.corpo, fontSize: 12, color: cor.muted }}
+        style={{ fontFamily: familias.corpo, fontSize: tipografia.meta.tamanho, color: cor.muted }}
       >
         {membros.length} obras
       </Text>

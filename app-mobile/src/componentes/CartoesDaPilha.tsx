@@ -80,12 +80,11 @@ export function CartaoDaSessao({
           <Text
             style={{
               fontFamily: familias.corpoBold,
-              fontSize: tipografia.rotulo.tamanho,
-              letterSpacing: tipografia.rotulo.espacamento,
+              fontSize: tipografia.meta.tamanho,
               color: cor.muted,
             }}
           >
-            {resumo.estado.toUpperCase()}
+            {resumo.estado}
           </Text>
           <Text
             numberOfLines={1}
@@ -133,8 +132,7 @@ export function PrimeiroUso({
           Sua pilha começa com uma obra
         </Text>
         <Text style={{ fontFamily: familias.corpo, fontSize: 16, lineHeight: 24, color: cor.ink }}>
-          Mangá, série, anime, dorama, filme ou livro. Busque no catálogo ou digite o nome — o
-          capítulo em que você está vai junto, e cada +1 conta na meta da semana.
+          Busque no catálogo ou digite o nome, com o capítulo em que você está.
         </Text>
         <Pressable
           onPress={aoAdicionar}
@@ -218,7 +216,7 @@ export function UltimosProgressos({ itens }: { itens: readonly ItemDeProgresso[]
             numberOfLines={1}
             style={{
               fontFamily: familias.corpo,
-              fontSize: 12.5,
+              fontSize: tipografia.meta.tamanho,
               color: cor.muted,
               width: 50,
               textAlign: "right",

@@ -333,7 +333,7 @@ function MetaDaSemana({
   const bateu = resumo.lidos >= alvo;
 
   return (
-    <Cartao>
+    <Cartao discreto>
       <View style={{ padding: espaco.padrao, gap: espaco.apertado }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.respiro }}>
           {/* O alvo da "Meta semanal" da web; batida, o troféu de "Meta
@@ -347,9 +347,7 @@ function MetaDaSemana({
             style={{
               flex: 1,
               fontFamily: familias.corpoBold,
-              fontSize: tipografia.rotulo.tamanho,
-              letterSpacing: 1.1,
-              textTransform: "uppercase",
+              fontSize: tipografia.meta.tamanho,
               color: cor.muted,
             }}
           >
@@ -373,9 +371,7 @@ function MetaDaSemana({
           accessible
           accessibilityLabel={`${resumo.lidos} de ${alvo} capítulos nesta semana`}
           style={{
-            height: 12,
-            borderWidth: borda.padrao,
-            borderColor: cor.ink,
+            height: 10,
             borderRadius: raio.pequeno,
             backgroundColor: cor.surface2,
             overflow: "hidden",
@@ -402,7 +398,7 @@ function MetaDaSemana({
 
       {aoVerEstatisticas ? (
         <>
-          <View style={{ height: borda.padrao, backgroundColor: cor.linha }} />
+          <View style={{ height: borda.fina, backgroundColor: cor.linha }} />
           <Pressable
             onPress={aoVerEstatisticas}
             accessibilityRole="button"
@@ -457,8 +453,8 @@ function Sequencia({ atual, hojeLido }: { atual: number; hojeLido: boolean }) {
         flexDirection: "row",
         alignItems: "center",
         gap: 4,
-        borderWidth: borda.padrao,
-        borderColor: cor.ink,
+        borderWidth: borda.fina,
+        borderColor: cor.contorno,
         borderRadius: raio.pequeno,
         paddingHorizontal: espaco.apertado,
         paddingVertical: 2,
@@ -469,7 +465,7 @@ function Sequencia({ atual, hojeLido }: { atual: number; hojeLido: boolean }) {
       <Text
         style={{
           fontFamily: familias.corpoBold,
-          fontSize: 12,
+          fontSize: 13,
           color: cor.ink,
         }}
       >
@@ -520,9 +516,9 @@ function NaMesa({
               <Text
                 numberOfLines={2}
                 style={{
-                  fontFamily: familias.display,
+                  fontFamily: familias.corpoBold,
                   fontSize: 18,
-                  lineHeight: 21,
+                  lineHeight: 22,
                   color: cor.ink,
                 }}
               >

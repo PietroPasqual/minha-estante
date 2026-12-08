@@ -107,7 +107,7 @@ export const familias = {
   corpoSemibold: "Archivo_600SemiBold",
   corpoBold: "Archivo_700Bold",
   corpoExtrabold: "Archivo_800ExtraBold",
-  contador: "SpaceGrotesk_700Bold",
+  contador: "Archivo_800ExtraBold",
 } as const;
 
 export const tipografia = {
@@ -132,11 +132,12 @@ export const espaco = {
   padrao: 12,
   folgado: 16,
   secao: 24,
-  margem: 24,
+  margem: 16,
   bloco: 32,
 } as const;
 
 export const borda = {
+  fina: 1,
   padrao: 2,
   enfase: 3,
 } as const;
