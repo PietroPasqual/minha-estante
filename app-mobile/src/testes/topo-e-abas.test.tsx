@@ -142,10 +142,10 @@ describe("a Tela de uma aba", () => {
     expect(mockPush).not.toHaveBeenCalledWith("/conta");
   });
 
-  it("o título de seção abre um vão acima dele (Passo 16c, ADR 0058)", () => {
+  it("o título de seção abre um vão acima dele: com o gap de 12, 24 (ADR 0079)", () => {
     comTema(<TituloDeSecao>Últimos progressos</TituloDeSecao>);
     const caixa = screen.getByText("Últimos progressos").parent?.parent;
-    expect(StyleSheet.flatten(caixa?.props.style as ViewStyle).marginTop).toBe(8);
+    expect(StyleSheet.flatten(caixa?.props.style as ViewStyle).marginTop).toBe(12);
   });
 
   // ---------- o topo do Steely (ADR 0062) ----------

@@ -132,7 +132,7 @@ export const espaco = {
   padrao: 12,
   folgado: 16,
   secao: 24,
-  margem: 24,
+  margem: 16,
   bloco: 32,
 } as const;
 

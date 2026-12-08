@@ -255,7 +255,7 @@ export function Tela({
         contentContainerStyle={{
           paddingHorizontal: espaco.margem,
           paddingTop: espaco.apertado,
-          gap: espaco.folgado,
+          gap: espaco.padrao,
           ...resto,
           paddingBottom: folga + (naAba || rodape ? 0 : inserções.bottom),
         }}
@@ -302,7 +302,7 @@ export function TituloDeSecao({
         flexDirection: "row",
         alignItems: "center",
         gap: espaco.padrao,
-        marginTop: espaco.apertado,
+        marginTop: espaco.padrao,
       }}
     >
       <Text
