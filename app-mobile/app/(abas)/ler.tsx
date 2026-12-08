@@ -1,5 +1,5 @@
 import * as Haptics from "expo-haptics";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
@@ -415,12 +415,16 @@ function ListaDaMesa({
   aoEscolher: (o: Obra) => void;
 }) {
   const { cor } = useTema();
+  const router = useRouter();
   // Sem obra nenhuma E sem busca: a estante está vazia (ou só tem finalizadas).
   if (!obras.length && !busca.trim()) {
     return (
-      <Text style={{ fontFamily: familias.corpo, color: cor.muted }}>
-        Nenhuma obra para ler agora. Adicione uma na estante.
-      </Text>
+      <View style={{ gap: espaco.padrao }}>
+        <Text style={{ fontFamily: familias.corpo, color: cor.muted }}>
+          Nenhuma obra para ler agora.
+        </Text>
+        <Botao rotulo="Adicionar obra" aoTocar={() => router.push("/obra/nova")} />
+      </View>
     );
   }
   return (

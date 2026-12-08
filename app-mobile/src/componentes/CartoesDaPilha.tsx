@@ -132,8 +132,7 @@ export function PrimeiroUso({
           Sua pilha começa com uma obra
         </Text>
         <Text style={{ fontFamily: familias.corpo, fontSize: 16, lineHeight: 24, color: cor.ink }}>
-          Mangá, série, anime, dorama, filme ou livro. Busque no catálogo ou digite o nome — o
-          capítulo em que você está vai junto, e cada +1 conta na meta da semana.
+          Busque no catálogo ou digite o nome, com o capítulo em que você está.
         </Text>
         <Pressable
           onPress={aoAdicionar}

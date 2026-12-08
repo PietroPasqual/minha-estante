@@ -170,18 +170,17 @@ describe("a leitura", () => {
   });
 
   // O `.empty` do site (ADR 0074): a caixa tracejada, com o título e a
-  // frase. O "+" está no meio da barra desde o ADR 0062, e não "no canto".
-  it("a estante vazia de verdade ensina a adicionar, na caixa tracejada", async () => {
+  // frase. Desde a ADR 0084, o botão leva à próxima ação.
+  it("a estante vazia de verdade leva a adicionar, na caixa tracejada", async () => {
     await abrir([]);
     const caixa = screen.getByTestId("caixa-vazia");
     expect(within(caixa).getByRole("header", { name: "Estante vazia" })).toBeTruthy();
-    expect(
-      within(caixa).getByText(
-        "Toque no + vermelho, no meio da barra de baixo, para pôr a primeira obra."
-      )
-    ).toBeTruthy();
+    expect(within(caixa).getByText("Adicione a primeira obra para começar.")).toBeTruthy();
     expect(StyleSheet.flatten(caixa.props.style as ViewStyle).borderStyle).toBe("dashed");
     expect(naAbaTodos()).toBe("0 obras");
+    mockPush.mockClear();
+    fireEvent.press(within(caixa).getByRole("button", { name: "Adicionar obra" }));
+    expect(mockPush).toHaveBeenCalledWith("/obra/nova");
   });
 
   it("a leitura que falha diz isso, e não que a estante está vazia", async () => {
@@ -323,6 +322,14 @@ describe("buscar e filtrar", () => {
     expect(screen.getByText("(・_・?)", { includeHiddenElements: true })).toBeTruthy();
   });
 
+  it("a busca sem resultado tem o botão que limpa a busca", async () => {
+    await abrir();
+    fireEvent.changeText(screen.getByLabelText("Buscar na estante"), "nada disso");
+    fireEvent.press(screen.getByRole("button", { name: "Limpar busca e filtros" }));
+    expect(screen.getByLabelText("Buscar na estante").props.value).toBe("");
+    expect(cartao("Berserk")).toBeTruthy();
+  });
+
   it("as abas separam por status, e a Fila é o 'comecar'", async () => {
     await abrir();
     // o card do Monster também diz "Fila"; a aba vem antes dele
@@ -368,11 +375,14 @@ describe("buscar e filtrar", () => {
     expect(caixa("Todos").backgroundColor).toBe(cores.claro.surface);
   });
 
-  it("os favoritos sem nenhum ensinam a marcar", async () => {
+  it("os favoritos sem nenhum ensinam a marcar, e levam de volta a todas", async () => {
     await abrir([BERSERK]);
     fireEvent.press(screen.getByRole("button", { name: "★ Favoritos" }));
     expect(screen.getByRole("header", { name: "Nenhum favorito" })).toBeTruthy();
     expect(screen.getByText("Toque na estrela de uma obra para marcá-la.")).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Ver todas" }));
+    expect(cartao("Berserk")).toBeTruthy();
+    expect(screen.queryByTestId("caixa-vazia")).toBeNull();
   });
 });
 

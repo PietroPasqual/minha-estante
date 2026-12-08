@@ -13,8 +13,9 @@ import { sumiu } from "@/testes/esperar";
 // O que só ela faz: a mesa, o + e o desfazer, o "nesta sessão" derivado
 // das leituras, o encerrar que pergunta, a sessão antiga, a obra que saiu
 // da estante e o aviso da permissão negada.
+const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
-  useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
+  useRouter: () => ({ push: mockPush, back: jest.fn() }),
   useFocusEffect: (efeito: () => void | (() => void)) => {
     (jest.requireActual("react") as typeof import("react")).useEffect(efeito, [efeito]);
   },
@@ -167,10 +168,12 @@ describe("sem sessão", () => {
     ).toBeNull();
   });
 
-  it("sem obra nenhuma, diz isso", async () => {
+  it("sem obra nenhuma, diz isso e leva a adicionar uma", async () => {
     mockEstante.listar.mockResolvedValue([]);
     abrir();
-    expect(await screen.findByText(/Nenhuma obra para ler agora/)).toBeTruthy();
+    expect(await screen.findByText("Nenhuma obra para ler agora.")).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Adicionar obra" }));
+    expect(mockPush).toHaveBeenCalledWith("/obra/nova");
   });
 
   it("quem tem tudo na Fila vê a Fila, e a busca acha qualquer obra", async () => {

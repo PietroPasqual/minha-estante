@@ -361,8 +361,9 @@ export default function Descobrir() {
             // A semana vazia é o normal num app pequeno: o texto diz o que
             // falta ACONTECER, e aponta o que continua havendo na tela.
             <CaixaVazia
+              compacta
               titulo="Ainda sem nada em alta"
-              texto="Quando três ou mais pessoas mexerem na mesma obra numa semana, ela aparece aqui."
+              texto="Aparece quando três pessoas mexem na mesma obra na semana."
             />
           }
         />

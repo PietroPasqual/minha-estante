@@ -433,6 +433,27 @@ describe("as molduras da Descobrir", () => {
     expect(screen.getByText("(・_・?)", { includeHiddenElements: true })).toBeTruthy();
     expect(screen.queryByText("( ・_・)", { includeHiddenElements: true })).toBeNull();
   });
+
+  it("o botão da caixa leva à próxima ação (ADR 0084)", () => {
+    const aoTocar = jest.fn();
+    comTema(
+      <CaixaVazia
+        titulo="Estante vazia"
+        texto="Adicione."
+        acao={{ rotulo: "Adicionar obra", aoTocar }}
+      />
+    );
+    fireEvent.press(screen.getByRole("button", { name: "Adicionar obra" }));
+    expect(aoTocar).toHaveBeenCalledTimes(1);
+  });
+
+  it("a caixa compacta não tem o rostinho e ocupa menos altura", () => {
+    comTema(<CaixaVazia compacta titulo="Ainda sem nada" texto="Aparece aqui." />);
+    expect(screen.queryByText("( ・_・)", { includeHiddenElements: true })).toBeNull();
+    const caixa = StyleSheet.flatten(screen.getByTestId("caixa-vazia").props.style as ViewStyle);
+    expect(caixa.paddingVertical).toBeLessThan(24);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
 });
 
 describe("o cartão chapado (ADR 0062)", () => {

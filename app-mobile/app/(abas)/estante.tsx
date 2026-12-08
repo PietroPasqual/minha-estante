@@ -90,7 +90,12 @@ import { ESPERAS_DA_RELEITURA } from "@/recursos/conquistas/useConquistasDaConta
 import { ouvirEstante, versaoDaEstante } from "@/recursos/estante/avisos";
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import type { Obra } from "@/recursos/estante/repositorio";
-import { PASTA_VAZIA, mensagemDeVazio, type Vazio } from "@/recursos/estante/vazio";
+import {
+  PASTA_VAZIA,
+  mensagemDeVazio,
+  type AcaoDoVazio,
+  type Vazio,
+} from "@/recursos/estante/vazio";
 import { registrar } from "@/seguranca/logger";
 
 // ---------- a Estante (Passo 9a, ADR 0027) ----------
@@ -725,6 +730,7 @@ export default function Estante() {
             aoAbrirFiltros={abrirFiltros}
             aoSelecionar={entrarEmSelecao}
             aoFecharPasta={fecharPasta}
+            aoAdicionar={() => router.push("/obra/nova")}
           />
         }
         renderItem={renderItem}
@@ -1072,6 +1078,7 @@ function CabecalhoDaEstante({
   aoAbrirFiltros,
   aoSelecionar,
   aoFecharPasta,
+  aoAdicionar,
 }: {
   criterios: Criterios;
   modo: Modo;
@@ -1089,9 +1096,33 @@ function CabecalhoDaEstante({
   aoAbrirFiltros: () => void;
   aoSelecionar: () => void;
   aoFecharPasta: () => void;
+  aoAdicionar: () => void;
 }) {
   const { cor } = useTema();
   const aba = criterios.aba ?? "todos";
+  const acoesDoVazio: Record<AcaoDoVazio["tipo"], () => void> = {
+    adicionar: aoAdicionar,
+    limpar: aoLimpar,
+    todas: () => aoMudar({ aba: "todos" }),
+    sairDoArquivo: () => aoMudar({ mostrarArquivadas: false }),
+    sairDaPasta: aoFecharPasta,
+  };
+  const caixaVazia = vazio ? (
+    <CaixaVazia
+      titulo={vazio.titulo}
+      texto={vazio.texto}
+      rosto={vazio.rosto}
+      acao={
+        vazio.acao
+          ? {
+              rotulo: vazio.acao.rotulo,
+              principal: vazio.acao.tipo === "adicionar",
+              aoTocar: acoesDoVazio[vazio.acao.tipo],
+            }
+          : undefined
+      }
+    />
+  ) : null;
   const tipo = criterios.tipo ?? "";
   const tagsAtivas = criterios.tags ?? [];
   const notaMin = criterios.notaMin ?? 0;
@@ -1161,9 +1192,7 @@ function CabecalhoDaEstante({
           </Text>
         </View>
         {modos}
-        {vazio ? (
-          <CaixaVazia titulo={vazio.titulo} texto={vazio.texto} rosto={vazio.rosto} />
-        ) : null}
+        {caixaVazia}
       </View>
     );
   }
@@ -1335,7 +1364,7 @@ function CabecalhoDaEstante({
         </View>
       ) : null}
 
-      {vazio ? <CaixaVazia titulo={vazio.titulo} texto={vazio.texto} rosto={vazio.rosto} /> : null}
+      {caixaVazia}
     </View>
   );
 }
