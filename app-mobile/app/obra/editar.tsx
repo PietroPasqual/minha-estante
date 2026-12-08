@@ -24,10 +24,10 @@ import {
   numeroDoCampo,
   type Formulario,
 } from "@/nucleo/edicao";
-import { aOferecer } from "@/nucleo/generos";
+import { aOferecer, chaveDeGenero } from "@/nucleo/generos";
 import type { Recusa } from "@/nucleo/limites";
-import { pastasDaEstante } from "@/nucleo/novaObra";
-import { PUB } from "@/nucleo/publicacao";
+import { acrescentarTag, pastasDaEstante, tagsDaEstante } from "@/nucleo/novaObra";
+import { ehPublicacao, PUB } from "@/nucleo/publicacao";
 import { capTravado } from "@/nucleo/releitura";
 import { NOMES_DE_TIPO, TIPOS, tipoDe, type NomeDeTipo } from "@/nucleo/tipos";
 import {
@@ -131,6 +131,31 @@ export default function EditarObra() {
     generos,
     f.tags.split(",").map((t) => t.trim())
   );
+  const chavesDoCatalogo = new Set(oferecidos.map(chaveDeGenero));
+  const suasTags = tagsDaEstante(
+    daEstante.filter((o) => o.id !== obra.id),
+    f.tags
+  ).filter((t) => !chavesDoCatalogo.has(chaveDeGenero(t)));
+  const tagsPrevia = [
+    ...new Set(
+      f.tags
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean)
+    ),
+  ];
+  const lidoAtual = lerFormulario(obra, f);
+  const alterado = "recusa" in lidoAtual || Object.keys(lidoAtual.campos).length > 0;
+  const desfazerAlteracoes = () => {
+    void Haptics.selectionAsync();
+    vez.current += 1;
+    setF(formularioDe(obra));
+    setRecusa(null);
+    setDica(null);
+    setSugestoes(null);
+    setGeneros([]);
+    setAvisoDaCapa(null);
+  };
   const erroDe = (campo: Recusa["campo"]) => (recusa?.campo === campo ? recusa.motivo : null);
 
   // ---------- trocar o tipo não carrega o campo do tipo anterior ----------
@@ -377,6 +402,13 @@ export default function EditarObra() {
           </>
         }
       >
+        <BotaoDeApoio
+          jeito="mais"
+          rotulo="Desfazer alterações"
+          desligado={!alterado || salvando}
+          aoTocar={desfazerAlteracoes}
+        />
+
         <TituloDeSecao>Tipo de mídia</TituloDeSecao>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.apertado }}>
           {NOMES_DE_TIPO.map((t) => (
@@ -608,6 +640,44 @@ export default function EditarObra() {
                   mudar({ tags: limpo ? `${limpo}, ${g}` : g });
                 }}
               />
+            ))}
+          </View>
+        ) : null}
+        {suasTags.length > 0 ? (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.apertado }}>
+            <Text style={[textoMenor, { alignSelf: "center" }]}>Suas tags:</Text>
+            {suasTags.map((t) => (
+              <Chip
+                key={t}
+                rotulo={`+ ${t}`}
+                rotuloAcessivel={`Acrescentar a tag ${t}`}
+                ativo={false}
+                aoTocar={() => {
+                  void Haptics.selectionAsync();
+                  mudar({ tags: acrescentarTag(f.tags, t) });
+                }}
+              />
+            ))}
+          </View>
+        ) : null}
+        {tagsPrevia.length > 0 ? (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+            {tagsPrevia.map((tag) => (
+              <Text
+                key={tag}
+                style={{
+                  fontFamily: familias.corpoBold,
+                  fontSize: 12,
+                  color: cor.ink,
+                  backgroundColor: cor.surface2,
+                  borderRadius: raio.pequeno,
+                  paddingHorizontal: 10,
+                  paddingVertical: 4,
+                  overflow: "hidden",
+                }}
+              >
+                #{tag}
+              </Text>
             ))}
           </View>
         ) : null}
@@ -852,36 +922,52 @@ function Sugestoes({
           Do catálogo — toque para vincular (nada mais muda):
         </Text>
       )}
-      {lista.map((s) => (
-        <Cartao key={s.id}>
-          <Pressable
-            onPress={() => aoEscolher(s)}
-            accessibilityRole="button"
-            accessibilityLabel={`Vincular a ${s.titulo}${s.ano ? `, de ${s.ano}` : ""}`}
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: espaco.padrao,
-              padding: espaco.apertado,
-            }}
-          >
-            <Capa url={s.capa} nome={s.titulo} largura={40} altura={56} />
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text
-                numberOfLines={2}
-                style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}
-              >
-                {s.titulo}
-              </Text>
-              <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
-                {[s.ano, s.total > 0 ? `${s.total} ${TIPOS[tipo].unidade}` : null]
-                  .filter(Boolean)
-                  .join(" · ") || "sem detalhes"}
-              </Text>
-            </View>
-          </Pressable>
-        </Cartao>
-      ))}
+      {lista.map((s) => {
+        const meta = [
+          s.ano,
+          s.total > 0 ? `${s.total} ${TIPOS[tipo].unidade}` : null,
+          s.pub && ehPublicacao(s.pub) ? PUB[s.pub].label : null,
+          ...(Array.isArray(s.generos) ? s.generos.slice(0, 2) : []),
+        ]
+          .filter(Boolean)
+          .join(" · ");
+        return (
+          <Cartao key={s.id}>
+            <Pressable
+              onPress={() => aoEscolher(s)}
+              accessibilityRole="button"
+              accessibilityLabel={`Vincular a ${s.titulo}${s.ano ? `, de ${s.ano}` : ""}`}
+              style={{
+                flexDirection: "row",
+                alignItems: "flex-start",
+                gap: espaco.padrao,
+                padding: espaco.apertado,
+              }}
+            >
+              <Capa url={s.capa} nome={s.titulo} largura={40} altura={56} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text
+                  numberOfLines={2}
+                  style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}
+                >
+                  {s.titulo}
+                </Text>
+                <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
+                  {meta || "sem detalhes"}
+                </Text>
+                {s.sinopse ? (
+                  <Text
+                    numberOfLines={2}
+                    style={{ fontSize: 12, lineHeight: 16, color: cor.muted }}
+                  >
+                    {s.sinopse}
+                  </Text>
+                ) : null}
+              </View>
+            </Pressable>
+          </Cartao>
+        );
+      })}
       <BotaoDeApoio jeito="mais" rotulo="Fechar sugestões" aoTocar={aoFechar} />
     </View>
   );
