@@ -14,6 +14,7 @@ import { Capa } from "@/componentes/Capa";
 import { IconeLapis, IconePasta, IconeTipo } from "@/componentes/Icones";
 import { Cartao } from "@/componentes/Cartao";
 import { Confirmacao } from "@/componentes/Confirmacao";
+import { Botao } from "@/componentes/Cronometro";
 import { Esqueleto } from "@/componentes/Esqueleto";
 import { BotaoDoCartao } from "@/componentes/CartoesDoPerfil";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
@@ -50,6 +51,9 @@ import {
   type Aviso,
 } from "@/recursos/estante/avisoDoAvanco";
 import type { Obra } from "@/recursos/estante/repositorio";
+import { avisosDoSistema } from "@/recursos/sessao/avisosDoSistema";
+import { obterRepositorioDaSessao } from "@/recursos/sessao/contexto";
+import { lerAgora, trocarParaAObra } from "@/recursos/sessao/lerAgora";
 import { registrar } from "@/seguranca/logger";
 
 export default function DetalheDaObra() {
@@ -68,6 +72,7 @@ export default function DetalheDaObra() {
   const [falhou, setFalhou] = useState(false);
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const [confirmandoApagar, setConfirmandoApagar] = useState(false);
+  const [confirmandoTroca, setConfirmandoTroca] = useState(false);
 
   const recarregar = useCallback(async () => {
     if (!userId || !id) {
@@ -114,6 +119,37 @@ export default function DetalheDaObra() {
       const motivo = erro instanceof Error && "campo" in erro && erro.message ? erro.message : null;
       setAviso({ texto: motivo ?? "Não foi possível salvar a alteração. Tente de novo." });
     }
+  };
+
+  const naSessao = async (
+    tarefa: (portas: Parameters<typeof lerAgora>[0]) => Promise<void>
+  ): Promise<void> => {
+    if (!obra || !userId) return;
+    try {
+      await tarefa({
+        repo: await obterRepositorioDaSessao(),
+        avisos: avisosDoSistema,
+        usuarioId: userId,
+        obra: { id: obra.id, name: obra.name },
+      });
+    } catch (erro) {
+      registrar.erro("não foi possível começar a leitura pela obra", erro);
+      setAviso({ texto: "Não foi possível começar a leitura. Tente de novo." });
+    }
+  };
+
+  const lerAgoraNaObra = () =>
+    void naSessao(async (portas) => {
+      if ((await lerAgora(portas)) === "trocar") setConfirmandoTroca(true);
+      else router.push("/ler");
+    });
+
+  const trocarDeVez = () => {
+    setConfirmandoTroca(false);
+    void naSessao(async (portas) => {
+      await trocarParaAObra(portas);
+      router.push("/ler");
+    });
   };
 
   const favoritar = () => {
@@ -260,6 +296,9 @@ export default function DetalheDaObra() {
         <Cartao>
           <View style={{ padding: espaco.padrao, gap: espaco.padrao }}>
             <Contador obra={obra} aoMover={mover} aoReler={reler} />
+            {capTravado(obra) ? null : (
+              <Botao rotulo="Ler agora" principal aoTocar={lerAgoraNaObra} />
+            )}
             <CapituloFinal
               obra={obra}
               aoMudar={(n) =>
@@ -398,6 +437,15 @@ export default function DetalheDaObra() {
             Apagar obra
           </Text>
         </Pressable>
+
+        <Confirmacao
+          visivel={confirmandoTroca}
+          titulo={`Trocar a leitura para ${obra.name}?`}
+          texto="Já há uma sessão aberta com outra obra. O cronômetro continua, e a sessão passa a contar para esta."
+          rotuloDaAcao="Trocar"
+          aoConfirmar={trocarDeVez}
+          aoCancelar={() => setConfirmandoTroca(false)}
+        />
 
         <Confirmacao
           visivel={confirmandoApagar}
