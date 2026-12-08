@@ -162,7 +162,13 @@ export const PastaDeGrade = memo(function PastaDeGrade({
       <Selo />
       <Text
         numberOfLines={2}
-        style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.ink, minHeight: 34 }}
+        style={{
+          fontFamily: familias.corpoBold,
+          fontSize: 13,
+          lineHeight: 17,
+          color: cor.ink,
+          minHeight: 34,
+        }}
       >
         {serie}
       </Text>

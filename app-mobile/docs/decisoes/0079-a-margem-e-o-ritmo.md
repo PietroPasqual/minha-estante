@@ -42,14 +42,35 @@ então o vão de seção ficou nele.
 
 ## O que fica para depois
 
-- Na grade da Estante, um nome de 2 linhas mostra o começo de uma
+- Na grade da Estante, um nome de 2 linhas mostrava o começo de uma
   terceira na prévia web ("JoJo's Bizarre Adventure: Steel Ball Run").
-  Já acontecia antes deste passo; falta ver se acontece no aparelho.
+  Tratado no complemento abaixo.
+
+## Complemento: o nome na grade
+
+O nome da obra e o da pasta, na grade, têm no máximo duas linhas e a altura
+mínima de 34, mas não tinham a altura de linha. Na Archivo 13, a linha
+ficava com cerca de 14: duas somavam 28, e os 6 que sobravam na caixa
+mostravam o topo da terceira. Em 412 acontecia com "JoJo's Bizarre
+Adventure: Steel Ball Run"; em 320, também com "Tensei Shitara Slime datta
+Ken", "Gavião Arqueiro" e "Secretly More Powerful…".
+
+- **O nome ganha a linha de 17**, em `CartaoDeGrade` e em `PastaDeGrade`:
+  duas linhas dão os 34 da altura mínima. As reticências caem no fim da
+  segunda linha, e nada da terceira aparece.
+- A distância até a linha do progresso não muda.
+
+No aparelho, o corte em duas linhas é feito na montagem do texto, e o
+vazamento talvez não aparecesse. A linha de 17 deixa as duas linhas iguais
+nos dois lugares.
 
 ## Testes
 
 - `topo-e-abas.test.tsx`: o título de seção abre 12 acima dele (era 8).
 - O resto da suíte passou sem mudança.
+- No complemento, `estante-tela.test.tsx`: na grade, o nome da obra e o da
+  pasta têm duas linhas, e a altura mínima é igual a duas vezes a altura de
+  linha.
 
 ## Rollback
 
