@@ -11,6 +11,7 @@
 import {
   avancoDe,
   casarComEstante,
+  temporadaFixaDe,
   type Casamento,
   type ContextoDeCasamento,
   type ObraParaCasar,
@@ -121,14 +122,13 @@ function tituloBateAproximado(alvo: string, ep: EpisodioCatalogo): boolean {
   );
 }
 
-// Determina a temporada provável de uma obra a partir de `obra.temporada`,
+// Determina a temporada provável de uma obra a partir de `temporadaFixaDe`,
 // `obra.volumes` e `obra.chapter + 1`.
 export function temporadaAtualDaObra(
   obra: Pick<ObraParaCasar, "temporada" | "volumes" | "chapter">
 ): number {
-  if (obra.temporada !== null && Number.isInteger(obra.temporada) && obra.temporada >= 1) {
-    return obra.temporada;
-  }
+  const fixa = temporadaFixaDe(obra);
+  if (fixa !== null) return fixa;
   if (obra.volumes.length > 0) {
     const ordenadas = [...obra.volumes].sort((a, b) => a.v - b.v);
     const proximo = obra.chapter + 1;
@@ -144,19 +144,19 @@ export function temporadaAtualDaObra(
 }
 
 // Calcula quais temporadas buscar no TMDB em ordem econômica:
-// a temporada provável primeiro e, se estiver no fim da faixa, a próxima.
+// a temporada provável primeiro e, se estiver no fim da faixa e ela existir no
+// mapa, a próxima (evita pedir temporada futura/inexistente em séries encerradas).
 export function temporadasParaCache(
   obra: Pick<ObraParaCasar, "temporada" | "volumes" | "chapter">
 ): number[] {
-  if (obra.temporada !== null && Number.isInteger(obra.temporada) && obra.temporada >= 1) {
-    return [obra.temporada];
-  }
+  const fixa = temporadaFixaDe(obra);
+  if (fixa !== null) return [fixa];
   if (obra.volumes.length > 0) {
     const ordenadas = [...obra.volumes].sort((a, b) => a.v - b.v);
     const atualNum = temporadaAtualDaObra(obra);
     const atual = ordenadas.find((f) => f.v === atualNum) ?? ordenadas[ordenadas.length - 1]!;
     const resultado = [atual.v];
-    if (atual.ate - obra.chapter <= 2) {
+    if (atual.ate - obra.chapter <= 2 && ordenadas.some((f) => f.v === atual.v + 1)) {
       resultado.push(atual.v + 1);
     }
     return resultado;
@@ -165,14 +165,14 @@ export function temporadasParaCache(
 }
 
 // Lista todas as temporadas candidatas para busca progressiva (HBO Max):
-// primeiro a provável, depois a próxima, depois as demais em `obra.volumes`.
+// primeiro a provável, depois a próxima (se existir), depois as demais em `obra.volumes`.
 export function temporadasEmOrdemDeBusca(
   obra: Pick<ObraParaCasar, "temporada" | "volumes" | "chapter">
 ): number[] {
   const iniciais = temporadasParaCache(obra);
   const vistas = new Set(iniciais);
   const todas = [...iniciais];
-  if (obra.temporada === null && obra.volumes.length > 0) {
+  if (temporadaFixaDe(obra) === null && obra.volumes.length > 0) {
     for (const f of [...obra.volumes].sort((a, b) => a.v - b.v)) {
       if (f.v >= 1 && !vistas.has(f.v)) {
         vistas.add(f.v);
@@ -188,7 +188,7 @@ function episodioEsperadoNaTemporada(
   temporada: number
 ): number {
   const proximo = obra.chapter + 1;
-  if (obra.temporada !== null || obra.volumes.length === 0) return proximo;
+  if (temporadaFixaDe(obra) !== null || obra.volumes.length === 0) return proximo;
   const faixa = obra.volumes.find((f) => f.v === temporada);
   if (!faixa) return proximo;
   return proximo - faixa.de + 1;
@@ -201,11 +201,10 @@ export function resolverEpisodioDaObra<O extends ObraParaCasar>(
   episodios: readonly EpisodioCatalogo[]
 ): ResolucaoDeCatalogo<O> {
   const tmdbId = obra.tmdbId ?? null;
+  const fixa = temporadaFixaDe(obra);
   const temporadaAtual = temporadaAtualDaObra(obra);
   const epsDaObra = tmdbId
-    ? episodios.filter(
-        (ep) => ep.tmdbId === tmdbId && (obra.temporada === null || ep.temporada === obra.temporada)
-      )
+    ? episodios.filter((ep) => ep.tmdbId === tmdbId && (fixa === null || ep.temporada === fixa))
     : [];
 
   const alvo = a.tituloDoEpisodio ? normalizar(a.tituloDoEpisodio) : "";
@@ -278,12 +277,7 @@ export function resolverEpisodioDaObra<O extends ObraParaCasar>(
   }
 
   // Nível 3a — Episódio genérico ("Episódio 1") sem temporada em série multi-temporada
-  if (
-    a.episodio !== null &&
-    a.temporada === null &&
-    obra.temporada === null &&
-    obra.volumes.length > 1
-  ) {
+  if (a.episodio !== null && a.temporada === null && fixa === null && obra.volumes.length > 1) {
     const faixaAtual = obra.volumes.find((f) => f.v === temporadaAtual);
     const totalNaFaixa = faixaAtual ? faixaAtual.ate - faixaAtual.de + 1 : null;
     const epCatalogo = epsDaTemporadaAtual.find((ep) => ep.episodio === a.episodio);
@@ -336,7 +330,8 @@ export function resolverEpisodioDaObra<O extends ObraParaCasar>(
 }
 
 function podeTerTemporada(obra: ObraParaCasar, temporada: number): boolean {
-  if (obra.temporada !== null && obra.temporada !== temporada) return false;
+  const fixa = temporadaFixaDe(obra);
+  if (fixa !== null && fixa !== temporada) return false;
   if (obra.volumes.length > 0) {
     const maior = Math.max(...obra.volumes.map((f) => f.v));
     if (maior < temporada) return false;
@@ -550,7 +545,8 @@ export function resolverCrunchyroll<O extends ObraParaCasar>(
     const obrasDoTmdb = porTmdb.get(ep.tmdbId);
     if (!obrasDoTmdb) continue;
     for (const obra of obrasDoTmdb) {
-      if (obra.temporada !== null && obra.temporada !== ep.temporada) continue;
+      const fixa = temporadaFixaDe(obra);
+      if (fixa !== null && fixa !== ep.temporada) continue;
       pares.push({ obra, ep });
     }
   }
@@ -637,9 +633,13 @@ export function casarPorCatalogo<O extends ObraParaCasar>(
     const semTemporadaEmMulti =
       a.temporada === null &&
       a.episodio !== null &&
-      base.obra.temporada === null &&
+      temporadaFixaDe(base.obra) === null &&
       base.obra.volumes.length > 1;
-    if (base.avanco.tipo === "sem-numero" || semTemporadaEmMulti) {
+    const precisaDeNumero =
+      base.avanco.tipo === "sem-numero" &&
+      base.avanco.razao !== "temporada-fixa" &&
+      base.avanco.razao !== "sem-mapa";
+    if (precisaDeNumero || semTemporadaEmMulti) {
       const res = resolverEpisodioDaObra(a, base.obra, episodiosLocais);
       return paraCasamento(a, res, base);
     }

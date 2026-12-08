@@ -566,4 +566,109 @@ describe("sincronizarCatalogoLocal e buscarCatalogoSobDemanda", () => {
     // Buscou T1, não achou, buscou T2, achou e parou antes de T3!
     expect(temporadasChamadas).toEqual([1, 2]);
   });
+
+  test("temporadasParaCache não pede temporada além do mapa e ignora temporada fixa em obra multi-temporada", () => {
+    const mapa7 = Array.from({ length: 7 }, (_, i) => ({
+      v: i + 1,
+      de: i * 20 + 1,
+      ate: (i + 1) * 20,
+    }));
+    // Na última temporada (T7 ep. 139), não pede T8 inexistente
+    expect(temporadasParaCache({ temporada: null, volumes: mapa7, chapter: 139 })).toEqual([7]);
+    // Com temporada: 1 por engano mas mapa de 7 temporadas e ep. 105 (T6), busca T6
+    expect(temporadasParaCache({ temporada: 1, volumes: mapa7, chapter: 105 })).toEqual([6]);
+  });
+
+  test("economia HBO Max: não chama TMDB sem título/duração, nem em conflito de temporada fixa, e limita varredura a 2 temporadas", async () => {
+    const { limparCacheDeTemporadasEmMemoria, podeBuscarEpisodioNoCatalogo } = jest.requireActual<
+      typeof import("@/recursos/assistindo/catalogo")
+    >("@/recursos/assistindo/catalogo");
+    limparCacheDeTemporadasEmMemoria();
+
+    const banco = bancoDeTeste();
+    const repo = criarRepositorioDeAssistindo(banco, () => 10_000);
+    await repo.preparar();
+    await repo.salvarTmdbObras("u1", [{ obraId: "s1", tmdbId: "888", aliases: [] }], 10_000);
+
+    const chamadas: number[] = [];
+    const fonte: FonteDaDescoberta = {
+      rpc: async () => ({ data: null, error: null }),
+      midia: async () => ({ data: null, error: null }),
+      midias: async () => ({ data: [], error: null }),
+      invocar: async (_fn, corpo) => {
+        chamadas.push(Number(corpo.temporada));
+        return { data: { episodios: [] }, error: null };
+      },
+    };
+
+    const serieLonga = obraCompleta({
+      id: "s1",
+      name: "Série Longa",
+      chapter: 5,
+      volumes: Array.from({ length: 12 }, (_, i) => ({
+        v: i + 1,
+        de: i * 10 + 1,
+        ate: (i + 1) * 10,
+      })),
+    });
+
+    // 1) Sem título nem duração (trailer/preview na HBO Max): 0 chamadas
+    const trailer = toque({
+      streaming: "max",
+      serie: "Série Longa",
+      tituloDoEpisodio: null,
+      duracaoMs: null,
+    });
+    const baseTrailer = casarComEstante(trailer, [serieLonga]);
+    expect(podeBuscarEpisodioNoCatalogo(trailer, baseTrailer)).toBe(false);
+    await buscarCatalogoSobDemanda(
+      "u1",
+      trailer,
+      [serieLonga],
+      baseTrailer,
+      repo,
+      fonte,
+      () => 10_000
+    );
+    expect(chamadas).toEqual([]);
+
+    // 2) Conflito de temporada fixa (obra T1 sem mapa, streaming T2E1): 0 chamadas
+    const obraT1 = obraCompleta({ id: "s2", name: "Obra T1", temporada: 1, volumes: [] });
+    const t2 = toque({ streaming: "disney", serie: "Obra T1", temporada: 2, episodio: 1 });
+    const baseT1 = casarComEstante(t2, [obraT1]);
+    expect(podeBuscarEpisodioNoCatalogo(t2, baseT1)).toBe(false);
+    await buscarCatalogoSobDemanda("u1", t2, [obraT1], baseT1, repo, fonte, () => 10_000);
+    expect(chamadas).toEqual([]);
+
+    // 3) HBO Max com título que não bate: limita a 2 temporadas (e cacheia resposta vazia)
+    const especial = toque({
+      streaming: "max",
+      serie: "Série Longa",
+      tituloDoEpisodio: "Especial de Natal",
+    });
+    const baseEspecial = casarComEstante(especial, [serieLonga]);
+    await buscarCatalogoSobDemanda(
+      "u1",
+      especial,
+      [serieLonga],
+      baseEspecial,
+      repo,
+      fonte,
+      () => 10_000
+    );
+    expect(chamadas).toEqual([1, 2]);
+
+    // 4) Segunda tentativa logo depois: T1 e T2 estão no cache negativo de 24h → 0 chamadas ao TMDB
+    chamadas.length = 0;
+    await buscarCatalogoSobDemanda(
+      "u1",
+      especial,
+      [serieLonga],
+      baseEspecial,
+      repo,
+      fonte,
+      () => 20_000
+    );
+    expect(chamadas).toEqual([]);
+  });
 });

@@ -1,5 +1,10 @@
 import { selecao } from "@/dados/esquema";
-import type { Casamento, ObraParaCasar, OQueTocou } from "@/nucleo/casarComEstante";
+import {
+  temporadaFixaDe,
+  type Casamento,
+  type ObraParaCasar,
+  type OQueTocou,
+} from "@/nucleo/casarComEstante";
 import {
   resolverEpisodioDaObra,
   resolverObraPorEpisodio,
@@ -21,7 +26,43 @@ const TIPOS_COM_EPISODIO = new Set(["serie", "anime", "dorama"]);
 const LOTE_MIDIAS = 50;
 // Limita quantas temporadas e buscas de tmdbId novas são feitas por ciclo.
 const MAX_TEMPORADAS_POR_CICLO = 6;
+// Na busca sob demanda (HBO Max sem T:E), varre no máximo 2 temporadas novas
+// (atual + próxima) — ou 3 quando a obra ainda está no ep. 0 — evitando
+// disparar até 12 chamadas ao TMDB por episódio com título divergente/especial.
+const MAX_TEMPORADAS_SOB_DEMANDA_HBO = 2;
+const MAX_TEMPORADAS_SOB_DEMANDA_HBO_INICIO = 3;
 const MAX_BUSCAS_TMDB_POR_CICLO = 4;
+const TTL_TEMPORADA_VAZIA_MS = 24 * 60 * 60_000;
+
+// Deduplicação em voo por `tmdbId:temporada` (evita chamadas paralelas entre
+// pré-aquecimento e Estágio 2) e cache negativo para temporadas vazias/404.
+const temporadasEmVoo = new Map<string, Promise<boolean>>();
+const temporadasVazias = new Map<string, number>();
+
+export function limparCacheDeTemporadasEmMemoria(): void {
+  temporadasEmVoo.clear();
+  temporadasVazias.clear();
+}
+
+export function podeBuscarEpisodioNoCatalogo(
+  a: OQueTocou,
+  base: Casamento<ObraParaCasar>
+): boolean {
+  if (base.situacao === "casou" && base.avanco.tipo === "sem-numero") {
+    if (base.avanco.razao === "temporada-fixa" || base.avanco.razao === "sem-mapa") {
+      return false;
+    }
+    if (a.episodio !== null) return false;
+    const temTitulo = Boolean(a.tituloDoEpisodio && a.tituloDoEpisodio.trim());
+    const temDuracao = a.duracaoMs !== null && a.duracaoMs !== undefined && a.duracaoMs > 0;
+    return temTitulo || temDuracao;
+  }
+  if (base.situacao === "sem-nome") {
+    if (!a.serie && a.temporada !== null && a.episodio !== null) return true;
+    if (!a.serie && a.tituloDoEpisodio && a.tituloDoEpisodio.trim()) return true;
+  }
+  return false;
+}
 
 type LinhaDeMidiaAlias = {
   id?: unknown;
@@ -60,7 +101,8 @@ function podeTerTemporada(
   obra: Pick<ObraParaCasar, "temporada" | "volumes">,
   temporada: number
 ): boolean {
-  if (obra.temporada !== null && obra.temporada !== temporada) return false;
+  const fixa = temporadaFixaDe(obra);
+  if (fixa !== null && fixa !== temporada) return false;
   if (obra.volumes.length > 0) {
     const maior = Math.max(...obra.volumes.map((f) => f.v));
     if (maior < temporada) return false;
@@ -104,13 +146,31 @@ async function buscarESalvarTemporada(
   fonte: FonteDaDescoberta,
   momento: number
 ): Promise<boolean> {
+  const chave = `${tmdbId}:${temporada}`;
+  const vaziaEm = temporadasVazias.get(chave);
+  if (vaziaEm !== undefined && momento - vaziaEm < TTL_TEMPORADA_VAZIA_MS) return false;
   if (await repo.temporadaFresca(tmdbId, temporada, momento)) return false;
-  const { data, error } = await fonte.invocar("buscar-tmdb", { tmdbId, temporada });
-  if (error) return false;
-  const episodios = lerEpisodiosDaResposta(data);
-  if (episodios.length === 0) return false;
-  await repo.salvarEpisodiosTemporada(tmdbId, temporada, episodios, momento);
-  return true;
+
+  const pendente = temporadasEmVoo.get(chave);
+  if (pendente) return pendente;
+
+  const promessa = (async () => {
+    const { data, error } = await fonte.invocar("buscar-tmdb", { tmdbId, temporada });
+    if (error) return false;
+    const episodios = lerEpisodiosDaResposta(data);
+    if (episodios.length === 0) {
+      temporadasVazias.set(chave, momento);
+      return false;
+    }
+    temporadasVazias.delete(chave);
+    await repo.salvarEpisodiosTemporada(tmdbId, temporada, episodios, momento);
+    return true;
+  })().finally(() => {
+    temporadasEmVoo.delete(chave);
+  });
+
+  temporadasEmVoo.set(chave, promessa);
+  return promessa;
 }
 
 // Resolve `tmdb_id` + aliases para obras sem `tmdb_id` em `midias` (animes do
@@ -311,7 +371,11 @@ export async function buscarCatalogoSobDemanda(
   const tmdbObras = await repo.lerTmdbObras(userId);
   let atualizouEpisodios = false;
 
-  // HBO Max / app com série sem T:E: busca progressiva temporada a temporada.
+  if (!podeBuscarEpisodioNoCatalogo(a, base)) {
+    return { aliases, tmdbObras, atualizouEpisodios };
+  }
+
+  // HBO Max / app com série sem T:E: busca progressiva em janela curta.
   if (base.situacao === "casou" && base.avanco.tipo === "sem-numero") {
     const obra = obras.find((o) => o.id === base.obra.id);
     if (!obra) return { aliases, tmdbObras, atualizouEpisodios };
@@ -320,9 +384,11 @@ export async function buscarCatalogoSobDemanda(
     if (!tmdbId) return { aliases, tmdbObras, atualizouEpisodios };
 
     const obraEnriquecida: ObraParaCasar = { ...base.obra, tmdbId };
+    const limiteTemporadas =
+      obra.chapter === 0 ? MAX_TEMPORADAS_SOB_DEMANDA_HBO_INICIO : MAX_TEMPORADAS_SOB_DEMANDA_HBO;
     let buscadas = 0;
     for (const temporada of temporadasEmOrdemDeBusca(obra)) {
-      if (buscadas >= MAX_TEMPORADAS_POR_CICLO) break;
+      if (buscadas >= limiteTemporadas) break;
       if (!(await repo.temporadaFresca(tmdbId, temporada, momento))) {
         buscadas += 1;
         if (await buscarESalvarTemporada(tmdbId, temporada, repo, fonte, momento)) {
