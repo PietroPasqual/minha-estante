@@ -15,7 +15,7 @@ import {
   tagDoLote,
 } from "@/nucleo/organizarEmLote";
 import { pedidoDosParams } from "@/nucleo/irParaEstante";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   BackHandler,
   FlatList,
@@ -33,6 +33,7 @@ import { BarraDeSelecao, Marcavel } from "@/componentes/BarraDeSelecao";
 import { CartaoDaObra, CartaoDeGrade } from "@/componentes/CartaoDaObra";
 import { CartaoDePasta, PastaDeGrade } from "@/componentes/CartaoDePasta";
 import { Deslizavel } from "@/componentes/Deslizavel";
+import { Esqueleto } from "@/componentes/Esqueleto";
 import { Chip, FiltrosDaEstante, type MudancaDeFiltro } from "@/componentes/FiltrosDaEstante";
 import {
   IconeBusca,
@@ -86,7 +87,7 @@ import {
   type AvisoDoLote,
 } from "@/recursos/estante/avisoDoAvanco";
 import { ESPERAS_DA_RELEITURA } from "@/recursos/conquistas/useConquistasDaConta";
-import { ouvirEstante } from "@/recursos/estante/avisos";
+import { ouvirEstante, versaoDaEstante } from "@/recursos/estante/avisos";
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { PASTA_VAZIA, mensagemDeVazio, type Vazio } from "@/recursos/estante/vazio";
@@ -154,9 +155,12 @@ export default function Estante() {
   // vezes; o aviso some na primeira que der certo.
   const tentativas = useRef(0);
   const [releitura, setReleitura] = useState(0);
+  const [focada, setFocada] = useState(true);
+  const versaoLidaRef = useRef<{ userId: string; versao: number } | null>(null);
 
   const recarregar = useCallback(async () => {
     if (!userId) return;
+    versaoLidaRef.current = { userId, versao: versaoDaEstante(userId) };
     try {
       const repo = await obterRepositorio();
       setTodas(await repo.todas(userId));
@@ -222,8 +226,15 @@ export default function Estante() {
   // Ao voltar do detalhe, o que mudou lá (favorito, status, nota) aparece.
   useFocusEffect(
     useCallback(() => {
-      void recarregar();
-    }, [recarregar])
+      setFocada(true);
+      if (userId) {
+        const v = versaoDaEstante(userId);
+        if (versaoLidaRef.current?.userId !== userId || versaoLidaRef.current.versao !== v) {
+          void recarregar();
+        }
+      }
+      return () => setFocada(false);
+    }, [recarregar, userId])
   );
 
   // A descida e a troca de id gravam em segundo plano (avisos.ts).
@@ -276,9 +287,19 @@ export default function Estante() {
     }, [selecionando, pasta])
   );
 
+  const buscaAdiada = useDeferredValue(criterios.busca ?? "");
+  const criteriosFiltrados = useMemo(
+    () => ({ ...criterios, busca: buscaAdiada }),
+    [criterios, buscaAdiada]
+  );
+
   const visiveis = useMemo(
-    () => ordemEstavel.aplicar(filtrarObras(todas, criterios), chaveDoContexto(criterios)),
-    [todas, criterios, ordemEstavel]
+    () =>
+      ordemEstavel.aplicar(
+        filtrarObras(todas, criteriosFiltrados),
+        chaveDoContexto(criteriosFiltrados)
+      ),
+    [todas, criteriosFiltrados, ordemEstavel]
   );
 
   const naPasta = useMemo(
@@ -331,98 +352,172 @@ export default function Estante() {
     }
   }
 
-  const mudar = (mudanca: MudancaDeFiltro & { aba?: NomeDeAba; busca?: string }) =>
-    setCriterios((c) => ({ ...c, ...mudanca }));
-  const limpar = () => setCriterios((c) => ({ ...c, tipo: "", tags: [], notaMin: 0, busca: "" }));
+  const mudar = useCallback(
+    (mudanca: MudancaDeFiltro & { aba?: NomeDeAba; busca?: string }) =>
+      setCriterios((c) => ({ ...c, ...mudanca })),
+    []
+  );
+  const limpar = useCallback(
+    () => setCriterios((c) => ({ ...c, tipo: "", tags: [], notaMin: 0, busca: "" })),
+    []
+  );
 
-  const abrir = (obra: Obra) => router.push({ pathname: "/obra/[id]", params: { id: obra.id } });
+  const abrir = useCallback(
+    (obra: Obra) => router.push({ pathname: "/obra/[id]", params: { id: obra.id } }),
+    [router]
+  );
+
+  const atualizarObra = useCallback(
+    async (obraId: string) => {
+      if (!userId) return;
+      const repo = await obterRepositorio();
+      if (typeof repo.porId !== "function") {
+        await recarregar();
+        return;
+      }
+      const atualizada = await repo.porId(userId, obraId);
+      if (atualizada) {
+        setTodas((atuais) => atuais.map((o) => (o.id === atualizada.id ? atualizada : o)));
+      }
+    },
+    [userId, recarregar]
+  );
 
   // ---------- erro dito, e não só registrado ----------
   // A gravação é local e quase nunca falha; quando falhar, a pessoa
   // precisa saber que o toque não ficou (regra 5).
-  const comRepo = async (
-    oque: string,
-    tarefa: (
-      repo: Awaited<ReturnType<typeof obterRepositorio>>
-    ) => Promise<AvisoDoLote | null | void>
-  ) => {
-    if (!userId) return;
-    try {
-      const novo = await tarefa(await obterRepositorio());
-      setAviso(novo ?? null);
-      await recarregar();
-    } catch (erro) {
-      registrar.erro(`não foi possível salvar ${oque}`, erro);
-      setAviso({ texto: `Não foi possível salvar ${oque}. Tente de novo.` });
-    }
-  };
+  const comRepo = useCallback(
+    async (
+      oque: string,
+      tarefa: (
+        repo: Awaited<ReturnType<typeof obterRepositorio>>
+      ) => Promise<AvisoDoLote | null | void>,
+      obraId?: string
+    ) => {
+      if (!userId) return;
+      try {
+        const novo = await tarefa(await obterRepositorio());
+        setAviso(novo ?? null);
+        if (obraId) {
+          await atualizarObra(obraId);
+        } else {
+          await recarregar();
+        }
+      } catch (erro) {
+        registrar.erro(`não foi possível salvar ${oque}`, erro);
+        setAviso({ texto: `Não foi possível salvar ${oque}. Tente de novo.` });
+      }
+    },
+    [userId, atualizarObra, recarregar]
+  );
 
   // As regras de fim moram no repositório (ADR 0028); aqui só se conta o
   // resultado: chegou ao fim (com desfazer), esbarrou no total, está travada.
-  const avancar = (obra: Obra) => {
-    void Haptics.selectionAsync();
-    void comRepo("o capítulo", async (repo) => {
-      const novo = avisoDoAvanco(obra, await repo.avancar(userId as string, obra.id));
-      return novo && doAviso(novo, obra.id);
-    });
-  };
+  const avancar = useCallback(
+    (obra: Obra) => {
+      void Haptics.selectionAsync();
+      void comRepo(
+        "o capítulo",
+        async (repo) => {
+          const res = await repo.avancar(userId as string, obra.id);
+          if (res.mudou) {
+            setNovidades((atuais) => {
+              if (!(obra.id in atuais)) return atuais;
+              const copia = { ...atuais };
+              delete copia[obra.id];
+              return copia;
+            });
+          }
+          const novo = avisoDoAvanco(obra, res);
+          return novo && doAviso(novo, obra.id);
+        },
+        obra.id
+      );
+    },
+    [comRepo, userId]
+  );
 
-  const reler = (obra: Obra) => {
-    void Haptics.selectionAsync();
-    void comRepo("o recomeço", async (repo) => {
-      const { mudanca, volta } = await repo.reler(userId as string, obra.id);
-      return doAviso(avisoDoReler(obra, mudanca.releituras, volta), obra.id);
-    });
-  };
+  const reler = useCallback(
+    (obra: Obra) => {
+      void Haptics.selectionAsync();
+      void comRepo(
+        "o recomeço",
+        async (repo) => {
+          const { mudanca, volta } = await repo.reler(userId as string, obra.id);
+          return doAviso(avisoDoReler(obra, mudanca.releituras, volta), obra.id);
+        },
+        obra.id
+      );
+    },
+    [comRepo, userId]
+  );
 
-  const desfazer = (voltas: NonNullable<AvisoDoLote["voltas"]>) => {
-    void Haptics.selectionAsync();
-    void comRepo("o desfazer", async (repo) => {
-      await repo.desfazerTodas(userId as string, voltas);
-    });
-  };
+  const desfazer = useCallback(
+    (voltas: NonNullable<AvisoDoLote["voltas"]>) => {
+      void Haptics.selectionAsync();
+      void comRepo("o desfazer", async (repo) => {
+        await repo.desfazerTodas(userId as string, voltas);
+      });
+    },
+    [comRepo, userId]
+  );
 
   // ---------- o deslize para a esquerda (Passo 16w, ADR 0072) ----------
   // A mesma gravação da barra da seleção, para uma obra só — com as
   // mesmas regras (a obra que acabou os capítulos não troca de status) —,
   // e com o "Desfazer" que o lote não tem.
-  const mover = (obra: Obra, destino: NomeDeStatus) => {
-    void Haptics.selectionAsync();
-    void comRepo("o status", async (repo) =>
-      avisoDaMudanca(
-        obra,
-        STATUS[destino].label,
-        await repo.mudarEmLote(userId as string, [obra.id], { status: destino })
-      )
-    );
-  };
+  const mover = useCallback(
+    (obra: Obra, destino: NomeDeStatus) => {
+      void Haptics.selectionAsync();
+      void comRepo(
+        "o status",
+        async (repo) =>
+          avisoDaMudanca(
+            obra,
+            STATUS[destino].label,
+            await repo.mudarEmLote(userId as string, [obra.id], { status: destino })
+          ),
+        obra.id
+      );
+    },
+    [comRepo, userId]
+  );
 
-  const favoritar = (obra: Obra) => {
-    void Haptics.selectionAsync();
-    void comRepo("o favorito", async (repo) => {
-      await repo.mudarCampos(userId as string, obra.id, { favorite: !obra.favorite });
-    });
-  };
+  const favoritar = useCallback(
+    (obra: Obra) => {
+      void Haptics.selectionAsync();
+      void comRepo(
+        "o favorito",
+        async (repo) => {
+          await repo.mudarCampos(userId as string, obra.id, { favorite: !obra.favorite });
+        },
+        obra.id
+      );
+    },
+    [comRepo, userId]
+  );
 
   // ---------- a seleção ----------
   // Segurar um card entra no modo e já marca aquele; o "Selecionar" do
   // cabeçalho entra sem marcar nada — é a porta de quem usa leitor de tela
   // ou não consegue segurar (na web, o `selecionarPrimeira`).
-  const segurar = (obra: Obra) => {
+  const segurar = useCallback((obra: Obra) => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setSelecionando(true);
     setMarcadas((atuais) => (atuais.includes(obra.id) ? atuais : [...atuais, obra.id]));
-  };
-  const alternarMarca = (obra: Obra) => {
+  }, []);
+  const alternarMarca = useCallback((obra: Obra) => {
     void Haptics.selectionAsync();
     setMarcadas((atuais) =>
       atuais.includes(obra.id) ? atuais.filter((id) => id !== obra.id) : [...atuais, obra.id]
     );
-  };
-  const sairDaSelecao = () => {
+  }, []);
+  const sairDaSelecao = useCallback(() => {
     setSelecionando(false);
     setMarcadas([]);
-  };
+  }, []);
+
+  const abrirPasta = useCallback((serie: string) => setPasta(serie), []);
 
   // A seleção é limpa ANTES de gravar, como na web: o lote age sobre o que
   // estava marcado no toque.
@@ -499,10 +594,91 @@ export default function Estante() {
             )
           );
   const larguraDaGrade = Math.floor((width - espaco.margem * 2 - espaco.padrao * 2) / 3);
+  const marcadasSet = useMemo(() => new Set(marcadas), [marcadas]);
+
+  const alturaDaGrade = Math.round(larguraDaGrade * 1.5) + 68;
+  const getItemLayout = useMemo(() => {
+    if (modo === "lombada") {
+      const altura = 116;
+      const passo = altura + espaco.apertado;
+      return (_data: ArrayLike<EntradaDaEstante<Obra>> | null | undefined, index: number) => ({
+        length: altura,
+        offset: passo * index,
+        index,
+      });
+    }
+    if (modo === "grade") {
+      const passo = alturaDaGrade + espaco.padrao;
+      return (_data: ArrayLike<EntradaDaEstante<Obra>> | null | undefined, index: number) => ({
+        length: alturaDaGrade,
+        offset: passo * index,
+        index,
+      });
+    }
+    return undefined;
+  }, [modo, alturaDaGrade]);
+
+  const abrirFiltros = useCallback(() => setFiltrosAbertos(true), []);
+  const entrarEmSelecao = useCallback(() => setSelecionando(true), []);
+  const fecharPasta = useCallback(() => setPasta(null), []);
+
+  const abaAtiva = criterios.aba ?? "todos";
+  const ocultarStatus = naPasta === null && abaAtiva !== "todos" && abaAtiva !== "favoritos";
+
+  const renderItem = useCallback(
+    ({ item: entrada }: { item: EntradaDaEstante<Obra> }) => {
+      if (entrada.tipo === "pasta") {
+        return (
+          <ItemPasta
+            serie={entrada.serie}
+            membros={entrada.membros}
+            modo={modo}
+            larguraDaGrade={larguraDaGrade}
+            aoAbrir={abrirPasta}
+          />
+        );
+      }
+      const item = entrada.it;
+      return (
+        <ItemObra
+          obra={item}
+          modo={modo}
+          larguraDaGrade={larguraDaGrade}
+          selecionando={selecionando}
+          marcada={marcadasSet.has(item.id)}
+          novos={novidades[item.id]}
+          ocultarStatus={ocultarStatus}
+          aoAbrir={abrir}
+          aoAvancar={avancar}
+          aoReler={reler}
+          aoFavoritar={favoritar}
+          aoMover={mover}
+          aoSegurar={segurar}
+          aoAlternarMarca={alternarMarca}
+        />
+      );
+    },
+    [
+      modo,
+      larguraDaGrade,
+      selecionando,
+      marcadasSet,
+      novidades,
+      ocultarStatus,
+      abrirPasta,
+      abrir,
+      avancar,
+      reler,
+      favoritar,
+      mover,
+      segurar,
+      alternarMarca,
+    ]
+  );
 
   return (
     <View style={{ flex: 1, backgroundColor: cor.paper }}>
-      <Masthead titulo="Estante" naAba />
+      <Masthead titulo="Estante" naAba ativa={focada} />
       <FlatList
         key={`${modo}-${colunas}`}
         data={itens}
@@ -511,6 +687,9 @@ export default function Estante() {
         keyboardShouldPersistTaps="handled"
         refreshControl={PUXAR_LIGADO ? <ControleDeAtualizar {...puxar} /> : undefined}
         initialNumToRender={modo === "lombada" ? 60 : 10}
+        windowSize={7}
+        maxToRenderPerBatch={8}
+        getItemLayout={getItemLayout}
         // O "+" de adicionar saiu do canto da lista e foi para o meio da
         // barra de abas (ADR 0062): o fim da lista não guarda mais lugar
         // para ele.
@@ -523,6 +702,7 @@ export default function Estante() {
           colunas > 1 ? { gap: modo === "grade" ? espaco.padrao : espaco.apertado } : undefined
         }
         ItemSeparatorComponent={modo === "lombada" ? SeparadorCurto : SeparadorPadrao}
+        ListEmptyComponent={carregando && todas.length === 0 ? <EsqueletoDaEstante /> : undefined}
         ListHeaderComponentStyle={{ marginBottom: espaco.padrao }}
         ListHeaderComponent={
           <CabecalhoDaEstante
@@ -539,104 +719,12 @@ export default function Estante() {
             aoMudar={mudar}
             aoLimpar={limpar}
             aoModo={setModo}
-            aoAbrirFiltros={() => setFiltrosAbertos(true)}
-            aoSelecionar={() => setSelecionando(true)}
-            aoFecharPasta={() => setPasta(null)}
+            aoAbrirFiltros={abrirFiltros}
+            aoSelecionar={entrarEmSelecao}
+            aoFecharPasta={fecharPasta}
           />
         }
-        renderItem={({ item: entrada }) => {
-          if (entrada.tipo === "pasta") {
-            const abrirPasta = () => setPasta(entrada.serie);
-            return modo === "grade" ? (
-              <PastaDeGrade
-                serie={entrada.serie}
-                membros={entrada.membros}
-                largura={larguraDaGrade}
-                aoAbrir={abrirPasta}
-              />
-            ) : (
-              <CartaoDePasta serie={entrada.serie} membros={entrada.membros} aoAbrir={abrirPasta} />
-            );
-          }
-          const item = entrada.it;
-          if (modo === "lista" && !selecionando) {
-            const destino = destinoPelaEsquerda(item);
-            const paraODestino = destino ? `Mover para ${STATUS[destino].label}` : null;
-            return (
-              <Deslizavel
-                testID={`deslize-${item.id}`}
-                direita={
-                  avancaPelaDireita(item)
-                    ? {
-                        rotulo: `+1 ${tipoDe(item).unidade}`,
-                        fundo: cor.ink,
-                        tinta: cor.paper,
-                        aoSoltar: () => avancar(item),
-                      }
-                    : null
-                }
-                esquerda={
-                  destino
-                    ? {
-                        rotulo: STATUS[destino].label,
-                        fundo: cor[tokensDeStatus[destino].cor],
-                        tinta: cor.sobreStatus,
-                        aoSoltar: () => mover(item, destino),
-                      }
-                    : null
-                }
-              >
-                <CartaoDaObra
-                  obra={item}
-                  aoAbrir={() => abrir(item)}
-                  aoAvancar={() => avancar(item)}
-                  aoReler={() => reler(item)}
-                  aoFavoritar={() => favoritar(item)}
-                  aoSegurar={() => segurar(item)}
-                  novos={novidades[item.id]}
-                  acaoAcessivel={
-                    destino && paraODestino
-                      ? { rotulo: paraODestino, aoAcionar: () => mover(item, destino) }
-                      : undefined
-                  }
-                />
-              </Deslizavel>
-            );
-          }
-          const cartao =
-            modo === "lista" ? (
-              <CartaoDaObra
-                obra={item}
-                aoAbrir={() => abrir(item)}
-                aoAvancar={() => avancar(item)}
-                aoReler={() => reler(item)}
-                aoFavoritar={() => favoritar(item)}
-                aoSegurar={() => segurar(item)}
-                novos={novidades[item.id]}
-              />
-            ) : modo === "grade" ? (
-              <CartaoDeGrade
-                obra={item}
-                largura={larguraDaGrade}
-                aoAbrir={() => abrir(item)}
-                aoFavoritar={() => favoritar(item)}
-                aoSegurar={() => segurar(item)}
-              />
-            ) : (
-              <Lombada obra={item} aoAbrir={() => abrir(item)} aoSegurar={() => segurar(item)} />
-            );
-          return selecionando ? (
-            <Marcavel
-              nome={item.name}
-              marcada={marcadas.includes(item.id)}
-              aoAlternar={() => alternarMarca(item)}
-            >
-              {cartao}
-            </Marcavel>
-          ) : (
-            cartao
-          );
-        }}
+        renderItem={renderItem}
       />
       {/* ---------- o aviso fica embaixo, perto do dedo (Passo 16w, ADR 0072) ----------
           Ele morava no cabeçalho da lista. Com o deslize, o que gera aviso
@@ -679,6 +767,167 @@ export default function Estante() {
 
 const SeparadorPadrao = () => <View style={{ height: espaco.padrao }} />;
 const SeparadorCurto = () => <View style={{ height: espaco.apertado }} />;
+
+function EsqueletoDaEstante() {
+  return (
+    <View style={{ gap: espaco.padrao }}>
+      <Esqueleto altura={132} arredondamento={raio.grande} />
+      <Esqueleto altura={132} arredondamento={raio.grande} />
+      <Esqueleto altura={132} arredondamento={raio.grande} />
+    </View>
+  );
+}
+
+const ItemPasta = memo(function ItemPasta({
+  serie,
+  membros,
+  modo,
+  larguraDaGrade,
+  aoAbrir,
+}: {
+  serie: string;
+  membros: Obra[];
+  modo: Modo;
+  larguraDaGrade: number;
+  aoAbrir: (serie: string) => void;
+}) {
+  const onAbrir = useCallback(() => aoAbrir(serie), [aoAbrir, serie]);
+  return modo === "grade" ? (
+    <PastaDeGrade serie={serie} membros={membros} largura={larguraDaGrade} aoAbrir={onAbrir} />
+  ) : (
+    <CartaoDePasta serie={serie} membros={membros} aoAbrir={onAbrir} />
+  );
+});
+
+const ItemObra = memo(function ItemObra({
+  obra,
+  modo,
+  larguraDaGrade,
+  selecionando,
+  marcada,
+  novos,
+  ocultarStatus,
+  aoAbrir,
+  aoAvancar,
+  aoReler,
+  aoFavoritar,
+  aoMover,
+  aoSegurar,
+  aoAlternarMarca,
+}: {
+  obra: Obra;
+  modo: Modo;
+  larguraDaGrade: number;
+  selecionando: boolean;
+  marcada: boolean;
+  novos?: number;
+  ocultarStatus: boolean;
+  aoAbrir: (obra: Obra) => void;
+  aoAvancar: (obra: Obra) => void;
+  aoReler: (obra: Obra) => void;
+  aoFavoritar: (obra: Obra) => void;
+  aoMover: (obra: Obra, destino: NomeDeStatus) => void;
+  aoSegurar: (obra: Obra) => void;
+  aoAlternarMarca: (obra: Obra) => void;
+}) {
+  const { cor } = useTema();
+  const onAbrir = useCallback(() => aoAbrir(obra), [aoAbrir, obra]);
+  const onAvancar = useCallback(() => aoAvancar(obra), [aoAvancar, obra]);
+  const onReler = useCallback(() => aoReler(obra), [aoReler, obra]);
+  const onFavoritar = useCallback(() => aoFavoritar(obra), [aoFavoritar, obra]);
+  const onSegurar = useCallback(() => aoSegurar(obra), [aoSegurar, obra]);
+  const onAlternarMarca = useCallback(() => aoAlternarMarca(obra), [aoAlternarMarca, obra]);
+
+  const destino = modo === "lista" && !selecionando ? destinoPelaEsquerda(obra) : null;
+  const podeAvancar = modo === "lista" && !selecionando && avancaPelaDireita(obra);
+
+  const direita = useMemo(
+    () =>
+      podeAvancar
+        ? {
+            rotulo: `+1 ${tipoDe(obra).unidade}`,
+            fundo: cor.ink,
+            tinta: cor.paper,
+            aoSoltar: onAvancar,
+          }
+        : null,
+    [podeAvancar, obra, cor.ink, cor.paper, onAvancar]
+  );
+
+  const esquerda = useMemo(
+    () =>
+      destino
+        ? {
+            rotulo: STATUS[destino].label,
+            fundo: cor[tokensDeStatus[destino].cor],
+            tinta: cor.sobreStatus,
+            aoSoltar: () => aoMover(obra, destino),
+          }
+        : null,
+    [destino, cor, aoMover, obra]
+  );
+
+  const acaoAcessivel = useMemo(
+    () =>
+      destino
+        ? {
+            rotulo: `Mover para ${STATUS[destino].label}`,
+            aoAcionar: () => aoMover(obra, destino),
+          }
+        : undefined,
+    [destino, aoMover, obra]
+  );
+
+  if (modo === "lista" && !selecionando) {
+    return (
+      <Deslizavel testID={`deslize-${obra.id}`} direita={direita} esquerda={esquerda}>
+        <CartaoDaObra
+          obra={obra}
+          aoAbrir={onAbrir}
+          aoAvancar={onAvancar}
+          aoReler={onReler}
+          aoFavoritar={onFavoritar}
+          aoSegurar={onSegurar}
+          novos={novos}
+          acaoAcessivel={acaoAcessivel}
+          ocultarStatus={ocultarStatus}
+        />
+      </Deslizavel>
+    );
+  }
+
+  const cartao =
+    modo === "lista" ? (
+      <CartaoDaObra
+        obra={obra}
+        aoAbrir={onAbrir}
+        aoAvancar={onAvancar}
+        aoReler={onReler}
+        aoFavoritar={onFavoritar}
+        aoSegurar={onSegurar}
+        novos={novos}
+        ocultarStatus={ocultarStatus}
+      />
+    ) : modo === "grade" ? (
+      <CartaoDeGrade
+        obra={obra}
+        largura={larguraDaGrade}
+        aoAbrir={onAbrir}
+        aoFavoritar={onFavoritar}
+        aoSegurar={onSegurar}
+      />
+    ) : (
+      <Lombada obra={obra} aoAbrir={onAbrir} aoSegurar={onSegurar} />
+    );
+
+  return selecionando ? (
+    <Marcavel nome={obra.name} marcada={marcada} aoAlternar={onAlternarMarca}>
+      {cartao}
+    </Marcavel>
+  ) : (
+    cartao
+  );
+});
 
 // ---------- o cabeçalho da lista ----------
 // Um componente de verdade, passado como ELEMENTO: uma função anônima no
@@ -938,53 +1187,57 @@ function CabecalhoDaEstante({
   return (
     <View style={{ gap: espaco.padrao }}>
       <BannerAssistindo />
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: espaco.apertado,
-          minHeight: 48,
-          borderWidth: borda.padrao,
-          borderColor: cor.ink,
-          borderRadius: raio.medio,
-          paddingLeft: 14,
-          paddingRight: espaco.padrao,
-          backgroundColor: cor.surface,
-        }}
-      >
-        <IconeBusca tamanho={18} cor={cor.muted} />
-        <TextInput
-          value={criterios.busca ?? ""}
-          onChangeText={(busca) => aoMudar({ busca })}
-          placeholder="Buscar por nome, #tag ou pasta…"
-          placeholderTextColor={cor.muted}
-          accessibilityLabel="Buscar na estante"
-          autoCorrect={false}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}>
+        <View
           style={{
             flex: 1,
-            fontFamily: familias.corpo,
-            fontSize: tipografia.corpo.tamanho,
-            color: cor.ink,
-            paddingVertical: espaco.apertado,
-            minHeight: 44,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: espaco.apertado,
+            minHeight: 48,
+            borderWidth: borda.padrao,
+            borderColor: cor.ink,
+            borderRadius: raio.medio,
+            paddingLeft: 14,
+            paddingRight: (criterios.busca ?? "").length > 0 ? 0 : espaco.padrao,
+            backgroundColor: cor.surface,
           }}
-        />
-      </View>
-
-      <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}>
-        {/* Duas linhas: num celular de 360, o segmentado e os dois botões
-            deixam uns 46 pontos, e "17 obras" virava "17 ob…" (Passo 16t). */}
-        <Text
-          numberOfLines={2}
-          style={{ flex: 1, fontFamily: familias.corpo, fontSize: 14, color: cor.muted }}
         >
-          {carregando
-            ? "Carregando…"
-            : naoLida
-              ? "Estante não lida"
-              : `${total} ${total === 1 ? "obra" : "obras"}`}
-        </Text>
-        {segmentado}
+          <IconeBusca tamanho={18} cor={cor.muted} />
+          <TextInput
+            value={criterios.busca ?? ""}
+            onChangeText={(busca) => aoMudar({ busca })}
+            placeholder="Buscar por nome, #tag ou pasta…"
+            placeholderTextColor={cor.muted}
+            accessibilityLabel="Buscar na estante"
+            autoCorrect={false}
+            style={{
+              flex: 1,
+              fontFamily: familias.corpo,
+              fontSize: tipografia.corpo.tamanho,
+              color: cor.ink,
+              paddingVertical: espaco.apertado,
+              minHeight: 44,
+            }}
+          />
+          {(criterios.busca ?? "").length > 0 ? (
+            <Pressable
+              onPress={() => aoMudar({ busca: "" })}
+              accessibilityRole="button"
+              accessibilityLabel="Limpar busca"
+              style={{
+                width: 44,
+                height: 44,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Text style={{ fontFamily: familias.corpoBold, fontSize: 16, color: cor.muted }}>
+                ✕
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
         <BotaoQuadrado
           rotulo={filtrosAtivos > 0 ? `Filtros, ${filtrosAtivos} ativos` : "Filtros e ordenação"}
           aoTocar={aoAbrirFiltros}
@@ -1006,6 +1259,20 @@ function CabecalhoDaEstante({
             </Text>
           ) : null}
         </BotaoQuadrado>
+      </View>
+
+      <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}>
+        <Text
+          numberOfLines={1}
+          style={{ flex: 1, fontFamily: familias.corpo, fontSize: 14, color: cor.muted }}
+        >
+          {carregando
+            ? "Carregando…"
+            : naoLida
+              ? "Estante não lida"
+              : `${total} ${total === 1 ? "obra" : "obras"}`}
+        </Text>
+        {segmentado}
         {botaoSelecionar}
       </View>
 

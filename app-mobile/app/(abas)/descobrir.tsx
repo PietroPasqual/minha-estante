@@ -12,6 +12,7 @@ import { IconeBusca } from "@/componentes/Icones";
 import { CaixaVazia, LinhaEmoldurada } from "@/componentes/Moldura";
 import { ParaVoce, type Aviso } from "@/componentes/ParaVoce";
 import { Cartao } from "@/componentes/Cartao";
+import { Esqueleto } from "@/componentes/Esqueleto";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
 import { useTema } from "@/design/tema";
@@ -30,7 +31,7 @@ import {
   vincular,
   type ItemDaDescoberta,
 } from "@/recursos/descobrir/servico";
-import { ouvirEstante } from "@/recursos/estante/avisos";
+import { ouvirEstante, versaoDaEstante } from "@/recursos/estante/avisos";
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { registrar } from "@/seguranca/logger";
@@ -124,10 +125,14 @@ export default function Descobrir() {
   // pela conferência de repetido.
   const adicionando = useRef(new Set<string>());
 
+  const [focada, setFocada] = useState(true);
+  const versaoLidaRef = useRef<{ userId: string; versao: number } | null>(null);
+
   // A estante muda fora daqui (a obra adicionada, a apagada no detalhe):
   // ao voltar à aba, o "Ver na estante" tem de estar certo.
   const lerEstante = useCallback(async () => {
     if (!userId) return [];
+    versaoLidaRef.current = { userId, versao: versaoDaEstante(userId) };
     const todas = await (await obterRepositorio()).todas(userId);
     setObras(todas);
     setEstanteLida(true);
@@ -140,7 +145,18 @@ export default function Descobrir() {
       setEstanteFalhou(true);
     });
   }, [lerEstante]);
-  useFocusEffect(releitura);
+  useFocusEffect(
+    useCallback(() => {
+      setFocada(true);
+      if (userId) {
+        const v = versaoDaEstante(userId);
+        if (versaoLidaRef.current?.userId !== userId || versaoLidaRef.current.versao !== v) {
+          releitura();
+        }
+      }
+      return () => setFocada(false);
+    }, [releitura, userId])
+  );
   // Puxar: sincroniza, refaz o Em alta e as Populares e relê a estante (o Para
   // você sai dela).
   const recarregarSemana = semana.recarregar;
@@ -261,7 +277,7 @@ export default function Descobrir() {
   const textoMenor = { fontSize: tipografia.meta.tamanho, color: cor.muted } as const;
 
   return (
-    <Tela titulo="Descobrir" naAba aoAtualizar={atualizar}>
+    <Tela titulo="Descobrir" naAba ativa={focada} aoAtualizar={atualizar}>
       {aviso ? (
         <AvisoComDesfazer
           // a chave troca o aviso inteiro: um novo não herda o tempo do velho
@@ -463,7 +479,18 @@ function EstadoDaSecao({
 }) {
   const { cor } = useTema();
   const texto = { fontSize: tipografia.meta.tamanho, color: cor.muted } as const;
-  if (secao.estado === "carregando") return <Text style={texto}>carregando {oQue}…</Text>;
+  if (secao.estado === "carregando") {
+    return (
+      <View
+        accessibilityLabel={`Carregando ${oQue}`}
+        style={{ flexDirection: "row", gap: espaco.padrao }}
+      >
+        <Esqueleto largura={LARGURA_DO_POPULAR} altura={210} arredondamento={raio.medio} />
+        <Esqueleto largura={LARGURA_DO_POPULAR} altura={210} arredondamento={raio.medio} />
+        <Esqueleto largura={LARGURA_DO_POPULAR} altura={210} arredondamento={raio.medio} />
+      </View>
+    );
+  }
   if (secao.estado === "erro") {
     return (
       <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}>

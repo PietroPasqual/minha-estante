@@ -1,7 +1,7 @@
 import * as Haptics from "expo-haptics";
 import { useFocusEffect, useRouter } from "expo-router";
 import { sincronizarAgora } from "@/sync/useSincronizacao";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { AvisoComDesfazer } from "@/componentes/AvisoComDesfazer";
@@ -24,7 +24,6 @@ import {
   type ItemDeProgresso,
 } from "@/componentes/CartoesDaPilha";
 import { Cartao } from "@/componentes/Cartao";
-import { QuadroDeIcone } from "@/componentes/Lista";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
 import { useTema } from "@/design/tema";
@@ -37,12 +36,11 @@ import { resumirSemana, type Resumo } from "@/nucleo/resumo";
 import type { Sessao } from "@/nucleo/sessaoLeitura";
 import { fmtChap, tipoDe } from "@/nucleo/tipos";
 import { avisoDoAvanco, type Aviso } from "@/recursos/estante/avisoDoAvanco";
-import { ouvirEstante } from "@/recursos/estante/avisos";
+import { ouvirEstante, versaoDaEstante } from "@/recursos/estante/avisos";
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { recarregarHistoria } from "@/recursos/leituras/contexto";
 import { obterRepositorioDaSessao } from "@/recursos/sessao/contexto";
-import { resumoDaSessao } from "@/recursos/sessao/resumo";
 import { registrar } from "@/seguranca/logger";
 import { obterFila } from "@/sync/contexto";
 
@@ -83,21 +81,23 @@ export default function Pilha() {
   const [aviso, setAviso] = useState<(Aviso & { obraId?: string }) | null>(null);
   const [progressos, setProgressos] = useState<ProgressoNaTela[]>([]);
   const [sessao, setSessao] = useState<{ dados: Sessao; obra: string | null } | null>(null);
-  const [agora, setAgora] = useState(() => Date.now());
+  const [focada, setFocada] = useState(true);
+  const versaoLidaRef = useRef<{ userId: string; versao: number } | null>(null);
 
   const carregar = useCallback(async () => {
     if (!userId) return;
+    versaoLidaRef.current = { userId, versao: versaoDaEstante(userId) };
     const repo = await obterRepositorio();
 
     const local = async () => {
       const historia = await repo.leituras.desde(userId, JANELA_DA_HISTORIA);
       setResumo(resumirSemana(historia));
-      setNaMesa((await repo.listar(userId, { aba: "lendo" })).slice(0, 3));
 
       // As arquivadas somem da Pilha como somem da estante e dos números da
       // web (`soAtivas`): nem lombada, nem progresso (ADR 0027).
       const todas = await repo.todas(userId);
       const ativas = filtrarObras(todas);
+      setNaMesa(filtrarObras(todas, { aba: "lendo" }).slice(0, 3));
       setNenhumaObra(todas.length === 0);
       setEstante(ativas);
       const porId = new Map(ativas.map((o) => [o.id, o]));
@@ -156,20 +156,18 @@ export default function Pilha() {
 
   useFocusEffect(
     useCallback(() => {
+      if (!userId) return;
+      const v = versaoDaEstante(userId);
+      if (versaoLidaRef.current?.userId === userId && versaoLidaRef.current.versao === v) return;
       void carregar().catch((erro) => registrar.erro("não foi possível montar a Pilha", erro));
-    }, [carregar])
+    }, [carregar, userId])
   );
 
-  // O tique só redesenha o tempo do card: ele é derivado dos instantes da
-  // sessão, e sem sessão não há o que redesenhar.
-  const temSessao = sessao !== null;
   useFocusEffect(
     useCallback(() => {
-      if (!temSessao) return undefined;
-      setAgora(Date.now());
-      const tique = setInterval(() => setAgora(Date.now()), 1000);
-      return () => clearInterval(tique);
-    }, [temSessao])
+      setFocada(true);
+      return () => setFocada(false);
+    }, [])
   );
 
   // A descida grava em segundo plano (ver recursos/estante/avisos.ts): sem
@@ -223,7 +221,7 @@ export default function Pilha() {
   };
 
   return (
-    <Tela titulo="Home" naAba comMarca aoAtualizar={atualizar}>
+    <Tela titulo="Home" naAba comMarca ativa={focada} aoAtualizar={atualizar}>
       {aviso ? (
         <AvisoComDesfazer
           texto={aviso.texto}
@@ -264,7 +262,8 @@ export default function Pilha() {
       {sessao ? (
         <CartaoDaSessao
           obra={sessao.obra}
-          resumo={resumoDaSessao(sessao.dados, agora)}
+          sessao={sessao.dados}
+          ativa={focada}
           aoAbrir={() => router.push("/ler")}
         />
       ) : null}
@@ -276,47 +275,12 @@ export default function Pilha() {
         />
       ) : null}
 
-      {resumo.semana ? <MetaDaSemana resumo={resumo} alvo={alvo} /> : null}
-
-      {/* ---------- as Estatísticas (Passo 12a, ADR 0037) ----------
-          Logo abaixo da meta: é o número da semana que leva a querer ver
-          os outros. */}
-      {nenhumaObra === false ? (
-        // A linha de atalho do Steely (o "Scanner IA" do protótipo): o
-        // quadro do ícone, o nome, uma frase e a seta. Era um link
-        // sublinhado, que se perdia entre a meta e a mesa.
-        <Pressable
-          onPress={() => router.push("/estatisticas")}
-          accessibilityRole="button"
-          accessibilityLabel="Ver estatísticas"
-          accessibilityHint="Abre as estatísticas da sua estante: semanas, meses, notas, gêneros, ritmo e anos"
-        >
-          {({ pressed }) => (
-            <Cartao pressionado={pressed} arredondamento={raio.grande}>
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: espaco.padrao,
-                  paddingVertical: espaco.padrao,
-                  paddingHorizontal: 14,
-                }}
-              >
-                {/* O gráfico das "Estatísticas" do menu da web (Passo 16d). */}
-                <QuadroDeIcone icone={IconeGrafico} cor={cor.blue} />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={{ fontFamily: familias.display, fontSize: 16, color: cor.ink }}>
-                    Estatísticas
-                  </Text>
-                  <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
-                    Semanas, meses, notas e ritmo
-                  </Text>
-                </View>
-                <IconeChevronDir tamanho={20} cor={cor.muted} />
-              </View>
-            </Cartao>
-          )}
-        </Pressable>
+      {resumo.semana ? (
+        <MetaDaSemana
+          resumo={resumo}
+          alvo={alvo}
+          aoVerEstatisticas={nenhumaObra === false ? () => router.push("/estatisticas") : undefined}
+        />
       ) : null}
 
       {nenhumaObra !== true ? (
@@ -355,7 +319,15 @@ export default function Pilha() {
 // ---------- a barra diz o quanto, e o texto diz de quanto tempo ----------
 // "12 / 30" significa coisas opostas na terça e no domingo. Os dias que
 // faltam são a outra metade do número, e sem eles a barra vira enfeite.
-function MetaDaSemana({ resumo, alvo }: { resumo: Resumo; alvo: number }) {
+function MetaDaSemana({
+  resumo,
+  alvo,
+  aoVerEstatisticas,
+}: {
+  resumo: Resumo;
+  alvo: number;
+  aoVerEstatisticas?: () => void;
+}) {
   const { cor } = useTema();
   const fracao = alvo > 0 ? Math.min(1, resumo.lidos / alvo) : 0;
   const bateu = resumo.lidos >= alvo;
@@ -427,6 +399,36 @@ function MetaDaSemana({ resumo, alvo }: { resumo: Resumo; alvo: number }) {
           <Sequencia atual={resumo.streak} hojeLido={resumo.hojeLido} />
         </View>
       </View>
+
+      {aoVerEstatisticas ? (
+        <>
+          <View style={{ height: borda.padrao, backgroundColor: cor.linha }} />
+          <Pressable
+            onPress={aoVerEstatisticas}
+            accessibilityRole="button"
+            accessibilityLabel="Ver estatísticas"
+            accessibilityHint="Abre as estatísticas da sua estante: semanas, meses, notas, gêneros, ritmo e anos"
+            style={({ pressed }) => ({
+              flexDirection: "row",
+              alignItems: "center",
+              gap: espaco.apertado,
+              minHeight: 44,
+              paddingVertical: 10,
+              paddingHorizontal: espaco.padrao,
+              backgroundColor: pressed ? cor.surface2 : "transparent",
+            })}
+          >
+            <IconeGrafico tamanho={18} cor={cor.blue} />
+            <Text style={{ flex: 1, fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}>
+              Estatísticas
+            </Text>
+            <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
+              Semanas, notas e ritmo
+            </Text>
+            <IconeChevronDir tamanho={18} cor={cor.muted} />
+          </Pressable>
+        </>
+      ) : null}
     </Cartao>
   );
 }

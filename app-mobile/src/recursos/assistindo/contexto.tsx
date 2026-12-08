@@ -128,10 +128,40 @@ const VAZIO: ContextoDeAssistindo = {
   reler: () => undefined,
 };
 
+export type PendenciasDeAssistindo = Pick<
+  ContextoDeAssistindo,
+  | "estanteCarregada"
+  | "vistosPendentes"
+  | "aviso"
+  | "gravando"
+  | "casar"
+  | "marcar"
+  | "desfazer"
+  | "fecharAviso"
+  | "dispensar"
+>;
+
+const PENDENCIAS_VAZIO: PendenciasDeAssistindo = {
+  estanteCarregada: VAZIO.estanteCarregada,
+  vistosPendentes: VAZIO.vistosPendentes,
+  aviso: VAZIO.aviso,
+  gravando: VAZIO.gravando,
+  casar: VAZIO.casar,
+  marcar: VAZIO.marcar,
+  desfazer: VAZIO.desfazer,
+  fecharAviso: VAZIO.fecharAviso,
+  dispensar: VAZIO.dispensar,
+};
+
 const Contexto = createContext<ContextoDeAssistindo>(VAZIO);
+const ContextoDePendencias = createContext<PendenciasDeAssistindo>(PENDENCIAS_VAZIO);
 
 export function useAssistindo(): ContextoDeAssistindo {
   return useContext(Contexto);
+}
+
+export function usePendenciasAssistindo(): PendenciasDeAssistindo {
+  return useContext(ContextoDePendencias);
 }
 
 const INTERVALO_PERSISTENCIA_MS = 10_000;
@@ -144,7 +174,13 @@ export function ProvedorDeAssistindo({
   userId: string | null;
   children: ReactNode;
 }) {
-  if (!userId) return <Contexto.Provider value={VAZIO}>{children}</Contexto.Provider>;
+  if (!userId) {
+    return (
+      <ContextoDePendencias.Provider value={PENDENCIAS_VAZIO}>
+        <Contexto.Provider value={VAZIO}>{children}</Contexto.Provider>
+      </ContextoDePendencias.Provider>
+    );
+  }
   return (
     <ProvedorAtivo key={userId} userId={userId}>
       {children}
@@ -808,5 +844,34 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
     ]
   );
 
-  return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
+  const valorPendencias = useMemo<PendenciasDeAssistindo>(
+    () => ({
+      estanteCarregada,
+      vistosPendentes,
+      aviso,
+      gravando,
+      casar,
+      marcar,
+      desfazer,
+      fecharAviso,
+      dispensar,
+    }),
+    [
+      estanteCarregada,
+      vistosPendentes,
+      aviso,
+      gravando,
+      casar,
+      marcar,
+      desfazer,
+      fecharAviso,
+      dispensar,
+    ]
+  );
+
+  return (
+    <ContextoDePendencias.Provider value={valorPendencias}>
+      <Contexto.Provider value={valor}>{children}</Contexto.Provider>
+    </ContextoDePendencias.Provider>
+  );
 }

@@ -9,7 +9,7 @@ import { useTema } from "@/design/tema";
 import { espaco, familias, raio, tipografia } from "@/design/tokens";
 import { NOME_DO_STREAMING, rotuloDoEpisodio } from "@/nucleo/assistindo";
 import { gravacaoDe } from "@/nucleo/casarComEstante";
-import { useAssistindo } from "@/recursos/assistindo/contexto";
+import { usePendenciasAssistindo } from "@/recursos/assistindo/contexto";
 
 // Card compacto no topo da Estante/Home quando há episódio ou filme contado
 // aguardando confirmação de 1 toque.
@@ -17,7 +17,7 @@ export function BannerAssistindo() {
   const { cor } = useTema();
   const router = useRouter();
   const { vistosPendentes, casar, marcar, dispensar, aviso, desfazer, fecharAviso, gravando } =
-    useAssistindo();
+    usePendenciasAssistindo();
   const [marcouDaqui, setMarcouDaqui] = useState(false);
 
   const candidatos = vistosPendentes.flatMap((v) => {

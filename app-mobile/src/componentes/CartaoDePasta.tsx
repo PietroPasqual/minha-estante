@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { Capa } from "@/componentes/Capa";
@@ -79,7 +80,7 @@ function Selo() {
 const rotuloDaPasta = (serie: string, n: number) => `Abrir pasta ${serie} com ${n} obras`;
 
 // Na lista: uma linha, como o card da obra.
-export function CartaoDePasta({
+export const CartaoDePasta = memo(function CartaoDePasta({
   serie,
   membros,
   aoAbrir,
@@ -128,10 +129,10 @@ export function CartaoDePasta({
       </Pressable>
     </Cartao>
   );
-}
+});
 
 // Na grade: o leque ocupa o lugar da capa.
-export function PastaDeGrade({
+export const PastaDeGrade = memo(function PastaDeGrade({
   serie,
   membros,
   largura,
@@ -173,4 +174,4 @@ export function PastaDeGrade({
       </Text>
     </Pressable>
   );
-}
+});

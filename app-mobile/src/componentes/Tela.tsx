@@ -17,6 +17,7 @@ type Props = {
   titulo?: string;
   naAba?: boolean;
   comMarca?: boolean;
+  ativa?: boolean;
   rodape?: React.ReactNode;
   children?: React.ReactNode;
   contentContainerStyle?: ViewStyle;
@@ -35,7 +36,7 @@ type Props = {
 //
 // ---------- o topo é o próprio papel (ADR 0062) ----------
 // Como no Steely: nada de faixa escura com textura. A aba abre com o título
-// grande à esquerda (a Pilha, que é o início, com a marca) e o avatar à
+// grande à esquerda (a Pilha, que é início, com a marca) e o avatar à
 // direita; a tela de cima, com os dois botões quadrados e o título no meio.
 //
 // ---------- com a borda vermelha do site embaixo (Passo 16y, ADR 0074) ----------
@@ -51,10 +52,12 @@ export function Masthead({
   titulo,
   naAba = false,
   comMarca = false,
+  ativa = true,
 }: {
   titulo?: string;
   naAba?: boolean;
   comMarca?: boolean;
+  ativa?: boolean;
 }) {
   const { cor } = useTema();
   const router = useRouter();
@@ -121,7 +124,7 @@ export function Masthead({
           {({ pressed }) => (
             // A foto quadrada da conta, com a moldura do site (ADR 0067).
             <View style={{ opacity: pressed ? 0.7 : 1 }}>
-              <AvatarDoTopo tamanho={40} />
+              <AvatarDoTopo tamanho={40} ativa={ativa} />
             </View>
           )}
         </Pressable>
@@ -229,6 +232,7 @@ export function Tela({
   titulo,
   naAba = false,
   comMarca = false,
+  ativa = true,
   rodape,
   children,
   contentContainerStyle,
@@ -242,7 +246,7 @@ export function Tela({
 
   return (
     <View style={{ flex: 1, backgroundColor: cor.paper }}>
-      <Masthead titulo={titulo} naAba={naAba} comMarca={comMarca} />
+      <Masthead titulo={titulo} naAba={naAba} comMarca={comMarca} ativa={ativa} />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         refreshControl={

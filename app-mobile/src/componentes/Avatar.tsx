@@ -1,5 +1,6 @@
+import { Image } from "expo-image";
 import { useState } from "react";
-import { Image, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { MolduraDoAvatar } from "@/componentes/MolduraDoAvatar";
 import { useTema } from "@/design/tema";
@@ -22,6 +23,7 @@ export function Avatar({
   nome,
   aparencia,
   animar = false,
+  mostrarMoldura = true,
   espessura = borda.padrao,
   semFoto,
 }: {
@@ -29,13 +31,14 @@ export function Avatar({
   nome: string;
   aparencia: Aparencia | null;
   animar?: boolean;
+  mostrarMoldura?: boolean;
   espessura?: number;
   // o que vai no lugar da foto quando não há uma; sem isto, a inicial
   semFoto?: React.ReactNode;
 }) {
   const { cor } = useTema();
-  const [fotoFalhou, setFotoFalhou] = useState(false);
-  const foto = aparencia?.foto && !fotoFalhou ? aparencia.foto : null;
+  const [fotoQueFalhou, setFotoQueFalhou] = useState<string | null>(null);
+  const foto = aparencia?.foto && fotoQueFalhou !== aparencia.foto ? aparencia.foto : null;
   const temMoldura = chaveDaArte(aparencia?.moldura) !== null;
 
   return (
@@ -62,8 +65,12 @@ export function Avatar({
           <Image
             testID="foto-do-avatar"
             source={{ uri: foto }}
-            onError={() => setFotoFalhou(true)}
-            resizeMode="cover"
+            contentFit="cover"
+            cachePolicy="memory-disk"
+            recyclingKey={foto}
+            transition={0}
+            onError={() => setFotoQueFalhou(foto)}
+            accessibilityIgnoresInvertColors
             style={{ width: "100%", height: "100%" }}
           />
         ) : semFoto ? (
@@ -74,7 +81,7 @@ export function Avatar({
           </Text>
         )}
       </View>
-      {temMoldura ? (
+      {temMoldura && mostrarMoldura ? (
         <MolduraDoAvatar
           id={aparencia?.moldura}
           tamanho={tamanho}

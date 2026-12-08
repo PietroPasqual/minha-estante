@@ -38,10 +38,15 @@ export const ALCANCE_MAXIMO = 0.6;
 export type Lado = "direita" | "esquerda";
 export type LadosComAcao = Record<Lado, boolean>;
 
-export const limiarDo = (largura: number) =>
-  Math.max(LIMIAR_MINIMO, Math.round(largura * FRACAO_DO_LIMIAR));
+export const limiarDo = (largura: number) => {
+  "worklet";
+  return Math.max(LIMIAR_MINIMO, Math.round(largura * FRACAO_DO_LIMIAR));
+};
 
-export const ladoDe = (dx: number): Lado => (dx > 0 ? "direita" : "esquerda");
+export const ladoDe = (dx: number): Lado => {
+  "worklet";
+  return dx > 0 ? "direita" : "esquerda";
+};
 
 // O cartão pega o gesto? Só se ele é de lado E o lado tem o que fazer —
 // um deslize para o nada fica com a lista.
@@ -53,6 +58,7 @@ export function pegaODeslize(dx: number, dy: number, lados: LadosComAcao): boole
 
 // Onde o cartão fica com o dedo em `dx`.
 export function deslocamento(dx: number, largura: number, lados: LadosComAcao): number {
+  "worklet";
   if (dx === 0) return 0;
   if (!lados[ladoDe(dx)]) return dx * RESISTENCIA_SEM_ACAO;
   if (largura <= 0) return dx;
@@ -69,6 +75,7 @@ export function ladoAoSoltar(
   limiar: number,
   lados: LadosComAcao
 ): Lado | null {
+  "worklet";
   if (dx === 0) return null;
   const lado = ladoDe(dx);
   if (!lados[lado]) return null;

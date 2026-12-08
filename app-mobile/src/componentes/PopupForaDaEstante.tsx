@@ -2,14 +2,14 @@ import { usePathname, useRouter } from "expo-router";
 
 import { Confirmacao } from "@/componentes/Confirmacao";
 import { NOME_DO_STREAMING, rotuloDoEpisodio } from "@/nucleo/assistindo";
-import { useAssistindo } from "@/recursos/assistindo/contexto";
+import { usePendenciasAssistindo } from "@/recursos/assistindo/contexto";
 
 // Pop-up global exibido quando a pessoa entra no app depois de terminar um
 // filme ou episódio de uma obra que ainda não está na estante.
 export function PopupForaDaEstante() {
   const router = useRouter();
   const pathname = usePathname();
-  const { estanteCarregada, vistosPendentes, casar, dispensar } = useAssistindo();
+  const { estanteCarregada, vistosPendentes, casar, dispensar } = usePendenciasAssistindo();
 
   if (!estanteCarregada || pathname === "/obra/nova") return null;
 

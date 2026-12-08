@@ -10,8 +10,9 @@ import { perfilDaConta } from "@/recursos/perfil/servico";
 
 // A porta do Perfil no topo das abas é a própria foto, com a moldura
 // PARADA (ADR 0067): é um avatar pequeno que está em toda tela, e o site
-// também só anima a moldura nos avatares grandes.
-export function AvatarDoTopo({ tamanho }: { tamanho: number }) {
+// também só anima a moldura nos avatares grandes. Nas abas fora de foco,
+// a moldura desmonta para manter apenas 1 WebView ativa.
+export function AvatarDoTopo({ tamanho, ativa = true }: { tamanho: number; ativa?: boolean }) {
   const { cor } = useTema();
   const { userId } = useSessao();
   const ler = useCallback((id: string) => perfilDaConta(fonteDoPerfil(), id), []);
@@ -22,6 +23,7 @@ export function AvatarDoTopo({ tamanho }: { tamanho: number }) {
       tamanho={tamanho}
       nome=""
       aparencia={aparencia}
+      mostrarMoldura={ativa}
       semFoto={<IconePessoa tamanho={tamanho / 2} cor={cor.ink} />}
     />
   );

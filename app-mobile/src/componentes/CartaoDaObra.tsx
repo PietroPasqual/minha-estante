@@ -1,4 +1,11 @@
+import { memo, useEffect, useRef } from "react";
 import { Pressable, Text, View } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
 
 import { BotaoFavorito } from "@/componentes/BotaoFavorito";
 import { BotaoMaisUm } from "@/componentes/BotaoMaisUm";
@@ -6,9 +13,17 @@ import { BotaoReler } from "@/componentes/FimDaLeitura";
 import { Capa } from "@/componentes/Capa";
 import { IconeTipo } from "@/componentes/Icones";
 import { Cartao } from "@/componentes/Cartao";
+import { useMovimentoReduzido } from "@/design/acessibilidade";
 import { useTema } from "@/design/tema";
 import { tom } from "@/design/tom";
-import { borda, espaco, familias, raio, status as tokensDeStatus } from "@/design/tokens";
+import {
+  borda,
+  espaco,
+  familias,
+  movimento,
+  raio,
+  status as tokensDeStatus,
+} from "@/design/tokens";
 import { capTravado, seloDeReleitura } from "@/nucleo/releitura";
 import { fmtChap, tipoDe } from "@/nucleo/tipos";
 import { prefixoDaTemporada, seloDoVolume } from "@/nucleo/volumes";
@@ -96,8 +111,19 @@ function SeloDeStatus({ obra }: { obra: Obra }) {
 // destaque, e verde quando acaba. Sem borda: o trilho já desenha o limite.
 function BarraDeProgresso({ obra }: { obra: Obra }) {
   const { cor } = useTema();
+  const reduzido = useMovimentoReduzido();
+  const parte = obra.lastChapter ? Math.max(0, Math.min(1, obra.chapter / obra.lastChapter)) : 0;
+  const progressoSV = useSharedValue(parte);
+
+  useEffect(() => {
+    progressoSV.value = reduzido ? parte : withTiming(parte, { duration: movimento.curta });
+  }, [parte, reduzido, progressoSV]);
+
+  const estiloBarra = useAnimatedStyle(() => ({
+    width: `${Math.round(progressoSV.value * 100)}%`,
+  }));
+
   if (!obra.lastChapter) return null;
-  const parte = Math.max(0, Math.min(1, obra.chapter / obra.lastChapter));
   const acabou = parte >= 1;
   return (
     <View
@@ -110,14 +136,16 @@ function BarraDeProgresso({ obra }: { obra: Obra }) {
         overflow: "hidden",
       }}
     >
-      <View
+      <Animated.View
         testID="progresso-da-obra"
-        style={{
-          width: `${Math.round(parte * 100)}%`,
-          height: "100%",
-          borderRadius: raio.pequeno,
-          backgroundColor: acabou ? cor.green : cor.red,
-        }}
+        style={[
+          {
+            height: "100%",
+            borderRadius: raio.pequeno,
+            backgroundColor: acabou ? cor.green : cor.red,
+          },
+          estiloBarra,
+        ]}
       />
     </View>
   );
@@ -145,7 +173,7 @@ function BarraDeProgresso({ obra }: { obra: Obra }) {
 // A sombra dura do `.card` do site NÃO veio: no app ela é a marca do que
 // registra leitura (o +1 e o "+", ADR 0064), e no cartão inteiro deixaria
 // de dizer "aperte aqui".
-export function CartaoDaObra({
+export const CartaoDaObra = memo(function CartaoDaObra({
   obra,
   aoAbrir,
   aoAvancar,
@@ -154,6 +182,7 @@ export function CartaoDaObra({
   aoSegurar,
   novos,
   acaoAcessivel,
+  ocultarStatus = false,
 }: {
   obra: Obra;
   aoAbrir: () => void;
@@ -166,8 +195,29 @@ export function CartaoDaObra({
   // O deslize para a esquerda, para quem não arrasta (ADR 0072): o
   // VoiceOver e o TalkBack a oferecem nas ações do cartão.
   acaoAcessivel?: { rotulo: string; aoAcionar: () => void };
+  // Quando já estamos numa aba de status específico, oculta a pílula
+  // repetida (a faixa lateral de 8px continua presente).
+  ocultarStatus?: boolean;
 }) {
   const { cor } = useTema();
+  const reduzido = useMovimentoReduzido();
+  const pulsoCap = useSharedValue(1);
+  const capAnterior = useRef(obra.chapter);
+
+  useEffect(() => {
+    if (obra.chapter > capAnterior.current && !reduzido) {
+      pulsoCap.value = withSequence(
+        withTiming(1.08, { duration: movimento.curta }),
+        withTiming(1, { duration: movimento.curta })
+      );
+    }
+    capAnterior.current = obra.chapter;
+  }, [obra.chapter, reduzido, pulsoCap]);
+
+  const estiloCap = useAnimatedStyle(() => ({
+    transform: [{ scale: pulsoCap.value }],
+  }));
+
   const tipo = tipoDe(obra);
   const releitura = seloDeReleitura(obra);
   const volume = seloDoVolume(obra);
@@ -180,6 +230,24 @@ export function CartaoDaObra({
     : "";
   const faltam = obra.lastChapter ? obra.lastChapter - obra.chapter : null;
   const daTemporada = obra.tipo && obra.tipo !== "manga" ? prefixoDaTemporada(obra) : "";
+
+  const selos: { key: string; texto: string; ponto?: string; tipo?: string }[] = [];
+  if (seloDeNovos) selos.push({ key: "novos", texto: seloDeNovos, ponto: cor.green });
+  if (faltam !== null && faltam > 0) {
+    selos.push({ key: "faltam", texto: `Faltam ${fmtChap(faltam)}`, ponto: cor.red });
+  } else if (faltam !== null && faltam <= 0) {
+    selos.push({ key: "emdia", texto: "Em dia ✓", ponto: cor.green });
+  }
+  if (obra.tipo && obra.tipo !== "manga") {
+    selos.push({
+      key: "tipo",
+      texto: `${tipo.label}${obra.temporada && tipo.temporadas ? ` · T${obra.temporada}` : ""}`,
+      tipo: obra.tipo,
+    });
+  }
+  if (releitura) selos.push({ key: "releitura", texto: `↺ ${releitura}` });
+  if (volume) selos.push({ key: "volume", texto: volume });
+  const selosVisiveis = selos.slice(0, 3);
 
   return (
     <Cartao arredondamento={raio.grande}>
@@ -199,14 +267,31 @@ export function CartaoDaObra({
           }}
         />
         <View style={{ flex: 1, padding: espaco.folgado, gap: espaco.padrao }}>
-          <View
-            style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
-          >
-            <SeloDeStatus obra={obra} />
-            <View style={{ marginVertical: -espaco.apertado, marginRight: -espaco.apertado }}>
+          {ocultarStatus ? (
+            <View
+              style={{
+                position: "absolute",
+                top: espaco.apertado,
+                right: espaco.apertado,
+                zIndex: 1,
+              }}
+            >
               <BotaoFavorito nome={obra.name} favorita={obra.favorite} aoAlternar={aoFavoritar} />
             </View>
-          </View>
+          ) : (
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+              }}
+            >
+              <SeloDeStatus obra={obra} />
+              <View style={{ marginVertical: -espaco.apertado, marginRight: -espaco.apertado }}>
+                <BotaoFavorito nome={obra.name} favorita={obra.favorite} aoAlternar={aoFavoritar} />
+              </View>
+            </View>
+          )}
           <Pressable
             onPress={aoAbrir}
             onLongPress={aoSegurar}
@@ -234,26 +319,15 @@ export function CartaoDaObra({
                   letterSpacing: 0.5,
                   textTransform: "uppercase",
                   color: cor.ink,
+                  paddingRight: ocultarStatus ? 40 : 0,
                 }}
               >
                 {obra.name}
               </Text>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                {obra.tipo && obra.tipo !== "manga" ? (
-                  <Selo
-                    texto={`${tipo.label}${obra.temporada && tipo.temporadas ? ` · T${obra.temporada}` : ""}`}
-                    tipo={obra.tipo}
-                  />
-                ) : null}
-                {faltam !== null && faltam > 0 ? (
-                  <Selo texto={`Faltam ${fmtChap(faltam)}`} ponto={cor.red} />
-                ) : null}
-                {faltam !== null && faltam <= 0 ? (
-                  <Selo texto="Em dia ✓" ponto={cor.green} />
-                ) : null}
-                {releitura ? <Selo texto={`↺ ${releitura}`} /> : null}
-                {volume ? <Selo texto={volume} /> : null}
-                {seloDeNovos ? <Selo texto={seloDeNovos} ponto={cor.green} /> : null}
+                {selosVisiveis.map((s) => (
+                  <Selo key={s.key} texto={s.texto} ponto={s.ponto} tipo={s.tipo} />
+                ))}
               </View>
             </View>
           </Pressable>
@@ -269,21 +343,23 @@ export function CartaoDaObra({
             >
               {`${daTemporada}${tipo.unidade}`.toUpperCase()}
             </Text>
-            <Text
-              style={{
-                fontFamily: familias.marca,
-                fontSize: 28,
-                lineHeight: 34,
-                letterSpacing: 0.5,
-                color: cor.ink,
-                borderBottomWidth: capTravado(obra) ? 0 : 3,
-                borderBottomColor: cor.red,
-                minWidth: 30,
-                textAlign: "center",
-              }}
-            >
-              {fmtChap(obra.chapter)}
-            </Text>
+            <Animated.View style={estiloCap}>
+              <Text
+                style={{
+                  fontFamily: familias.marca,
+                  fontSize: 28,
+                  lineHeight: 34,
+                  letterSpacing: 0.5,
+                  color: cor.ink,
+                  borderBottomWidth: capTravado(obra) ? 0 : 3,
+                  borderBottomColor: cor.red,
+                  minWidth: 30,
+                  textAlign: "center",
+                }}
+              >
+                {fmtChap(obra.chapter)}
+              </Text>
+            </Animated.View>
             {obra.lastChapter ? (
               <Text style={{ fontFamily: familias.corpoBold, fontSize: 13.5, color: cor.muted }}>
                 / {fmtChap(obra.lastChapter)}
@@ -305,13 +381,13 @@ export function CartaoDaObra({
       </View>
     </Cartao>
   );
-}
+});
 
 // ---------- a grade: a capa manda ----------
 // O terceiro modo da web (`VIEWS = lista, grade, compacto`; aqui o terceiro
 // é a lombada, a assinatura do Passo 2). Capa em 2:3, nome em duas linhas
 // e o progresso; a estrela fica no canto da capa, irmã do botão de abrir.
-export function CartaoDeGrade({
+export const CartaoDeGrade = memo(function CartaoDeGrade({
   obra,
   largura,
   aoAbrir,
@@ -325,6 +401,7 @@ export function CartaoDeGrade({
   aoSegurar?: () => void;
 }) {
   const { cor } = useTema();
+  const parte = obra.lastChapter ? Math.max(0, Math.min(1, obra.chapter / obra.lastChapter)) : null;
   return (
     <View style={{ width: largura }}>
       <Pressable
@@ -334,12 +411,57 @@ export function CartaoDeGrade({
         accessibilityLabel={`Abrir ${obra.name}, ${tokensDeStatus[obra.status].rotulo}, ${progresso(obra)}`}
         style={{ gap: espaco.respiro }}
       >
-        <Capa
-          url={obra.coverUrl}
-          nome={obra.name}
-          largura={largura}
-          altura={Math.round(largura * 1.5)}
-        />
+        <View style={{ position: "relative" }}>
+          <Capa
+            url={obra.coverUrl}
+            nome={obra.name}
+            largura={largura}
+            altura={Math.round(largura * 1.5)}
+          />
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={{
+              position: "absolute",
+              left: 0,
+              bottom: parte !== null ? 4 : 0,
+              minWidth: 24,
+              paddingHorizontal: 5,
+              paddingVertical: 1,
+              backgroundColor: cor.red,
+              borderTopRightRadius: raio.pequeno,
+              borderBottomLeftRadius: parte !== null ? 0 : raio.pequeno,
+              alignItems: "center",
+            }}
+          >
+            <Text style={{ fontFamily: familias.display, fontSize: 12, color: cor.sobreRed }}>
+              {fmtChap(obra.chapter)}
+            </Text>
+          </View>
+          {parte !== null ? (
+            <View
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={{
+                position: "absolute",
+                left: borda.padrao,
+                right: borda.padrao,
+                bottom: borda.padrao,
+                height: 4,
+                backgroundColor: cor.veu,
+                overflow: "hidden",
+              }}
+            >
+              <View
+                style={{
+                  width: `${Math.round(parte * 100)}%`,
+                  height: "100%",
+                  backgroundColor: parte >= 1 ? cor.green : cor.red,
+                }}
+              />
+            </View>
+          ) : null}
+        </View>
         <View
           style={{
             height: 4,
@@ -379,4 +501,4 @@ export function CartaoDeGrade({
       </View>
     </View>
   );
-}
+});

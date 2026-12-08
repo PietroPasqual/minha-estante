@@ -14,6 +14,7 @@ import { Capa } from "@/componentes/Capa";
 import { IconeLapis, IconePasta, IconeTipo } from "@/componentes/Icones";
 import { Cartao } from "@/componentes/Cartao";
 import { Confirmacao } from "@/componentes/Confirmacao";
+import { Esqueleto } from "@/componentes/Esqueleto";
 import { BotaoDoCartao } from "@/componentes/CartoesDoPerfil";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
@@ -181,7 +182,22 @@ export default function DetalheDaObra() {
     }).then(() => router.back());
   };
 
-  if (carregando) return <Tela titulo="Obra" />;
+  if (carregando) {
+    return (
+      <Tela titulo="Obra">
+        <View style={{ flexDirection: "row", gap: espaco.folgado }}>
+          <Esqueleto largura={96} altura={138} arredondamento={raio.pequeno} />
+          <View style={{ flex: 1, gap: espaco.apertado, justifyContent: "center" }}>
+            <Esqueleto largura="85%" altura={24} />
+            <Esqueleto largura="55%" altura={18} />
+            <Esqueleto largura="40%" altura={24} />
+          </View>
+        </View>
+        <Esqueleto altura={76} arredondamento={raio.grande} />
+        <Esqueleto altura={120} arredondamento={raio.grande} />
+      </Tela>
+    );
+  }
 
   if (falhou && !obra) {
     return (

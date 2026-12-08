@@ -1,6 +1,6 @@
 import * as Haptics from "expo-haptics";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { AvisoComDesfazer } from "@/componentes/AvisoComDesfazer";
@@ -14,6 +14,7 @@ import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import { obrasParaFoco } from "@/nucleo/obrasParaFoco";
 import { fmtChap, tipoDe } from "@/nucleo/tipos";
 import { Campo } from "@/componentes/Formulario";
+import { versaoDaEstante } from "@/recursos/estante/avisos";
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import { avisoDoAvanco, type Aviso } from "@/recursos/estante/avisoDoAvanco";
 import type { Obra } from "@/recursos/estante/repositorio";
@@ -47,8 +48,12 @@ export default function Ler() {
   // cronômetro, o outro do + — fim da obra, total, trava (ADR 0028).
   const [avisoDoCapitulo, setAvisoDoCapitulo] = useState<(Aviso & { obraId: string }) | null>(null);
 
+  const [focada, setFocada] = useState(true);
+  const versaoLidaRef = useRef<{ userId: string; versao: number } | null>(null);
+
   const carregarMesa = useCallback(async () => {
     if (!userId) return;
+    versaoLidaRef.current = { userId, versao: versaoDaEstante(userId) };
     const repo = await obterRepositorio();
     setTodas(await repo.listar(userId, { ordem: "recent" }));
   }, [userId]);
@@ -57,8 +62,15 @@ export default function Ler() {
 
   useFocusEffect(
     useCallback(() => {
-      void carregarMesa().catch((erro) => registrar.erro("não foi possível ler a mesa", erro));
-    }, [carregarMesa])
+      setFocada(true);
+      if (userId) {
+        const v = versaoDaEstante(userId);
+        if (versaoLidaRef.current?.userId !== userId || versaoLidaRef.current.versao !== v) {
+          void carregarMesa().catch((erro) => registrar.erro("não foi possível ler a mesa", erro));
+        }
+      }
+      return () => setFocada(false);
+    }, [carregarMesa, userId])
   );
 
   // ---------- "nesta sessão" é derivado, e não um contador ----------
@@ -146,7 +158,7 @@ export default function Ler() {
       (await s.despachar({ tipo, minutos }))?.retorno === true;
 
   return (
-    <Tela titulo="Ler" naAba>
+    <Tela titulo="Ler" naAba ativa={focada}>
       {s.aviso ? (
         <Pressable
           onPress={s.limparAviso}

@@ -38,3 +38,60 @@ jest.mock("react-native-webview", () => {
       createElement(View, { testID: "webview", ...props }),
   };
 });
+
+jest.mock("expo-image", () => {
+  const { Image } = jest.requireActual<typeof import("react-native")>("react-native");
+  const { createElement } = jest.requireActual<typeof import("react")>("react");
+  return {
+    Image: ({
+      contentFit: _contentFit,
+      cachePolicy: _cachePolicy,
+      recyclingKey: _recyclingKey,
+      transition: _transition,
+      ...props
+    }: Record<string, unknown>) => createElement(Image, props),
+  };
+});
+
+const mockCriarReanimated = () => {
+  const { View, Text } = jest.requireActual<typeof import("react-native")>("react-native");
+  const { useRef } = jest.requireActual<typeof import("react")>("react");
+  const id = <T>(v: T): T => v;
+  return {
+    __esModule: true,
+    default: {
+      View,
+      Text,
+      createAnimatedComponent: <T>(comp: T): T => comp,
+      call: () => undefined,
+    },
+    useSharedValue: <T>(inicial: T) => useRef({ value: inicial }).current,
+    useAnimatedStyle: (fn: () => Record<string, unknown>) => fn(),
+    useEvent: <T>(fn: T) => fn,
+    setGestureState: () => undefined,
+    withSpring: <T>(v: T) => v,
+    withTiming: <T>(v: T) => v,
+    withRepeat: <T>(v: T) => v,
+    withSequence: (...vals: unknown[]) => vals[vals.length - 1],
+    interpolate: (v: number, input: number[], output: number[]) => {
+      const primeiroIn = input[0] ?? 0;
+      const ultimoIn = input[input.length - 1] ?? 0;
+      if (v <= primeiroIn) return output[0] ?? 0;
+      if (v >= ultimoIn) return output[output.length - 1] ?? 0;
+      return output[0] ?? 0;
+    },
+    runOnJS:
+      <T extends (...args: never[]) => unknown>(fn: T) =>
+      (...args: Parameters<T>) =>
+        fn(...args),
+    Easing: {
+      linear: id,
+      bezier: () => id,
+      out: () => id,
+      inOut: () => id,
+    },
+  };
+};
+
+jest.mock("react-native-reanimated", () => mockCriarReanimated());
+jest.mock("react-native-reanimated/mock", () => mockCriarReanimated());

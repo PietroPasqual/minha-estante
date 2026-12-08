@@ -34,7 +34,10 @@ jest.mock("@/recursos/estante/contexto", () => ({
     leituras: { desde: async () => mockHistoria, recentes: async () => [] },
   }),
 }));
-jest.mock("@/recursos/estante/avisos", () => ({ ouvirEstante: () => () => {} }));
+jest.mock("@/recursos/estante/avisos", () => ({
+  ouvirEstante: () => () => {},
+  versaoDaEstante: () => 0,
+}));
 jest.mock("@/recursos/leituras/contexto", () => ({ recarregarHistoria: async () => null }));
 jest.mock("@/recursos/sessao/contexto", () => ({
   obterRepositorioDaSessao: async () => ({ ler: async () => ({ sessao: null }) }),

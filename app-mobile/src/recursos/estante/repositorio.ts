@@ -37,6 +37,7 @@ import {
   type NomeDeTipo,
 } from "@/nucleo/tipos";
 import { faixasDoMapa, normalizar as normalizarMapa, type Faixa } from "@/nucleo/volumes";
+import { marcarEstanteAlterada } from "@/recursos/estante/avisos";
 import { criarLeituras } from "@/recursos/leituras/repositorio";
 import type { BancoLocal, Fila } from "@/sync/fila";
 
@@ -457,6 +458,7 @@ export function criarRepositorio(
         },
       });
     });
+    marcarEstanteAlterada(userId);
 
     return obra;
   }
@@ -757,6 +759,7 @@ export function criarRepositorio(
       id,
     ]);
     await fila.enfileirar(userId, { tipo: "update", id, campos: plano.paraBanco });
+    marcarEstanteAlterada(userId);
   }
 
   async function mudarCampos(
@@ -1022,6 +1025,7 @@ export function criarRepositorio(
       );
       await fila.enfileirar(userId, { tipo: "update", id, campos: { ...mudanca } });
     });
+    marcarEstanteAlterada(userId);
     const volta: Volta = {
       status: obra.status,
       chapter: obra.chapter,
@@ -1184,6 +1188,7 @@ export function criarRepositorio(
         });
       }
     });
+    marcarEstanteAlterada(userId);
 
     return fim
       ? { capitulo: novo, mudou: true, fim: { volta: semCarimbo(obra, obra.status) } }
@@ -1295,6 +1300,7 @@ export function criarRepositorio(
       await leituras.apagarDaObra(userId, id);
       await fila.enfileirar(userId, { tipo: "delete", id });
     });
+    marcarEstanteAlterada(userId);
   }
 
   // ---------- trocar de conta não apaga a estante da outra ----------
@@ -1304,6 +1310,7 @@ export function criarRepositorio(
     await banco.executar("delete from obras where user_id = ?", [userId]);
     await banco.executar("delete from conferidas where user_id = ?", [userId]);
     await leituras.limparConta(userId);
+    marcarEstanteAlterada(userId);
   }
 
   // Depois que o insert passa, o id temporário vira o real também aqui —
@@ -1321,6 +1328,7 @@ export function criarRepositorio(
       de,
     ]);
     await leituras.remapear(userId, de, para);
+    marcarEstanteAlterada(userId);
   }
 
   // ---------- o que desceu do servidor entra aqui, numa transação só ----------

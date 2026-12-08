@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { IconeChevronDir, IconeRelogio } from "@/componentes/Icones";
@@ -8,22 +9,38 @@ import { TituloDeSecao } from "@/componentes/Tela";
 import { useTema } from "@/design/tema";
 import { tom } from "@/design/tom";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
+import type { Sessao } from "@/nucleo/sessaoLeitura";
 import type { Obra } from "@/recursos/estante/repositorio";
-import type { ResumoDaSessao } from "@/recursos/sessao/resumo";
+import { resumoDaSessao, type ResumoDaSessao } from "@/recursos/sessao/resumo";
 
 // ---------- a sessão em andamento, a um toque ----------
 // O aceite do Passo 8: abrir o app e voltar a ler em no máximo dois toques.
 // A Pilha é a primeira tela; este card é o toque.
 export function CartaoDaSessao({
   obra,
-  resumo,
+  resumo: resumoExterno,
+  sessao,
+  ativa = true,
   aoAbrir,
 }: {
   obra: string | null;
-  resumo: ResumoDaSessao;
+  resumo?: ResumoDaSessao;
+  sessao?: Sessao;
+  ativa?: boolean;
   aoAbrir: () => void;
 }) {
   const { cor } = useTema();
+  const [agora, setAgora] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!sessao || !ativa) return undefined;
+    const tique = setInterval(() => setAgora(Date.now()), 1000);
+    return () => clearInterval(tique);
+  }, [sessao, ativa]);
+
+  const resumo = resumoExterno ?? (sessao ? resumoDaSessao(sessao, agora) : null);
+  if (!resumo) return null;
+
   const tempo = resumo.restante
     ? `${resumo.cronometro}: ${resumo.restante}${resumo.pausado ? " (pausado)" : ""}`
     : null;
@@ -219,6 +236,9 @@ export function UltimosProgressos({ itens }: { itens: readonly ItemDeProgresso[]
 // A estante inteira cabe de lado, na largura do polegar. Cada lombada é um
 // botão com nome e status para o leitor de tela, e a rolagem horizontal é
 // a do sistema — que o VoiceOver e o TalkBack já sabem atravessar.
+const alturaDaLombada = (id: string) =>
+  106 + (Array.from(id).reduce((soma, c) => soma + c.charCodeAt(0), 0) % 17);
+
 export function CarrosselDeLombadas({
   obras,
   aoAbrir,
@@ -228,6 +248,7 @@ export function CarrosselDeLombadas({
   aoAbrir: (obra: Obra) => void;
   aoVerTudo: () => void;
 }) {
+  const { cor } = useTema();
   if (!obras.length) return null;
   return (
     <View style={{ gap: espaco.apertado }}>
@@ -236,16 +257,32 @@ export function CarrosselDeLombadas({
       >
         Na estante
       </TituloDeSecao>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        accessibilityLabel={`Lombadas da estante, ${obras.length} obras`}
-        contentContainerStyle={{ gap: espaco.apertado, paddingVertical: espaco.respiro }}
-      >
-        {obras.map((obra) => (
-          <Lombada key={obra.id} obra={obra} aoAbrir={() => aoAbrir(obra)} />
-        ))}
-      </ScrollView>
+      <View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          accessibilityLabel={`Lombadas da estante, ${obras.length} obras`}
+          contentContainerStyle={{
+            gap: espaco.apertado,
+            paddingTop: espaco.respiro,
+            alignItems: "flex-end",
+          }}
+        >
+          {obras.map((obra) => (
+            <Lombada
+              key={obra.id}
+              obra={obra}
+              altura={alturaDaLombada(obra.id)}
+              aoAbrir={() => aoAbrir(obra)}
+            />
+          ))}
+        </ScrollView>
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{ height: 3, backgroundColor: cor.ink, borderRadius: 2 }}
+        />
+      </View>
     </View>
   );
 }

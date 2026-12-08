@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { useTema } from "@/design/tema";
@@ -6,8 +7,6 @@ import type { Obra } from "@/recursos/estante/repositorio";
 
 const LARGURA = 36;
 const ALTURA = 116;
-// Do pé da lombada até perto da faixa do status.
-const COMPRIMENTO_DO_NOME = 92;
 
 // ---------- a lombada ----------
 // A assinatura do Passo 2: a obra vira uma lombada vertical com a cor do
@@ -15,17 +14,20 @@ const COMPRIMENTO_DO_NOME = 92;
 // 116 pt passa dos 48 dp do Android com folga. Saiu da Estante para cá
 // porque a Pilha também a usa, no carrossel; duas cópias divergiriam no
 // primeiro ajuste feito de um lado só.
-export function Lombada({
+export const Lombada = memo(function Lombada({
   obra,
+  altura = ALTURA,
   aoAbrir,
   aoSegurar,
 }: {
   obra: Obra;
+  altura?: number;
   aoAbrir: () => void;
   aoSegurar?: () => void;
 }) {
   const { cor } = useTema();
   const corDoStatus = cor[tokensDeStatus[obra.status].cor];
+  const comprimento = Math.max(60, altura - 24);
 
   return (
     <Pressable
@@ -35,7 +37,7 @@ export function Lombada({
       accessibilityLabel={`${obra.name}, ${tokensDeStatus[obra.status].rotulo}`}
       style={{
         width: LARGURA,
-        height: ALTURA,
+        height: altura,
         borderWidth: borda.padrao,
         borderColor: cor.ink,
         borderRadius: 4,
@@ -65,14 +67,14 @@ export function Lombada({
       <View
         style={{
           position: "absolute",
-          width: COMPRIMENTO_DO_NOME,
+          width: comprimento,
           height: LARGURA - borda.padrao * 2,
-          left: (LARGURA - borda.padrao * 2 - COMPRIMENTO_DO_NOME) / 2,
+          left: (LARGURA - borda.padrao * 2 - comprimento) / 2,
           top:
-            ALTURA -
+            altura -
             borda.padrao * 2 -
             espaco.apertado -
-            COMPRIMENTO_DO_NOME / 2 -
+            comprimento / 2 -
             (LARGURA - borda.padrao * 2) / 2,
           justifyContent: "center",
           transform: [{ rotate: "-90deg" }],
@@ -87,4 +89,4 @@ export function Lombada({
       </View>
     </Pressable>
   );
-}
+});
