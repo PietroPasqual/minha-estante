@@ -34,19 +34,33 @@ limite do bloco.
 
 ## O que fica para depois
 
-- **Dentro da meta, a barra e o selo da sequência ("1 dia")** ainda usam a
-  borda de 2 na tinta e ficaram mais pesados que o próprio cartão. Eles
-  também só informam.
+- **Dentro da meta, a barra e o selo da sequência ("1 dia")** ainda usavam
+  a borda de 2 na tinta. Tratado no complemento abaixo.
 - **As outras telas:** o cartão do topo da aba Ler, os blocos das
   Estatísticas e outros cartões informativos podem passar ao discreto
   depois que o dono aprovar o resultado na Home.
+
+## Complemento: o miolo da meta
+
+O dono pediu para tratar as bordas grossas dentro da meta.
+
+- **A barra da semana** perde o contorno de 2 na tinta e fica com 10 de
+  altura (era 12): só a trilha `surface2` e o preenchimento, como a barra
+  das obras em "Em cima da mesa". O nome acessível não muda.
+- **O selo da sequência** passa à borda de 1 no `contorno`, a mesma do
+  cartão. O fundo e a chama seguem dizendo se hoje já foi lido.
+- **A divisória** acima de "Estatísticas" passa de 2 para 1.
+
+Nada dentro da meta fica mais grosso que a borda do cartão.
 
 ## Testes
 
 - `desenho-do-site.test.tsx`: o discreto tem a borda de 1 no `contorno` e
   a `surface`, e o padrão segue com 2 na tinta.
 - `pilha-estatisticas.test.tsx`: na Home, o cartão da meta é o discreto, e
-  os outros cartões, não.
+  os outros cartões, não. No complemento: dentro da meta, nada passa da
+  borda de 1; a barra não tem contorno e tem 10; o selo tem a borda fina; a
+  divisória tem 1.
 
 ## Rollback
 

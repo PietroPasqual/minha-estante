@@ -371,9 +371,7 @@ function MetaDaSemana({
           accessible
           accessibilityLabel={`${resumo.lidos} de ${alvo} capítulos nesta semana`}
           style={{
-            height: 12,
-            borderWidth: borda.padrao,
-            borderColor: cor.ink,
+            height: 10,
             borderRadius: raio.pequeno,
             backgroundColor: cor.surface2,
             overflow: "hidden",
@@ -400,7 +398,7 @@ function MetaDaSemana({
 
       {aoVerEstatisticas ? (
         <>
-          <View style={{ height: borda.padrao, backgroundColor: cor.linha }} />
+          <View style={{ height: borda.fina, backgroundColor: cor.linha }} />
           <Pressable
             onPress={aoVerEstatisticas}
             accessibilityRole="button"
@@ -455,8 +453,8 @@ function Sequencia({ atual, hojeLido }: { atual: number; hojeLido: boolean }) {
         flexDirection: "row",
         alignItems: "center",
         gap: 4,
-        borderWidth: borda.padrao,
-        borderColor: cor.ink,
+        borderWidth: borda.fina,
+        borderColor: cor.contorno,
         borderRadius: raio.pequeno,
         paddingHorizontal: espaco.apertado,
         paddingVertical: 2,
