@@ -347,9 +347,7 @@ function MetaDaSemana({
             style={{
               flex: 1,
               fontFamily: familias.corpoBold,
-              fontSize: tipografia.rotulo.tamanho,
-              letterSpacing: 1.1,
-              textTransform: "uppercase",
+              fontSize: tipografia.meta.tamanho,
               color: cor.muted,
             }}
           >
@@ -469,7 +467,7 @@ function Sequencia({ atual, hojeLido }: { atual: number; hojeLido: boolean }) {
       <Text
         style={{
           fontFamily: familias.corpoBold,
-          fontSize: 12,
+          fontSize: 13,
           color: cor.ink,
         }}
       >
@@ -520,9 +518,9 @@ function NaMesa({
               <Text
                 numberOfLines={2}
                 style={{
-                  fontFamily: familias.display,
+                  fontFamily: familias.corpoBold,
                   fontSize: 18,
-                  lineHeight: 21,
+                  lineHeight: 22,
                   color: cor.ink,
                 }}
               >

@@ -531,7 +531,7 @@ function CartaoPopular({
 }) {
   const { cor } = useTema();
   const textoMenor = {
-    fontSize: 11.5,
+    fontSize: tipografia.meta.tamanho,
     fontFamily: familias.corpo,
     color: cor.muted,
   } as const;
@@ -567,7 +567,9 @@ function CartaoPopular({
                 alignItems: "center",
               }}
             >
-              <Text style={{ fontFamily: familias.display, fontSize: 14, color: cor.sobreRed }}>
+              <Text
+                style={{ fontFamily: familias.corpoExtrabold, fontSize: 14, color: cor.sobreRed }}
+              >
                 {posicao}
               </Text>
             </View>
@@ -575,7 +577,7 @@ function CartaoPopular({
           <Text
             numberOfLines={2}
             style={{
-              fontFamily: familias.display,
+              fontFamily: familias.corpoBold,
               fontSize: 15,
               lineHeight: 18,
               color: cor.ink,

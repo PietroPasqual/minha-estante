@@ -484,9 +484,11 @@ function Cabecalho({
       <View style={{ flex: 1, gap: espaco.respiro }}>
         <Text
           style={{
-            fontFamily: familias.display,
-            fontSize: 24,
-            lineHeight: 27,
+            fontFamily: familias.marca,
+            fontSize: 26,
+            lineHeight: 32,
+            letterSpacing: 0.5,
+            textTransform: "uppercase",
             color: cor.ink,
           }}
         >
@@ -589,7 +591,9 @@ function Contador({
     return (
       <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.padrao }}>
         <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: familias.contador, fontSize: 30, color: cor.ink }}>
+          <Text
+            style={{ fontFamily: familias.marca, fontSize: 34, lineHeight: 40, color: cor.ink }}
+          >
             {fmtChap(obra.chapter)}
           </Text>
           <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
@@ -624,7 +628,7 @@ function Contador({
         <Text
           maxFontSizeMultiplier={ESCALA_MAXIMA_DO_SIMBOLO}
           style={{
-            fontFamily: familias.display,
+            fontFamily: familias.corpoBold,
             fontSize: 20,
             color: obra.chapter <= 0 ? cor.muted : cor.ink,
           }}
@@ -634,7 +638,7 @@ function Contador({
       </Pressable>
 
       <View style={{ flex: 1, alignItems: "center" }}>
-        <Text style={{ fontFamily: familias.contador, fontSize: 30, color: cor.ink }}>
+        <Text style={{ fontFamily: familias.marca, fontSize: 34, lineHeight: 40, color: cor.ink }}>
           {fmtChap(obra.chapter)}
         </Text>
         <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>

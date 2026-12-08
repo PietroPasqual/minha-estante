@@ -76,7 +76,13 @@ export function Avatar({
         ) : semFoto ? (
           semFoto
         ) : (
-          <Text style={{ fontFamily: familias.display, fontSize: tamanho * 0.42, color: cor.ink }}>
+          <Text
+            style={{
+              fontFamily: familias.corpoExtrabold,
+              fontSize: tamanho * 0.42,
+              color: cor.ink,
+            }}
+          >
             {Array.from(nome.trim())[0]?.toUpperCase() || "?"}
           </Text>
         )}

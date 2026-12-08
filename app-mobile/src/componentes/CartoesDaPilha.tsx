@@ -80,12 +80,11 @@ export function CartaoDaSessao({
           <Text
             style={{
               fontFamily: familias.corpoBold,
-              fontSize: tipografia.rotulo.tamanho,
-              letterSpacing: tipografia.rotulo.espacamento,
+              fontSize: tipografia.meta.tamanho,
               color: cor.muted,
             }}
           >
-            {resumo.estado.toUpperCase()}
+            {resumo.estado}
           </Text>
           <Text
             numberOfLines={1}
@@ -218,7 +217,7 @@ export function UltimosProgressos({ itens }: { itens: readonly ItemDeProgresso[]
             numberOfLines={1}
             style={{
               fontFamily: familias.corpo,
-              fontSize: 12.5,
+              fontSize: tipografia.meta.tamanho,
               color: cor.muted,
               width: 50,
               textAlign: "right",

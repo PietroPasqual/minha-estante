@@ -243,12 +243,11 @@ export default function Ler() {
             accessibilityRole="header"
             style={{
               fontFamily: familias.corpoBold,
-              fontSize: tipografia.rotulo.tamanho,
-              letterSpacing: tipografia.rotulo.espacamento,
+              fontSize: tipografia.meta.tamanho,
               color: cor.ink,
             }}
           >
-            {ROTULO_DO_ESTADO[sessao.estado].toUpperCase()}
+            {ROTULO_DO_ESTADO[sessao.estado]}
           </Text>
 
           <Cartao>
@@ -257,7 +256,7 @@ export default function Ler() {
                 <>
                   <Text
                     numberOfLines={2}
-                    style={{ fontFamily: familias.display, fontSize: 18, color: cor.ink }}
+                    style={{ fontFamily: familias.corpoBold, fontSize: 18, color: cor.ink }}
                   >
                     {s.obra.name}
                   </Text>
@@ -269,9 +268,23 @@ export default function Ler() {
                     />
                     <Text
                       accessibilityLabel={`${tipoDe(s.obra).unidade} ${fmtChap(s.obra.chapter)}`}
-                      style={{ fontFamily: familias.contador, fontSize: 22, color: cor.ink }}
+                      style={{
+                        fontFamily: familias.marca,
+                        fontSize: 26,
+                        lineHeight: 32,
+                        color: cor.ink,
+                      }}
                     >
-                      {tipoDe(s.obra).unidade} {fmtChap(s.obra.chapter)}
+                      <Text
+                        style={{
+                          fontFamily: familias.corpoBold,
+                          fontSize: tipografia.meta.tamanho,
+                          color: cor.muted,
+                        }}
+                      >
+                        {`${tipoDe(s.obra).unidade} `}
+                      </Text>
+                      {fmtChap(s.obra.chapter)}
                     </Text>
                     <Botao
                       rotulo="+1"

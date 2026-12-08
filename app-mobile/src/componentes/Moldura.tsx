@@ -80,11 +80,9 @@ export function CaixaVazia({
       <Text
         accessibilityRole="header"
         style={{
-          fontFamily: familias.marca,
-          fontSize: 22,
-          lineHeight: 28,
-          letterSpacing: 0.5,
-          textTransform: "uppercase",
+          fontFamily: tipografia.secao.familia,
+          fontSize: tipografia.secao.tamanho,
+          lineHeight: tipografia.secao.entrelinha,
           textAlign: "center",
           color: cor.ink,
         }}

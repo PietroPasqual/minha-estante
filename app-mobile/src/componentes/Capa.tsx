@@ -53,7 +53,7 @@ export function Capa({
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         style={{
-          fontFamily: familias.display,
+          fontFamily: familias.corpoExtrabold,
           fontSize: Math.min(largura, altura) * 0.42,
           color: cor.muted,
         }}

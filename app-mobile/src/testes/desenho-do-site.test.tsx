@@ -215,11 +215,11 @@ describe("o cartão da obra", () => {
     expect(screen.getByText("Série/TV · T2")).toBeTruthy();
     // o selo leva o ícone do tipo, como o `.badge` do site (Passo 16d)
     expect(screen.UNSAFE_getAllByType(IconeTV)).toHaveLength(1);
-    expect(screen.getByText("T2 · EP.")).toBeTruthy();
+    expect(screen.getByText("T2 · ep.")).toBeTruthy();
     screen.unmount();
     cartao(obra());
     expect(screen.queryByText(/Mangá/)).toBeNull();
-    expect(screen.getByText("CAP.")).toBeTruthy();
+    expect(screen.getByText("cap.")).toBeTruthy();
   });
 
   it("o capítulo vem em número grande, com o total ao lado", () => {
@@ -415,15 +415,14 @@ describe("as molduras da Descobrir", () => {
     expect(StyleSheet.flatten(caixa?.props.style as ViewStyle).borderStyle).toBe("dashed");
   });
 
-  // O `.empty` do site (ADR 0074): a borda na tinta a 40% e o título no
-  // `.big display`, Anton em caixa alta.
-  it("a caixa vazia é a do site: título em Anton e caixa alta, borda na tinta a 40%", () => {
+  // O `.empty` do site (ADR 0074): a borda na tinta a 40%. O título é de
+  // seção, no Space Grotesk e sem caixa alta (ADR 0083).
+  it("a caixa vazia é a do site: título de seção, borda na tinta a 40%", () => {
     comTema(<CaixaVazia titulo="Ainda sem nada" texto="Quando houver, aparece aqui." />);
     const titulo = screen.getByRole("header", { name: "Ainda sem nada" });
-    expect(StyleSheet.flatten(titulo.props.style as TextStyle)).toMatchObject({
-      fontFamily: familias.marca,
-      textTransform: "uppercase",
-    });
+    const estilo = StyleSheet.flatten(titulo.props.style as TextStyle);
+    expect(estilo.fontFamily).toBe(familias.display);
+    expect(estilo.textTransform).toBeUndefined();
     expect(
       StyleSheet.flatten(screen.getByTestId("caixa-vazia").props.style as ViewStyle).borderColor
     ).toBe(tom(cores.claro.ink, 0.4));
@@ -555,5 +554,31 @@ describe("o chip escolhido", () => {
       flexGrow: 1,
       justifyContent: "center",
     });
+  });
+});
+
+describe("uma fonte para cada papel (ADR 0083)", () => {
+  it("os números grandes são o Archivo, como o resto do texto", () => {
+    expect(familias.contador).toBe(familias.corpoExtrabold);
+  });
+
+  it("o rótulo do capítulo no cartão é texto de apoio: 13, sem caixa alta", () => {
+    cartao(obra());
+    const estilo = StyleSheet.flatten(screen.getByText("cap.").props.style as TextStyle);
+    expect(estilo.fontSize).toBeGreaterThanOrEqual(13);
+    expect(estilo.textTransform).toBeUndefined();
+  });
+
+  it("a inicial da capa e o nome da lombada são Archivo", () => {
+    comTema(<Capa url={null} nome="Gigantes de Aço" largura={58} altura={84} />);
+    const inicial = screen.getByText("G", { includeHiddenElements: true });
+    expect(StyleSheet.flatten(inicial.props.style as TextStyle).fontFamily).toBe(
+      familias.corpoExtrabold
+    );
+    screen.unmount();
+    comTema(<Lombada obra={obra({ name: "Eleceed" })} aoAbrir={jest.fn()} />);
+    expect(
+      StyleSheet.flatten(screen.getByText("Eleceed").props.style as TextStyle).fontFamily
+    ).toBe(familias.corpoBold);
   });
 });

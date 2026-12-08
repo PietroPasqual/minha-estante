@@ -23,6 +23,7 @@ import {
   movimento,
   raio,
   status as tokensDeStatus,
+  tipografia,
 } from "@/design/tokens";
 import { capTravado, seloDeReleitura } from "@/nucleo/releitura";
 import { fmtChap, tipoDe } from "@/nucleo/tipos";
@@ -361,12 +362,11 @@ export const CartaoDaObra = memo(function CartaoDaObra({
                 <Text
                   style={{
                     fontFamily: familias.corpoBold,
-                    fontSize: 11,
-                    letterSpacing: 1,
+                    fontSize: tipografia.meta.tamanho,
                     color: cor.muted,
                   }}
                 >
-                  {`${daTemporada}${tipo.unidade}`.toUpperCase()}
+                  {`${daTemporada}${tipo.unidade}`}
                 </Text>
                 <Animated.View style={estiloCap}>
                   <Text
@@ -464,7 +464,9 @@ export const CartaoDeGrade = memo(function CartaoDeGrade({
               alignItems: "center",
             }}
           >
-            <Text style={{ fontFamily: familias.display, fontSize: 12, color: cor.sobreRed }}>
+            <Text
+              style={{ fontFamily: familias.corpoExtrabold, fontSize: 12, color: cor.sobreRed }}
+            >
               {fmtChap(obra.chapter)}
             </Text>
           </View>
@@ -507,7 +509,11 @@ export const CartaoDeGrade = memo(function CartaoDeGrade({
         </Text>
         <Text
           numberOfLines={1}
-          style={{ fontFamily: familias.corpo, fontSize: 12, color: cor.muted }}
+          style={{
+            fontFamily: familias.corpo,
+            fontSize: tipografia.meta.tamanho,
+            color: cor.muted,
+          }}
         >
           {progresso(obra)}
         </Text>

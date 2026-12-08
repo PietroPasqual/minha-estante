@@ -66,7 +66,7 @@ export function AvisoComDesfazer({
           alignItems: "center",
         }}
       >
-        <Text style={{ fontFamily: familias.display, fontSize: 16, color: cor.muted }}>✕</Text>
+        <Text style={{ fontFamily: familias.corpoBold, fontSize: 16, color: cor.muted }}>✕</Text>
       </Pressable>
     </View>
   );

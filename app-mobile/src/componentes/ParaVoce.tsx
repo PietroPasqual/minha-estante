@@ -293,7 +293,7 @@ export function ParaVoce({
               opacity: r.carregando ? 0.5 : 1,
             }}
           >
-            <Text style={{ fontFamily: familias.corpoBold, fontSize: 12, color: cor.ink }}>
+            <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.ink }}>
               ↻ Trocar
             </Text>
           </Pressable>

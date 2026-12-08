@@ -3,7 +3,7 @@ import { Linking, StyleSheet } from "react-native";
 
 import { IconeLapis } from "@/componentes/Icones";
 import { ProvedorDeTema } from "@/design/tema";
-import { ALTURA_DO_CONTROLE } from "@/design/tokens";
+import { ALTURA_DO_CONTROLE, familias } from "@/design/tokens";
 import { criarSessaoLeitura } from "@/nucleo/sessaoLeitura";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { criarRepositorioDaSessao, type RepositorioDaSessao } from "@/recursos/sessao/repositorio";
@@ -96,6 +96,13 @@ async function abrir(campos: Partial<Obra> = {}) {
 beforeEach(() => jest.clearAllMocks());
 
 describe("o detalhe", () => {
+  it("o nome da obra e o capítulo são Anton, como no cartão (ADR 0083)", async () => {
+    await abrir({ name: "Berserk", chapter: 375 });
+    const [, nome] = screen.getAllByText("Berserk");
+    expect(StyleSheet.flatten(nome?.props.style).fontFamily).toBe(familias.marca);
+    expect(StyleSheet.flatten(screen.getByText("375").props.style).fontFamily).toBe(familias.marca);
+  });
+
   // Medidos na prévia com 43: um ponto abaixo do alvo. Agora têm o piso do
   // controle (Passo 16t, ADR 0070).
   it("arquivar e apagar têm a altura do controle", async () => {

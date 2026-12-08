@@ -190,7 +190,7 @@ describe("sem sessão", () => {
   it("tocar uma obra da mesa começa a sessão com ela", async () => {
     abrir();
     fireEvent.press(await screen.findByLabelText("Ler Berserk, cap. 10"));
-    expect(await screen.findByText("LENDO")).toBeTruthy();
+    expect(await screen.findByRole("header", { name: "Lendo" })).toBeTruthy();
     expect(await screen.findByText("Berserk")).toBeTruthy();
     expect(await screen.findByText("Nada registrado nesta sessão ainda.")).toBeTruthy();
     expect((await mockRepoSessao.ler(ANA, Date.now())).sessao?.obraId).toBe("o1");
@@ -358,9 +358,9 @@ describe("a sessão em curso", () => {
     await gravada();
     abrir();
     fireEvent.press(await screen.findByLabelText("Pausar a sessão"));
-    expect(await screen.findByText("SESSÃO PAUSADA")).toBeTruthy();
+    expect(await screen.findByRole("header", { name: "Sessão pausada" })).toBeTruthy();
     fireEvent.press(screen.getByLabelText("Retomar a sessão"));
-    expect(await screen.findByText("LENDO")).toBeTruthy();
+    expect(await screen.findByRole("header", { name: "Lendo" })).toBeTruthy();
   });
 
   it("a obra que saiu da estante é dita", async () => {
@@ -385,7 +385,7 @@ describe("a sessão em curso", () => {
     await gravada();
     abrir();
     // a permissão ainda nem foi pedida: não há o que avisar
-    expect(await screen.findByText("LENDO")).toBeTruthy();
+    expect(await screen.findByRole("header", { name: "Lendo" })).toBeTruthy();
     sumiu(screen.queryByText(/As notificações estão desligadas/));
     fireEvent.press(screen.getByLabelText("25 min"));
     await waitFor(() => expect(mockGarantir).toHaveBeenCalled());
@@ -400,7 +400,7 @@ describe("a sessão de mais de 24 horas", () => {
     expect(await screen.findByText("Há uma sessão de mais de 24 horas.")).toBeTruthy();
     sumiu(screen.queryByLabelText("Encerrar"));
     fireEvent.press(screen.getByLabelText("Retomar"));
-    expect(await screen.findByText("LENDO")).toBeTruthy();
+    expect(await screen.findByRole("header", { name: "Lendo" })).toBeTruthy();
   });
 
   it("descartar a tira do aparelho", async () => {
