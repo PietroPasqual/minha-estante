@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, within } from "@testing-library/react-native";
-import { Image, StyleSheet, Text, type TextStyle, type ViewStyle } from "react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { Dimensions, Image, StyleSheet, Text, type TextStyle, type ViewStyle } from "react-native";
 import type { ReactTestInstance } from "react-test-renderer";
 
 import { BotaoQueroComecar } from "@/componentes/BotaoQueroComecar";
@@ -254,6 +254,65 @@ describe("o cartão da obra", () => {
     expect(estilo.fontFamily).toBe(familias.marca);
     expect(estilo.textTransform).toBe("uppercase");
     expect(nome.props.numberOfLines).toBe(2);
+  });
+
+  it("a capa abre a obra no toque, e o leitor de tela só ouve um 'Abrir'", () => {
+    const aoAbrir = jest.fn();
+    comTema(
+      <CartaoDaObra
+        obra={obra()}
+        aoAbrir={aoAbrir}
+        aoAvancar={jest.fn()}
+        aoReler={jest.fn()}
+        aoFavoritar={jest.fn()}
+      />
+    );
+    expect(screen.queryByTestId("capa-do-cartao")).toBeNull();
+    fireEvent.press(screen.getByTestId("capa-do-cartao", { includeHiddenElements: true }));
+    expect(aoAbrir).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByRole("button", { name: /^Abrir Berserk/ })).toHaveLength(1);
+  });
+
+  it("a capa é 80x118, e 60x88 abaixo de 360 de largura", () => {
+    const tamanho = () => {
+      const { largura, altura } = screen.UNSAFE_getByType(Capa).props;
+      return [largura, altura];
+    };
+    const janela = Dimensions.get("window");
+    cartao(obra());
+    expect(tamanho()).toEqual([80, 118]);
+    screen.unmount();
+    act(() => Dimensions.set({ window: { ...janela, width: 320 } }));
+    try {
+      cartao(obra());
+      expect(tamanho()).toEqual([60, 88]);
+    } finally {
+      act(() => Dimensions.set({ window: janela }));
+    }
+  });
+
+  it("com o status na fileira, vão até dois selos; sem ele, até três", () => {
+    const serie = obra({ tipo: "serie", temporada: 2, lastChapter: 8, chapter: 3 });
+    const montar = (ocultarStatus: boolean) =>
+      comTema(
+        <CartaoDaObra
+          obra={serie}
+          novos={2}
+          aoAbrir={jest.fn()}
+          aoAvancar={jest.fn()}
+          aoReler={jest.fn()}
+          aoFavoritar={jest.fn()}
+          ocultarStatus={ocultarStatus}
+        />
+      );
+    montar(false);
+    expect(screen.getByText("Lendo")).toBeTruthy();
+    expect(screen.getByText("Faltam 5")).toBeTruthy();
+    expect(screen.queryByText("Série/TV · T2")).toBeNull();
+    screen.unmount();
+    montar(true);
+    expect(screen.queryByText("Lendo")).toBeNull();
+    expect(screen.getByText("Série/TV · T2")).toBeTruthy();
   });
 });
 

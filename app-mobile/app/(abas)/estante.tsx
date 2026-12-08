@@ -771,9 +771,9 @@ const SeparadorCurto = () => <View style={{ height: espaco.apertado }} />;
 function EsqueletoDaEstante() {
   return (
     <View style={{ gap: espaco.padrao }}>
-      <Esqueleto altura={132} arredondamento={raio.grande} />
-      <Esqueleto altura={132} arredondamento={raio.grande} />
-      <Esqueleto altura={132} arredondamento={raio.grande} />
+      <Esqueleto altura={146} arredondamento={raio.grande} />
+      <Esqueleto altura={146} arredondamento={raio.grande} />
+      <Esqueleto altura={146} arredondamento={raio.grande} />
     </View>
   );
 }

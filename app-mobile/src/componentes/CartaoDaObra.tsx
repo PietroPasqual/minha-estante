@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text, View, useWindowDimensions } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -163,10 +163,9 @@ function BarraDeProgresso({ obra }: { obra: Obra }) {
 //
 // O desenho veio do `.card` da web (Passo 16b, ADR 0057), passou pelo
 // cartão do Steely (ADR 0062) e voltou ao site (Passo 16x, ADR 0073): a
-// faixa do status na borda esquerda, o selo do status e a estrela no alto,
-// a capa, o nome em Anton e caixa alta (o `.card-title display`), os
-// selos, e depois da linha fina o capítulo em Anton (o `.cap-num`), com a
-// barra do quanto falta. A faixa tinha saído porque brigava com o canto
+// faixa do status na borda esquerda, a capa, o nome em Anton e caixa alta
+// (o `.card-title display`), os selos, o capítulo em Anton (o `.cap-num`)
+// e a barra do quanto falta. A faixa tinha saído porque brigava com o canto
 // redondo do Steely; com o canto curto (ADR 0065) ela cabe, como no site,
 // e numa lista longa o olho acha o status pela borda antes de ler o selo.
 //
@@ -200,6 +199,8 @@ export const CartaoDaObra = memo(function CartaoDaObra({
   ocultarStatus?: boolean;
 }) {
   const { cor } = useTema();
+  const { width } = useWindowDimensions();
+  const estreito = width < 360;
   const reduzido = useMovimentoReduzido();
   const pulsoCap = useSharedValue(1);
   const capAnterior = useRef(obra.chapter);
@@ -247,7 +248,7 @@ export const CartaoDaObra = memo(function CartaoDaObra({
   }
   if (releitura) selos.push({ key: "releitura", texto: `↺ ${releitura}` });
   if (volume) selos.push({ key: "volume", texto: volume });
-  const selosVisiveis = selos.slice(0, 3);
+  const selosVisiveis = selos.slice(0, ocultarStatus ? 3 : 2);
 
   return (
     <Cartao arredondamento={raio.grande}>
@@ -266,117 +267,146 @@ export const CartaoDaObra = memo(function CartaoDaObra({
             borderRightColor: cor.ink,
           }}
         />
-        <View style={{ flex: 1, padding: espaco.folgado, gap: espaco.padrao }}>
-          {ocultarStatus ? (
-            <View
-              style={{
-                position: "absolute",
-                top: espaco.apertado,
-                right: espaco.apertado,
-                zIndex: 1,
-              }}
-            >
-              <BotaoFavorito nome={obra.name} favorita={obra.favorite} aoAlternar={aoFavoritar} />
-            </View>
-          ) : (
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-              }}
-            >
-              <SeloDeStatus obra={obra} />
-              <View style={{ marginVertical: -espaco.apertado, marginRight: -espaco.apertado }}>
+        <View
+          style={{
+            flex: 1,
+            flexDirection: "row",
+            padding: estreito ? espaco.apertado : espaco.padrao,
+            gap: estreito ? espaco.apertado : espaco.padrao,
+          }}
+        >
+          <Pressable
+            testID="capa-do-cartao"
+            onPress={aoAbrir}
+            onLongPress={aoSegurar}
+            accessible={false}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={{ alignSelf: "flex-start" }}
+          >
+            <Capa
+              url={obra.coverUrl}
+              nome={obra.name}
+              largura={estreito ? 60 : 80}
+              altura={estreito ? 88 : 118}
+            />
+          </Pressable>
+          <View style={{ flex: 1, gap: espaco.apertado }}>
+            <View>
+              <Pressable
+                onPress={aoAbrir}
+                onLongPress={aoSegurar}
+                accessibilityRole="button"
+                accessibilityLabel={`Abrir ${obra.name}, ${tokensDeStatus[obra.status].rotulo}, ${progresso(obra)}${novosPorExtenso}`}
+                accessibilityActions={
+                  acaoAcessivel ? [{ name: "mover", label: acaoAcessivel.rotulo }] : undefined
+                }
+                onAccessibilityAction={(e) => {
+                  if (e.nativeEvent.actionName === "mover") acaoAcessivel?.aoAcionar();
+                }}
+                style={{ minHeight: 44, gap: espaco.apertado }}
+              >
+                {/* Duas linhas, como no site: o Anton é estreito, e cabem
+                    bem mais letras que no Space Grotesk na mesma largura. O
+                    nome inteiro está no rótulo do botão e na tela da obra. */}
+                <Text
+                  numberOfLines={2}
+                  style={{
+                    fontFamily: familias.marca,
+                    fontSize: 20,
+                    lineHeight: 24,
+                    letterSpacing: 0.5,
+                    textTransform: "uppercase",
+                    color: cor.ink,
+                    paddingRight: 40,
+                  }}
+                >
+                  {obra.name}
+                </Text>
+                {ocultarStatus && selosVisiveis.length === 0 ? null : (
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                    {ocultarStatus ? null : <SeloDeStatus obra={obra} />}
+                    {selosVisiveis.map((s) => (
+                      <Selo key={s.key} texto={s.texto} ponto={s.ponto} tipo={s.tipo} />
+                    ))}
+                  </View>
+                )}
+              </Pressable>
+              <View
+                style={{
+                  position: "absolute",
+                  top: -espaco.apertado,
+                  right: -espaco.apertado,
+                  zIndex: 1,
+                }}
+              >
                 <BotaoFavorito nome={obra.name} favorita={obra.favorite} aoAlternar={aoFavoritar} />
               </View>
             </View>
-          )}
-          <Pressable
-            onPress={aoAbrir}
-            onLongPress={aoSegurar}
-            accessibilityRole="button"
-            accessibilityLabel={`Abrir ${obra.name}, ${tokensDeStatus[obra.status].rotulo}, ${progresso(obra)}${novosPorExtenso}`}
-            accessibilityActions={
-              acaoAcessivel ? [{ name: "mover", label: acaoAcessivel.rotulo }] : undefined
-            }
-            onAccessibilityAction={(e) => {
-              if (e.nativeEvent.actionName === "mover") acaoAcessivel?.aoAcionar();
-            }}
-            style={{ flexDirection: "row", gap: espaco.padrao }}
-          >
-            <Capa url={obra.coverUrl} nome={obra.name} largura={58} altura={84} />
-            <View style={{ flex: 1, gap: espaco.apertado }}>
-              {/* Duas linhas, como no site: o Anton é estreito, e cabem
-                  bem mais letras que no Space Grotesk na mesma largura. O
-                  nome inteiro está no rótulo do botão e na tela da obra. */}
-              <Text
-                numberOfLines={2}
-                style={{
-                  fontFamily: familias.marca,
-                  fontSize: 20,
-                  lineHeight: 24,
-                  letterSpacing: 0.5,
-                  textTransform: "uppercase",
-                  color: cor.ink,
-                  paddingRight: ocultarStatus ? 40 : 0,
-                }}
-              >
-                {obra.name}
-              </Text>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                {selosVisiveis.map((s) => (
-                  <Selo key={s.key} texto={s.texto} ponto={s.ponto} tipo={s.tipo} />
-                ))}
-              </View>
-            </View>
-          </Pressable>
-          <View style={{ height: borda.padrao, backgroundColor: cor.linha }} />
-          <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}>
-            <Text
+            <View
               style={{
-                fontFamily: familias.corpoBold,
-                fontSize: 11,
-                letterSpacing: 1,
-                color: cor.muted,
+                flexDirection: "row",
+                flexWrap: estreito ? "wrap" : "nowrap",
+                alignItems: "center",
+                gap: estreito ? 6 : espaco.apertado,
               }}
             >
-              {`${daTemporada}${tipo.unidade}`.toUpperCase()}
-            </Text>
-            <Animated.View style={estiloCap}>
-              <Text
+              <View
                 style={{
-                  fontFamily: familias.marca,
-                  fontSize: 28,
-                  lineHeight: 34,
-                  letterSpacing: 0.5,
-                  color: cor.ink,
-                  borderBottomWidth: capTravado(obra) ? 0 : 3,
-                  borderBottomColor: cor.red,
-                  minWidth: 30,
-                  textAlign: "center",
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: estreito ? 6 : espaco.apertado,
                 }}
               >
-                {fmtChap(obra.chapter)}
-              </Text>
-            </Animated.View>
-            {obra.lastChapter ? (
-              <Text style={{ fontFamily: familias.corpoBold, fontSize: 13.5, color: cor.muted }}>
-                / {fmtChap(obra.lastChapter)}
-              </Text>
-            ) : null}
-            <View style={{ flex: 1 }} />
-            {/* Finalizada não mexe no capítulo: no lugar do +1, o Reler. */}
-            {capTravado(obra) ? (
-              <BotaoReler obra={obra} aoReler={aoReler} />
-            ) : (
-              <BotaoMaisUm
-                rotulo={`Avançar um ${tipo.unidadeLonga.toLowerCase()} de ${obra.name}`}
-                aoTocar={aoAvancar}
-              />
-            )}
+                <Text
+                  style={{
+                    fontFamily: familias.corpoBold,
+                    fontSize: 11,
+                    letterSpacing: 1,
+                    color: cor.muted,
+                  }}
+                >
+                  {`${daTemporada}${tipo.unidade}`.toUpperCase()}
+                </Text>
+                <Animated.View style={estiloCap}>
+                  <Text
+                    style={{
+                      fontFamily: familias.marca,
+                      fontSize: 24,
+                      lineHeight: 30,
+                      letterSpacing: 0.5,
+                      color: cor.ink,
+                      borderBottomWidth: capTravado(obra) ? 0 : 3,
+                      borderBottomColor: cor.red,
+                      minWidth: 26,
+                      textAlign: "center",
+                    }}
+                  >
+                    {fmtChap(obra.chapter)}
+                  </Text>
+                </Animated.View>
+                {obra.lastChapter ? (
+                  <Text
+                    style={{ fontFamily: familias.corpoBold, fontSize: 13.5, color: cor.muted }}
+                  >
+                    / {fmtChap(obra.lastChapter)}
+                  </Text>
+                ) : null}
+              </View>
+              {/* Finalizada não mexe no capítulo: no lugar do +1, o Reler. */}
+              <View style={{ marginLeft: "auto" }}>
+                {capTravado(obra) ? (
+                  <BotaoReler obra={obra} aoReler={aoReler} />
+                ) : (
+                  <BotaoMaisUm
+                    rotulo={`Avançar um ${tipo.unidadeLonga.toLowerCase()} de ${obra.name}`}
+                    aoTocar={aoAvancar}
+                  />
+                )}
+              </View>
+            </View>
+            <BarraDeProgresso obra={obra} />
           </View>
-          <BarraDeProgresso obra={obra} />
         </View>
       </View>
     </Cartao>
