@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { AvisoComDesfazer } from "@/componentes/AvisoComDesfazer";
+import { BannerAssistindo } from "@/componentes/BannerAssistindo";
 import { BotaoMaisUm } from "@/componentes/BotaoMaisUm";
 import { Capa } from "@/componentes/Capa";
 import {
@@ -257,6 +258,8 @@ export default function Pilha() {
           </Text>
         </Pressable>
       ) : null}
+
+      <BannerAssistindo />
 
       {sessao ? (
         <CartaoDaSessao

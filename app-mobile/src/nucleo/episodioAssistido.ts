@@ -23,19 +23,29 @@ import type { Assistindo, Streaming } from "@/nucleo/assistindo";
 export type Limites = {
   // fração da duração a partir da qual o episódio conta.
   fracao: number;
+  // fração da duração a partir da qual um filme (ou vídeo >= 75 min) conta.
+  fracaoFilme?: number;
   // fração da duração que precisa ter sido assistida de verdade.
   assistidoMinimo: number;
 };
 
-export const LIMITES_PADRAO: Limites = { fracao: 0.8, assistidoMinimo: 0.25 };
+const DURACAO_DE_FILME_LONGO_MS = 75 * 60_000;
+const FRACAO_FILME_PADRAO = 0.88;
 
-type Acompanhado = {
+export const LIMITES_PADRAO: Limites = {
+  fracao: 0.8,
+  fracaoFilme: FRACAO_FILME_PADRAO,
+  assistidoMinimo: 0.25,
+};
+
+export type Acompanhado = {
   chave: string;
   posicaoMs: number | null;
   instante: number;
   tocando: boolean;
   assistidoMs: number;
   contado: boolean;
+  ultimo: Assistindo;
 };
 
 // Um por streaming: cada app toca um episódio por vez.
@@ -52,11 +62,53 @@ export type EpisodioVisto = {
   idNoStreaming: string | null;
   duracaoMs: number;
   assistidoMs: number;
+  contadoEm: number;
 };
+
+type Identificavel = Pick<
+  Assistindo,
+  "streaming" | "idNoStreaming" | "filme" | "serie" | "temporada" | "episodio" | "tituloDoEpisodio"
+>;
+
+function clampVelocidade(velocidade: number | undefined): number {
+  const base =
+    Number.isFinite(velocidade) && (velocidade as number) > 0 ? (velocidade as number) : 1;
+  return Math.min(2, Math.max(0.5, base));
+}
+
+export function fracaoLimiteDe(
+  a: Pick<Assistindo, "tipo" | "duracaoMs">,
+  limites: Limites = LIMITES_PADRAO
+): number {
+  const ehFilme =
+    a.tipo === "filme" || (a.duracaoMs !== null && a.duracaoMs >= DURACAO_DE_FILME_LONGO_MS);
+  return ehFilme ? (limites.fracaoFilme ?? FRACAO_FILME_PADRAO) : limites.fracao;
+}
+
+function criarEpisodioVisto(
+  a: Assistindo,
+  duracaoMs: number,
+  assistidoMs: number,
+  contadoEm: number
+): EpisodioVisto {
+  return {
+    streaming: a.streaming,
+    tipo: a.tipo,
+    filme: a.filme,
+    serie: a.serie,
+    temporada: a.temporada,
+    episodio: a.episodio,
+    tituloDoEpisodio: a.tituloDoEpisodio,
+    idNoStreaming: a.idNoStreaming,
+    duracaoMs,
+    assistidoMs,
+    contadoEm,
+  };
+}
 
 // O que identifica o episódio dentro do app. O id do streaming, quando há;
 // senão, tudo o que ele publicou. Sem nada que identifique, não há chave.
-export function chaveDoEpisodio(a: Assistindo): string | null {
+export function chaveDoEpisodio(a: Identificavel): string | null {
   if (a.idNoStreaming) return `${a.streaming}#${a.idNoStreaming}`;
   if (a.filme) return `${a.streaming}|filme|${a.filme}`;
   const partes = [a.serie, a.temporada, a.episodio, a.tituloDoEpisodio];
@@ -64,23 +116,65 @@ export function chaveDoEpisodio(a: Assistindo): string | null {
   return `${a.streaming}|${partes.map((p) => p ?? "").join("|")}`;
 }
 
+function fecharAnterior(
+  anterior: Acompanhado,
+  agora: number,
+  limites: Limites,
+  vistos: EpisodioVisto[]
+): void {
+  if (
+    !anterior.tocando ||
+    anterior.contado ||
+    anterior.ultimo.duracaoMs === null ||
+    anterior.posicaoMs === null ||
+    agora <= anterior.instante
+  ) {
+    return;
+  }
+  const duracaoMs = anterior.ultimo.duracaoMs;
+  const deltaRelogio = agora - anterior.instante;
+  const vel = clampVelocidade(anterior.ultimo.velocidade);
+  const posicaoProjetada = Math.min(duracaoMs, anterior.posicaoMs + deltaRelogio * vel);
+  const assistidoFinal =
+    anterior.assistidoMs +
+    Math.min(deltaRelogio * vel, Math.max(0, posicaoProjetada - anterior.posicaoMs));
+  const fracaoFinal = posicaoProjetada / duracaoMs;
+  const limiteFracao = fracaoLimiteDe(anterior.ultimo, limites);
+  if (fracaoFinal >= limiteFracao && assistidoFinal >= limites.assistidoMinimo * duracaoMs) {
+    vistos.push(criarEpisodioVisto(anterior.ultimo, duracaoMs, assistidoFinal, agora));
+  }
+}
+
+export type ProgressoSalvo = {
+  assistidoMs: number;
+  contado: boolean;
+};
+
 export function acompanhar(
   antes: Acompanhamento,
   leituras: Assistindo[],
   agora: number,
-  limites: Limites = LIMITES_PADRAO
+  limites: Limites = LIMITES_PADRAO,
+  memorias?: ReadonlyMap<string, ProgressoSalvo>
 ): { acompanhamento: Acompanhamento; vistos: EpisodioVisto[] } {
   const depois: Acompanhamento = {};
   const vistos: EpisodioVisto[] = [];
+  const fechados = new Set<Streaming>();
 
   for (const a of leituras) {
     const chave = chaveDoEpisodio(a);
     if (chave === null) continue;
 
     const anterior = antes[a.streaming];
-    const mesmo = anterior?.chave === chave ? anterior : undefined;
+    if (anterior && anterior.chave !== chave && !fechados.has(a.streaming)) {
+      fecharAnterior(anterior, agora, limites, vistos);
+      fechados.add(a.streaming);
+    }
 
-    let assistidoMs = mesmo?.assistidoMs ?? 0;
+    const mesmo = anterior?.chave === chave ? anterior : undefined;
+    const memoria = !mesmo ? memorias?.get(chave) : undefined;
+
+    let assistidoMs = mesmo?.assistidoMs ?? memoria?.assistidoMs ?? 0;
     if (
       mesmo &&
       mesmo.tocando &&
@@ -89,30 +183,23 @@ export function acompanhar(
       agora > mesmo.instante
     ) {
       const andouPosicao = Math.max(0, a.posicaoMs - mesmo.posicaoMs);
-      assistidoMs += Math.min(agora - mesmo.instante, andouPosicao);
+      const vel = clampVelocidade(
+        a.estado === "tocando" ? a.velocidade : mesmo.ultimo.velocidade || a.velocidade
+      );
+      assistidoMs += Math.min((agora - mesmo.instante) * vel, andouPosicao);
     }
 
-    let contado = mesmo?.contado ?? false;
+    let contado = mesmo?.contado ?? memoria?.contado ?? false;
+    const limiteFracao = fracaoLimiteDe(a, limites);
     if (
       !contado &&
       a.duracaoMs !== null &&
       a.fracao !== null &&
-      a.fracao >= limites.fracao &&
+      a.fracao >= limiteFracao &&
       assistidoMs >= limites.assistidoMinimo * a.duracaoMs
     ) {
       contado = true;
-      vistos.push({
-        streaming: a.streaming,
-        tipo: a.tipo,
-        filme: a.filme,
-        serie: a.serie,
-        temporada: a.temporada,
-        episodio: a.episodio,
-        tituloDoEpisodio: a.tituloDoEpisodio,
-        idNoStreaming: a.idNoStreaming,
-        duracaoMs: a.duracaoMs,
-        assistidoMs,
-      });
+      vistos.push(criarEpisodioVisto(a, a.duracaoMs, assistidoMs, agora));
     }
 
     depois[a.streaming] = {
@@ -122,11 +209,17 @@ export function acompanhar(
       tocando: a.estado === "tocando",
       assistidoMs,
       contado,
+      ultimo: a,
     };
   }
 
-  // Um streaming que sumiu das leituras fechou a sessão: o acompanhamento
-  // dele vai junto, e o mesmo episódio volta do zero se for reaberto.
+  // Um streaming que sumiu das leituras fechou a sessão: antes de descartar,
+  // projeta o último trecho tocando para não perder quem fechou o player no fim.
+  for (const [streaming, anterior] of Object.entries(antes) as [Streaming, Acompanhado][]) {
+    if (!anterior || depois[streaming] || fechados.has(streaming)) continue;
+    fecharAnterior(anterior, agora, limites, vistos);
+  }
+
   return { acompanhamento: depois, vistos };
 }
 
@@ -141,8 +234,8 @@ export type Contagem =
       assistidoMs: number;
       necessarioMs: number;
       limiteMs: number;
-      // Tocando a 1x, quanto ainda falta para contar: a posição e o tempo
-      // assistido andam juntos, então falta o maior dos dois.
+      // Em tempo real: quando está tocando, divide o que falta na mídia pelo
+      // ritmo atual (1.25x, 1.5x, 2x); pausado, mostra a 1x.
       faltaMs: number;
     };
 
@@ -158,8 +251,10 @@ export function contagemDe(
   const mesmo = acompanhado?.chave === chave ? acompanhado : undefined;
   const assistidoMs = mesmo?.assistidoMs ?? 0;
   const necessarioMs = Math.round(limites.assistidoMinimo * a.duracaoMs);
-  const limiteMs = Math.round(limites.fracao * a.duracaoMs);
-  const faltaMs = Math.max(0, limiteMs - (a.posicaoMs ?? 0), necessarioMs - assistidoMs);
+  const limiteMs = Math.round(fracaoLimiteDe(a, limites) * a.duracaoMs);
+  const faltaMidiaMs = Math.max(0, limiteMs - (a.posicaoMs ?? 0), necessarioMs - assistidoMs);
+  const vel = a.estado === "tocando" ? clampVelocidade(a.velocidade) : 1;
+  const faltaMs = Math.round(faltaMidiaMs / vel);
   const restaMs = Math.max(0, a.duracaoMs - (a.posicaoMs ?? 0));
   const situacao = mesmo?.contado
     ? "contado"

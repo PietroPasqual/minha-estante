@@ -6,7 +6,11 @@ import { chaveDoRascunho, paraGuardar, RASCUNHO_VAZIO } from "@/nucleo/rascunhoO
 // ---------- o rascunho e o aviso de repetida na Nova obra ----------
 const mockVoltar = jest.fn();
 const mockPush = jest.fn();
-jest.mock("expo-router", () => ({ useRouter: () => ({ back: mockVoltar, push: mockPush }) }));
+let mockParams: Record<string, string> = {};
+jest.mock("expo-router", () => ({
+  useLocalSearchParams: () => mockParams,
+  useRouter: () => ({ back: mockVoltar, push: mockPush }),
+}));
 jest.mock("expo-haptics", () => ({
   selectionAsync: jest.fn(),
   notificationAsync: jest.fn(),
@@ -70,6 +74,7 @@ const abrir = async () => {
 beforeEach(() => {
   jest.clearAllMocks();
   jest.useFakeTimers();
+  mockParams = {};
   mockMarcas.clear();
   mockRepo.todas.mockResolvedValue([obraDaEstante({})]);
   mockRepo.adicionar.mockResolvedValue({ id: "novo" });
@@ -108,6 +113,22 @@ describe("o rascunho", () => {
     await waitFor(() => expect(screen.getByLabelText("Nome da obra").props.value).toBe("Frieren"));
     expect(screen.getByText("Voltei o que você tinha começado.")).toBeTruthy();
     expect(screen.getByLabelText("Tags, separadas por vírgula").props.value).toBe("fantasia");
+  });
+
+  it("pré-preenche nome, tipo e status quando vem de /assistindo, sem apagar rascunho anterior", async () => {
+    mockMarcas.set(chaveDoRascunho("ana"), paraGuardar({ ...RASCUNHO_VAZIO, nome: "Frieren" }));
+    mockParams = { nome: "Duna", tipo: "filme", status: "finalizado" };
+    await abrir();
+    expect(screen.getByLabelText("Nome da obra").props.value).toBe("Duna");
+    expect(screen.queryByText("Voltei o que você tinha começado.")).toBeNull();
+    await act(async () => {
+      fireEvent.press(screen.getByRole("button", { name: /Adicionar/ }));
+    });
+    expect(mockRepo.adicionar).toHaveBeenCalledWith(
+      "ana",
+      expect.objectContaining({ name: "Duna", tipo: "filme", status: "finalizado" })
+    );
+    expect(mockMarcas.has(chaveDoRascunho("ana"))).toBe(true);
   });
 
   it("'Começar do zero' limpa a tela e apaga o rascunho", async () => {
