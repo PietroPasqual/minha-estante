@@ -3,6 +3,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
 
+import { BotoesDeImagem, SEM_PERMISSAO_DA_CAMERA } from "@/componentes/BotoesDeImagem";
 import { Capa } from "@/componentes/Capa";
 import { Estrelas } from "@/componentes/Estrelas";
 import { IconeBusca, IconeTipo } from "@/componentes/Icones";
@@ -27,6 +28,7 @@ import {
   acrescentarTag,
   fraseDaBusca,
   lerDetalhes,
+  pastasDaEstante,
   tagsDaEstante,
   quantosDetalhes,
   type DetalhesDaNovaObra,
@@ -60,6 +62,9 @@ import { ambienteDaContagem, ambienteDoCatalogo } from "@/recursos/catalogo/cont
 import { fonteDaDescoberta } from "@/recursos/descobrir/contexto";
 import { vincular } from "@/recursos/descobrir/servico";
 import { criarVinculoDaEscolha } from "@/recursos/descobrir/vinculoDaEscolha";
+import { clienteDeFotos } from "@/recursos/perfil/contexto";
+import { enviarCapaDaObra } from "@/recursos/perfil/fotos";
+import { escolherImagem, type Origem } from "@/recursos/perfil/seletor";
 import { registrar } from "@/seguranca/logger";
 
 // A web abre o formulário com o capítulo em 1, e não em 0: quem está
@@ -138,6 +143,8 @@ export default function NovaObra() {
     sinopse: string | null;
     aprox: boolean;
   }>({ ano: null, sinopse: null, aprox: false });
+  const [enviandoCapa, setEnviandoCapa] = useState(false);
+  const [avisoDaCapa, setAvisoDaCapa] = useState<string | null>(null);
   // Uma busca por vez, com trava por referência (ADR 0041 e 0050).
   const emBusca = useRef(false);
   const pedido = useRef(0);
@@ -167,6 +174,39 @@ export default function NovaObra() {
     };
   }, [userId]);
   const oferecidas = tagsDaEstante(daEstante, tags);
+  const pastasOferecidas = pastasDaEstante(daEstante, detalhes.pasta);
+
+  const escolherStatus = (novoStatus: NomeDeStatus) => {
+    void Haptics.selectionAsync();
+    setStatus(novoStatus);
+    if (novoStatus !== "finalizado") return;
+    const fim = interpretarTotal(total);
+    if (!fim || fim <= 0) return;
+    const atual = Number(capitulo.trim().replace(",", ".")) || 0;
+    if (atual < fim) setCapitulo(String(fim));
+  };
+
+  const trocarCapa = async (origem: Origem) => {
+    if (!userId || enviandoCapa) return;
+    setAvisoDaCapa(null);
+    setEnviandoCapa(true);
+    try {
+      const e = await escolherImagem(origem, [2, 3]);
+      if (e.estado === "cancelada") return;
+      if (e.estado === "sem-permissao") {
+        setAvisoDaCapa(SEM_PERMISSAO_DA_CAMERA);
+        return;
+      }
+      const r = await enviarCapaDaObra(clienteDeFotos(), userId, e.imagem);
+      if (r.estado === "erro") setAvisoDaCapa(r.mensagem);
+      else mudarDetalhe({ capa: r.url ?? "" });
+    } catch (erro) {
+      registrar.aviso("não deu para enviar a capa", erro);
+      setAvisoDaCapa("Não foi possível enviar a capa. Tente de novo.");
+    } finally {
+      setEnviandoCapa(false);
+    }
+  };
 
   // ---------- o rascunho: o que se digitou não se perde ----------
   // Volta ao reabrir (gesto de voltar sem querer, app morto em segundo plano) e
@@ -770,13 +810,10 @@ export default function NovaObra() {
           <Chip
             grade
             key={nomeDoStatus}
-            rotulo={STATUS[nomeDoStatus].label}
+            rotulo={nomeDoStatus === "lendo" ? unidade.verbo : STATUS[nomeDoStatus].label}
             ativo={status === nomeDoStatus}
             corAtiva={cor[tokensDeStatus[nomeDoStatus].cor]}
-            aoTocar={() => {
-              void Haptics.selectionAsync();
-              setStatus(nomeDoStatus);
-            }}
+            aoTocar={() => escolherStatus(nomeDoStatus)}
           />
         ))}
       </View>
@@ -939,6 +976,26 @@ export default function NovaObra() {
             mostrarRotulo
             erro={recusa?.campo === "pasta" ? recusa.motivo : null}
           />
+          {pastasOferecidas.length > 0 ? (
+            <View style={{ gap: espaco.respiro, marginTop: -espaco.apertado }}>
+              <Text style={{ fontFamily: familias.corpoBold, fontSize: 12, color: cor.muted }}>
+                Suas pastas
+              </Text>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                {pastasOferecidas.map((p) => (
+                  <Chip
+                    key={p}
+                    rotulo={p}
+                    ativo={false}
+                    aoTocar={() => {
+                      void Haptics.selectionAsync();
+                      mudarDetalhe({ pasta: p });
+                    }}
+                  />
+                ))}
+              </View>
+            </View>
+          ) : null}
           <Campo
             valor={detalhes.link}
             aoMudar={(link) => mudarDetalhe({ link })}
@@ -955,6 +1012,31 @@ export default function NovaObra() {
             mostrarRotulo
             erro={recusa?.campo === "capa" ? recusa.motivo : null}
           />
+          <BotoesDeImagem
+            desligado={enviandoCapa}
+            rotuloDaGaleria={enviandoCapa ? "Enviando…" : "Escolher da galeria"}
+            aoEscolher={(o) => void trocarCapa(o)}
+          />
+          {avisoDaCapa ? (
+            <Text style={{ fontSize: 13, color: cor.red }} accessibilityRole="alert">
+              {avisoDaCapa}
+            </Text>
+          ) : null}
+
+          <TituloDeSecao>Situação da obra</TituloDeSecao>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.apertado }}>
+            {(Object.keys(PUB) as Publicacao[]).map((p) => (
+              <Chip
+                key={p}
+                rotulo={PUB[p].label}
+                ativo={pubCatalogo === p}
+                aoTocar={() => {
+                  void Haptics.selectionAsync();
+                  setPubCatalogo((atual) => (atual === p ? null : p));
+                }}
+              />
+            ))}
+          </View>
 
           <TituloDeSecao>Começo</TituloDeSecao>
           <View style={{ flexDirection: "row", gap: espaco.apertado }}>

@@ -160,3 +160,27 @@ export function acrescentarTag(digitado: string, tag: string): string {
   const prontas = pedacos(digitado).slice(0, -1).filter(Boolean);
   return [...prontas, tag].join(", ") + ", ";
 }
+
+// Pastas já usadas nas outras obras da estante, das mais usadas para as menos,
+// filtradas pelo texto digitado no campo Pasta.
+export function pastasDaEstante(
+  obras: readonly { serie?: string | null }[],
+  digitado: string,
+  limite = 8
+): string[] {
+  const contagem = new Map<string, { nome: string; vezes: number }>();
+  for (const obra of obras) {
+    const nome = obra.serie?.trim() ?? "";
+    if (!nome) continue;
+    const chave = chaveDeGenero(nome);
+    const atual = contagem.get(chave);
+    if (atual) atual.vezes += 1;
+    else contagem.set(chave, { nome, vezes: 1 });
+  }
+  const alvo = chaveDeGenero(digitado.trim());
+  return [...contagem.entries()]
+    .filter(([chave]) => chave !== alvo && (!alvo || chave.includes(alvo)))
+    .sort(([, a], [, b]) => b.vezes - a.vezes || a.nome.localeCompare(b.nome, "pt-BR"))
+    .slice(0, limite)
+    .map(([, v]) => v.nome);
+}

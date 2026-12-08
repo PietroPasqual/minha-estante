@@ -62,6 +62,7 @@ const FONTE_TMDB = ["serie", "dorama", "filme"];
 export default function ObraForm() {
   const {
     formAberto,
+    abrirForm,
     fecharForm,
     salvarObra,
     mostrarToast,
@@ -72,6 +73,7 @@ export default function ObraForm() {
     carregarPastas,
   } = useCampos(
     "formAberto",
+    "abrirForm",
     "fecharForm",
     "salvarObra",
     "mostrarToast",
@@ -1189,7 +1191,19 @@ export default function ObraForm() {
           {sinopseCatalogo && <p className="form-sinopse-catalogo">{sinopseCatalogo}</p>}
           {repetida && (
             <div className="form-aviso-duplicada" role="alert">
-              Essa obra já está na sua estante: “{repetida.name}”.
+              <span>Essa obra já está na sua estante: “{repetida.name}”.</span>
+              {abrirForm && (
+                <button
+                  type="button"
+                  className="btn-abrir-duplicada"
+                  onClick={() => {
+                    limparRascunhoObra(chaveRascunho);
+                    abrirForm(repetida);
+                  }}
+                >
+                  Abrir
+                </button>
+              )}
             </div>
           )}
         </div>

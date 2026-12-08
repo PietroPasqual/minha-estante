@@ -25,6 +25,7 @@ import {
 } from "@/nucleo/edicao";
 import { aOferecer } from "@/nucleo/generos";
 import type { Recusa } from "@/nucleo/limites";
+import { pastasDaEstante } from "@/nucleo/novaObra";
 import { PUB } from "@/nucleo/publicacao";
 import { capTravado } from "@/nucleo/releitura";
 import { NOMES_DE_TIPO, TIPOS, tipoDe, type NomeDeTipo } from "@/nucleo/tipos";
@@ -63,6 +64,7 @@ export default function EditarObra() {
   const router = useRouter();
   const { cor } = useTema();
   const [obra, setObra] = useState<Obra | null>(null);
+  const [daEstante, setDaEstante] = useState<Obra[]>([]);
   const [f, setF] = useState<Formulario | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [recusa, setRecusa] = useState<Recusa | null>(null);
@@ -82,10 +84,15 @@ export default function EditarObra() {
     void (async () => {
       try {
         if (!userId || !id) return;
-        const achada = await (await obterRepositorio()).porId(userId, id);
+        const repo = await obterRepositorio();
+        const achada = await repo.porId(userId, id);
         if (!viva) return;
         setObra(achada);
         setF(achada ? formularioDe(achada) : null);
+        if (typeof repo.todas === "function") {
+          const lista = await repo.todas(userId).catch(() => []);
+          if (viva && Array.isArray(lista)) setDaEstante(lista);
+        }
       } catch (erro) {
         registrar.erro("não foi possível abrir a obra para editar", erro);
       } finally {
@@ -604,6 +611,24 @@ export default function EditarObra() {
           dica="Fate, Universo Marvel…"
           erro={erroDe("pasta")}
         />
+        {(() => {
+          const pastasOferecidas = pastasDaEstante(daEstante, f.pasta);
+          if (pastasOferecidas.length === 0) return null;
+          return (
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.apertado }}>
+              <Text style={[textoMenor, { alignSelf: "center" }]}>Suas pastas:</Text>
+              {pastasOferecidas.map((p) => (
+                <Chip
+                  key={p}
+                  rotulo={p}
+                  rotuloAcessivel={`Escolher pasta ${p}`}
+                  ativo={false}
+                  aoTocar={() => mudar({ pasta: p })}
+                />
+              ))}
+            </View>
+          );
+        })()}
       </Tela>
     </>
   );
