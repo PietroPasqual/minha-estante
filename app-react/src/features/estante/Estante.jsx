@@ -35,7 +35,7 @@ const Compacto = lazy(() => adiar(() => import("./Compacto")));
 const ExcluirPasta = lazy(() => adiar(() => import("./ExcluirPasta")));
 
 // Um tile do modo grade.
-function Tile({ obra }) {
+export function Tile({ obra }) {
   // seletores separados: as ações são referências fixas, então o tile
   // não é redesenhado por mudanças de estado que não são dele
   const abrirForm = useStore((s) => s.abrirForm);
