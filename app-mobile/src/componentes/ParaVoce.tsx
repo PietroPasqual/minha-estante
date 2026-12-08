@@ -418,7 +418,7 @@ function Sugestao({
 // vermelho ali não dizia nada (ADR 0058). O tracejado do site saiu com o
 // resto do desenho antigo — a letra apagada já deixa os sete chips mais
 // leves que as sugestões.
-// O desenho tem 34 de altura; o toque, 44 (o `hitSlop`), e a fileira de
+// O desenho tem 38 de altura; o toque, 48 (o `hitSlop`), e a fileira de
 // baixo fica a 10 para os toques não se cruzarem.
 function ChipLeve({
   rotulo,
@@ -443,7 +443,7 @@ function ChipLeve({
       accessibilityState={{ selected: ativo }}
       hitSlop={{ top: 5, bottom: 5 }}
       style={{
-        minHeight: 34,
+        minHeight: 38,
         flexDirection: "row",
         alignItems: "center",
         gap: 6,

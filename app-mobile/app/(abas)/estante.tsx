@@ -1197,6 +1197,7 @@ function CabecalhoDaEstante({
             autoCorrect={false}
             style={{
               flex: 1,
+              minWidth: 0,
               fontFamily: familias.corpo,
               fontSize: tipografia.corpo.tamanho,
               color: cor.ink,

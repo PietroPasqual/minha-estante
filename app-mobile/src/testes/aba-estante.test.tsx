@@ -307,6 +307,12 @@ describe("buscar e filtrar", () => {
     expect(screen.getByLabelText("Filtros e ordenação")).toBeTruthy();
   });
 
+  it("o campo da busca pode encolher, e a lupa não sai da fileira", async () => {
+    await abrir();
+    const campo = StyleSheet.flatten(screen.getByLabelText("Buscar na estante").props.style);
+    expect(campo).toMatchObject({ flex: 1, minWidth: 0 });
+  });
+
   it("a busca sem resultado diz que é o filtro", async () => {
     await abrir();
     fireEvent.changeText(screen.getByLabelText("Buscar na estante"), "nada disso");
