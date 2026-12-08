@@ -1,5 +1,5 @@
 import * as Haptics from "expo-haptics";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
 
@@ -83,12 +83,28 @@ export default function NovaObra() {
   const { cor } = useTema();
   const router = useRouter();
   const userId = useUserId();
+  const params = useLocalSearchParams<{ nome?: string; tipo?: string; status?: string }>();
 
-  const [tipo, setTipo] = useState<NomeDeTipo>(TIPO_PADRAO);
-  const [nome, setNome] = useState("");
+  const nomeInicial =
+    typeof params.nome === "string" && params.nome.trim() !== "" ? params.nome.trim() : null;
+  const tipoInicial =
+    typeof params.tipo === "string" && (NOMES_DE_TIPO as readonly string[]).includes(params.tipo)
+      ? (params.tipo as NomeDeTipo)
+      : null;
+  const statusInicial =
+    typeof params.status === "string" &&
+    (ORDEM_DOS_STATUS as readonly string[]).includes(params.status)
+      ? (params.status as NomeDeStatus)
+      : null;
+  const veioPrePreenchido = useRef(
+    nomeInicial !== null || tipoInicial !== null || statusInicial !== null
+  );
+
+  const [tipo, setTipo] = useState<NomeDeTipo>(() => tipoInicial ?? TIPO_PADRAO);
+  const [nome, setNome] = useState(() => nomeInicial ?? "");
   const [capitulo, setCapitulo] = useState(CAPITULO_INICIAL);
   const [total, setTotal] = useState("");
-  const [status, setStatus] = useState<NomeDeStatus>("lendo");
+  const [status, setStatus] = useState<NomeDeStatus>(() => statusInicial ?? "lendo");
   const [tags, setTags] = useState("");
   // As tags das outras obras, para oferecer as que já existem (Passo 16r).
   const [daEstante, setDaEstante] = useState<Obra[]>([]);
@@ -134,11 +150,13 @@ export default function NovaObra() {
   // Volta ao reabrir (gesto de voltar sem querer, app morto em segundo plano) e
   // sai quando a obra é salva ou a pessoa descarta. `concluido` impede o
   // salvamento de gravar o rascunho de novo depois de a obra já ter entrado.
+  // Se a tela abriu com parâmetros explícitos (ex.: "Adicionar à estante" em
+  // /assistindo), usa os parâmetros sem apagar o rascunho salvo de outra obra.
   const [rascunhoVoltou, setRascunhoVoltou] = useState(false);
   const [rascunhoLido, setRascunhoLido] = useState(false);
   const concluido = useRef(false);
   useEffect(() => {
-    if (!userId) return;
+    if (!userId || veioPrePreenchido.current) return;
     let vivo = true;
     void local
       .ler(chaveDoRascunho(userId))
@@ -344,7 +362,9 @@ export default function NovaObra() {
         registrar.erro("a obra entrou, mas os detalhes não", erro);
       }
       concluido.current = true;
-      void local.apagar(chaveDoRascunho(userId)).catch(() => undefined);
+      if (!veioPrePreenchido.current) {
+        void local.apagar(chaveDoRascunho(userId)).catch(() => undefined);
+      }
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.back();
     } catch (erro) {

@@ -263,3 +263,92 @@ describe("gravacaoDe", () => {
     for (const c of casos) expect(gravacaoDe(c)).toBeNull();
   });
 });
+
+describe("vínculos manuais, sessão anterior e aliases", () => {
+  it("casa por alias quando o streaming publica o título em outro idioma", () => {
+    const moonKnight = tocando({
+      serie: "Moon Knight",
+      temporada: 1,
+      episodio: 2,
+    });
+    const r = casarComEstante(moonKnight, [
+      obra("Cavaleiro da Lua", { chapter: 1, aliases: ["Moon Knight"] }),
+    ]);
+    expect(r).toMatchObject({
+      situacao: "casou",
+      certeza: "nome",
+      avanco: { tipo: "episodio", de: 1, para: 2 },
+    });
+  });
+
+  it("casa por vínculo salvo (Netflix/Crunchyroll) e pré-sugere episódio seguinte em até 60 min", () => {
+    const { chaveDeSequencia, chaveRemotaDe } = jest.requireActual<
+      typeof import("@/nucleo/casarComEstante")
+    >("@/nucleo/casarComEstante");
+
+    expect(chaveRemotaDe(NETFLIX_EP)).toBe("ep:T1:E1:piloto");
+    expect(chaveRemotaDe({ ...CRUNCHY_EP, idNoStreaming: "GE1" })).toBe("id:GE1");
+    expect(chaveRemotaDe(CRUNCHY_EP)).toBe("titulo:gerente oji e as coisas fofinhas");
+    expect(chaveRemotaDe(FILME)).toBe("filme:duna");
+    expect(chaveRemotaDe(DISNEY_EP)).toBe("serie:cavaleiro da lua");
+    expect(
+      chaveRemotaDe(
+        tocando({ streaming: "netflix", temporada: 1, episodio: 3, tituloDoEpisodio: null })
+      )
+    ).toBe("te:T1:E3");
+    expect(
+      chaveRemotaDe(
+        tocando({ streaming: "netflix", temporada: null, episodio: null, tituloDoEpisodio: null })
+      )
+    ).toBeNull();
+
+    const round6 = obra("Round 6", { id: "r6", chapter: 0 });
+    const t0 = 1_000_000;
+    const vinculos = [
+      {
+        streaming: "netflix" as const,
+        chaveRemota: chaveRemotaDe(NETFLIX_EP)!,
+        obraId: "r6",
+        temporada: 1,
+        atualizadoEm: t0,
+      },
+      {
+        streaming: "netflix" as const,
+        chaveRemota: chaveDeSequencia(1, 1),
+        obraId: "r6",
+        temporada: 1,
+        atualizadoEm: t0,
+      },
+    ];
+
+    const rDireto = casarComEstante(NETFLIX_EP, [round6], { vinculos, agora: t0 });
+    expect(rDireto).toMatchObject({
+      situacao: "casou",
+      certeza: "vinculo",
+      avanco: { tipo: "episodio", de: 0, para: 1 },
+    });
+
+    const ep2 = tocando({
+      streaming: "netflix",
+      temporada: 1,
+      episodio: 2,
+      tituloDoEpisodio: "Inferno",
+    });
+    const rSeq = casarComEstante(ep2, [{ ...round6, chapter: 1 }], {
+      vinculos,
+      agora: t0 + 45 * 60_000,
+    });
+    expect(rSeq).toMatchObject({
+      situacao: "casou",
+      certeza: "sessao-anterior",
+      avanco: { tipo: "episodio", de: 1, para: 2 },
+    });
+
+    // Passados mais de 60 minutos, não sugere a sessão antiga.
+    const rExpirado = casarComEstante(ep2, [{ ...round6, chapter: 1 }], {
+      vinculos,
+      agora: t0 + 61 * 60_000,
+    });
+    expect(rExpirado).toMatchObject({ situacao: "sem-nome" });
+  });
+});

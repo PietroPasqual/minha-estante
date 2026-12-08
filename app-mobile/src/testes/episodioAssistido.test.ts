@@ -264,6 +264,17 @@ describe("acompanhar", () => {
     expect(vistos.map((v) => v.streaming)).toEqual(["netflix"]);
     expect(estado.max?.assistidoMs).toBe(0);
   });
+
+  it("retoma o acumulado salvo em memorias ao reabrir o streaming mais tarde", () => {
+    const ep = lendo(25 * MIN);
+    const chave = chaveDoEpisodio(ep)!;
+    const memorias = new Map([[chave, { assistidoMs: 8 * MIN, contado: false }]]);
+    const r1 = acompanhar({}, [ep], 100 * MIN, undefined, memorias);
+    expect(r1.acompanhamento.netflix?.assistidoMs).toBe(8 * MIN);
+    const r2 = acompanhar(r1.acompanhamento, [lendo(32 * MIN)], 107 * MIN, undefined, memorias);
+    expect(r2.vistos).toHaveLength(1);
+    expect(r2.vistos[0]!.assistidoMs).toBe(15 * MIN);
+  });
 });
 
 describe("chaveDoEpisodio", () => {

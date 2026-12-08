@@ -28,6 +28,7 @@ import {
 } from "react-native";
 
 import { AvisoComDesfazer } from "@/componentes/AvisoComDesfazer";
+import { BannerAssistindo } from "@/componentes/BannerAssistindo";
 import { BarraDeSelecao, Marcavel } from "@/componentes/BarraDeSelecao";
 import { CartaoDaObra, CartaoDeGrade } from "@/componentes/CartaoDaObra";
 import { CartaoDePasta, PastaDeGrade } from "@/componentes/CartaoDePasta";
@@ -936,6 +937,7 @@ function CabecalhoDaEstante({
 
   return (
     <View style={{ gap: espaco.padrao }}>
+      <BannerAssistindo />
       <View
         style={{
           flexDirection: "row",

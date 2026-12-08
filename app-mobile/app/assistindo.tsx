@@ -1,19 +1,17 @@
-import { Stack } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, Pressable, Text, View } from "react-native";
+import { Stack, useRouter } from "expo-router";
+import { useEffect, useMemo, useState } from "react";
+import { Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
 import { AvisoComDesfazer } from "@/componentes/AvisoComDesfazer";
 import { Cartao } from "@/componentes/Cartao";
 import { BotaoDeAcao } from "@/componentes/Formulario";
 import { IconeTV } from "@/componentes/Icones";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
-import { useUserId } from "@/dados/useUserId";
+import { entradaDaFolha, useMovimentoReduzido } from "@/design/acessibilidade";
 import { useTema } from "@/design/tema";
 import { tom } from "@/design/tom";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import {
-  criarRelogioMonotonico,
-  interpretar,
   NOME_DO_STREAMING,
   relogio,
   rotuloDoEpisodio,
@@ -22,33 +20,26 @@ import {
   type SessaoBruta,
 } from "@/nucleo/assistindo";
 import {
-  casarComEstante,
+  avancoDe,
   gravacaoDe,
   type Casamento,
   type Gravacao,
+  type OQueTocou,
 } from "@/nucleo/casarComEstante";
 import {
-  acompanhar,
-  chaveDoEpisodio,
   contagemDe,
   fracaoLimiteDe,
   LIMITES_PADRAO,
-  type Acompanhamento,
   type Contagem,
-  type EpisodioVisto,
 } from "@/nucleo/episodioAssistido";
-import {
-  abrirAjustesDeAcesso,
-  disponivel,
-  lerSessoes,
-  observarSessoes,
-  temAcesso,
-} from "@/recursos/assistindo/nativo";
-import { avisoDoAvanco } from "@/recursos/estante/avisoDoAvanco";
-import { ouvirEstante } from "@/recursos/estante/avisos";
-import { obterRepositorio } from "@/recursos/estante/contexto";
-import type { Obra, Volta } from "@/recursos/estante/repositorio";
-import { registrar } from "@/seguranca/logger";
+import { filtrarObras } from "@/nucleo/filtros";
+import { fmtChap, STATUS, TIPOS, type NomeDeTipo } from "@/nucleo/tipos";
+import { useAssistindo } from "@/recursos/assistindo/contexto";
+import { abrirAjustesDeAcesso, disponivel } from "@/recursos/assistindo/nativo";
+import type { VistoPersistido } from "@/recursos/assistindo/repositorio";
+import type { Obra } from "@/recursos/estante/repositorio";
+
+const TIPOS_DE_STREAMING: readonly NomeDeTipo[] = ["serie", "anime", "dorama", "filme"];
 
 // ---------- O que está passando (ADR 0076) ----------
 // Um cartão por streaming tocando: o episódio, onde ele está e quanto falta
@@ -59,145 +50,45 @@ import { registrar } from "@/seguranca/logger";
 // aviso que sai dali tem "Desfazer".
 export default function AssistindoAgora() {
   const { cor } = useTema();
-  const [acesso, setAcesso] = useState(temAcesso);
-  // A primeira leitura já no estado inicial; depois, só por evento.
-  const [sessoes, setSessoes] = useState<SessaoBruta[]>(() => (temAcesso() ? lerSessoes() : []));
-  const acompanhamentoAtual = useRef<Acompanhamento>({});
-  const relogioMonotonico = useRef(criarRelogioMonotonico());
-  const [acompanhamento, setAcompanhamento] = useState<Acompanhamento>({});
-  const [vistos, setVistos] = useState<EpisodioVisto[]>([]);
+  const router = useRouter();
+  const {
+    acesso,
+    sessoes,
+    lidas,
+    acompanhamento,
+    vistos,
+    obras,
+    aviso,
+    gravando,
+    casar,
+    marcar,
+    desfazer,
+    fecharAviso,
+    dispensar,
+    vincularManualmente,
+    reler,
+  } = useAssistindo();
 
-  // A estante: o casamento diz em que obra o que está tocando cai.
-  const userId = useUserId();
-  const [obras, setObras] = useState<Obra[]>([]);
-  const lerEstante = useCallback(() => {
-    if (!userId) return;
-    obterRepositorio()
-      .then((repo) => repo.todas(userId))
-      .then(setObras)
-      .catch((erro: unknown) => registrar.erro("não foi possível ler a estante", erro));
-  }, [userId]);
-  useEffect(() => {
-    if (!userId) return;
-    lerEstante();
-    return ouvirEstante((dono) => {
-      if (dono === userId) lerEstante();
-    });
-  }, [userId, lerEstante]);
+  const [alvoParaVincular, setAlvoParaVincular] = useState<OQueTocou | null>(null);
 
-  // ---------- marcar na estante (passo 2) ----------
-  // O episódio anda pelo `avancar` do + — as mesmas regras de fim, e a
-  // leitura entra na meta da semana. Desfazer anda de volta pelo mesmo
-  // caminho (o − desconta da semana). Se o avanço finalizou a obra,
-  // promoveu status ou foi um filme, desfazer volta a obra EXATAMENTE ao que
-  // era antes.
-  const [aviso, setAviso] = useState<{ texto: string; desfazer?: () => Promise<void> } | null>(
-    null
-  );
-  const [gravando, setGravando] = useState(false);
-
-  const marcar = async (g: Gravacao) => {
-    const obra = obras.find((o) => o.id === g.obraId);
-    if (!userId || !obra || gravando) return;
-    const antes: Volta = {
-      status: obra.status,
-      chapter: obra.chapter,
-      finalizacoes: obra.finalizacoes,
-    };
-    setGravando(true);
-    try {
-      const repo = await obterRepositorio();
-      if (g.tipo === "finalizar") {
-        await repo.mudarCampos(userId, obra.id, { status: "finalizado" });
-        setAviso({
-          texto: `"${obra.name}" ficou como visto.`,
-          desfazer: () => repo.desfazer(userId, obra.id, antes),
-        });
-      } else {
-        const r = await repo.avancar(userId, obra.id, g.quanto);
-        const andou = r.capitulo - obra.chapter;
-        if (!r.mudou) {
-          setAviso({ texto: avisoDoAvanco(obra, r)?.texto ?? "Nada mudou na estante." });
-        } else if (r.fim) {
-          setAviso({
-            texto: `🏁 "${obra.name}" chegou ao fim no ep. ${r.capitulo}.`,
-            desfazer: async () => {
-              await repo.desfazer(userId, obra.id, r.fim!.volta);
-              await repo.avancar(userId, obra.id, -andou);
-              await repo.desfazer(userId, obra.id, antes);
-            },
-          });
-        } else {
-          if (g.promoverParaLendo) {
-            await repo.mudarCampos(userId, obra.id, { status: "lendo" });
-          }
-          setAviso({
-            texto: `"${obra.name}" foi para o ep. ${r.capitulo}.`,
-            desfazer: async () => {
-              await repo.avancar(userId, obra.id, -andou);
-              if (g.promoverParaLendo) {
-                await repo.desfazer(userId, obra.id, antes);
-              }
-            },
-          });
-        }
-      }
-    } catch (erro) {
-      registrar.erro("não foi possível marcar na estante", erro);
-      const motivo = erro instanceof Error && "campo" in erro ? erro.message : null;
-      setAviso({ texto: motivo ?? "Não foi possível marcar na estante. Tente de novo." });
-    } finally {
-      setGravando(false);
-      lerEstante();
-    }
-  };
-
-  const desfazer = async () => {
-    if (!aviso?.desfazer) return;
-    try {
-      await aviso.desfazer();
-      setAviso(null);
-    } catch (erro) {
-      registrar.erro("não foi possível desfazer", erro);
-      setAviso({ texto: "Não foi possível desfazer. Tente de novo." });
-    } finally {
-      lerEstante();
-    }
-  };
-
-  const reler = useCallback(() => {
-    const ok = temAcesso();
-    const lidas = ok ? lerSessoes() : [];
-    setAcesso(ok);
-    setSessoes(lidas);
-    const leituras = lidas.map(interpretar).filter((a) => a !== null);
-    const agora = relogioMonotonico.current.agora(lidas);
-    const r = acompanhar(acompanhamentoAtual.current, leituras, agora);
-    acompanhamentoAtual.current = r.acompanhamento;
-    setAcompanhamento(r.acompanhamento);
-    if (r.vistos.length > 0) setVistos((v) => [...r.vistos, ...v]);
-  }, []);
-
-  // Relê ao voltar dos Ajustes (onde o acesso é concedido) e a cada mudança
-  // que o sistema avisa. Com algo tocando, relê a cada segundo para a
-  // posição andar na tela.
-  useEffect(() => {
-    const estado = AppState.addEventListener("change", (s) => {
-      if (s === "active") reler();
-    });
-    const desligar = acesso ? observarSessoes(reler) : () => {};
-    return () => {
-      estado.remove();
-      desligar();
-    };
-  }, [acesso, reler]);
-
+  // Com a tela aberta e algo tocando, relê a cada segundo para a barra andar.
   const tocando = sessoes.some((s) => s.estado === 3);
   useEffect(() => {
-    if (!tocando) return;
+    if (!acesso || !tocando) return undefined;
     const id = setInterval(reler, 1000);
     return () => clearInterval(id);
-  }, [tocando, reler]);
+  }, [acesso, tocando, reler]);
+
+  const abrirNovaObra = (nome: string, tipo: NomeDeTipo, filmeContado: boolean) => {
+    router.push({
+      pathname: "/obra/nova",
+      params: {
+        nome,
+        tipo,
+        ...(tipo === "filme" && filmeContado ? { status: "finalizado" } : {}),
+      },
+    });
+  };
 
   const fraco = {
     fontFamily: familias.corpo,
@@ -211,10 +102,6 @@ export default function AssistindoAgora() {
     lineHeight: tipografia.corpo.entrelinha,
     color: cor.ink,
   };
-
-  const lidas = sessoes
-    .map((s) => ({ bruta: s, a: interpretar(s) }))
-    .filter((x): x is { bruta: SessaoBruta; a: Assistindo } => x.a !== null);
 
   return (
     <Tela titulo="Assistindo agora" contentContainerStyle={{ paddingBottom: espaco.bloco }}>
@@ -244,7 +131,7 @@ export default function AssistindoAgora() {
             <AvisoComDesfazer
               texto={aviso.texto}
               aoDesfazer={aviso.desfazer ? () => void desfazer() : undefined}
-              aoFechar={() => setAviso(null)}
+              aoFechar={fecharAviso}
             />
           ) : null}
           {lidas.length === 0 ? (
@@ -256,9 +143,11 @@ export default function AssistindoAgora() {
                 a={a}
                 bruta={bruta}
                 contagem={contagemDe(a, acompanhamento)}
-                casamento={casarComEstante(a, obras)}
+                casamento={casar(a)}
                 gravando={gravando}
-                aoMarcar={(g) => void marcar(g)}
+                aoMarcar={(g) => void marcar(g, { origem: a })}
+                aoAdicionar={(nome, tipo, filmeContado) => abrirNovaObra(nome, tipo, filmeContado)}
+                aoVincular={() => setAlvoParaVincular(a)}
               />
             ))
           )}
@@ -268,11 +157,14 @@ export default function AssistindoAgora() {
               <TituloDeSecao>Contados agora</TituloDeSecao>
               {vistos.map((v) => (
                 <Visto
-                  key={`${chaveDoEpisodio(v) ?? v.streaming}-${v.contadoEm}`}
+                  key={v.id}
                   v={v}
-                  gravacao={gravacaoDe(casarComEstante(v, obras))}
+                  casamento={casar(v)}
                   gravando={gravando}
-                  aoMarcar={(g) => void marcar(g)}
+                  aoMarcar={(g) => void marcar(g, { vistoId: v.id, origem: v })}
+                  aoDispensar={() => void dispensar(v.id)}
+                  aoAdicionar={(nome, tipo) => abrirNovaObra(nome, tipo, true)}
+                  aoVincular={() => setAlvoParaVincular(v)}
                 />
               ))}
             </View>
@@ -283,6 +175,17 @@ export default function AssistindoAgora() {
           </Text>
         </View>
       )}
+
+      <SeletorDeVinculo
+        visivel={alvoParaVincular !== null}
+        obras={obras}
+        aoFechar={() => setAlvoParaVincular(null)}
+        aoEscolher={(obra) => {
+          const alvo = alvoParaVincular;
+          setAlvoParaVincular(null);
+          if (alvo) void vincularManualmente(alvo, obra);
+        }}
+      />
     </Tela>
   );
 }
@@ -321,8 +224,6 @@ function Vazio() {
   );
 }
 
-// O Crunchyroll publica filme e episódio do mesmo jeito: lá o tipo fica
-// em aberto até casar com o catálogo.
 const ROTULO_DO_TIPO = { episodio: "Episódio", filme: "Filme", aberto: "Filme ou episódio" };
 
 const ROTULO_DO_ESTADO: Record<Estado, string> = {
@@ -341,6 +242,8 @@ function CartaoDoStreaming({
   casamento,
   gravando,
   aoMarcar,
+  aoAdicionar,
+  aoVincular,
 }: {
   a: Assistindo;
   bruta: SessaoBruta;
@@ -348,12 +251,12 @@ function CartaoDoStreaming({
   casamento: Casamento<Obra>;
   gravando: boolean;
   aoMarcar: (g: Gravacao) => void;
+  aoAdicionar: (nome: string, tipo: NomeDeTipo, filmeContado: boolean) => void;
+  aoVincular: () => void;
 }) {
   const { cor } = useTema();
   const [abertos, setAbertos] = useState(false);
 
-  // O que o app disse, do mais forte ao mais fraco: a série manda; sem
-  // ela, o título do episódio sobe para o lugar dela.
   const episodio = rotuloDoEpisodio(a);
   const titulo = a.filme ?? a.serie ?? a.tituloDoEpisodio ?? (episodio || "Sem nome");
   const detalhe = a.serie
@@ -412,7 +315,15 @@ function CartaoDoStreaming({
 
         <Linha a={a} contagem={contagem} />
         <Situacao contagem={contagem} />
-        <NaEstante casamento={casamento} />
+        <NaEstante
+          alvo={a}
+          casamento={casamento}
+          contado={contado}
+          gravando={gravando}
+          aoMarcar={aoMarcar}
+          aoAdicionar={(nome, tipo) => aoAdicionar(nome, tipo, contado)}
+          aoVincular={aoVincular}
+        />
         <Marcar
           gravacao={gravacaoDe(casamento)}
           contado={contado}
@@ -552,8 +463,42 @@ function Linha({ a, contagem }: { a: Assistindo; contagem: Contagem }) {
   );
 }
 
-// Em que obra da estante isto cairia, e o que mudaria nela. Só leitura.
-function NaEstante({ casamento }: { casamento: Casamento<Obra> }) {
+function sufixoDeCerteza(
+  certeza: Extract<Casamento<Obra>, { situacao: "casou" }>["certeza"]
+): string {
+  switch (certeza) {
+    case "titulo-do-crunchyroll":
+      return " (pelo título)";
+    case "vinculo":
+      return " (vinculada por você)";
+    case "sessao-anterior":
+      return " (pelo episódio anterior)";
+    case "catalogo-episodio":
+      return " (pelo catálogo)";
+    default:
+      return "";
+  }
+}
+
+// Em que obra da estante isto cai, e as saídas para quando há ambiguidade,
+// falta o nome da série ou a obra ainda não está na estante.
+function NaEstante({
+  alvo,
+  casamento,
+  contado,
+  gravando,
+  aoMarcar,
+  aoAdicionar,
+  aoVincular,
+}: {
+  alvo: OQueTocou;
+  casamento: Casamento<Obra>;
+  contado: boolean;
+  gravando: boolean;
+  aoMarcar: (g: Gravacao) => void;
+  aoAdicionar: (nome: string, tipo: NomeDeTipo) => void;
+  aoVincular: () => void;
+}) {
   const { cor } = useTema();
   let titulo: string;
   let detalhe: string;
@@ -579,12 +524,12 @@ function NaEstante({ casamento }: { casamento: Casamento<Obra> }) {
           detalhe = `Não dá para dizer o episódio: ${avanco.motivo}`;
           break;
       }
-      if (casamento.certeza === "titulo-do-crunchyroll") detalhe += " (pelo título)";
+      detalhe += sufixoDeCerteza(casamento.certeza);
       break;
     }
     case "varias":
       titulo = `${casamento.obras.length} obras com esse nome na estante`;
-      detalhe = "Vai ser preciso escolher qual.";
+      detalhe = "Escolha em qual delas marcar:";
       break;
     case "fora-da-estante":
       titulo = "Não está na sua estante";
@@ -595,27 +540,96 @@ function NaEstante({ casamento }: { casamento: Casamento<Obra> }) {
       detalhe = `${casamento.motivo.charAt(0).toUpperCase()}${casamento.motivo.slice(1)}.`;
       break;
   }
+
   return (
     <View
       style={{
-        gap: 2,
+        gap: espaco.apertado,
         padding: espaco.padrao,
         borderRadius: raio.medio,
         borderWidth: 1,
         borderColor: cor.linha,
       }}
     >
-      <Text
-        numberOfLines={2}
-        style={{
-          fontFamily: familias.corpoBold,
-          fontSize: tipografia.meta.tamanho + 1,
-          color: cor.ink,
-        }}
-      >
-        {titulo}
-      </Text>
-      <Text style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.muted }}>{detalhe}</Text>
+      <View style={{ gap: 2 }}>
+        <Text
+          numberOfLines={2}
+          style={{
+            fontFamily: familias.corpoBold,
+            fontSize: tipografia.meta.tamanho + 1,
+            color: cor.ink,
+          }}
+        >
+          {titulo}
+        </Text>
+        <Text style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.muted }}>
+          {detalhe}
+        </Text>
+      </View>
+
+      {casamento.situacao === "varias" ? (
+        <View style={{ gap: espaco.apertado }}>
+          {casamento.obras.map((obra) => {
+            const avanco = avancoDe(alvo, obra);
+            const gravacao = gravacaoDe({
+              situacao: "casou",
+              obra,
+              certeza: "nome",
+              avanco,
+            });
+            const meta = [
+              TIPOS[obra.tipo].label,
+              obra.temporada !== null ? `T${obra.temporada}` : null,
+              `ep. ${fmtChap(obra.chapter)}`,
+            ]
+              .filter(Boolean)
+              .join(" · ");
+            return (
+              <View
+                key={obra.id}
+                style={{
+                  gap: 6,
+                  padding: espaco.apertado,
+                  borderRadius: raio.pequeno,
+                  backgroundColor: cor.surface2,
+                }}
+              >
+                <View>
+                  <Text
+                    numberOfLines={1}
+                    style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}
+                  >
+                    {obra.name}
+                  </Text>
+                  <Text style={{ fontFamily: familias.corpo, fontSize: 12, color: cor.muted }}>
+                    {meta}
+                  </Text>
+                </View>
+                {gravacao ? (
+                  <BotaoDeAcao
+                    rotulo={contado ? gravacao.rotulo : `Já vi: ${gravacao.rotulo.toLowerCase()}`}
+                    aoTocar={() => aoMarcar(gravacao)}
+                    ocupado={gravando}
+                    discreto={!contado}
+                  />
+                ) : null}
+              </View>
+            );
+          })}
+        </View>
+      ) : null}
+
+      {casamento.situacao === "fora-da-estante" ? (
+        <BotaoDeAcao
+          rotulo="Adicionar à estante"
+          aoTocar={() => aoAdicionar(casamento.nome, casamento.tipos[0] ?? "serie")}
+          discreto
+        />
+      ) : null}
+
+      {casamento.situacao === "sem-nome" ? (
+        <BotaoDeAcao rotulo="Vincular a uma obra da estante" aoTocar={aoVincular} discreto />
+      ) : null}
     </View>
   );
 }
@@ -713,25 +727,40 @@ function Situacao({ contagem }: { contagem: Contagem }) {
 
 function Visto({
   v,
-  gravacao,
+  casamento,
   gravando,
   aoMarcar,
+  aoDispensar,
+  aoAdicionar,
+  aoVincular,
 }: {
-  v: EpisodioVisto;
-  gravacao: Gravacao | null;
+  v: VistoPersistido;
+  casamento: Casamento<Obra>;
   gravando: boolean;
   aoMarcar: (g: Gravacao) => void;
+  aoDispensar: () => void;
+  aoAdicionar: (nome: string, tipo: NomeDeTipo) => void;
+  aoVincular: () => void;
 }) {
   const { cor } = useTema();
   const episodio = rotuloDoEpisodio(v);
-  const nome = v.filme ?? v.serie ?? v.tituloDoEpisodio ?? (episodio || "Sem nome");
+  const nome =
+    (casamento.situacao === "casou" ? casamento.obra.name : null) ??
+    v.filme ??
+    v.serie ??
+    v.tituloDoEpisodio ??
+    (episodio || "Sem nome");
   const detalhe = [
     NOME_DO_STREAMING[v.streaming],
     v.tipo === "filme" ? "Filme" : null,
-    v.serie ? [episodio, v.tituloDoEpisodio].filter(Boolean).join(" · ") : episodio,
+    episodio,
+    v.tituloDoEpisodio && v.tituloDoEpisodio !== nome ? v.tituloDoEpisodio : null,
   ]
     .filter(Boolean)
     .join(" · ");
+  const gravacao = gravacaoDe(casamento);
+  const marcado = v.status === "marcado";
+
   return (
     <View
       style={{
@@ -773,13 +802,243 @@ function Visto({
           </Text>
         </View>
       </View>
-      {gravacao ? (
-        <BotaoDeAcao
-          rotulo={gravacao.rotulo}
-          aoTocar={() => aoMarcar(gravacao)}
-          ocupado={gravando}
-        />
-      ) : null}
+
+      {marcado ? (
+        <View
+          style={{
+            alignSelf: "flex-start",
+            paddingHorizontal: 10,
+            paddingVertical: 4,
+            borderRadius: raio.pequeno,
+            backgroundColor: tom(cor.green, 0.16),
+          }}
+        >
+          <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.green }}>
+            Marcado na estante ✓
+          </Text>
+        </View>
+      ) : (
+        <View style={{ gap: espaco.apertado }}>
+          {gravacao ? (
+            <BotaoDeAcao
+              rotulo={gravacao.rotulo}
+              aoTocar={() => aoMarcar(gravacao)}
+              ocupado={gravando}
+            />
+          ) : casamento.situacao === "varias" ? (
+            casamento.obras.map((obra) => {
+              const g = gravacaoDe({
+                situacao: "casou",
+                obra,
+                certeza: "nome",
+                avanco: avancoDe(v, obra),
+              });
+              if (!g) return null;
+              return (
+                <BotaoDeAcao
+                  key={obra.id}
+                  rotulo={`${obra.name} (${TIPOS[obra.tipo].label}): ${g.rotulo.toLowerCase()}`}
+                  aoTocar={() => aoMarcar(g)}
+                  ocupado={gravando}
+                />
+              );
+            })
+          ) : casamento.situacao === "fora-da-estante" ? (
+            <BotaoDeAcao
+              rotulo="Adicionar à estante"
+              aoTocar={() => aoAdicionar(casamento.nome, casamento.tipos[0] ?? "serie")}
+              discreto
+            />
+          ) : casamento.situacao === "sem-nome" ? (
+            <BotaoDeAcao rotulo="Vincular a uma obra da estante" aoTocar={aoVincular} discreto />
+          ) : null}
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Dispensar ${nome}`}
+            onPress={aoDispensar}
+            style={{
+              minHeight: 40,
+              alignSelf: "flex-start",
+              justifyContent: "center",
+              paddingHorizontal: 4,
+            }}
+          >
+            <Text
+              style={{
+                fontFamily: familias.corpoSemibold,
+                fontSize: tipografia.meta.tamanho,
+                color: cor.muted,
+                textDecorationLine: "underline",
+              }}
+            >
+              Dispensar
+            </Text>
+          </Pressable>
+        </View>
+      )}
     </View>
+  );
+}
+
+function SeletorDeVinculo({
+  visivel,
+  obras,
+  aoFechar,
+  aoEscolher,
+}: {
+  visivel: boolean;
+  obras: readonly Obra[];
+  aoFechar: () => void;
+  aoEscolher: (obra: Obra) => void;
+}) {
+  const { cor } = useTema();
+  const movimentoReduzido = useMovimentoReduzido();
+  const [busca, setBusca] = useState("");
+
+  const candidatas = useMemo(() => {
+    const filtradas = filtrarObras(obras, { busca }).filter((o) =>
+      TIPOS_DE_STREAMING.includes(o.tipo)
+    );
+    return [...filtradas].sort((a, b) => {
+      const aLendo = a.status === "lendo" ? 0 : 1;
+      const bLendo = b.status === "lendo" ? 0 : 1;
+      if (aLendo !== bLendo) return aLendo - bLendo;
+      return b.atualizadaEm - a.atualizadaEm;
+    });
+  }, [obras, busca]);
+
+  if (!visivel) return null;
+
+  return (
+    <Modal
+      visible={visivel}
+      transparent
+      animationType={entradaDaFolha(movimentoReduzido)}
+      onRequestClose={aoFechar}
+    >
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: "rgba(0, 0, 0, 0.55)",
+          justifyContent: "flex-end",
+        }}
+      >
+        <View
+          style={{
+            maxHeight: "75%",
+            backgroundColor: cor.paper,
+            borderTopLeftRadius: raio.grande,
+            borderTopRightRadius: raio.grande,
+            borderTopWidth: borda.padrao,
+            borderColor: cor.ink,
+            padding: espaco.folgado,
+            gap: espaco.padrao,
+          }}
+        >
+          <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.padrao }}>
+            <Text
+              style={{
+                flex: 1,
+                fontFamily: familias.display,
+                fontSize: tipografia.secao.tamanho,
+                color: cor.ink,
+              }}
+            >
+              Vincular a uma obra
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Fechar seletor de obra"
+              onPress={() => {
+                setBusca("");
+                aoFechar();
+              }}
+              style={{
+                minHeight: 44,
+                minWidth: 44,
+                alignItems: "flex-end",
+                justifyContent: "center",
+              }}
+            >
+              <Text style={{ fontFamily: familias.corpoBold, fontSize: 15, color: cor.red }}>
+                Fechar
+              </Text>
+            </Pressable>
+          </View>
+
+          <TextInput
+            value={busca}
+            onChangeText={setBusca}
+            placeholder="Filtrar séries, animes, doramas ou filmes…"
+            placeholderTextColor={cor.muted}
+            accessibilityLabel="Filtrar obras para vincular"
+            style={{
+              minHeight: 44,
+              borderWidth: borda.padrao,
+              borderColor: cor.ink,
+              borderRadius: raio.medio,
+              paddingHorizontal: espaco.padrao,
+              backgroundColor: cor.surface,
+              fontFamily: familias.corpo,
+              fontSize: 15,
+              color: cor.ink,
+            }}
+          />
+
+          <ScrollView
+            contentContainerStyle={{ gap: espaco.apertado, paddingBottom: espaco.padrao }}
+          >
+            {candidatas.length === 0 ? (
+              <Text style={{ fontFamily: familias.corpo, fontSize: 14, color: cor.muted }}>
+                Nenhuma série, anime, dorama ou filme encontrado na estante.
+              </Text>
+            ) : (
+              candidatas.map((obra) => {
+                const info = [
+                  TIPOS[obra.tipo].label,
+                  STATUS[obra.status].label,
+                  obra.temporada !== null ? `T${obra.temporada}` : null,
+                  obra.tipo === "filme" ? null : `ep. ${fmtChap(obra.chapter)}`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ");
+                return (
+                  <Pressable
+                    key={obra.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Vincular a ${obra.name}`}
+                    onPress={() => {
+                      setBusca("");
+                      aoEscolher(obra);
+                    }}
+                    style={({ pressed }) => ({
+                      minHeight: 52,
+                      padding: espaco.padrao,
+                      borderRadius: raio.medio,
+                      borderWidth: borda.padrao,
+                      borderColor: obra.status === "lendo" ? cor.ink : cor.linha,
+                      backgroundColor: pressed ? cor.surface2 : cor.surface,
+                      justifyContent: "center",
+                      gap: 2,
+                    })}
+                  >
+                    <Text
+                      numberOfLines={1}
+                      style={{ fontFamily: familias.corpoBold, fontSize: 15, color: cor.ink }}
+                    >
+                      {obra.name}
+                    </Text>
+                    <Text style={{ fontFamily: familias.corpo, fontSize: 12, color: cor.muted }}>
+                      {info}
+                    </Text>
+                  </Pressable>
+                );
+              })
+            )}
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
   );
 }

@@ -1,0 +1,502 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { AppState } from "react-native";
+
+import {
+  criarRelogioMonotonico,
+  interpretar,
+  type Assistindo,
+  type SessaoBruta,
+} from "@/nucleo/assistindo";
+import {
+  casarComEstante,
+  chaveDeSequencia,
+  chaveRemotaDe,
+  type Casamento,
+  type Gravacao,
+  type OQueTocou,
+  type VinculoDeStreaming,
+} from "@/nucleo/casarComEstante";
+import {
+  acompanhar,
+  chaveDoEpisodio,
+  type Acompanhamento,
+  type ProgressoSalvo,
+} from "@/nucleo/episodioAssistido";
+import { disponivel, lerSessoes, observarSessoes, temAcesso } from "@/recursos/assistindo/nativo";
+import {
+  obterRepositorioDeAssistindo,
+  type VistoPersistido,
+} from "@/recursos/assistindo/repositorio";
+import { avisoDoAvanco } from "@/recursos/estante/avisoDoAvanco";
+import { avisarEstante, ouvirEstante } from "@/recursos/estante/avisos";
+import { obterRepositorio } from "@/recursos/estante/contexto";
+import type { Obra, Volta } from "@/recursos/estante/repositorio";
+import { registrar } from "@/seguranca/logger";
+
+export type SessaoInterpretada = {
+  bruta: SessaoBruta;
+  a: Assistindo;
+};
+
+export type AvisoDeAssistindo = {
+  texto: string;
+  desfazer?: () => Promise<void>;
+};
+
+export type ContextoDeAssistindo = {
+  acesso: boolean;
+  sessoes: SessaoBruta[];
+  lidas: SessaoInterpretada[];
+  acompanhamento: Acompanhamento;
+  vistos: VistoPersistido[];
+  vistosPendentes: VistoPersistido[];
+  obras: Obra[];
+  vinculos: VinculoDeStreaming[];
+  aviso: AvisoDeAssistindo | null;
+  gravando: boolean;
+  casar: (alvo: OQueTocou) => Casamento<Obra>;
+  marcar: (g: Gravacao, opcoes?: { vistoId?: string; origem?: OQueTocou }) => Promise<void>;
+  desfazer: () => Promise<void>;
+  fecharAviso: () => void;
+  dispensar: (id: string) => Promise<void>;
+  vincularManualmente: (alvo: OQueTocou, obra: Obra) => Promise<void>;
+  reler: () => void;
+};
+
+const VAZIO: ContextoDeAssistindo = {
+  acesso: false,
+  sessoes: [],
+  lidas: [],
+  acompanhamento: {},
+  vistos: [],
+  vistosPendentes: [],
+  obras: [],
+  vinculos: [],
+  aviso: null,
+  gravando: false,
+  casar: (alvo) => casarComEstante(alvo, []),
+  marcar: async () => undefined,
+  desfazer: async () => undefined,
+  fecharAviso: () => undefined,
+  dispensar: async () => undefined,
+  vincularManualmente: async () => undefined,
+  reler: () => undefined,
+};
+
+const Contexto = createContext<ContextoDeAssistindo>(VAZIO);
+
+export function useAssistindo(): ContextoDeAssistindo {
+  return useContext(Contexto);
+}
+
+const INTERVALO_PERSISTENCIA_MS = 10_000;
+const INTERVALO_TOCANDO_GLOBAL_MS = 15_000;
+
+export function ProvedorDeAssistindo({
+  userId,
+  children,
+}: {
+  userId: string | null;
+  children: ReactNode;
+}) {
+  if (!userId) return <Contexto.Provider value={VAZIO}>{children}</Contexto.Provider>;
+  return (
+    <ProvedorAtivo key={userId} userId={userId}>
+      {children}
+    </ProvedorAtivo>
+  );
+}
+
+function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNode }) {
+  const [acesso, setAcesso] = useState(() => disponivel && temAcesso());
+  const [sessoes, setSessoes] = useState<SessaoBruta[]>(() =>
+    disponivel && temAcesso() ? lerSessoes() : []
+  );
+  const acompanhamentoAtual = useRef<Acompanhamento>({});
+  const memoriasRef = useRef<Map<string, ProgressoSalvo>>(new Map());
+  const ultimaGravacaoProgressoRef = useRef<Map<string, number>>(new Map());
+  const relogioMonotonico = useRef(criarRelogioMonotonico());
+
+  const [acompanhamento, setAcompanhamento] = useState<Acompanhamento>({});
+  const [vistos, setVistos] = useState<VistoPersistido[]>([]);
+  const [obras, setObras] = useState<Obra[]>([]);
+  const [vinculos, setVinculos] = useState<VinculoDeStreaming[]>([]);
+  const [aviso, setAviso] = useState<AvisoDeAssistindo | null>(null);
+  const [gravando, setGravando] = useState(false);
+  const gravandoRef = useRef(false);
+
+  const lerEstante = useCallback(() => {
+    obterRepositorio()
+      .then((repo) => repo.todas(userId))
+      .then(setObras)
+      .catch((erro: unknown) => registrar.erro("não foi possível ler a estante", erro));
+  }, [userId]);
+
+  const recarregarPersistidos = useCallback(
+    () =>
+      obterRepositorioDeAssistindo()
+        .then((repo) =>
+          Promise.all([
+            repo.lerProgressos(),
+            repo.listarVistos(userId),
+            repo.listarVinculos(userId),
+          ])
+        )
+        .then(([progs, listaVistos, listaVinculos]) => {
+          memoriasRef.current = progs;
+          setVistos(listaVistos);
+          setVinculos(listaVinculos);
+        })
+        .catch((erro: unknown) =>
+          registrar.aviso("não foi possível ler o histórico local de assistindo", erro)
+        ),
+    [userId]
+  );
+
+  const reler = useCallback(() => {
+    if (!disponivel) {
+      setAcesso(false);
+      setSessoes([]);
+      return;
+    }
+    const ok = temAcesso();
+    const brutas = ok ? lerSessoes() : [];
+    setAcesso(ok);
+    setSessoes(brutas);
+
+    const leituras = brutas.map(interpretar).filter((a): a is Assistindo => a !== null);
+    const agoraMono = relogioMonotonico.current.agora(brutas);
+    const r = acompanhar(
+      acompanhamentoAtual.current,
+      leituras,
+      agoraMono,
+      undefined,
+      memoriasRef.current
+    );
+    acompanhamentoAtual.current = r.acompanhamento;
+    setAcompanhamento(r.acompanhamento);
+
+    const agoraReal = Date.now();
+    for (const item of Object.values(r.acompanhamento)) {
+      if (!item) continue;
+      memoriasRef.current.set(item.chave, {
+        assistidoMs: item.assistidoMs,
+        contado: item.contado,
+      });
+      const ultima = ultimaGravacaoProgressoRef.current.get(item.chave) ?? 0;
+      const mudouRelevante = !item.tocando || item.contado;
+      if (
+        item.assistidoMs > 0 &&
+        (mudouRelevante || agoraReal - ultima >= INTERVALO_PERSISTENCIA_MS)
+      ) {
+        ultimaGravacaoProgressoRef.current.set(item.chave, agoraReal);
+        void obterRepositorioDeAssistindo()
+          .then((repo) =>
+            repo.salvarProgresso(item.chave, item.assistidoMs, item.contado, agoraReal)
+          )
+          .catch((erro: unknown) => registrar.aviso("progresso de assistindo não salvou", erro));
+      }
+    }
+
+    if (r.vistos.length > 0) {
+      void obterRepositorioDeAssistindo()
+        .then(async (repo) => {
+          for (const novo of r.vistos) {
+            const chave = chaveDoEpisodio(novo);
+            if (chave) {
+              memoriasRef.current.set(chave, { assistidoMs: novo.assistidoMs, contado: true });
+            }
+            await repo.registrarVisto(userId, novo, agoraReal);
+          }
+          return repo.listarVistos(userId);
+        })
+        .then(setVistos)
+        .catch((erro: unknown) => registrar.erro("não foi possível salvar episódio visto", erro));
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    lerEstante();
+    void recarregarPersistidos().then(() => {
+      if (disponivel && temAcesso()) reler();
+    });
+    return ouvirEstante((dono) => {
+      if (dono === userId) lerEstante();
+    });
+  }, [userId, lerEstante, recarregarPersistidos, reler]);
+
+  useEffect(() => {
+    if (!disponivel) return undefined;
+    const estado = AppState.addEventListener("change", (s) => {
+      if (s === "active") reler();
+    });
+    const desligar = acesso ? observarSessoes(reler) : () => {};
+    return () => {
+      estado.remove();
+      desligar();
+    };
+  }, [acesso, reler]);
+
+  const tocando = sessoes.some((s) => s.estado === 3);
+  useEffect(() => {
+    if (!disponivel || !acesso || !tocando) return undefined;
+    const id = setInterval(reler, INTERVALO_TOCANDO_GLOBAL_MS);
+    return () => clearInterval(id);
+  }, [acesso, tocando, reler]);
+
+  const casar = useCallback(
+    (alvo: OQueTocou): Casamento<Obra> =>
+      casarComEstante(alvo, obras, { vinculos, agora: Date.now() }),
+    [obras, vinculos]
+  );
+
+  const registrarSequencia = useCallback(
+    async (origem: OQueTocou | undefined, obraId: string) => {
+      if (!origem || origem.temporada === null || origem.episodio === null) return;
+      try {
+        const repoAssistindo = await obterRepositorioDeAssistindo();
+        await repoAssistindo.salvarVinculo(userId, {
+          streaming: origem.streaming,
+          chaveRemota: chaveDeSequencia(origem.temporada, origem.episodio),
+          obraId,
+          temporada: origem.temporada,
+        });
+        setVinculos(await repoAssistindo.listarVinculos(userId));
+      } catch (erro) {
+        registrar.aviso("não foi possível salvar sequência de episódio", erro);
+      }
+    },
+    [userId]
+  );
+
+  const marcar = useCallback(
+    async (g: Gravacao, opcoes?: { vistoId?: string; origem?: OQueTocou }) => {
+      const obra = obras.find((o) => o.id === g.obraId);
+      if (!obra || gravandoRef.current) return;
+      const antes: Volta = {
+        status: obra.status,
+        chapter: obra.chapter,
+        finalizacoes: obra.finalizacoes,
+      };
+      gravandoRef.current = true;
+      setGravando(true);
+
+      const chaveOrigem = opcoes?.origem
+        ? chaveDoEpisodio({
+            streaming: opcoes.origem.streaming,
+            idNoStreaming: opcoes.origem.idNoStreaming ?? null,
+            filme: opcoes.origem.filme,
+            serie: opcoes.origem.serie,
+            temporada: opcoes.origem.temporada,
+            episodio: opcoes.origem.episodio,
+            tituloDoEpisodio: opcoes.origem.tituloDoEpisodio,
+          })
+        : null;
+      const vistoAlvoId =
+        opcoes?.vistoId ??
+        (chaveOrigem
+          ? vistos.find((v) => v.status === "pendente" && chaveDoEpisodio(v) === chaveOrigem)?.id
+          : undefined);
+
+      const concluirVisto = async () => {
+        if (!vistoAlvoId) return;
+        const repoAssistindo = await obterRepositorioDeAssistindo();
+        await repoAssistindo.marcarVisto(userId, vistoAlvoId, obra.id);
+        setVistos(await repoAssistindo.listarVistos(userId));
+      };
+      const reabrirVistoSeMarcado = async () => {
+        if (!vistoAlvoId) return;
+        const repoAssistindo = await obterRepositorioDeAssistindo();
+        await repoAssistindo.reabrirVisto(userId, vistoAlvoId);
+        setVistos(await repoAssistindo.listarVistos(userId));
+      };
+
+      try {
+        const repo = await obterRepositorio();
+        if (g.tipo === "finalizar") {
+          await repo.mudarCampos(userId, obra.id, { status: "finalizado" });
+          await concluirVisto();
+          setAviso({
+            texto: `"${obra.name}" ficou como visto.`,
+            desfazer: async () => {
+              await repo.desfazer(userId, obra.id, antes);
+              await reabrirVistoSeMarcado();
+            },
+          });
+        } else {
+          const r = await repo.avancar(userId, obra.id, g.quanto);
+          const andou = r.capitulo - obra.chapter;
+          if (!r.mudou) {
+            setAviso({ texto: avisoDoAvanco(obra, r)?.texto ?? "Nada mudou na estante." });
+          } else if (r.fim) {
+            await concluirVisto();
+            await registrarSequencia(opcoes?.origem, obra.id);
+            setAviso({
+              texto: `🏁 "${obra.name}" chegou ao fim no ep. ${r.capitulo}.`,
+              desfazer: async () => {
+                await repo.desfazer(userId, obra.id, r.fim!.volta);
+                await repo.avancar(userId, obra.id, -andou);
+                await repo.desfazer(userId, obra.id, antes);
+                await reabrirVistoSeMarcado();
+              },
+            });
+          } else {
+            if (g.promoverParaLendo) {
+              await repo.mudarCampos(userId, obra.id, { status: "lendo" });
+            }
+            await concluirVisto();
+            await registrarSequencia(opcoes?.origem, obra.id);
+            setAviso({
+              texto: `"${obra.name}" foi para o ep. ${r.capitulo}.`,
+              desfazer: async () => {
+                await repo.avancar(userId, obra.id, -andou);
+                if (g.promoverParaLendo) {
+                  await repo.desfazer(userId, obra.id, antes);
+                }
+                await reabrirVistoSeMarcado();
+              },
+            });
+          }
+        }
+        avisarEstante(userId);
+      } catch (erro) {
+        registrar.erro("não foi possível marcar na estante", erro);
+        const motivo = erro instanceof Error && "campo" in erro ? erro.message : null;
+        setAviso({ texto: motivo ?? "Não foi possível marcar na estante. Tente de novo." });
+      } finally {
+        gravandoRef.current = false;
+        setGravando(false);
+        lerEstante();
+      }
+    },
+    [obras, userId, vistos, lerEstante, registrarSequencia]
+  );
+
+  const desfazer = useCallback(async () => {
+    if (!aviso?.desfazer) return;
+    try {
+      await aviso.desfazer();
+      setAviso(null);
+      avisarEstante(userId);
+    } catch (erro) {
+      registrar.erro("não foi possível desfazer", erro);
+      setAviso({ texto: "Não foi possível desfazer. Tente de novo." });
+    } finally {
+      lerEstante();
+    }
+  }, [aviso, userId, lerEstante]);
+
+  const fecharAviso = useCallback(() => setAviso(null), []);
+
+  const dispensar = useCallback(
+    async (id: string) => {
+      try {
+        const repo = await obterRepositorioDeAssistindo();
+        await repo.dispensarVisto(userId, id);
+        setVistos(await repo.listarVistos(userId));
+      } catch (erro) {
+        registrar.erro("não foi possível dispensar o episódio", erro);
+      }
+    },
+    [userId]
+  );
+
+  const vincularManualmente = useCallback(
+    async (alvo: OQueTocou, obra: Obra) => {
+      const chaveRemota = chaveRemotaDe(alvo);
+      if (!chaveRemota) return;
+      try {
+        const repo = await obterRepositorioDeAssistindo();
+        const momento = Date.now();
+        await repo.salvarVinculo(
+          userId,
+          {
+            streaming: alvo.streaming,
+            chaveRemota,
+            obraId: obra.id,
+            temporada: alvo.temporada,
+          },
+          momento
+        );
+        if (alvo.temporada !== null && alvo.episodio !== null) {
+          await repo.salvarVinculo(
+            userId,
+            {
+              streaming: alvo.streaming,
+              chaveRemota: chaveDeSequencia(alvo.temporada, alvo.episodio),
+              obraId: obra.id,
+              temporada: alvo.temporada,
+            },
+            momento
+          );
+        }
+        setVinculos(await repo.listarVinculos(userId));
+      } catch (erro) {
+        registrar.erro("não foi possível salvar o vínculo da obra", erro);
+      }
+    },
+    [userId]
+  );
+
+  const lidas = useMemo(
+    () =>
+      sessoes
+        .map((s) => ({ bruta: s, a: interpretar(s) }))
+        .filter((x): x is SessaoInterpretada => x.a !== null),
+    [sessoes]
+  );
+
+  const vistosPendentes = useMemo(() => vistos.filter((v) => v.status === "pendente"), [vistos]);
+
+  const valor = useMemo<ContextoDeAssistindo>(
+    () => ({
+      acesso,
+      sessoes,
+      lidas,
+      acompanhamento,
+      vistos,
+      vistosPendentes,
+      obras,
+      vinculos,
+      aviso,
+      gravando,
+      casar,
+      marcar,
+      desfazer,
+      fecharAviso,
+      dispensar,
+      vincularManualmente,
+      reler,
+    }),
+    [
+      acesso,
+      sessoes,
+      lidas,
+      acompanhamento,
+      vistos,
+      vistosPendentes,
+      obras,
+      vinculos,
+      aviso,
+      gravando,
+      casar,
+      marcar,
+      desfazer,
+      fecharAviso,
+      dispensar,
+      vincularManualmente,
+      reler,
+    ]
+  );
+
+  return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
+}

@@ -25,6 +25,7 @@ import { ProvedorDeTema, useTema } from "@/design/tema";
 import type { EscolhaDeTema } from "@/nucleo/aparencia";
 import { gravarEscolha, lerEscolha } from "@/recursos/aparencia/preferencia";
 import { useConferida } from "@/recursos/novidades/useConferida";
+import { ProvedorDeAssistindo } from "@/recursos/assistindo/contexto";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useGarantirPerfil } from "@/recursos/perfil/useGarantirPerfil";
 import { useSincronizacao } from "@/sync/useSincronizacao";
@@ -61,38 +62,40 @@ function Raiz() {
   if (!pronto) return <StatusBar style={nome === "escuro" ? "light" : "dark"} />;
 
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: cor.paper }}>
-      {/* O topo agora é o próprio papel (ADR 0062), e não mais a faixa escura
-          de antes: a barra do sistema acompanha só o tema. */}
-      <StatusBar style={nome === "escuro" ? "light" : "dark"} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: cor.paper } }}>
-        <Stack.Protected guard={Boolean(userId)}>
-          <Stack.Screen name="(abas)" />
-          <Stack.Screen name="sincronizacao" />
-          <Stack.Screen name="obra/[id]" />
-          <Stack.Screen name="obra/nova" />
-          <Stack.Screen name="obra/editar" />
-          <Stack.Screen name="importar" />
-          <Stack.Screen name="compartilhar" />
-          <Stack.Screen name="estatisticas" />
-          <Stack.Screen name="perfil" />
-          <Stack.Screen name="privacidade" />
-          <Stack.Screen name="dados" />
-          <Stack.Screen name="aparencia" />
-          <Stack.Screen name="bloqueados" />
-          <Stack.Screen name="sobre" />
-          <Stack.Screen name="assistindo" />
-          <Stack.Screen name="conta" />
-          <Stack.Screen name="apagar-conta" />
-          <Stack.Screen name="editar-conta" />
-          <Stack.Screen name="seguranca" />
-          <Stack.Screen name="personalizar" />
-        </Stack.Protected>
-        <Stack.Protected guard={!userId}>
-          <Stack.Screen name="entrar" />
-        </Stack.Protected>
-      </Stack>
-    </GestureHandlerRootView>
+    <ProvedorDeAssistindo userId={userId}>
+      <GestureHandlerRootView style={{ flex: 1, backgroundColor: cor.paper }}>
+        {/* O topo agora é o próprio papel (ADR 0062), e não mais a faixa escura
+            de antes: a barra do sistema acompanha só o tema. */}
+        <StatusBar style={nome === "escuro" ? "light" : "dark"} />
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: cor.paper } }}>
+          <Stack.Protected guard={Boolean(userId)}>
+            <Stack.Screen name="(abas)" />
+            <Stack.Screen name="sincronizacao" />
+            <Stack.Screen name="obra/[id]" />
+            <Stack.Screen name="obra/nova" />
+            <Stack.Screen name="obra/editar" />
+            <Stack.Screen name="importar" />
+            <Stack.Screen name="compartilhar" />
+            <Stack.Screen name="estatisticas" />
+            <Stack.Screen name="perfil" />
+            <Stack.Screen name="privacidade" />
+            <Stack.Screen name="dados" />
+            <Stack.Screen name="aparencia" />
+            <Stack.Screen name="bloqueados" />
+            <Stack.Screen name="sobre" />
+            <Stack.Screen name="assistindo" />
+            <Stack.Screen name="conta" />
+            <Stack.Screen name="apagar-conta" />
+            <Stack.Screen name="editar-conta" />
+            <Stack.Screen name="seguranca" />
+            <Stack.Screen name="personalizar" />
+          </Stack.Protected>
+          <Stack.Protected guard={!userId}>
+            <Stack.Screen name="entrar" />
+          </Stack.Protected>
+        </Stack>
+      </GestureHandlerRootView>
+    </ProvedorDeAssistindo>
   );
 }
 

@@ -145,11 +145,17 @@ function fecharAnterior(
   }
 }
 
+export type ProgressoSalvo = {
+  assistidoMs: number;
+  contado: boolean;
+};
+
 export function acompanhar(
   antes: Acompanhamento,
   leituras: Assistindo[],
   agora: number,
-  limites: Limites = LIMITES_PADRAO
+  limites: Limites = LIMITES_PADRAO,
+  memorias?: ReadonlyMap<string, ProgressoSalvo>
 ): { acompanhamento: Acompanhamento; vistos: EpisodioVisto[] } {
   const depois: Acompanhamento = {};
   const vistos: EpisodioVisto[] = [];
@@ -166,8 +172,9 @@ export function acompanhar(
     }
 
     const mesmo = anterior?.chave === chave ? anterior : undefined;
+    const memoria = !mesmo ? memorias?.get(chave) : undefined;
 
-    let assistidoMs = mesmo?.assistidoMs ?? 0;
+    let assistidoMs = mesmo?.assistidoMs ?? memoria?.assistidoMs ?? 0;
     if (
       mesmo &&
       mesmo.tocando &&
@@ -182,7 +189,7 @@ export function acompanhar(
       assistidoMs += Math.min((agora - mesmo.instante) * vel, andouPosicao);
     }
 
-    let contado = mesmo?.contado ?? false;
+    let contado = mesmo?.contado ?? memoria?.contado ?? false;
     const limiteFracao = fracaoLimiteDe(a, limites);
     if (
       !contado &&

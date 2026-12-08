@@ -11,7 +11,10 @@ import { uuidDeTeste } from "@/testes/uuid-de-teste";
 // LIGAÇÃO dela na tela: escolher dispara o vínculo, salvar usa o que já
 // chegou, e trocar o tipo o descarta.
 const mockVoltar = jest.fn();
-jest.mock("expo-router", () => ({ useRouter: () => ({ back: mockVoltar, push: jest.fn() }) }));
+jest.mock("expo-router", () => ({
+  useLocalSearchParams: () => ({}),
+  useRouter: () => ({ back: mockVoltar, push: jest.fn() }),
+}));
 jest.mock("expo-haptics", () => ({
   selectionAsync: jest.fn(),
   notificationAsync: jest.fn(),

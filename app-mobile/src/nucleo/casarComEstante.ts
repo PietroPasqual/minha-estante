@@ -13,7 +13,7 @@
 //   tentativa é o Crunchyroll, que publica o filme igual a um episódio: o
 //   título é conferido contra os filmes e animes da estante.
 
-import type { Assistindo } from "@/nucleo/assistindo";
+import type { Assistindo, Streaming } from "@/nucleo/assistindo";
 import { normalizar, type NomeDeTipo } from "@/nucleo/tipos";
 import type { Faixa } from "@/nucleo/volumes";
 
@@ -26,6 +26,8 @@ export type ObraParaCasar = {
   lastChapter: number | null;
   temporada: number | null;
   volumes: Faixa[];
+  midiaId?: string | null;
+  aliases?: readonly string[];
 };
 
 // O que o casamento lê: o que toca agora (Assistindo) ou o que já contou
@@ -33,9 +35,30 @@ export type ObraParaCasar = {
 export type OQueTocou = Pick<
   Assistindo,
   "streaming" | "tipo" | "filme" | "serie" | "temporada" | "episodio" | "tituloDoEpisodio"
->;
+> & {
+  idNoStreaming?: string | null;
+  duracaoMs?: number | null;
+};
+
+export type VinculoDeStreaming = {
+  streaming: Streaming;
+  chaveRemota: string;
+  obraId: string;
+  temporada: number | null;
+  atualizadoEm: number;
+};
+
+export type ContextoDeCasamento = {
+  vinculos?: readonly VinculoDeStreaming[];
+  agora?: number;
+};
+
+export const JANELA_SESSAO_ANTERIOR_MS = 60 * 60_000;
 
 const DE_EPISODIO: NomeDeTipo[] = ["serie", "anime", "dorama"];
+
+export type CertezaDoCasamento =
+  "nome" | "titulo-do-crunchyroll" | "vinculo" | "sessao-anterior" | "catalogo-episodio";
 
 export type Avanco =
   // vai para este episódio (contado do jeito que a obra conta)
@@ -51,7 +74,7 @@ export type Avanco =
   | { tipo: "sem-numero"; motivo: string };
 
 export type Casamento<O extends ObraParaCasar = ObraParaCasar> =
-  | { situacao: "casou"; obra: O; certeza: "nome" | "titulo-do-crunchyroll"; avanco: Avanco }
+  | { situacao: "casou"; obra: O; certeza: CertezaDoCasamento; avanco: Avanco }
   | { situacao: "varias"; obras: O[] }
   | { situacao: "fora-da-estante"; nome: string; tipos: NomeDeTipo[] }
   | { situacao: "sem-nome"; motivo: string };
@@ -78,6 +101,34 @@ export function normalizarTituloStreaming(nome: string): string {
     atual = m[1]!.trim();
   }
   return normalizar(atual);
+}
+
+export function chaveDeSequencia(temporada: number, episodio: number): string {
+  return `seq:T${temporada}:E${episodio}`;
+}
+
+// Chave remota estável para lembrar um vínculo manual ou aprendido.
+export function chaveRemotaDe(a: OQueTocou): string | null {
+  if (a.idNoStreaming) return `id:${a.idNoStreaming}`;
+  if (a.filme) {
+    const n = normalizarTituloStreaming(a.filme);
+    return n ? `filme:${n}` : null;
+  }
+  if (a.serie) {
+    const n = normalizarTituloStreaming(a.serie);
+    return n ? `serie:${n}` : null;
+  }
+  if (a.tituloDoEpisodio) {
+    const n = normalizarTituloStreaming(a.tituloDoEpisodio);
+    if (!n) return null;
+    return a.temporada !== null && a.episodio !== null
+      ? `ep:T${a.temporada}:E${a.episodio}:${n}`
+      : `titulo:${n}`;
+  }
+  if (a.temporada !== null && a.episodio !== null) {
+    return `te:T${a.temporada}:E${a.episodio}`;
+  }
+  return null;
 }
 
 // O número do episódio do jeito que a obra conta. Uma obra com `temporada`
@@ -124,20 +175,64 @@ export function avancoDe(a: OQueTocou, obra: ObraParaCasar): Avanco {
     : { tipo: "episodio", de: obra.chapter, para: numero };
 }
 
-function procurar<O extends ObraParaCasar>(
+export function procurarPorNome<O extends ObraParaCasar>(
   obras: readonly O[],
   nome: string,
   tipos: NomeDeTipo[]
 ): O[] {
   const alvo = normalizarTituloStreaming(nome);
   if (!alvo) return [];
-  return obras.filter((o) => tipos.includes(o.tipo) && normalizarTituloStreaming(o.name) === alvo);
+  return obras.filter(
+    (o) =>
+      tipos.includes(o.tipo) &&
+      (normalizarTituloStreaming(o.name) === alvo ||
+        Boolean(o.aliases?.some((al) => normalizarTituloStreaming(al) === alvo)))
+  );
+}
+
+function resolverPorVinculo<O extends ObraParaCasar>(
+  a: OQueTocou,
+  obras: readonly O[],
+  contexto?: ContextoDeCasamento
+): Casamento<O> | null {
+  const vinculos = contexto?.vinculos;
+  if (!vinculos || vinculos.length === 0) return null;
+  const chave = chaveRemotaDe(a);
+  if (chave) {
+    const direto = vinculos.find((v) => v.streaming === a.streaming && v.chaveRemota === chave);
+    if (direto) {
+      const obra = obras.find((o) => o.id === direto.obraId);
+      if (obra) return { situacao: "casou", obra, certeza: "vinculo", avanco: avancoDe(a, obra) };
+    }
+  }
+  if (a.temporada !== null && a.episodio !== null && a.episodio > 1) {
+    const agora = contexto?.agora ?? Date.now();
+    const chaveAnterior = chaveDeSequencia(a.temporada, a.episodio - 1);
+    const sequencia = vinculos.find(
+      (v) =>
+        v.streaming === a.streaming &&
+        v.chaveRemota === chaveAnterior &&
+        v.temporada === a.temporada &&
+        agora - v.atualizadoEm <= JANELA_SESSAO_ANTERIOR_MS
+    );
+    if (sequencia) {
+      const obra = obras.find((o) => o.id === sequencia.obraId);
+      if (obra) {
+        return { situacao: "casou", obra, certeza: "sessao-anterior", avanco: avancoDe(a, obra) };
+      }
+    }
+  }
+  return null;
 }
 
 export function casarComEstante<O extends ObraParaCasar>(
   a: OQueTocou,
-  obras: readonly O[]
+  obras: readonly O[],
+  contexto?: ContextoDeCasamento
 ): Casamento<O> {
+  const vinculado = resolverPorVinculo(a, obras, contexto);
+  if (vinculado) return vinculado;
+
   let nome: string | null;
   let tipos: NomeDeTipo[];
   let certeza: "nome" | "titulo-do-crunchyroll" = "nome";
@@ -162,7 +257,7 @@ export function casarComEstante<O extends ObraParaCasar>(
     };
   }
 
-  const achadas = procurar(obras, nome, tipos);
+  const achadas = procurarPorNome(obras, nome, tipos);
   if (achadas.length === 0) {
     // O título de episódio do Crunchyroll que não casou não é "fora da
     // estante": é só um episódio cujo anime o app não nomeou.
