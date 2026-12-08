@@ -135,18 +135,33 @@ finalizou e o filme voltam ao status, ao capítulo e às datas de antes. Os
 episódio seguinte quando o anterior conta. "Já está", "sem número" e o
 filme já visto não oferecem nada.
 
+## Evolução implementada (Fases 1 a 4)
+
+- **Fase 1 (Núcleo e contagem):**
+  - Estados `4` (`FAST_FORWARDING`) e `5` (`REWINDING`) passaram para `"buscando"`, impedindo extrapolação indevida de `posicaoAgora` e soma falsa de tempo assistido.
+  - `episodioAssistido.ts` passou a fechar e projetar o último intervalo tocando quando ocorre autoplay para o próximo episódio ou fechamento do player, suportar velocidade `0.5x–2x` e aplicar limiar de `88%` para filmes (ou vídeos ≥ 75 min), mantendo `80%` para episódios.
+  - Relógio monotônico consistente (`criarRelogioMonotonico`) sem misturar `Date.now()` com `elapsedRealtime`.
+  - `casarComEstante.ts` passou a tratar filme do Crunchyroll (`obra.tipo === "filme"`), obras finalizadas (`avanco.tipo === "travada"`), normalização de sufixos de catálogo (`(Dublado)`, `(Versão Estendida)`, `(Director's Cut)`, `[4K]`, `[HD]`), rótulo explícito ao pular episódios (`+N`) e promoção de `Fila`/`Em pausa` → `Lendo` com desfazer completo.
+- **Fase 2 (Contexto global, SQLite local e fluxos de UX):**
+  - Tabelas locais `assistindo_progresso` (TTL 48h), `assistindo_vistos` (fila pendente/marcado/dispensado, limpeza > 7 dias) e `assistindo_vinculos` em `recursos/assistindo/repositorio.ts`.
+  - `ProvedorDeAssistindo` em `app/_layout.tsx` mantém o monitoramento vivo em todo o app e alimenta `BannerAssistindo` na Home e na Estante (1 toque + Desfazer).
+  - Fechados os 3 fluxos em `/assistindo`: escolha direta quando há várias obras com o mesmo nome, botão "Adicionar à estante" pré-preenchendo `/obra/nova` sem apagar rascunho de outra obra, e seletor de vínculo manual com sugestão automática do episódio seguinte em até 60 min (`sessao-anterior`).
+- **Fase 3 (Catálogo TMDB e títulos alternativos):**
+  - `supabase/functions/buscar-tmdb/index.ts` ganhou modo temporada (`tmdbId` + `temporada`, GET e POST) com cache de 12h.
+  - Cache local `midias_aliases` e `catalogo_episodios` (TTL 7 dias) populado apenas para obras em `Lendo` (`serie`, `anime`, `dorama`) com `tmdb_id`.
+  - `nucleo/casarPorCatalogo.ts` (puro) resolve HBO Max (número pelo título do episódio), Netflix (série por T/E + título com desempate por duração ±3 min) e Crunchyroll (vínculo por `idNoStreaming` e catálogo de animes em `Lendo` com validação de duração).
+- **Fase 4 (Segundo plano nativo no Android):**
+  - `MonitorDeSessoes.kt` concentra o `OnActiveSessionsChangedListener` e `MediaController.Callback`, conectado pelo `OuvinteDeMidia.kt` (`onNotificationPosted` e `onNotificationRemoved` continuam `= Unit`).
+  - Opt-in explícito ("Acompanhar em segundo plano", desligado por padrão) em `/assistindo`, gravando eventos `EpisodioVistoBruto` em `SharedPreferences` e enviando notificação local no canal `"assistindo-concluido"` com deep link `estanty://assistindo`. Ao abrir o app, `drenarVistosEmSegundoPlano()` passa tudo por `interpretar()` e grava em `assistindo_vistos`.
+
 ## O que fica para depois
 
-- Acompanhar sem depender da tela (hoje só com `/assistindo` montada e o
-  processo vivo), e se o limite de 80% fica fixo ou vira ajuste. Marcar
-  sozinho, sem o toque, só depois disso. Depende das decisões abertas no
-  documento de validação do visto automático.
-- A Netflix não publica a série, e o HBO Max não publica temporada nem
-  número: nos dois, o episódio é casado pelo título, com a série vinda do
-  catálogo (Netflix) ou o número vindo da lista de episódios (HBO Max).
-- O Crunchyroll só publica o título do episódio e o id: casar pede o
-  catálogo (pelo título ou pelo id).
-- A Play Store trata o acesso a notificações como permissão sensível; a
-  justificativa precisa estar pronta antes de um build de loja.
-- Texto final da tela. A entrada já existe: Conta → Streamings → Assistindo
-  agora, só no Android.
+- **Novos streamings (medição real obrigatória antes de ativar em `STREAMINGS`):**
+  - Prime Video (`com.amazon.avod.thirdpartyclient`)
+  - Globoplay (`com.globo.globotv`)
+  - Stremio (`com.stremio.one`)
+  - Apple TV / Paramount+ (confirmar package name exato da Play Store BR)
+  - Para cada novo app, coletar as chaves reais via "Ver o que o app publicou" / `adb shell dumpsys media_session` em aparelho físico e incluir ao menos 2 fixtures reais (1 episódio + 1 filme) em `src/testes/assistindo.test.ts` antes de ativá-lo.
+- Marcar automaticamente sem confirmação de 1 toque continua fora de escopo até decisão explícita.
+- Revisão final da justificativa da permissão `BIND_NOTIFICATION_LISTENER_SERVICE` no console da Google Play Store antes do build de loja.
+

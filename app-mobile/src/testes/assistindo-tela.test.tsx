@@ -26,12 +26,24 @@ jest.mock(
 
 let mockAcesso = true;
 let mockSessoes: SessaoBruta[] = [];
+let mockSegundoPlano = false;
+let mockFilaBg: { sessao: SessaoBruta; assistidoMs: number; contadoEm: number }[] = [];
+const mockConfigurarSegundoPlano = jest.fn((ativado: boolean) => {
+  mockSegundoPlano = ativado;
+});
 jest.mock("@/recursos/assistindo/nativo", () => ({
   disponivel: true,
   temAcesso: () => mockAcesso,
   abrirAjustesDeAcesso: jest.fn(),
   lerSessoes: () => mockSessoes,
   observarSessoes: () => () => {},
+  segundoPlanoAtivo: () => mockSegundoPlano,
+  configurarSegundoPlano: (ativado: boolean) => mockConfigurarSegundoPlano(ativado),
+  drenarVistosEmSegundoPlano: () => {
+    const lidos = mockFilaBg;
+    mockFilaBg = [];
+    return lidos;
+  },
 }));
 
 let mockObras: Obra[] = [];
@@ -119,6 +131,8 @@ describe("ProvedorDeAssistindo, BannerAssistindo e fluxos de /assistindo", () =>
     await mockRepoAssistindo.preparar();
     mockAcesso = true;
     mockSessoes = [];
+    mockSegundoPlano = false;
+    mockFilaBg = [];
     mockObras = [];
   });
 
@@ -316,5 +330,47 @@ describe("ProvedorDeAssistindo, BannerAssistindo e fluxos de /assistindo", () =>
       fireEvent.press(screen.getAllByText("Marcar o ep. 1")[0]!);
     });
     expect(await screen.findByText("Marcado na estante ✓")).toBeTruthy();
+  });
+
+  it("importa episódios detectados em segundo plano e permite ligar o interruptor opt-in", async () => {
+    mockObras = [criarObra("mk", "Cavaleiro da Lua", { chapter: 1 })];
+    mockFilaBg = [
+      {
+        sessao: {
+          pacote: "com.disney.disneyplus",
+          estado: 3,
+          posicaoMs: 2_800_000,
+          atualizadoEm: 1_000,
+          velocidade: 1,
+          agora: 2_000,
+          metadata: {
+            [T("TITLE")]: "Cavaleiro da Lua",
+            [T("DISPLAY_SUBTITLE")]: "T1:E2 Invoque o Traje",
+            [T("DURATION")]: 3_000_000,
+          },
+        },
+        assistidoMs: 2_600_000,
+        contadoEm: 9_000,
+      },
+    ];
+
+    render(
+      <ProvedorDeTema>
+        <ProvedorDeAssistindo userId="ana">
+          <AssistindoAgora />
+        </ProvedorDeAssistindo>
+      </ProvedorDeTema>
+    );
+
+    expect(await screen.findByText("Contados agora")).toBeTruthy();
+    expect(await screen.findByText("Cavaleiro da Lua")).toBeTruthy();
+
+    const interruptor = screen.getByLabelText("Acompanhar em segundo plano");
+    expect(interruptor.props.value).toBe(false);
+    await act(async () => {
+      fireEvent(interruptor, "valueChange", true);
+    });
+    expect(mockConfigurarSegundoPlano).toHaveBeenCalledWith(true);
+    expect(screen.getByLabelText("Acompanhar em segundo plano").props.value).toBe(true);
   });
 });

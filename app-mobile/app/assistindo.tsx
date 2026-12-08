@@ -6,6 +6,7 @@ import { AvisoComDesfazer } from "@/componentes/AvisoComDesfazer";
 import { Cartao } from "@/componentes/Cartao";
 import { BotaoDeAcao } from "@/componentes/Formulario";
 import { IconeTV } from "@/componentes/Icones";
+import { Interruptor } from "@/componentes/Interruptor";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { entradaDaFolha, useMovimentoReduzido } from "@/design/acessibilidade";
 import { useTema } from "@/design/tema";
@@ -53,6 +54,7 @@ export default function AssistindoAgora() {
   const router = useRouter();
   const {
     acesso,
+    segundoPlano,
     sessoes,
     lidas,
     acompanhamento,
@@ -66,6 +68,7 @@ export default function AssistindoAgora() {
     fecharAviso,
     dispensar,
     vincularManualmente,
+    mudarSegundoPlano,
     reler,
   } = useAssistindo();
 
@@ -169,6 +172,38 @@ export default function AssistindoAgora() {
               ))}
             </View>
           )}
+
+          <Cartao>
+            <View style={{ padding: espaco.padrao, gap: espaco.apertado }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.padrao }}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text
+                    style={{
+                      fontFamily: familias.corpoBold,
+                      fontSize: tipografia.corpo.tamanho,
+                      color: cor.ink,
+                    }}
+                  >
+                    Acompanhar em segundo plano
+                  </Text>
+                  <Text style={fraco}>
+                    Detecta episódios e filmes concluídos mesmo com o Estanty fechado e envia um
+                    aviso para marcar com 1 toque.
+                  </Text>
+                </View>
+                <Interruptor
+                  value={segundoPlano}
+                  onValueChange={mudarSegundoPlano}
+                  accessibilityLabel="Acompanhar em segundo plano"
+                />
+              </View>
+              <Text style={fraco}>
+                O acesso a notificações é usado exclusivamente para consultar as sessões de mídia
+                ativas (MediaSessionManager) dos streamings suportados. O Estanty nunca lê, armazena
+                ou compartilha suas notificações; música, podcast e outros apps ficam de fora.
+              </Text>
+            </View>
+          </Cartao>
 
           <Text style={fraco}>
             {`Um episódio conta quando passa de ${Math.round(LIMITES_PADRAO.fracao * 100)}% (filmes, ${Math.round((LIMITES_PADRAO.fracaoFilme ?? 0.88) * 100)}%) e pelo menos ${Math.round(LIMITES_PADRAO.assistidoMinimo * 100)}% dele foi assistido de verdade. Avançar a barra não conta. Nada vai para a estante sem o seu toque em "Marcar".`}

@@ -33,7 +33,15 @@ import {
   type ProgressoSalvo,
 } from "@/nucleo/episodioAssistido";
 import { sincronizarCatalogoLocal } from "@/recursos/assistindo/catalogo";
-import { disponivel, lerSessoes, observarSessoes, temAcesso } from "@/recursos/assistindo/nativo";
+import {
+  configurarSegundoPlano,
+  disponivel,
+  drenarVistosEmSegundoPlano,
+  lerSessoes,
+  observarSessoes,
+  segundoPlanoAtivo,
+  temAcesso,
+} from "@/recursos/assistindo/nativo";
 import {
   obterRepositorioDeAssistindo,
   type MidiaAliasLocal,
@@ -58,6 +66,7 @@ export type AvisoDeAssistindo = {
 
 export type ContextoDeAssistindo = {
   acesso: boolean;
+  segundoPlano: boolean;
   sessoes: SessaoBruta[];
   lidas: SessaoInterpretada[];
   acompanhamento: Acompanhamento;
@@ -73,11 +82,13 @@ export type ContextoDeAssistindo = {
   fecharAviso: () => void;
   dispensar: (id: string) => Promise<void>;
   vincularManualmente: (alvo: OQueTocou, obra: Obra) => Promise<void>;
+  mudarSegundoPlano: (ativado: boolean) => void;
   reler: () => void;
 };
 
 const VAZIO: ContextoDeAssistindo = {
   acesso: false,
+  segundoPlano: false,
   sessoes: [],
   lidas: [],
   acompanhamento: {},
@@ -93,6 +104,7 @@ const VAZIO: ContextoDeAssistindo = {
   fecharAviso: () => undefined,
   dispensar: async () => undefined,
   vincularManualmente: async () => undefined,
+  mudarSegundoPlano: () => undefined,
   reler: () => undefined,
 };
 
@@ -122,6 +134,7 @@ export function ProvedorDeAssistindo({
 
 function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNode }) {
   const [acesso, setAcesso] = useState(() => disponivel && temAcesso());
+  const [segundoPlano, setSegundoPlano] = useState(() => disponivel && segundoPlanoAtivo());
   const [sessoes, setSessoes] = useState<SessaoBruta[]>(() =>
     disponivel && temAcesso() ? lerSessoes() : []
   );
@@ -146,6 +159,50 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
       .then((repo) => repo.todas(userId))
       .then(setObras)
       .catch((erro: unknown) => registrar.erro("não foi possível ler a estante", erro));
+  }, [userId]);
+
+  const drenarSegundoPlano = useCallback(async () => {
+    if (!disponivel) return;
+    const brutos = drenarVistosEmSegundoPlano();
+    if (brutos.length === 0) return;
+    try {
+      const repo = await obterRepositorioDeAssistindo();
+      let inseriu = false;
+      for (const item of brutos) {
+        const interpretado = interpretar(item.sessao);
+        if (!interpretado || interpretado.duracaoMs === null) continue;
+        const contadoEm =
+          Number.isFinite(item.contadoEm) && item.contadoEm > 0
+            ? Math.round(item.contadoEm)
+            : Date.now();
+        const assistidoMs = Math.max(0, Math.round(item.assistidoMs));
+        const chave = chaveDoEpisodio(interpretado);
+        if (chave) {
+          memoriasRef.current.set(chave, { assistidoMs, contado: true });
+        }
+        await repo.registrarVisto(
+          userId,
+          {
+            streaming: interpretado.streaming,
+            tipo: interpretado.tipo,
+            filme: interpretado.filme,
+            serie: interpretado.serie,
+            temporada: interpretado.temporada,
+            episodio: interpretado.episodio,
+            tituloDoEpisodio: interpretado.tituloDoEpisodio,
+            idNoStreaming: interpretado.idNoStreaming,
+            duracaoMs: interpretado.duracaoMs,
+            assistidoMs,
+            contadoEm,
+          },
+          contadoEm
+        );
+        inseriu = true;
+      }
+      if (inseriu) setVistos(await repo.listarVistos(userId));
+    } catch (erro) {
+      registrar.erro("não foi possível importar vistos de segundo plano", erro);
+    }
   }, [userId]);
 
   const recarregarPersistidos = useCallback(
@@ -183,6 +240,7 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
     const brutas = ok ? lerSessoes() : [];
     setAcesso(ok);
     setSessoes(brutas);
+    void drenarSegundoPlano();
 
     const leituras = brutas.map(interpretar).filter((a): a is Assistindo => a !== null);
     const agoraMono = relogioMonotonico.current.agora(brutas);
@@ -233,17 +291,24 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
         .then(setVistos)
         .catch((erro: unknown) => registrar.erro("não foi possível salvar episódio visto", erro));
     }
-  }, [userId]);
+  }, [userId, drenarSegundoPlano]);
+
+  const mudarSegundoPlano = useCallback((ativado: boolean) => {
+    if (!disponivel) return;
+    configurarSegundoPlano(ativado);
+    setSegundoPlano(ativado);
+  }, []);
 
   useEffect(() => {
     lerEstante();
     void recarregarPersistidos().then(() => {
       if (disponivel && temAcesso()) reler();
+      else void drenarSegundoPlano();
     });
     return ouvirEstante((dono) => {
       if (dono === userId) lerEstante();
     });
-  }, [userId, lerEstante, recarregarPersistidos, reler]);
+  }, [userId, lerEstante, recarregarPersistidos, reler, drenarSegundoPlano]);
 
   useEffect(() => {
     if (!disponivel || !acesso || obras.length === 0 || sincronizandoCatalogoRef.current) {
@@ -510,6 +575,7 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
   const valor = useMemo<ContextoDeAssistindo>(
     () => ({
       acesso,
+      segundoPlano,
       sessoes,
       lidas,
       acompanhamento,
@@ -525,10 +591,12 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
       fecharAviso,
       dispensar,
       vincularManualmente,
+      mudarSegundoPlano,
       reler,
     }),
     [
       acesso,
+      segundoPlano,
       sessoes,
       lidas,
       acompanhamento,
@@ -544,6 +612,7 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
       fecharAviso,
       dispensar,
       vincularManualmente,
+      mudarSegundoPlano,
       reler,
     ]
   );
