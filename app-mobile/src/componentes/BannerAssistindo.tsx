@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { AvisoComDesfazer } from "@/componentes/AvisoComDesfazer";
@@ -20,12 +20,18 @@ export function BannerAssistindo() {
     usePendenciasAssistindo();
   const [marcouDaqui, setMarcouDaqui] = useState(false);
 
-  const candidatos = vistosPendentes.flatMap((v) => {
-    const casamento = casar(v);
-    const gravacao = gravacaoDe(casamento);
-    if (casamento.situacao !== "casou" || !gravacao) return [];
-    return [{ v, obra: casamento.obra, gravacao }];
-  });
+  // Casar cada pendente varre a estante e o catálogo: só refaz quando a lista
+  // ou o casamento mudam, não a cada estado local (aviso, marcouDaqui).
+  const candidatos = useMemo(
+    () =>
+      vistosPendentes.flatMap((v) => {
+        const casamento = casar(v);
+        const gravacao = gravacaoDe(casamento);
+        if (casamento.situacao !== "casou" || !gravacao) return [];
+        return [{ v, obra: casamento.obra, gravacao }];
+      }),
+    [vistosPendentes, casar]
+  );
 
   const principal = candidatos[0];
   const mostrarAviso = Boolean(aviso && (marcouDaqui || aviso.automatico));

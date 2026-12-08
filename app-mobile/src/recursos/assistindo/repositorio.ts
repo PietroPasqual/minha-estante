@@ -507,20 +507,36 @@ export function criarRepositorioDeAssistindo(
     });
   }
 
+  type LinhaDeEpisodio = {
+    tmdb_id: string;
+    temporada: number;
+    episodio: number;
+    nome_pt: string;
+    nome_pt_norm: string;
+    nome_en: string | null;
+    nome_en_norm: string | null;
+    duracao_min: number | null;
+  };
+
+  const COLUNAS_DE_EPISODIO = `select tmdb_id, temporada, episodio, nome_pt, nome_pt_norm, nome_en, nome_en_norm, duracao_min
+       from catalogo_episodios`;
+
   async function lerEpisodiosCatalogo(): Promise<EpisodioCatalogo[]> {
-    const linhas = await banco.todas<{
-      tmdb_id: string;
-      temporada: number;
-      episodio: number;
-      nome_pt: string;
-      nome_pt_norm: string;
-      nome_en: string | null;
-      nome_en_norm: string | null;
-      duracao_min: number | null;
-    }>(
-      `select tmdb_id, temporada, episodio, nome_pt, nome_pt_norm, nome_en, nome_en_norm, duracao_min
-       from catalogo_episodios`
+    return paraEpisodios(await banco.todas<LinhaDeEpisodio>(COLUNAS_DE_EPISODIO));
+  }
+
+  // Só as séries que interessam ao laço sob demanda: ler a tabela inteira a
+  // cada temporada baixada custava O(cache) por iteração.
+  async function lerEpisodiosPorTmdb(tmdbIds: readonly string[]): Promise<EpisodioCatalogo[]> {
+    const ids = [...new Set(tmdbIds.filter(Boolean))];
+    if (ids.length === 0) return [];
+    const marcas = ids.map(() => "?").join(", ");
+    return paraEpisodios(
+      await banco.todas<LinhaDeEpisodio>(`${COLUNAS_DE_EPISODIO} where tmdb_id in (${marcas})`, ids)
     );
+  }
+
+  function paraEpisodios(linhas: readonly LinhaDeEpisodio[]): EpisodioCatalogo[] {
     return linhas.map((l) => ({
       tmdbId: l.tmdb_id,
       temporada: l.temporada,
@@ -637,6 +653,7 @@ export function criarRepositorioDeAssistindo(
     lerTmdbObras,
     salvarTmdbObras,
     lerEpisodiosCatalogo,
+    lerEpisodiosPorTmdb,
     temporadaFresca,
     salvarEpisodiosTemporada,
     lerMarcarAutomatico,

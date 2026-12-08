@@ -1,4 +1,5 @@
 import { usePathname, useRouter } from "expo-router";
+import { useMemo } from "react";
 
 import { Confirmacao } from "@/componentes/Confirmacao";
 import { NOME_DO_STREAMING, rotuloDoEpisodio } from "@/nucleo/assistindo";
@@ -11,13 +12,18 @@ export function PopupForaDaEstante() {
   const pathname = usePathname();
   const { estanteCarregada, vistosPendentes, casar, dispensar } = usePendenciasAssistindo();
 
-  if (!estanteCarregada || pathname === "/obra/nova") return null;
+  // Casar cada pendente varre a estante e o catálogo: só refaz quando a lista
+  // ou o casamento mudam, e não a cada troca de rota.
+  const candidato = useMemo(
+    () =>
+      vistosPendentes.flatMap((v) => {
+        const casamento = casar(v);
+        return casamento.situacao === "fora-da-estante" ? [{ v, casamento }] : [];
+      })[0] ?? null,
+    [vistosPendentes, casar]
+  );
 
-  const candidato =
-    vistosPendentes.flatMap((v) => {
-      const casamento = casar(v);
-      return casamento.situacao === "fora-da-estante" ? [{ v, casamento }] : [];
-    })[0] ?? null;
+  if (!estanteCarregada || pathname === "/obra/nova") return null;
 
   if (!candidato) return null;
 
