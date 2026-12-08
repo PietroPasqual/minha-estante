@@ -19,6 +19,7 @@ import {
   status as tokensDeStatus,
   tipografia,
 } from "@/design/tokens";
+import { chaveDeGenero } from "@/nucleo/generos";
 import { interpretarTotal } from "@/nucleo/historico";
 import { conferirCapa, lerTags, type Recusa } from "@/nucleo/limites";
 import {
@@ -30,6 +31,7 @@ import {
   quantosDetalhes,
   type DetalhesDaNovaObra,
 } from "@/nucleo/novaObra";
+import { ehPublicacao, PUB, type Publicacao } from "@/nucleo/publicacao";
 import {
   NOMES_DE_TIPO,
   ORDEM_DOS_STATUS,
@@ -39,6 +41,7 @@ import {
   type NomeDeStatus,
   type NomeDeTipo,
 } from "@/nucleo/tipos";
+import type { Faixa } from "@/nucleo/volumes";
 import type { SugestaoComNota } from "@/nucleo/catalogo/mesclar";
 import { local } from "@/dados/local";
 import { indiceDaEstante } from "@/nucleo/vinculo";
@@ -52,7 +55,8 @@ import {
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { MINIMO_DE_LETRAS, buscarSugestoesComAviso } from "@/recursos/catalogo/buscar";
-import { ambienteDoCatalogo } from "@/recursos/catalogo/contexto";
+import { completarObra } from "@/recursos/catalogo/completar";
+import { ambienteDaContagem, ambienteDoCatalogo } from "@/recursos/catalogo/contexto";
 import { fonteDaDescoberta } from "@/recursos/descobrir/contexto";
 import { vincular } from "@/recursos/descobrir/servico";
 import { criarVinculoDaEscolha } from "@/recursos/descobrir/vinculoDaEscolha";
@@ -125,11 +129,29 @@ export default function NovaObra() {
   // "o catálogo não respondeu", que não é "não achei" (como no site)
   const [buscaFalhou, setBuscaFalhou] = useState(false);
   const [buscando, setBuscando] = useState(false);
+  const [completando, setCompletando] = useState(false);
+  const [pubCatalogo, setPubCatalogo] = useState<Publicacao | null>(null);
+  const [temporadasCatalogo, setTemporadasCatalogo] = useState<Faixa[]>([]);
+  const [generosCatalogo, setGenerosCatalogo] = useState<string[]>([]);
+  const [infoCatalogo, setInfoCatalogo] = useState<{
+    ano: number | null;
+    sinopse: string | null;
+    aprox: boolean;
+  }>({ ano: null, sinopse: null, aprox: false });
   // Uma busca por vez, com trava por referência (ADR 0041 e 0050).
   const emBusca = useRef(false);
   const pedido = useRef(0);
+  const escolhaAtual = useRef(0);
   const relogio = useRef<ReturnType<typeof setTimeout> | null>(null);
   const jaEscolhido = useRef<{ nome: string; tipo: NomeDeTipo } | null>(null);
+  const totalRef = useRef(total);
+  const capaRef = useRef(detalhes.capa);
+  useEffect(() => {
+    totalRef.current = total;
+  }, [total]);
+  useEffect(() => {
+    capaRef.current = detalhes.capa;
+  }, [detalhes.capa]);
 
   useEffect(() => {
     if (!userId) return;
@@ -211,6 +233,15 @@ export default function NovaObra() {
     }, 400);
     return () => clearTimeout(t);
   }, [userId, rascunhoLido, textoDoRascunho]);
+  const limparCatalogo = () => {
+    escolhaAtual.current++;
+    setCompletando(false);
+    setPubCatalogo(null);
+    setTemporadasCatalogo([]);
+    setGenerosCatalogo([]);
+    setInfoCatalogo({ ano: null, sinopse: null, aprox: false });
+  };
+
   const descartarRascunho = () => {
     if (!userId) return;
     concluido.current = true;
@@ -226,6 +257,7 @@ export default function NovaObra() {
     setAnotacaoPublica(false);
     setRascunhoVoltou(false);
     esquecerBusca();
+    limparCatalogo();
     concluido.current = false;
   };
 
@@ -305,19 +337,71 @@ export default function NovaObra() {
     void consultar(nome, tipo);
   };
 
+  // Completa contagem, temporadas, situação de publicação e gêneros quando a
+  // sugestão veio sem eles (caso típico do TMDB para séries/doramas/filmes e
+  // de mangás em andamento no MangaDex — mesma regra do ObraForm.jsx na web).
+  const completarContagem = async (titulo: string, oTipo: NomeDeTipo, minhaVez: number) => {
+    if (typeof ambienteDaContagem !== "function") return;
+    setCompletando(true);
+    try {
+      const r = await completarObra(titulo, oTipo, ambienteDaContagem());
+      if (escolhaAtual.current !== minhaVez || r.estado !== "achou") return;
+      const v = r.valor;
+      if (v.total > 0 && totalRef.current.trim() === "") {
+        setTotal(String(Math.min(99999, v.total)));
+      }
+      if (v.pub && ehPublicacao(v.pub)) setPubCatalogo(v.pub);
+      if (TIPOS[oTipo].temporadas && v.temporadas.length > 0) {
+        setTemporadasCatalogo(v.temporadas);
+      }
+      if (v.generos.length > 0) {
+        setGenerosCatalogo((atuais) => [...new Set([...atuais, ...v.generos])]);
+      }
+      if (v.capa && !capaRef.current.trim()) {
+        mudarDetalhe({ capa: v.capa });
+      }
+      if (v.aprox) {
+        setInfoCatalogo((prev) => ({ ...prev, aprox: true }));
+      }
+    } catch (erro) {
+      registrar.aviso("não foi possível completar os detalhes da obra", erro);
+    } finally {
+      if (escolhaAtual.current === minhaVez) setCompletando(false);
+    }
+  };
+
   // Escolher preenche o que a fonte sabe e NÃO apaga o que a pessoa já
   // digitou: um total que ela mesma escreveu vale mais que o do catálogo.
   const escolher = (s: SugestaoComNota) => {
     void Haptics.selectionAsync();
+    const minhaVez = ++escolhaAtual.current;
     // O título escolhido entra no campo, e o campo pede sugestões: sem
     // isto a mesma lista voltaria 600ms depois.
     jaEscolhido.current = { nome: s.titulo, tipo };
     setNome(s.titulo);
     if (s.capa) mudarDetalhe({ capa: s.capa });
     if (s.total > 0 && total.trim() === "") setTotal(String(s.total));
+    const pubInicial = s.pub && ehPublicacao(s.pub) ? s.pub : null;
+    const generosIniciais = Array.isArray(s.generos) ? s.generos.filter(Boolean) : [];
+    setPubCatalogo(pubInicial);
+    setTemporadasCatalogo([]);
+    setGenerosCatalogo(generosIniciais);
+    setInfoCatalogo({
+      ano: typeof s.ano === "number" ? s.ano : null,
+      sinopse: typeof s.sinopse === "string" && s.sinopse.trim() ? s.sinopse.trim() : null,
+      aprox: false,
+    });
     setSugestoes(null);
     setRecusa(null);
     void vinculo.escolher(s, tipo);
+
+    const precisaCompletar =
+      !(s.total > 0) ||
+      (TIPOS[tipo].temporadas && generosIniciais.length === 0) ||
+      (tipo === "filme" && generosIniciais.length === 0);
+    if (precisaCompletar) {
+      void completarContagem(s.titulo, tipo, minhaVez);
+    }
   };
 
   // ---------- salvar não espera a rede ----------
@@ -353,9 +437,16 @@ export default function NovaObra() {
       // aparelho. Já conferidos acima: falhar aqui é o banco, e a obra
       // entrou, então a tela fecha do mesmo jeito (o resto se edita no
       // detalhe) em vez de convidar a salvar de novo e duplicar.
+      const camposExtras = {
+        ...lidos.campos,
+        ...(pubCatalogo ? { pubStatus: pubCatalogo } : {}),
+        ...(unidade.temporadas && temporadasCatalogo.length > 0
+          ? { volumes: temporadasCatalogo }
+          : {}),
+      };
       try {
-        if (Object.keys(lidos.campos).length > 0) {
-          await repo.mudarCampos(userId, obra.id, lidos.campos);
+        if (Object.keys(camposExtras).length > 0) {
+          await repo.mudarCampos(userId, obra.id, camposExtras);
         }
         if (anotacao.trim()) await repo.mudarNota(userId, obra.id, anotacao, anotacaoPublica);
       } catch (erro) {
@@ -471,6 +562,7 @@ export default function NovaObra() {
                 vinculo.esquecer();
                 // a lista era do catálogo do tipo antigo
                 esquecerBusca();
+                limparCatalogo();
               }
               setTipo(nomeDoTipo);
             }}
@@ -534,24 +626,78 @@ export default function NovaObra() {
         </Pressable>
       </View>
 
-      {capa ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.padrao }}>
-          <Capa url={capa} nome={nome} largura={44} altura={62} />
-          <Text style={{ flex: 1, fontSize: tipografia.meta.tamanho, color: cor.muted }}>
-            Capa da obra.
-          </Text>
-          <Pressable
-            onPress={() => mudarDetalhe({ capa: "" })}
-            accessibilityRole="button"
-            accessibilityLabel="Tirar a capa"
-            style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: espaco.apertado }}
-          >
-            <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.red }}>
-              Tirar
-            </Text>
-          </Pressable>
-        </View>
-      ) : null}
+      {(() => {
+        const totalNum = interpretarTotal(total);
+        const resumoPartes = [
+          infoCatalogo.ano ? String(infoCatalogo.ano) : null,
+          totalNum && totalNum > 0
+            ? `${infoCatalogo.aprox ? "~" : ""}${totalNum} ${unidade.unidade}`
+            : null,
+          temporadasCatalogo.length > 0
+            ? `${temporadasCatalogo.length} ${temporadasCatalogo.length === 1 ? "temporada" : "temporadas"}`
+            : null,
+          pubCatalogo ? PUB[pubCatalogo].label : null,
+        ].filter(Boolean);
+        const temResumo = resumoPartes.length > 0;
+        if (!capa && !completando && !temResumo && !infoCatalogo.sinopse) return null;
+        return (
+          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: espaco.padrao }}>
+            {capa ? <Capa url={capa} nome={nome} largura={44} altura={62} /> : null}
+            <View style={{ flex: 1, gap: 4, justifyContent: "center", minHeight: capa ? 62 : 0 }}>
+              {completando ? (
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                  <ActivityIndicator size="small" color={cor.muted} />
+                  <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
+                    Procurando episódios e detalhes…
+                  </Text>
+                </View>
+              ) : temResumo ? (
+                <Text
+                  style={{
+                    fontFamily: familias.corpoBold,
+                    fontSize: tipografia.meta.tamanho,
+                    color: cor.ink,
+                  }}
+                >
+                  {resumoPartes.join(" · ")}
+                </Text>
+              ) : capa ? (
+                <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
+                  Capa da obra.
+                </Text>
+              ) : null}
+              {infoCatalogo.sinopse ? (
+                <Text
+                  numberOfLines={2}
+                  style={{
+                    fontSize: tipografia.meta.tamanho,
+                    lineHeight: 17,
+                    color: cor.muted,
+                  }}
+                >
+                  {infoCatalogo.sinopse}
+                </Text>
+              ) : null}
+            </View>
+            {capa ? (
+              <Pressable
+                onPress={() => mudarDetalhe({ capa: "" })}
+                accessibilityRole="button"
+                accessibilityLabel="Tirar a capa"
+                style={{
+                  minHeight: 44,
+                  justifyContent: "center",
+                  paddingHorizontal: espaco.apertado,
+                }}
+              >
+                <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.red }}>
+                  Tirar
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        );
+      })()}
 
       {repetida ? (
         <View
@@ -646,6 +792,32 @@ export default function NovaObra() {
         dica="ação, fantasia"
         erro={recusa?.campo === "tags" ? recusa.motivo : null}
       />
+      {(() => {
+        const jaTem = new Set(previaDasTags(tags).map(chaveDeGenero));
+        const generosOferecidos = generosCatalogo.filter((g) => !jaTem.has(chaveDeGenero(g)));
+        if (generosOferecidos.length === 0) return null;
+        return (
+          <View style={{ gap: espaco.respiro, marginTop: -espaco.apertado }}>
+            <Text style={{ fontFamily: familias.corpoBold, fontSize: 12, color: cor.muted }}>
+              Do catálogo
+            </Text>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+              {generosOferecidos.map((g) => (
+                <Chip
+                  key={g}
+                  rotulo={`+ ${g}`}
+                  ativo={false}
+                  aoTocar={() => {
+                    void Haptics.selectionAsync();
+                    setTags((atual) => acrescentarTag(atual, g));
+                    if (recusa?.campo === "tags") setRecusa(null);
+                  }}
+                />
+              ))}
+            </View>
+          </View>
+        );
+      })()}
       {oferecidas.length > 0 ? (
         <View style={{ gap: espaco.respiro, marginTop: -espaco.apertado }}>
           <Text style={{ fontFamily: familias.corpoBold, fontSize: 12, color: cor.muted }}>
@@ -984,36 +1156,52 @@ function Sugestoes({
 
   return (
     <View style={{ gap: espaco.apertado }}>
-      {lista.map((s) => (
-        <Cartao key={s.id}>
-          <Pressable
-            onPress={() => aoEscolher(s)}
-            accessibilityRole="button"
-            accessibilityLabel={`Usar ${s.titulo}${s.ano ? `, de ${s.ano}` : ""}`}
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: espaco.padrao,
-              padding: espaco.apertado,
-            }}
-          >
-            <Capa url={s.capa} nome={s.titulo} largura={40} altura={56} />
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text
-                numberOfLines={2}
-                style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}
-              >
-                {s.titulo}
-              </Text>
-              <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
-                {[s.ano, s.total > 0 ? `${s.total} ${TIPOS[tipo].unidade}` : null]
-                  .filter(Boolean)
-                  .join(" · ") || "sem detalhes"}
-              </Text>
-            </View>
-          </Pressable>
-        </Cartao>
-      ))}
+      {lista.map((s) => {
+        const meta = [
+          s.ano,
+          s.total > 0 ? `${s.total} ${TIPOS[tipo].unidade}` : null,
+          s.pub && ehPublicacao(s.pub) ? PUB[s.pub].label : null,
+          ...(Array.isArray(s.generos) ? s.generos.slice(0, 2) : []),
+        ]
+          .filter(Boolean)
+          .join(" · ");
+        return (
+          <Cartao key={s.id}>
+            <Pressable
+              onPress={() => aoEscolher(s)}
+              accessibilityRole="button"
+              accessibilityLabel={`Usar ${s.titulo}${s.ano ? `, de ${s.ano}` : ""}`}
+              style={{
+                flexDirection: "row",
+                alignItems: "flex-start",
+                gap: espaco.padrao,
+                padding: espaco.apertado,
+              }}
+            >
+              <Capa url={s.capa} nome={s.titulo} largura={40} altura={56} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text
+                  numberOfLines={2}
+                  style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}
+                >
+                  {s.titulo}
+                </Text>
+                <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
+                  {meta || "sem detalhes"}
+                </Text>
+                {s.sinopse ? (
+                  <Text
+                    numberOfLines={2}
+                    style={{ fontSize: 12, lineHeight: 16, color: cor.muted }}
+                  >
+                    {s.sinopse}
+                  </Text>
+                ) : null}
+              </View>
+            </Pressable>
+          </Cartao>
+        );
+      })}
     </View>
   );
 }
