@@ -18,11 +18,20 @@
 //  Sem ela publicada, esta função devolve { semChave: true } e o app
 //  segue com o AniList, como antes — mesma regra da buscar-mangaupdates.
 //
-//  DOIS MODOS
+//  QUATRO MODOS
 //  1. BUSCA por nome (`nome`, `tipo`) — o formulário da estante.
 //  2. DESCOBERTA por gênero (`genero` = id numérico do TMDB, `tipo`,
 //     `pagina`) — a recomendação do "Para você", que não sabe o nome do
 //     que vai sugerir: é isso que ela está tentando descobrir.
+//  3. TEMPORADA (`tmdbId`, `temporada`) — os episódios de uma temporada,
+//     em pt-BR e en-US, para o "Assistindo" achar o episódio pelo título.
+//     De quebra, grava a temporada no índice global `midias_episodios`
+//     (service_role; ver supabase/midias-episodios.sql) e devolve
+//     `serie: { nomePt, nomeEn, tipo }`, lido do TMDB e nunca do app.
+//  4. REVERSA (`modo: "reversa"`, `titulo`, e opcionais `temporada`,
+//     `episodio`, `duracaoMin`) — lê esse índice pelo título do episódio,
+//     para a Netflix e o Crunchyroll, que não publicam a série. Não usa
+//     a chave do TMDB: funciona mesmo sem ela.
 //
 //  A descoberta é NOVA. Enquanto esta função não for republicada, a
 //  versão antiga simplesmente ignora `genero` e cai na busca por nome,
@@ -49,6 +58,17 @@
 // ============================================================
 
 import {
+  consultarIndice,
+  gravarNoIndice,
+  linhasDoIndice,
+  pedidoReverso,
+  serieDoDetalhe,
+  tokenDaRequisicao,
+  type Ambiente,
+  type EpisodioDaTemporada,
+  type SerieDoIndice,
+} from "../_compartilhado/episodios.ts";
+import {
   criarCache,
   criarLimite,
   erroDaFonte,
@@ -69,6 +89,9 @@ const JANELA_MS = 60_000;
 const permitir = criarLimite({ janelaMs: JANELA_MS, maximo: 30 });
 // Sincronizar temporadas em "lendo" não consome a cota de busca do formulário.
 const permitirTemporada = criarLimite({ janelaMs: JANELA_MS, maximo: 60 });
+// A busca reversa sai de um episódio terminado, não de digitação: 30 por
+// minuto cobre uma maratona com folga e não cobre um laço.
+const permitirReversa = criarLimite({ janelaMs: JANELA_MS, maximo: 30 });
 
 // Meia hora. Catálogo de filme e série muda de mês em mês, e a mesma
 // obra é procurada muitas vezes pela mesma pessoa.
@@ -76,6 +99,22 @@ const cache = criarCache<unknown>({ ttlMs: 30 * 60_000 });
 
 // Episódios de uma temporada mudam raramente: 6 horas em memória da função.
 const cacheTemporada = criarCache<unknown>({ ttlMs: 6 * 60 * 60_000 });
+
+// Nome e tipo da série, para o índice global: um detalhe por série por
+// instância da função, e não um por temporada.
+const cacheSerie = criarCache<SerieDoIndice | null>({ ttlMs: 24 * 60 * 60_000 });
+
+const ambiente: Ambiente = { get: (nome) => Deno.env.get(nome) };
+
+// Gravar no índice não pode atrasar a resposta ao app. No Supabase o
+// `EdgeRuntime.waitUntil` mantém a instância viva até a promessa acabar;
+// fora dele (teste local), a promessa corre solta.
+function emSegundoPlano(promessa: Promise<unknown>) {
+  const runtime = (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } })
+    .EdgeRuntime;
+  if (runtime?.waitUntil) runtime.waitUntil(promessa);
+  else promessa.catch(() => undefined);
+}
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -85,12 +124,24 @@ const CORS = {
 
 const json = (corpo: unknown, status = 200) => resposta(corpo, status, CORS);
 
-type EpisodioTemporada = {
-  numero: number;
-  nomePt: string;
-  nomeEn?: string;
-  duracaoMin: number | null;
-};
+type EpisodioTemporada = EpisodioDaTemporada;
+
+async function buscarSerie(chave: string, tmdbId: string): Promise<SerieDoIndice | null> {
+  const naMemoria = cacheSerie.ler(tmdbId);
+  if (naMemoria !== undefined) return naMemoria;
+  try {
+    const res = await fetch(
+      `${API}/tv/${encodeURIComponent(tmdbId)}?api_key=${chave}&language=pt-BR` +
+        "&append_to_response=translations"
+    );
+    if (!res.ok) return null;
+    const serie = serieDoDetalhe(await res.json());
+    cacheSerie.gravar(tmdbId, serie);
+    return serie;
+  } catch {
+    return null;
+  }
+}
 
 async function buscarTemporada(chave: string, tmdbId: string, temporada: number) {
   const chaveDoCache = `temporada:${tmdbId}:${temporada}`;
@@ -98,9 +149,10 @@ async function buscarTemporada(chave: string, tmdbId: string, temporada: number)
   if (naMemoria !== undefined) return json(naMemoria);
 
   const base = `${API}/tv/${encodeURIComponent(tmdbId)}/season/${temporada}?api_key=${chave}`;
-  const [resPt, resEn] = await Promise.all([
+  const [resPt, resEn, serie] = await Promise.all([
     fetch(`${base}&language=pt-BR`),
     fetch(`${base}&language=en-US`).catch(() => null),
+    buscarSerie(chave, tmdbId),
   ]);
 
   if (resPt.status === 429) return json({ limite: true }, 429);
@@ -145,9 +197,31 @@ async function buscarTemporada(chave: string, tmdbId: string, temporada: number)
     episodios.push(item);
   }
 
-  const saida = { tmdbId, temporada, episodios };
+  // O app lê `episodios` como sempre; `serie` é campo novo, e quem não o
+  // conhece simplesmente o ignora.
+  const saida = serie ? { tmdbId, temporada, episodios, serie } : { tmdbId, temporada, episodios };
   cacheTemporada.gravar(chaveDoCache, saida);
+  if (serie && episodios.length > 0) {
+    emSegundoPlano(
+      gravarNoIndice(
+        ambiente,
+        fetch,
+        linhasDoIndice(tmdbId, temporada, serie, episodios, new Date())
+      )
+    );
+  }
   return json(saida);
+}
+
+// ---------- a busca reversa: título do episódio -> série ----------
+// Só lê o índice global, com a sessão de quem chamou. Devolve os
+// candidatos crus; aceitar ou recusar é do app (casarPorCatalogo.ts).
+async function buscarReversa(req: Request, dados: Record<string, unknown>) {
+  const pedido = pedidoReverso(dados);
+  if ("invalido" in pedido) return json({ erro: "pedido inválido" }, 400);
+  if (pedido.tituloNorm.length < 2) return json({ origem: "indice-global", candidatos: [] });
+  const candidatos = await consultarIndice(ambiente, fetch, tokenDaRequisicao(req), pedido);
+  return json({ origem: "indice-global", candidatos: candidatos ?? [] });
 }
 
 // ---------- a descoberta por gênero ----------
@@ -236,12 +310,6 @@ Deno.serve(async (req) => {
 
   const chamador = identificarChamador(req);
 
-  const chave = Deno.env.get("TMDB_KEY");
-  // Resposta explícita, e não erro: o app precisa distinguir "não achei"
-  // de "esta fonte não está configurada" para não mostrar mensagem
-  // errada a quem nunca cadastrou a chave.
-  if (!chave) return json({ semChave: true });
-
   try {
     // O app chama por POST. O GET existe para conferir a função com um
     // `curl` — ver o cabeçalho. Ele passa pelo mesmo porteiro: mesmo
@@ -256,8 +324,16 @@ Deno.serve(async (req) => {
     let pagina: unknown;
     let tmdbIdBruto: unknown;
     let temporadaBruta: unknown;
+    let dados: Record<string, unknown>;
     if (req.method === "GET") {
       const q = new URL(req.url).searchParams;
+      dados = {
+        modo: q.get("modo"),
+        titulo: q.get("titulo"),
+        temporada: q.get("temporada"),
+        episodio: q.get("episodio"),
+        duracaoMin: q.get("duracaoMin"),
+      };
       bruto = q.get("nome");
       tipo = q.get("tipo");
       genero = q.get("genero");
@@ -267,6 +343,7 @@ Deno.serve(async (req) => {
     } else {
       const corpo = await lerCorpo(req);
       if ("excedeu" in corpo) return json({ erro: "pedido grande demais" }, 413);
+      dados = corpo.dados;
       bruto = corpo.dados.nome;
       tipo = corpo.dados.tipo;
       genero = corpo.dados.genero;
@@ -274,6 +351,18 @@ Deno.serve(async (req) => {
       tmdbIdBruto = corpo.dados.tmdbId;
       temporadaBruta = corpo.dados.temporada;
     }
+
+    // ---------- modo reversa: não precisa da chave do TMDB ----------
+    if (dados.modo === "reversa") {
+      if (!permitirReversa(chamador)) return recusarExcesso(CORS, JANELA_MS);
+      return await buscarReversa(req, dados);
+    }
+
+    const chave = Deno.env.get("TMDB_KEY");
+    // Resposta explícita, e não erro: o app precisa distinguir "não achei"
+    // de "esta fonte não está configurada" para não mostrar mensagem
+    // errada a quem nunca cadastrou a chave.
+    if (!chave) return json({ semChave: true });
 
     // ---------- modo temporada: lista de episódios de uma série ----------
     const tmdbIdLimpo =

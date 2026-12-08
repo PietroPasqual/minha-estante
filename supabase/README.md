@@ -44,10 +44,10 @@ pedido, uma por vez).
 
 | função | o que faz |
 |---|---|
-| `buscar-tmdb` | busca de séries, filmes, animes e doramas no TMDB |
+| `buscar-tmdb` | busca de séries, filmes, animes e doramas no TMDB; temporadas do "Assistindo" (alimentam `midias_episodios`) e busca reversa por título de episódio (modo `reversa`) |
 | `buscar-mangadex` | busca de mangás no MangaDex |
 | `buscar-mangaupdates` | busca e contagem de capítulos no MangaUpdates |
-| `buscar-trakt` | lê a lista pública de alguém no Trakt (importação) |
+| `buscar-trakt` | lê a lista pública de alguém no Trakt (importação); busca de episódio pelo título (modo `episodio`, fallback da busca reversa) |
 | `catalogo-verificado` | grava no catálogo `midias` só o que a fonte respondeu |
 | `avisar-capitulos` | o aviso de capítulo novo (chamado pelo `pg_cron`) |
 | `apagar-conta` | a exclusão de conta, de ponta a ponta |
@@ -100,6 +100,7 @@ pedido, uma por vez).
 | `midias.sql` | o catálogo canônico, compartilhado entre contas |
 | `midias-tmdb.sql` | o catálogo passa a conhecer TMDB e IMDb |
 | `busca-cache.sql` | cache de busca compartilhado |
+| `midias-episodios.sql` | índice reverso global de episódios (título → série), só a `buscar-tmdb` escreve |
 | `catalogo-verificado.sql` | só o servidor grava em `midias` |
 | `catalogo-com-fronteira.sql` | uma conta sozinha não decide o que todas veem |
 | `catalogo-corte.sql` | o último passo: as RPCs antigas saem do navegador |

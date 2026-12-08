@@ -26,7 +26,12 @@ import {
   type OQueTocou,
   type VinculoDeStreaming,
 } from "@/nucleo/casarComEstante";
-import { casarPorCatalogo, type EpisodioCatalogo } from "@/nucleo/casarPorCatalogo";
+import {
+  avaliarCandidatosGlobais,
+  casarPorCatalogo,
+  type CandidatoGlobal,
+  type EpisodioCatalogo,
+} from "@/nucleo/casarPorCatalogo";
 import {
   acompanhar,
   chaveDoEpisodio,
@@ -165,7 +170,22 @@ export function usePendenciasAssistindo(): PendenciasDeAssistindo {
 }
 
 const INTERVALO_PERSISTENCIA_MS = 10_000;
+
+function chaveDoAlvo(a: OQueTocou): string | null {
+  return chaveDoEpisodio({
+    streaming: a.streaming,
+    idNoStreaming: a.idNoStreaming ?? null,
+    filme: a.filme,
+    serie: a.serie,
+    temporada: a.temporada,
+    episodio: a.episodio,
+    tituloDoEpisodio: a.tituloDoEpisodio,
+  });
+}
 const INTERVALO_TOCANDO_GLOBAL_MS = 15_000;
+// Consulta sob demanda que falhou (rede caída, função ainda não republicada)
+// só é tentada de novo depois disto — e não a cada leitura de 15 s.
+const ESPERA_APOS_FALHA_MS = 2 * 60_000;
 
 export function ProvedorDeAssistindo({
   userId,
@@ -215,6 +235,13 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
   const gravandoRef = useRef(false);
   const sincronizandoCatalogoRef = useRef(false);
   const consultadosSobDemandaRef = useRef<Set<string>>(new Set());
+  const obrasAssinaturaRef = useRef("");
+  const tentarDepoisDeRef = useRef<Map<string, number>>(new Map());
+  // Camadas 2/3 (índice global + Trakt), por chave de episódio: guardam só
+  // os candidatos; quem decide é o `avaliarCandidatosGlobais`, a cada casar.
+  const [candidatosGlobais, setCandidatosGlobais] = useState<
+    ReadonlyMap<string, CandidatoGlobal[]>
+  >(() => new Map());
   const tentadosAutoRef = useRef<Set<string>>(new Set());
 
   const lerEstante = useCallback(() => {
@@ -468,43 +495,63 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
   );
 
   const casar = useCallback(
-    (alvo: OQueTocou): Casamento<Obra> =>
-      casarPorCatalogo(alvo, obrasEnriquecidas, episodiosLocais, {
+    (alvo: OQueTocou): Casamento<Obra> => {
+      const local = casarPorCatalogo(alvo, obrasEnriquecidas, episodiosLocais, {
         vinculos,
         agora: Date.now(),
-      }),
-    [obrasEnriquecidas, episodiosLocais, vinculos]
+      });
+      if (local.situacao !== "sem-nome" || candidatosGlobais.size === 0) return local;
+      const chave = chaveDoAlvo(alvo);
+      const globais = chave ? candidatosGlobais.get(chave) : undefined;
+      if (!globais || globais.length === 0) return local;
+      const global = avaliarCandidatosGlobais(alvo, globais, obrasEnriquecidas);
+      return global.situacao === "sem-nome" ? local : global;
+    },
+    [obrasEnriquecidas, episodiosLocais, vinculos, candidatosGlobais]
   );
 
   const vistosPendentes = useMemo(() => vistos.filter((v) => v.status === "pendente"), [vistos]);
+
+  // Uma obra nova (ou que mudou de status, tipo ou nome) pode resolver o que
+  // antes não casava: a lista do que já foi consultado sob demanda recomeça.
+  const assinaturaDasObras = useMemo(
+    () =>
+      obras
+        .map((o) => `${o.id}:${o.status}:${o.tipo}:${o.name}`)
+        .sort()
+        .join("|"),
+    [obras]
+  );
 
   // Estágio 2 (sob demanda): quando o Estágio 1 síncrono ainda devolver
   // `sem-numero` (HBO Max) ou `sem-nome` (Netflix / Crunchyroll), consulta
   // o TMDB uma única vez por chave de episódio (tanto para o que toca agora
   // quanto para episódios concluídos pendentes, ex.: drenados do segundo plano).
+  // Se a estante não resolver um episódio sem série, pergunta ao índice global
+  // e ao Trakt (Camadas 2 e 3) — inclusive com a estante vazia, que é quando o
+  // pop-up "fora da estante" mais ajuda.
   useEffect(() => {
     if (
       !disponivel ||
       !acesso ||
-      obras.length === 0 ||
+      !estanteCarregada ||
       (lidas.length === 0 && vistosPendentes.length === 0)
     ) {
       return undefined;
     }
     let vivo = true;
+    if (obrasAssinaturaRef.current !== assinaturaDasObras) {
+      obrasAssinaturaRef.current = assinaturaDasObras;
+      consultadosSobDemandaRef.current.clear();
+      tentarDepoisDeRef.current.clear();
+    }
+    const agoraReal = Date.now();
     const alvos: OQueTocou[] = [...lidas.map((x) => x.a), ...vistosPendentes];
     const pendentes: { a: OQueTocou; chave: string; base: Casamento<Obra> }[] = [];
     for (const a of alvos) {
-      const chave = chaveDoEpisodio({
-        streaming: a.streaming,
-        idNoStreaming: a.idNoStreaming ?? null,
-        filme: a.filme,
-        serie: a.serie,
-        temporada: a.temporada,
-        episodio: a.episodio,
-        tituloDoEpisodio: a.tituloDoEpisodio,
-      });
+      const chave = chaveDoAlvo(a);
       if (!chave || consultadosSobDemandaRef.current.has(chave)) continue;
+      if ((tentarDepoisDeRef.current.get(chave) ?? 0) > agoraReal) continue;
       const atual = casar(a);
       if (podeBuscarEpisodioNoCatalogo(a, atual)) {
         consultadosSobDemandaRef.current.add(chave);
@@ -512,6 +559,11 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
       }
     }
     if (pendentes.length === 0) return undefined;
+
+    const liberarParaNovaTentativa = (chave: string) => {
+      consultadosSobDemandaRef.current.delete(chave);
+      tentarDepoisDeRef.current.set(chave, Date.now() + ESPERA_APOS_FALHA_MS);
+    };
 
     for (const item of pendentes) {
       void obterRepositorioDeAssistindo()
@@ -530,17 +582,30 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
             repo,
             fonteDaDescoberta()
           );
+          // Rede caída no meio: libera a chave para a próxima leitura tentar de novo.
+          if (res.falhou) liberarParaNovaTentativa(item.chave);
           if (!vivo) return;
           setAliases(res.aliases);
           setTmdbObras(res.tmdbObras);
+          const globais = res.candidatosGlobais;
+          if (globais !== null) {
+            setCandidatosGlobais((prev) => {
+              if (globais.length === 0 && !prev.has(item.chave)) return prev;
+              const prox = new Map(prev);
+              if (globais.length === 0) prox.delete(item.chave);
+              else prox.set(item.chave, globais);
+              return prox;
+            });
+          }
           if (res.atualizouEpisodios) {
             const eps = await repo.lerEpisodiosCatalogo();
             if (vivo) setEpisodiosLocais(eps);
           }
         })
-        .catch((erro: unknown) =>
-          registrar.aviso("não foi possível consultar o episódio no catálogo", erro)
-        )
+        .catch((erro: unknown) => {
+          liberarParaNovaTentativa(item.chave);
+          registrar.aviso("não foi possível consultar o episódio no catálogo", erro);
+        })
         .finally(() => {
           if (!vivo) return;
           setBuscandoCatalogo((prev) => {
@@ -555,7 +620,7 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
     return () => {
       vivo = false;
     };
-  }, [userId, acesso, obras, lidas, vistosPendentes, casar]);
+  }, [userId, acesso, estanteCarregada, obras, assinaturaDasObras, lidas, vistosPendentes, casar]);
 
   const registrarSequencia = useCallback(
     async (origem: OQueTocou | undefined, obraId: string) => {
@@ -690,6 +755,7 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
 
   // Marcação automática: assim que um episódio ou filme concluído casa com uma
   // obra da estante, atualiza o progresso sozinho (mantendo o aviso com Desfazer).
+  // Sugestão (`catalogo-provavel`) nunca marca sozinha: pede o toque no banner.
   // Processa do mais antigo para o mais recente, um por vez, e nunca remarca o
   // mesmo visto caso o usuário clique em Desfazer ou haja falha de gravação.
   useEffect(() => {
@@ -708,7 +774,7 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
       if (tentadosAutoRef.current.has(v.id)) continue;
       const casamento = casar(v);
       const gravacao = gravacaoDe(casamento);
-      if (casamento.situacao === "casou" && gravacao) {
+      if (casamento.situacao === "casou" && casamento.certeza !== "catalogo-provavel" && gravacao) {
         tentadosAutoRef.current.add(v.id);
         void Promise.resolve().then(() => {
           if (vivo) {

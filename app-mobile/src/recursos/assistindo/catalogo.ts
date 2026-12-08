@@ -6,12 +6,18 @@ import {
   type OQueTocou,
 } from "@/nucleo/casarComEstante";
 import {
+  filtrarCandidatosExternos,
+  resolverCrunchyroll,
   resolverEpisodioDaObra,
   resolverObraPorEpisodio,
   temporadasEmOrdemDeBusca,
   temporadasParaCache,
+  type CandidatoExterno,
+  type CandidatoGlobal,
+  type TipoDeSerieGlobal,
 } from "@/nucleo/casarPorCatalogo";
 import { ehUuid } from "@/nucleo/ids";
+import { normalizar } from "@/nucleo/tipos";
 import {
   TTL_CATALOGO_MS,
   TTL_TMDB_OBRAS_MS,
@@ -33,10 +39,12 @@ const MAX_TEMPORADAS_SOB_DEMANDA_HBO = 2;
 const MAX_TEMPORADAS_SOB_DEMANDA_HBO_INICIO = 3;
 const MAX_BUSCAS_TMDB_POR_CICLO = 4;
 const TTL_TEMPORADA_VAZIA_MS = 24 * 60 * 60_000;
+// Camada 3: no máximo 3 temporadas confirmadas no TMDB a partir do Trakt.
+const MAX_CONFIRMACOES_TRAKT = 3;
 
 // Deduplicação em voo por `tmdbId:temporada` (evita chamadas paralelas entre
 // pré-aquecimento e Estágio 2) e cache negativo para temporadas vazias/404.
-const temporadasEmVoo = new Map<string, Promise<boolean>>();
+const temporadasEmVoo = new Map<string, Promise<"salvou" | "nada" | "erro">>();
 const temporadasVazias = new Map<string, number>();
 
 export function limparCacheDeTemporadasEmMemoria(): void {
@@ -139,32 +147,34 @@ function lerEpisodiosDaResposta(data: unknown): EpisodioRemoto[] {
   return saida;
 }
 
+type ResultadoDaTemporada = "salvou" | "nada" | "erro";
+
 async function buscarESalvarTemporada(
   tmdbId: string,
   temporada: number,
   repo: RepositorioDeAssistindo,
   fonte: FonteDaDescoberta,
   momento: number
-): Promise<boolean> {
+): Promise<ResultadoDaTemporada> {
   const chave = `${tmdbId}:${temporada}`;
   const vaziaEm = temporadasVazias.get(chave);
-  if (vaziaEm !== undefined && momento - vaziaEm < TTL_TEMPORADA_VAZIA_MS) return false;
-  if (await repo.temporadaFresca(tmdbId, temporada, momento)) return false;
+  if (vaziaEm !== undefined && momento - vaziaEm < TTL_TEMPORADA_VAZIA_MS) return "nada";
+  if (await repo.temporadaFresca(tmdbId, temporada, momento)) return "nada";
 
   const pendente = temporadasEmVoo.get(chave);
   if (pendente) return pendente;
 
-  const promessa = (async () => {
+  const promessa = (async (): Promise<ResultadoDaTemporada> => {
     const { data, error } = await fonte.invocar("buscar-tmdb", { tmdbId, temporada });
-    if (error) return false;
+    if (error) return "erro";
     const episodios = lerEpisodiosDaResposta(data);
     if (episodios.length === 0) {
       temporadasVazias.set(chave, momento);
-      return false;
+      return "nada";
     }
     temporadasVazias.delete(chave);
     await repo.salvarEpisodiosTemporada(tmdbId, temporada, episodios, momento);
-    return true;
+    return "salvou";
   })().finally(() => {
     temporadasEmVoo.delete(chave);
   });
@@ -342,7 +352,7 @@ export async function sincronizarCatalogoLocal(
 
       if (await repo.temporadaFresca(tmdbId, temporada, momento)) continue;
       buscadas += 1;
-      if (await buscarESalvarTemporada(tmdbId, temporada, repo, fonte, momento)) {
+      if ((await buscarESalvarTemporada(tmdbId, temporada, repo, fonte, momento)) === "salvou") {
         atualizouEpisodios = true;
       }
     }
@@ -350,6 +360,178 @@ export async function sincronizarCatalogoLocal(
 
   return { aliases: atuais, tmdbObras, atualizouEpisodios };
 }
+
+// ---------- Camadas 2 e 3: busca reversa global ----------
+// O contrato das Edge Functions é lido aqui, com a mesma tolerância do
+// `lerEpisodiosDaResposta`: campo que falta ou vem torto descarta a linha.
+
+const TIPOS_GLOBAIS = new Set<TipoDeSerieGlobal>(["serie", "anime", "dorama"]);
+
+function texto(v: unknown): string | null {
+  return typeof v === "string" && v.trim() ? v.trim() : null;
+}
+
+function inteiroPositivo(v: unknown): number | null {
+  const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN;
+  return Number.isInteger(n) && n >= 1 ? n : null;
+}
+
+function idDoTmdb(v: unknown): string | null {
+  if (typeof v !== "string" && typeof v !== "number") return null;
+  const limpo = String(v).trim();
+  return /^\d{1,10}$/.test(limpo) ? limpo : null;
+}
+
+function tipoGlobal(v: unknown): TipoDeSerieGlobal {
+  return TIPOS_GLOBAIS.has(v as TipoDeSerieGlobal) ? (v as TipoDeSerieGlobal) : "serie";
+}
+
+export function lerCandidatosGlobais(data: unknown): CandidatoGlobal[] {
+  if (!data || typeof data !== "object") return [];
+  const lista = (data as { candidatos?: unknown }).candidatos;
+  if (!Array.isArray(lista)) return [];
+  const saida: CandidatoGlobal[] = [];
+  for (const c of lista as Record<string, unknown>[]) {
+    const tmdbId = idDoTmdb(c?.tmdbId);
+    const serieNomePt = texto(c?.serieNomePt);
+    const temporada = inteiroPositivo(c?.temporada);
+    const episodio = inteiroPositivo(c?.episodio);
+    const nomePt = texto(c?.nomePt);
+    if (!tmdbId || !serieNomePt || !temporada || !episodio || !nomePt) continue;
+    saida.push({
+      tmdbId,
+      serieNomePt,
+      serieNomeEn: texto(c.serieNomeEn),
+      serieTipo: tipoGlobal(c.serieTipo),
+      temporada,
+      episodio,
+      nomePt,
+      nomeEn: texto(c.nomeEn),
+      duracaoMin: inteiroPositivo(c.duracaoMin),
+    });
+  }
+  return saida;
+}
+
+export function lerCandidatosExternos(data: unknown): CandidatoExterno[] {
+  if (!data || typeof data !== "object") return [];
+  const lista = (data as { candidatos?: unknown }).candidatos;
+  if (!Array.isArray(lista)) return [];
+  const saida: CandidatoExterno[] = [];
+  for (const c of lista as Record<string, unknown>[]) {
+    const tmdbId = idDoTmdb(c?.tmdbId);
+    const season = inteiroPositivo(c?.season);
+    const number = inteiroPositivo(c?.number);
+    if (!tmdbId || !season || !number) continue;
+    saida.push({
+      tmdbId,
+      showTitle: texto(c.showTitle),
+      showYear: inteiroPositivo(c.showYear),
+      season,
+      number,
+      episodeTitle: texto(c.episodeTitle),
+      runtime: inteiroPositivo(c.runtime),
+    });
+  }
+  return saida;
+}
+
+function lerSerieDaResposta(
+  data: unknown
+): { nomePt: string; nomeEn: string | null; tipo: TipoDeSerieGlobal } | null {
+  if (!data || typeof data !== "object") return null;
+  const serie = (data as { serie?: unknown }).serie;
+  if (!serie || typeof serie !== "object") return null;
+  const s = serie as Record<string, unknown>;
+  const nomePt = texto(s.nomePt);
+  return nomePt ? { nomePt, nomeEn: texto(s.nomeEn), tipo: tipoGlobal(s.tipo) } : null;
+}
+
+export type ResultadoGlobal = { candidatos: CandidatoGlobal[]; falhou: boolean };
+
+// Camada 2 (`midias_episodios` pela `buscar-tmdb`, modo `reversa`) e, se ela
+// não conhece o episódio, Camada 3 (Trakt `/search/episode`), com cada série
+// sugerida pelo Trakt CONFIRMADA na temporada oficial do TMDB — o que, de
+// quebra, grava a temporada no índice global para todo mundo.
+export async function buscarCandidatosGlobais(
+  a: OQueTocou,
+  fonte: FonteDaDescoberta
+): Promise<ResultadoGlobal> {
+  const titulo = a.tituloDoEpisodio?.trim() ?? "";
+  const alvo = normalizar(titulo);
+  if (alvo.length < 2) return { candidatos: [], falhou: false };
+
+  const duracaoMin =
+    a.duracaoMs !== null && a.duracaoMs !== undefined && a.duracaoMs > 0
+      ? Math.round(a.duracaoMs / 60_000)
+      : null;
+  const filtros: Record<string, unknown> = {};
+  if (a.temporada !== null) filtros.temporada = a.temporada;
+  if (a.episodio !== null) filtros.episodio = a.episodio;
+
+  const reversa = await fonte.invocar("buscar-tmdb", {
+    modo: "reversa",
+    titulo,
+    ...filtros,
+    ...(duracaoMin !== null ? { duracaoMin } : {}),
+  });
+  if (reversa.error) return { candidatos: [], falhou: true };
+  const doIndice = lerCandidatosGlobais(reversa.data);
+  if (doIndice.length > 0) return { candidatos: doIndice, falhou: false };
+  if ((reversa.data as { semChave?: unknown } | null)?.semChave) {
+    return { candidatos: [], falhou: false };
+  }
+
+  const trakt = await fonte.invocar("buscar-trakt", { modo: "episodio", titulo, ...filtros });
+  if (trakt.error) return { candidatos: [], falhou: true };
+  const externos = filtrarCandidatosExternos(a, lerCandidatosExternos(trakt.data));
+
+  const paraConfirmar = [
+    ...new Map(externos.map((c) => [`${c.tmdbId}:${c.season}`, c])).values(),
+  ].slice(0, MAX_CONFIRMACOES_TRAKT);
+
+  const confirmados: CandidatoGlobal[] = [];
+  let falhou = false;
+  for (const externo of paraConfirmar) {
+    const { data, error } = await fonte.invocar("buscar-tmdb", {
+      tmdbId: externo.tmdbId,
+      temporada: externo.season,
+    });
+    if (error) {
+      falhou = true;
+      continue;
+    }
+    const serie = lerSerieDaResposta(data);
+    const serieNomePt = serie?.nomePt ?? externo.showTitle;
+    if (!serieNomePt) continue;
+    for (const ep of lerEpisodiosDaResposta(data)) {
+      if (normalizar(ep.nomePt) !== alvo && normalizar(ep.nomeEn) !== alvo) continue;
+      if (a.episodio !== null && ep.numero !== a.episodio) continue;
+      confirmados.push({
+        tmdbId: externo.tmdbId,
+        serieNomePt,
+        serieNomeEn: serie?.nomeEn ?? externo.showTitle,
+        serieTipo: serie?.tipo ?? "serie",
+        temporada: externo.season,
+        episodio: ep.numero,
+        nomePt: ep.nomePt,
+        nomeEn: ep.nomeEn,
+        duracaoMin: ep.duracaoMin,
+      });
+    }
+  }
+  return { candidatos: confirmados, falhou: falhou && confirmados.length === 0 };
+}
+
+export type ResultadoSobDemanda = {
+  aliases: Map<string, MidiaAliasLocal>;
+  tmdbObras: Map<string, TmdbObraLocal>;
+  atualizouEpisodios: boolean;
+  // Camadas 2/3: só quando a estante não resolveu um episódio sem série.
+  candidatosGlobais: CandidatoGlobal[] | null;
+  // Alguma consulta caiu por rede: quem chamou pode tentar de novo depois.
+  falhou: boolean;
+};
 
 // Estágio 2 (sob demanda): disparado apenas quando o Estágio 1 síncrono
 // retornou `sem-numero` (HBO Max) ou `sem-nome` (Netflix / Crunchyroll).
@@ -361,27 +543,38 @@ export async function buscarCatalogoSobDemanda(
   repo: RepositorioDeAssistindo,
   fonte: FonteDaDescoberta,
   agora: () => number = () => Date.now()
-): Promise<{
-  aliases: Map<string, MidiaAliasLocal>;
-  tmdbObras: Map<string, TmdbObraLocal>;
-  atualizouEpisodios: boolean;
-}> {
+): Promise<ResultadoSobDemanda> {
   const momento = agora();
   const aliases = await repo.lerAliases();
   const tmdbObras = await repo.lerTmdbObras(userId);
   let atualizouEpisodios = false;
+  let falhou = false;
+  const resultado = (candidatosGlobais: CandidatoGlobal[] | null = null): ResultadoSobDemanda => ({
+    aliases,
+    tmdbObras,
+    atualizouEpisodios,
+    candidatosGlobais,
+    falhou,
+  });
+  const baixar = async (tmdbId: string, temporada: number) => {
+    const r = await buscarESalvarTemporada(tmdbId, temporada, repo, fonte, momento);
+    if (r === "salvou") atualizouEpisodios = true;
+    if (r === "erro") falhou = true;
+  };
+  const enriquecer = (lista: readonly Obra[]) =>
+    lista.map((o) => ({ ...o, tmdbId: tmdbIdDe(o, aliases, tmdbObras) }));
+  const idsDe = (lista: readonly { tmdbId: string | null }[]) =>
+    lista.map((o) => o.tmdbId).filter((id): id is string => Boolean(id));
 
-  if (!podeBuscarEpisodioNoCatalogo(a, base)) {
-    return { aliases, tmdbObras, atualizouEpisodios };
-  }
+  if (!podeBuscarEpisodioNoCatalogo(a, base)) return resultado();
 
   // HBO Max / app com série sem T:E: busca progressiva em janela curta.
   if (base.situacao === "casou" && base.avanco.tipo === "sem-numero") {
     const obra = obras.find((o) => o.id === base.obra.id);
-    if (!obra) return { aliases, tmdbObras, atualizouEpisodios };
+    if (!obra) return resultado();
     await resolverTmdbObras(userId, [obra], aliases, tmdbObras, repo, fonte, momento, 1);
     const tmdbId = tmdbIdDe(obra, aliases, tmdbObras);
-    if (!tmdbId) return { aliases, tmdbObras, atualizouEpisodios };
+    if (!tmdbId) return resultado();
 
     const obraEnriquecida: ObraParaCasar = { ...base.obra, tmdbId };
     const limiteTemporadas =
@@ -391,20 +584,18 @@ export async function buscarCatalogoSobDemanda(
       if (buscadas >= limiteTemporadas) break;
       if (!(await repo.temporadaFresca(tmdbId, temporada, momento))) {
         buscadas += 1;
-        if (await buscarESalvarTemporada(tmdbId, temporada, repo, fonte, momento)) {
-          atualizouEpisodios = true;
-        }
+        await baixar(tmdbId, temporada);
       }
-      const eps = await repo.lerEpisodiosCatalogo();
+      const eps = await repo.lerEpisodiosPorTmdb([tmdbId]);
       const res = resolverEpisodioDaObra(a, obraEnriquecida, eps);
       if (res.situacao === "resolvido") break;
     }
-    return { aliases, tmdbObras, atualizouEpisodios };
+    return resultado();
   }
 
-  if (base.situacao !== "sem-nome") {
-    return { aliases, tmdbObras, atualizouEpisodios };
-  }
+  if (base.situacao !== "sem-nome") return resultado();
+
+  let resolveuNaEstante = false;
 
   // Netflix / app com T:E sem série: busca apenas `a.temporada` nas candidatas.
   if (!a.serie && a.temporada !== null && a.episodio !== null) {
@@ -442,49 +633,64 @@ export async function buscarCatalogoSobDemanda(
         if (!tmdbId) continue;
         if (await repo.temporadaFresca(tmdbId, a.temporada, momento)) continue;
         buscadas += 1;
-        if (await buscarESalvarTemporada(tmdbId, a.temporada, repo, fonte, momento)) {
-          atualizouEpisodios = true;
-        }
+        await baixar(tmdbId, a.temporada);
       }
-      const eps = await repo.lerEpisodiosCatalogo();
-      const enriquecidas = grupo.map((o) => ({
-        ...o,
-        tmdbId: tmdbIdDe(o, aliases, tmdbObras),
-      }));
+      const enriquecidas = enriquecer(grupo);
+      const eps = await repo.lerEpisodiosPorTmdb(idsDe(enriquecidas));
       const res = resolverObraPorEpisodio(a, enriquecidas, eps);
-      if (res.situacao !== "nao-encontrado") break;
+      if (res.situacao !== "nao-encontrado") {
+        resolveuNaEstante = true;
+        break;
+      }
     }
-    return { aliases, tmdbObras, atualizouEpisodios };
-  }
-
-  // Crunchyroll / app só com título do episódio: busca temporada atual dos animes em "lendo".
-  if (!a.serie && a.tituloDoEpisodio) {
-    const animesLendo = obras.filter((o) => o.status === "lendo" && o.tipo === "anime");
-    await resolverTmdbObras(
-      userId,
-      animesLendo,
-      aliases,
-      tmdbObras,
-      repo,
-      fonte,
-      momento,
-      MAX_BUSCAS_TMDB_POR_CICLO
-    );
+  } else if (!a.serie && a.tituloDoEpisodio) {
+    // Crunchyroll / app só com título do episódio: temporada atual dos animes
+    // em "lendo"; se eles não resolverem, os da fila e os em pausa.
+    const grupos = [
+      obras.filter((o) => o.status === "lendo" && o.tipo === "anime"),
+      obras.filter(
+        (o) => (o.status === "comecar" || o.status === "em_pausa") && o.tipo === "anime"
+      ),
+    ];
+    const vistos: Obra[] = [];
     let buscadas = 0;
-    for (const obra of animesLendo) {
-      if (buscadas >= MAX_TEMPORADAS_POR_CICLO) break;
-      const tmdbId = tmdbIdDe(obra, aliases, tmdbObras);
-      if (!tmdbId) continue;
-      for (const temporada of temporadasParaCache(obra)) {
+    for (const grupo of grupos) {
+      if (grupo.length === 0) continue;
+      await resolverTmdbObras(
+        userId,
+        grupo,
+        aliases,
+        tmdbObras,
+        repo,
+        fonte,
+        momento,
+        MAX_BUSCAS_TMDB_POR_CICLO
+      );
+      for (const obra of grupo) {
         if (buscadas >= MAX_TEMPORADAS_POR_CICLO) break;
-        if (await repo.temporadaFresca(tmdbId, temporada, momento)) continue;
-        buscadas += 1;
-        if (await buscarESalvarTemporada(tmdbId, temporada, repo, fonte, momento)) {
-          atualizouEpisodios = true;
+        const tmdbId = tmdbIdDe(obra, aliases, tmdbObras);
+        if (!tmdbId) continue;
+        for (const temporada of temporadasParaCache(obra)) {
+          if (buscadas >= MAX_TEMPORADAS_POR_CICLO) break;
+          if (await repo.temporadaFresca(tmdbId, temporada, momento)) continue;
+          buscadas += 1;
+          await baixar(tmdbId, temporada);
         }
+      }
+      vistos.push(...grupo);
+      const enriquecidas = enriquecer(vistos);
+      const eps = await repo.lerEpisodiosPorTmdb(idsDe(enriquecidas));
+      if (resolverCrunchyroll(a, enriquecidas, eps).situacao !== "nao-encontrado") {
+        resolveuNaEstante = true;
+        break;
       }
     }
   }
 
-  return { aliases, tmdbObras, atualizouEpisodios };
+  if (resolveuNaEstante) return resultado();
+
+  // A estante não conhece o episódio: Camadas 2 e 3.
+  const global = await buscarCandidatosGlobais(a, fonte);
+  if (global.falhou) falhou = true;
+  return resultado(global.candidatos);
 }

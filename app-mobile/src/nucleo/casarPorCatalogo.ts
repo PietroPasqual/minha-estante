@@ -11,6 +11,7 @@
 import {
   avancoDe,
   casarComEstante,
+  normalizarTituloStreaming,
   temporadaFixaDe,
   type Casamento,
   type ContextoDeCasamento,
@@ -18,7 +19,7 @@ import {
   type OQueTocou,
   type VinculoDeStreaming,
 } from "@/nucleo/casarComEstante";
-import { normalizar } from "@/nucleo/tipos";
+import { normalizar, type NomeDeTipo } from "@/nucleo/tipos";
 
 export type EpisodioCatalogo = {
   tmdbId: string;
@@ -486,50 +487,27 @@ export function resolverObraPorEpisodio<O extends ObraParaCasar>(
   return { situacao: "nao-encontrado" };
 }
 
-// Caso C — Crunchyroll e apps só com `tituloDoEpisodio` + `idNoStreaming`.
-export function resolverCrunchyroll<O extends ObraParaCasar>(
-  a: OQueTocou,
-  obras: readonly O[],
-  episodios: readonly EpisodioCatalogo[],
-  vinculos: readonly VinculoDeStreaming[] = []
-): ResolucaoDeCatalogo<O> {
-  // 1. Vínculo salvo por idNoStreaming
-  if (a.idNoStreaming && vinculos.length > 0) {
-    const chaveId = `id:${a.idNoStreaming}`;
-    const vinculo = vinculos.find(
-      (v) =>
-        v.streaming === a.streaming &&
-        (v.chaveRemota === chaveId || v.chaveRemota === a.idNoStreaming)
-    );
-    if (vinculo) {
-      const obra = obras.find((o) => o.id === vinculo.obraId);
-      if (obra) {
-        return {
-          situacao: "resolvido",
-          obra,
-          temporada: vinculo.temporada ?? a.temporada,
-          episodio: vinculo.episodio ?? a.episodio,
-          certeza: "vinculo-salvo",
-          motivo: "Vínculo salvo",
-        };
-      }
-    }
-  }
-
-  // 2. Catálogo de animes em "lendo"
-  if (!a.tituloDoEpisodio) return { situacao: "nao-encontrado" };
-  const alvo = normalizar(a.tituloDoEpisodio);
-  if (!alvo) return { situacao: "nao-encontrado" };
-
-  const animesLendo = obras.filter((o) => o.status === "lendo" && o.tipo === "anime");
+function agruparPorTmdb<O extends ObraParaCasar>(obras: readonly O[]): Map<string, O[]> {
   const porTmdb = new Map<string, O[]>();
-  for (const o of animesLendo) {
+  for (const o of obras) {
     if (!o.tmdbId) continue;
     const lista = porTmdb.get(o.tmdbId) ?? [];
     lista.push(o);
     porTmdb.set(o.tmdbId, lista);
   }
-  if (porTmdb.size === 0) return { situacao: "nao-encontrado" };
+  return porTmdb;
+}
+
+// Título exato + duração (±4 min, quando as duas são conhecidas) num lote de
+// animes. `null` quando o lote não tem nenhum par: quem chama tenta o próximo.
+function resolverCrunchyrollExato<O extends ObraParaCasar>(
+  a: OQueTocou,
+  animes: readonly O[],
+  episodios: readonly EpisodioCatalogo[],
+  alvo: string
+): ResolucaoDeCatalogo<O> | null {
+  const porTmdb = agruparPorTmdb(animes);
+  if (porTmdb.size === 0) return null;
 
   const pares: { obra: O; ep: EpisodioCatalogo }[] = [];
   for (const ep of episodios) {
@@ -551,7 +529,7 @@ export function resolverCrunchyroll<O extends ObraParaCasar>(
     }
   }
 
-  if (pares.length === 0) return { situacao: "nao-encontrado" };
+  if (pares.length === 0) return null;
   if (pares.length === 1) {
     const { obra, ep } = pares[0]!;
     return {
@@ -592,6 +570,94 @@ export function resolverCrunchyroll<O extends ObraParaCasar>(
         motivo: "Episódio encontrado no catálogo de animes",
       }
     : { situacao: "varias", obras: unicas };
+}
+
+// Tradução PT-BR do Crunchyroll levemente diferente da do TMDB: Jaccard
+// (>= 0.6) + duração ±2 min, e só com UM par (obra, episódio) em todo o
+// lote. Nunca é exato: pede o toque de confirmação.
+function resolverCrunchyrollAproximado<O extends ObraParaCasar>(
+  a: OQueTocou,
+  animes: readonly O[],
+  episodios: readonly EpisodioCatalogo[],
+  alvo: string
+): ResolucaoDeCatalogo<O> | null {
+  if (a.duracaoMs === null || a.duracaoMs === undefined) return null;
+  const porTmdb = agruparPorTmdb(animes);
+  if (porTmdb.size === 0) return null;
+
+  const pares: { obra: O; ep: EpisodioCatalogo }[] = [];
+  for (const ep of episodios) {
+    if (!tituloBateAproximado(alvo, ep)) continue;
+    if (!duracaoCompativel(a.duracaoMs, ep.duracaoMin, TOLERANCIA_APROXIMADA_MS)) continue;
+    const obrasDoTmdb = porTmdb.get(ep.tmdbId);
+    if (!obrasDoTmdb) continue;
+    for (const obra of obrasDoTmdb) {
+      const fixa = temporadaFixaDe(obra);
+      if (fixa !== null && fixa !== ep.temporada) continue;
+      pares.push({ obra, ep });
+    }
+  }
+  if (pares.length !== 1) return null;
+  const { obra, ep } = pares[0]!;
+  return {
+    situacao: "resolvido",
+    obra,
+    temporada: ep.temporada,
+    episodio: ep.episodio,
+    certeza: "catalogo-provavel",
+    motivo: "Sugestão pelo título e duração",
+  };
+}
+
+// Caso C — Crunchyroll e apps só com `tituloDoEpisodio` + `idNoStreaming`.
+// Prioridades: 1) vínculo salvo por `idNoStreaming`; 2) título exato em
+// animes "lendo"; 3) título exato em animes na fila ou em pausa; 4) título
+// aproximado + duração em animes "lendo" (catalogo-provavel).
+export function resolverCrunchyroll<O extends ObraParaCasar>(
+  a: OQueTocou,
+  obras: readonly O[],
+  episodios: readonly EpisodioCatalogo[],
+  vinculos: readonly VinculoDeStreaming[] = []
+): ResolucaoDeCatalogo<O> {
+  // 1. Vínculo salvo por idNoStreaming
+  if (a.idNoStreaming && vinculos.length > 0) {
+    const chaveId = `id:${a.idNoStreaming}`;
+    const vinculo = vinculos.find(
+      (v) =>
+        v.streaming === a.streaming &&
+        (v.chaveRemota === chaveId || v.chaveRemota === a.idNoStreaming)
+    );
+    if (vinculo) {
+      const obra = obras.find((o) => o.id === vinculo.obraId);
+      if (obra) {
+        return {
+          situacao: "resolvido",
+          obra,
+          temporada: vinculo.temporada ?? a.temporada,
+          episodio: vinculo.episodio ?? a.episodio,
+          certeza: "vinculo-salvo",
+          motivo: "Vínculo salvo",
+        };
+      }
+    }
+  }
+
+  if (!a.tituloDoEpisodio) return { situacao: "nao-encontrado" };
+  const alvo = normalizar(a.tituloDoEpisodio);
+  if (!alvo) return { situacao: "nao-encontrado" };
+
+  const animesLendo = obras.filter((o) => o.status === "lendo" && o.tipo === "anime");
+  const animesNaFila = obras.filter(
+    (o) => (o.status === "comecar" || o.status === "em_pausa") && o.tipo === "anime"
+  );
+
+  return (
+    resolverCrunchyrollExato(a, animesLendo, episodios, alvo) ??
+    resolverCrunchyrollExato(a, animesNaFila, episodios, alvo) ??
+    resolverCrunchyrollAproximado(a, animesLendo, episodios, alvo) ?? {
+      situacao: "nao-encontrado",
+    }
+  );
 }
 
 function paraCasamento<O extends ObraParaCasar>(
@@ -663,4 +729,163 @@ export function casarPorCatalogo<O extends ObraParaCasar>(
   }
 
   return base;
+}
+
+// ---------- busca reversa global (Camadas 2 e 3) ----------
+// Quando a estante local não resolve um episódio sem o nome da série
+// (Netflix, Crunchyroll), o app pergunta ao índice global `midias_episodios`
+// (via `buscar-tmdb`, modo `reversa`) e, em último caso, ao Trakt
+// (`buscar-trakt`, modo `episodio`, confirmado no TMDB). A rede mora em
+// `recursos/assistindo/catalogo.ts`; a DECISÃO — aceitar, recusar, dizer
+// "fora da estante" — mora aqui, pura.
+
+export type TipoDeSerieGlobal = "serie" | "anime" | "dorama";
+
+export type CandidatoGlobal = {
+  tmdbId: string;
+  serieNomePt: string;
+  serieNomeEn: string | null;
+  serieTipo: TipoDeSerieGlobal;
+  temporada: number;
+  episodio: number;
+  nomePt: string;
+  nomeEn: string | null;
+  duracaoMin: number | null;
+};
+
+// O que o Trakt devolve em `/search/episode`, já enxuto pela Edge Function.
+export type CandidatoExterno = {
+  tmdbId: string;
+  showTitle: string | null;
+  showYear: number | null;
+  season: number;
+  number: number;
+  episodeTitle: string | null;
+  runtime: number | null;
+};
+
+const TIPOS_DE_EPISODIO: readonly NomeDeTipo[] = ["serie", "anime", "dorama"];
+
+// Títulos que dezenas de séries repetem ("Piloto", "Episódio 1", "Parte 2"):
+// sozinhos, não identificam série nenhuma.
+const TITULOS_GENERICOS = new Set([
+  "piloto",
+  "pilot",
+  "o piloto",
+  "the pilot",
+  "episodio piloto",
+  "final",
+  "finale",
+  "o final",
+  "the finale",
+  "especial",
+  "special",
+  "trailer",
+  "recap",
+  "resumo",
+]);
+const GENERICO_NUMERADO =
+  /^(?:episodio|episode|ep|capitulo|chapter|parte|part|cap|temporada|season)?\s*\d+$/;
+
+export function ehTituloGenerico(tituloNorm: string): boolean {
+  const t = tituloNorm.trim();
+  return TITULOS_GENERICOS.has(t) || GENERICO_NUMERADO.test(t);
+}
+
+// Filtro puro dos candidatos do Trakt antes de gastar uma consulta ao TMDB
+// para confirmar: temporada/episódio iguais quando o streaming os publicou e
+// duração compatível (±3 min) quando as duas são conhecidas.
+export function filtrarCandidatosExternos(
+  a: OQueTocou,
+  candidatos: readonly CandidatoExterno[]
+): CandidatoExterno[] {
+  return candidatos.filter((c) => {
+    if (a.temporada !== null && c.season !== a.temporada) return false;
+    if (a.episodio !== null && c.number !== a.episodio) return false;
+    if (a.duracaoMs !== null && a.duracaoMs !== undefined && c.runtime !== null) {
+      return duracaoCompativel(a.duracaoMs, c.runtime, TOLERANCIA_EXATA_MS);
+    }
+    return true;
+  });
+}
+
+function bateNomeDaSerie(obra: ObraParaCasar, nomes: readonly string[]): boolean {
+  const alvos = new Set(nomes.map(normalizarTituloStreaming).filter(Boolean));
+  if (alvos.size === 0) return false;
+  if (alvos.has(normalizarTituloStreaming(obra.name))) return true;
+  return Boolean(obra.aliases?.some((al) => alvos.has(normalizarTituloStreaming(al))));
+}
+
+const SEM_NOME_GLOBAL = "o episódio não identifica uma única série";
+
+export function avaliarCandidatosGlobais<O extends ObraParaCasar>(
+  a: OQueTocou,
+  candidatos: readonly CandidatoGlobal[],
+  obras: readonly O[]
+): Casamento<O> {
+  const semNome: Casamento<O> = { situacao: "sem-nome", motivo: SEM_NOME_GLOBAL };
+  const alvo = normalizar(a.tituloDoEpisodio);
+  if (!alvo || candidatos.length === 0) return semNome;
+
+  let validos = candidatos.filter(
+    (c) =>
+      (normalizar(c.nomePt) === alvo || normalizar(c.nomeEn) === alvo) &&
+      (a.temporada === null || c.temporada === a.temporada) &&
+      (a.episodio === null || c.episodio === a.episodio)
+  );
+  const temDuracao = a.duracaoMs !== null && a.duracaoMs !== undefined;
+  if (temDuracao) {
+    validos = validos.filter(
+      (c) =>
+        c.duracaoMin === null || duracaoCompativel(a.duracaoMs, c.duracaoMin, TOLERANCIA_EXATA_MS)
+    );
+  }
+
+  // Proteção contra falso positivo: título genérico só vale com T:E publicado,
+  // duração conhecida e batendo (±2 min) em UM candidato só.
+  if (ehTituloGenerico(alvo)) {
+    if (a.temporada === null || a.episodio === null || !temDuracao) return semNome;
+    validos = validos.filter((c) =>
+      duracaoCompativel(a.duracaoMs, c.duracaoMin, TOLERANCIA_APROXIMADA_MS)
+    );
+    if (validos.length !== 1) return semNome;
+  }
+
+  const series = new Set(validos.map((c) => c.tmdbId));
+  if (series.size !== 1) return semNome;
+
+  const escolhido = validos[0]!;
+  const mesmoEpisodio = validos.every(
+    (c) => c.temporada === escolhido.temporada && c.episodio === escolhido.episodio
+  );
+  const enriquecido: OQueTocou = {
+    ...a,
+    temporada: mesmoEpisodio ? escolhido.temporada : a.temporada,
+    episodio: mesmoEpisodio ? escolhido.episodio : a.episodio,
+  };
+
+  const nomes = [escolhido.serieNomePt, escolhido.serieNomeEn ?? ""];
+  const naEstante = obras.filter(
+    (o) =>
+      TIPOS_DE_EPISODIO.includes(o.tipo) &&
+      (o.tmdbId ? o.tmdbId === escolhido.tmdbId : bateNomeDaSerie(o, nomes))
+  );
+
+  if (naEstante.length === 0) {
+    return {
+      situacao: "fora-da-estante",
+      nome: escolhido.serieNomePt,
+      tipos: [escolhido.serieTipo],
+    };
+  }
+  if (naEstante.length > 1) return { situacao: "varias", obras: naEstante };
+
+  const obra = naEstante[0]!;
+  return {
+    situacao: "casou",
+    obra,
+    certeza: "catalogo-provavel",
+    avanco: avancoDe(enriquecido, obra),
+    motivoCatalogo: "Episódio achado no catálogo global",
+  };
 }
