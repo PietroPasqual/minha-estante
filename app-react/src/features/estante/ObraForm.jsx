@@ -1515,6 +1515,15 @@ export default function ObraForm() {
               value={temporada}
               onChange={(e) => setTemporada(e.target.value)}
             />
+            <span className="label-hint">
+              Só se esta entrada for 1 temporada — deixe vazio para acompanhar todas juntas.
+            </span>
+            {mapaVolumes.length > 1 && String(temporada).trim() && (
+              <div className="form-aviso-duplicada" role="alert">
+                Esta obra já tem mapa de {mapaVolumes.length} temporadas. Deixe vazio para
+                acompanhar todas juntas.
+              </div>
+            )}
           </div>
         )}
         <div className="field campo-largo">

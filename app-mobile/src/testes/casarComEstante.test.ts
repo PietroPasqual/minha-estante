@@ -1,5 +1,6 @@
 import type { Assistindo } from "@/nucleo/assistindo";
 import {
+  avancoDe,
   casarComEstante,
   episodioNaObra,
   gravacaoDe,
@@ -196,6 +197,34 @@ describe("episodioNaObra", () => {
     expect(episodioNaObra({ temporada: null, volumes }, 1, 3)).toBe(3);
     expect(episodioNaObra({ temporada: null, volumes: [] }, 2, 3)).toBeNull();
     expect(episodioNaObra({ temporada: null, volumes: [] }, null, 7)).toBe(7);
+  });
+
+  it("mapa multi-temporada prevalece sobre temporada fixa preenchida por engano (inclusive T11+)", () => {
+    const dozeTemporadas = Array.from({ length: 12 }, (_, i) => ({
+      v: i + 1,
+      de: i * 10 + 1,
+      ate: (i + 1) * 10,
+    }));
+    expect(episodioNaObra({ temporada: 1, volumes: dozeTemporadas }, 2, 3)).toBe(13);
+    expect(episodioNaObra({ temporada: 1, volumes: dozeTemporadas }, 12, 5)).toBe(115);
+
+    const avancoT2 = avancoDe(
+      tocando({ serie: "Série Longa", temporada: 2, episodio: 3 }),
+      obra("Série Longa", { temporada: 1, chapter: 8, volumes: dozeTemporadas })
+    );
+    expect(avancoT2).toEqual({ tipo: "episodio", de: 8, para: 13 });
+
+    const bloqueioFixa = avancoDe(
+      tocando({ serie: "Série Curta", temporada: 2, episodio: 1 }),
+      obra("Série Curta", { temporada: 1, chapter: 8, volumes: [] })
+    );
+    expect(bloqueioFixa).toMatchObject({ tipo: "sem-numero", razao: "temporada-fixa" });
+
+    const bloqueioSemMapa = avancoDe(
+      tocando({ serie: "Série Sem Mapa", temporada: 2, episodio: 1 }),
+      obra("Série Sem Mapa", { temporada: null, chapter: 8, volumes: [] })
+    );
+    expect(bloqueioSemMapa).toMatchObject({ tipo: "sem-numero", razao: "sem-mapa" });
   });
 });
 

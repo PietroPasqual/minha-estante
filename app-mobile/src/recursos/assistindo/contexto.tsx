@@ -33,7 +33,11 @@ import {
   type Acompanhamento,
   type ProgressoSalvo,
 } from "@/nucleo/episodioAssistido";
-import { buscarCatalogoSobDemanda, sincronizarCatalogoLocal } from "@/recursos/assistindo/catalogo";
+import {
+  buscarCatalogoSobDemanda,
+  podeBuscarEpisodioNoCatalogo,
+  sincronizarCatalogoLocal,
+} from "@/recursos/assistindo/catalogo";
 import {
   configurarSegundoPlano,
   disponivel,
@@ -466,10 +470,7 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
       });
       if (!chave || consultadosSobDemandaRef.current.has(chave)) continue;
       const atual = casar(a);
-      const precisa =
-        (atual.situacao === "casou" && atual.avanco.tipo === "sem-numero") ||
-        atual.situacao === "sem-nome";
-      if (precisa) {
+      if (podeBuscarEpisodioNoCatalogo(a, atual)) {
         consultadosSobDemandaRef.current.add(chave);
         pendentes.push({ a, chave, base: atual });
       }

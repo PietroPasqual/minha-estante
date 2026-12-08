@@ -79,7 +79,7 @@ export type Avanco =
   | { tipo: "filme"; jaVisto: boolean }
   // não dá para dizer o número na obra (sem número, ou sem o mapa da
   // temporada)
-  | { tipo: "sem-numero"; motivo: string };
+  | { tipo: "sem-numero"; motivo: string; razao?: "sem-episodio" | "temporada-fixa" | "sem-mapa" };
 
 export type Casamento<O extends ObraParaCasar = ObraParaCasar> =
   | {
@@ -145,16 +145,27 @@ export function chaveRemotaDe(a: OQueTocou): string | null {
   return null;
 }
 
+// Temporada fixa da obra: quando o mapa `volumes` já tem 2+ temporadas, a
+// entrada modela a série inteira em episódios corridos — ignoramos `obra.temporada`
+// caso tenha sido preenchida por engano como "temporada atual".
+export function temporadaFixaDe(obra: Pick<ObraParaCasar, "temporada" | "volumes">): number | null {
+  if (obra.temporada === null || !Number.isInteger(obra.temporada) || obra.temporada < 1) {
+    return null;
+  }
+  return obra.volumes.length > 1 ? null : obra.temporada;
+}
+
 // O número do episódio do jeito que a obra conta. Uma obra com `temporada`
-// É aquela temporada, e conta de 1. Sem ela, conta corrido, e o mapa de
-// temporadas (volumes) diz onde cada uma começa.
+// fixa É aquela temporada, e conta de 1. Sem ela (ou com mapa multi-temporada),
+// conta corrido, e o mapa de temporadas (volumes) diz onde cada uma começa.
 export function episodioNaObra(
   obra: Pick<ObraParaCasar, "temporada" | "volumes">,
   temporada: number | null,
   episodio: number
 ): number | null {
-  if (obra.temporada !== null) {
-    return temporada === null || temporada === obra.temporada ? episodio : null;
+  const fixa = temporadaFixaDe(obra);
+  if (fixa !== null) {
+    return temporada === null || temporada === fixa ? episodio : null;
   }
   if (temporada === null || temporada === 1) {
     const primeira = obra.volumes.find((f) => f.v === 1);
@@ -172,17 +183,26 @@ export function avancoDe(a: OQueTocou, obra: ObraParaCasar): Avanco {
     return { tipo: "travada", em: obra.chapter };
   }
   if (a.episodio === null) {
-    return { tipo: "sem-numero", motivo: "o app não diz o número do episódio" };
+    return {
+      tipo: "sem-numero",
+      motivo: "o app não diz o número do episódio",
+      razao: "sem-episodio",
+    };
   }
   const numero = episodioNaObra(obra, a.temporada, a.episodio);
   if (numero === null) {
-    return {
-      tipo: "sem-numero",
-      motivo:
-        obra.temporada !== null
-          ? `a obra da estante é a temporada ${obra.temporada}`
-          : `a obra não tem o mapa da temporada ${a.temporada}`,
-    };
+    const fixa = temporadaFixaDe(obra);
+    return fixa !== null
+      ? {
+          tipo: "sem-numero",
+          motivo: `a obra da estante é a temporada ${fixa}`,
+          razao: "temporada-fixa",
+        }
+      : {
+          tipo: "sem-numero",
+          motivo: `a obra não tem o mapa da temporada ${a.temporada}`,
+          razao: "sem-mapa",
+        };
   }
   return numero <= obra.chapter
     ? { tipo: "ja-esta", em: obra.chapter }

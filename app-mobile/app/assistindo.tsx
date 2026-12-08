@@ -23,6 +23,7 @@ import {
 import {
   avancoDe,
   gravacaoDe,
+  temporadaFixaDe,
   type Casamento,
   type Gravacao,
   type OQueTocou,
@@ -35,11 +36,16 @@ import {
   type Contagem,
 } from "@/nucleo/episodioAssistido";
 import { filtrarObras } from "@/nucleo/filtros";
+import { useUserId } from "@/dados/useUserId";
 import { fmtChap, STATUS, TIPOS, type NomeDeTipo } from "@/nucleo/tipos";
 import { useAssistindo } from "@/recursos/assistindo/contexto";
 import { abrirAjustesDeAcesso, disponivel } from "@/recursos/assistindo/nativo";
 import type { VistoPersistido } from "@/recursos/assistindo/repositorio";
+import { completarObra } from "@/recursos/catalogo/completar";
+import { ambienteDaContagem, ambienteDoCatalogo } from "@/recursos/catalogo/contexto";
+import { obterRepositorio } from "@/recursos/estante/contexto";
 import type { Obra } from "@/recursos/estante/repositorio";
+import { registrar } from "@/seguranca/logger";
 
 const TIPOS_DE_STREAMING: readonly NomeDeTipo[] = ["serie", "anime", "dorama", "filme"];
 
@@ -53,6 +59,7 @@ const TIPOS_DE_STREAMING: readonly NomeDeTipo[] = ["serie", "anime", "dorama", "
 export default function AssistindoAgora() {
   const { cor } = useTema();
   const router = useRouter();
+  const userId = useUserId();
   const {
     acesso,
     segundoPlano,
@@ -77,6 +84,8 @@ export default function AssistindoAgora() {
   } = useAssistindo();
 
   const [alvoParaVincular, setAlvoParaVincular] = useState<OQueTocou | null>(null);
+  const [corrigindoObraId, setCorrigindoObraId] = useState<string | null>(null);
+  const [avisoLocal, setAvisoLocal] = useState<string | null>(null);
 
   // Com a tela aberta e algo tocando, relê a cada segundo para a barra andar.
   const tocando = sessoes.some((s) => s.estado === 3);
@@ -95,6 +104,55 @@ export default function AssistindoAgora() {
         ...(tipo === "filme" && filmeContado ? { status: "finalizado" } : {}),
       },
     });
+  };
+
+  const abrirEditarObra = (obraId: string) => {
+    router.push({ pathname: "/obra/editar", params: { id: obraId } });
+  };
+
+  const corrigirTemporadas = async (obra: Obra, limparTemporada: boolean) => {
+    if (!userId || corrigindoObraId) return;
+    setCorrigindoObraId(obra.id);
+    setAvisoLocal(null);
+    try {
+      const ambiente = { ...(await ambienteDoCatalogo()), ...ambienteDaContagem() };
+      const r = await completarObra(obra.name, obra.tipo, ambiente);
+      const temporadas = r.estado === "achou" ? r.valor.temporadas : [];
+      const total = r.estado === "achou" ? r.valor.total : 0;
+      const campos: {
+        temporada?: number | null;
+        volumes?: Obra["volumes"];
+        lastChapter?: number | null;
+      } = {};
+      if (limparTemporada && obra.temporada !== null) campos.temporada = null;
+      if (temporadas.length > 0) campos.volumes = temporadas;
+      if (total > 0 && (obra.lastChapter === null || total > obra.lastChapter)) {
+        campos.lastChapter = Math.min(999_999, total);
+      }
+      if (Object.keys(campos).length > 0) {
+        await (await obterRepositorio()).mudarCampos(userId, obra.id, campos);
+      }
+      if (limparTemporada && temporadas.length > 0) {
+        setAvisoLocal(
+          `${obra.name}: agora acompanhando a série inteira (${temporadas.length} temporadas).`
+        );
+      } else if (limparTemporada) {
+        setAvisoLocal(
+          `${obra.name}: temporada fixa removida. Se precisar, complete o mapa em Editar obra.`
+        );
+      } else if (temporadas.length > 0) {
+        setAvisoLocal(`${obra.name}: mapa preenchido com ${temporadas.length} temporadas.`);
+      } else {
+        setAvisoLocal(
+          `Não encontrei o mapa de temporadas de "${obra.name}" — toque em Editar obra para preencher.`
+        );
+      }
+    } catch (erro) {
+      registrar.aviso("não foi possível completar as temporadas da obra", erro);
+      setAvisoLocal("Não foi possível atualizar as temporadas agora. Tente de novo.");
+    } finally {
+      setCorrigindoObraId(null);
+    }
   };
 
   const fraco = {
@@ -141,25 +199,34 @@ export default function AssistindoAgora() {
               aoFechar={fecharAviso}
             />
           ) : null}
+          {avisoLocal ? (
+            <AvisoComDesfazer texto={avisoLocal} aoFechar={() => setAvisoLocal(null)} />
+          ) : null}
           {lidas.length === 0 ? (
             <Vazio />
           ) : (
             lidas.map(({ bruta, a }) => {
               const chave = chaveDoEpisodio(a);
+              const casamento = casar(a);
+              const corrigindo =
+                casamento.situacao === "casou" && corrigindoObraId === casamento.obra.id;
               return (
                 <CartaoDoStreaming
                   key={bruta.pacote}
                   a={a}
                   bruta={bruta}
                   contagem={contagemDe(a, acompanhamento)}
-                  casamento={casar(a)}
+                  casamento={casamento}
                   buscandoNoCatalogo={Boolean(chave && buscandoCatalogo.has(chave))}
                   gravando={gravando}
+                  corrigindo={corrigindo}
                   aoMarcar={(g) => void marcar(g, { origem: a })}
                   aoAdicionar={(nome, tipo, filmeContado) =>
                     abrirNovaObra(nome, tipo, filmeContado)
                   }
                   aoVincular={() => setAlvoParaVincular(a)}
+                  aoCorrigirTemporadas={(obra, limpar) => void corrigirTemporadas(obra, limpar)}
+                  aoEditarObra={abrirEditarObra}
                 />
               );
             })
@@ -314,9 +381,12 @@ function CartaoDoStreaming({
   casamento,
   buscandoNoCatalogo,
   gravando,
+  corrigindo,
   aoMarcar,
   aoAdicionar,
   aoVincular,
+  aoCorrigirTemporadas,
+  aoEditarObra,
 }: {
   a: Assistindo;
   bruta: SessaoBruta;
@@ -324,9 +394,12 @@ function CartaoDoStreaming({
   casamento: Casamento<Obra>;
   buscandoNoCatalogo: boolean;
   gravando: boolean;
+  corrigindo: boolean;
   aoMarcar: (g: Gravacao) => void;
   aoAdicionar: (nome: string, tipo: NomeDeTipo, filmeContado: boolean) => void;
   aoVincular: () => void;
+  aoCorrigirTemporadas: (obra: Obra, limparTemporada: boolean) => void;
+  aoEditarObra: (obraId: string) => void;
 }) {
   const { cor } = useTema();
   const [abertos, setAbertos] = useState(false);
@@ -395,9 +468,12 @@ function CartaoDoStreaming({
           buscandoNoCatalogo={buscandoNoCatalogo}
           contado={contado}
           gravando={gravando}
+          corrigindo={corrigindo}
           aoMarcar={aoMarcar}
           aoAdicionar={(nome, tipo) => aoAdicionar(nome, tipo, contado)}
           aoVincular={aoVincular}
+          aoCorrigirTemporadas={aoCorrigirTemporadas}
+          aoEditarObra={aoEditarObra}
         />
         <Marcar
           gravacao={gravacaoDe(casamento)}
@@ -568,18 +644,24 @@ function NaEstante({
   buscandoNoCatalogo = false,
   contado,
   gravando,
+  corrigindo = false,
   aoMarcar,
   aoAdicionar,
   aoVincular,
+  aoCorrigirTemporadas,
+  aoEditarObra,
 }: {
   alvo: OQueTocou;
   casamento: Casamento<Obra>;
   buscandoNoCatalogo?: boolean;
   contado: boolean;
   gravando: boolean;
+  corrigindo?: boolean;
   aoMarcar: (g: Gravacao) => void;
   aoAdicionar: (nome: string, tipo: NomeDeTipo) => void;
   aoVincular: () => void;
+  aoCorrigirTemporadas?: (obra: Obra, limparTemporada: boolean) => void;
+  aoEditarObra?: (obraId: string) => void;
 }) {
   const { cor } = useTema();
   let titulo: string;
@@ -588,7 +670,8 @@ function NaEstante({
     case "casou": {
       const { obra, avanco } = casamento;
       titulo = `Na sua estante: ${obra.name}`;
-      const temporada = obra.temporada !== null ? `T${obra.temporada} · ` : "";
+      const fixa = temporadaFixaDe(obra);
+      const temporada = fixa !== null ? `T${fixa} · ` : "";
       switch (avanco.tipo) {
         case "episodio":
           detalhe = `${temporada}está no ep. ${avanco.de}; este é o ep. ${avanco.para}`;
@@ -706,6 +789,35 @@ function NaEstante({
           })}
         </View>
       ) : null}
+
+      {casamento.situacao === "casou" &&
+      casamento.avanco.tipo === "sem-numero" &&
+      !buscandoNoCatalogo &&
+      (casamento.avanco.razao === "temporada-fixa" || casamento.avanco.razao === "sem-mapa")
+        ? (() => {
+            const limpar = casamento.avanco.razao === "temporada-fixa";
+            const obraAlvo = casamento.obra;
+            return (
+              <View style={{ gap: espaco.apertado }}>
+                {aoCorrigirTemporadas ? (
+                  <BotaoDeAcao
+                    rotulo={limpar ? "Acompanhar série inteira" : "Completar temporadas"}
+                    aoTocar={() => aoCorrigirTemporadas(obraAlvo, limpar)}
+                    ocupado={corrigindo}
+                    discreto
+                  />
+                ) : null}
+                {aoEditarObra ? (
+                  <BotaoDeAcao
+                    rotulo="Editar obra"
+                    aoTocar={() => aoEditarObra(obraAlvo.id)}
+                    discreto
+                  />
+                ) : null}
+              </View>
+            );
+          })()
+        : null}
 
       {casamento.situacao === "fora-da-estante" ? (
         <BotaoDeAcao

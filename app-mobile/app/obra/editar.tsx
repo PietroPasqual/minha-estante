@@ -510,12 +510,21 @@ export default function EditarObra() {
         </View>
 
         {tipo.temporadas ? (
-          <Numero
-            rotulo="Temporada (se esta entrada é uma só)"
-            valor={f.temporada}
-            aoMudar={(temporada) => mudar({ temporada })}
-            erro={erroDe("temporada")}
-          />
+          <View style={{ gap: espaco.respiro }}>
+            <Numero
+              rotulo="Temporada (se esta entrada é uma só)"
+              valor={f.temporada}
+              aoMudar={(temporada) => mudar({ temporada })}
+              erro={erroDe("temporada")}
+            />
+            <Text style={textoMenor}>Deixe vazio para acompanhar todas as temporadas juntas.</Text>
+            {mapa.length > 1 && f.temporada.trim() ? (
+              <Text accessibilityRole="alert" style={{ ...textoMenor, color: cor.red }}>
+                Esta obra tem mapa de {mapa.length} temporadas. Deixe vazio para acompanhar todas
+                juntas.
+              </Text>
+            ) : null}
+          </View>
         ) : null}
 
         {familia ? (

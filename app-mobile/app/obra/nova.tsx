@@ -1067,13 +1067,28 @@ export default function NovaObra() {
               erro={recusa?.campo === "capituloInicial" ? recusa.motivo : null}
             />
             {unidade.temporadas ? (
-              <Linha
-                rotulo="Temporada"
-                valor={detalhes.temporada}
-                aoMudar={(temporada) => mudarDetalhe({ temporada })}
-                dica="—"
-                erro={recusa?.campo === "temporada" ? recusa.motivo : null}
-              />
+              <View style={{ gap: espaco.respiro }}>
+                <Linha
+                  rotulo="Temporada"
+                  valor={detalhes.temporada}
+                  aoMudar={(temporada) => mudarDetalhe({ temporada })}
+                  dica="—"
+                  erro={recusa?.campo === "temporada" ? recusa.motivo : null}
+                />
+                <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
+                  Só se esta entrada for uma temporada fixa — deixe vazio para acompanhar todas
+                  juntas.
+                </Text>
+                {temporadasCatalogo.length > 1 && detalhes.temporada.trim() ? (
+                  <Text
+                    accessibilityRole="alert"
+                    style={{ fontSize: tipografia.meta.tamanho, color: cor.red }}
+                  >
+                    O catálogo trouxe {temporadasCatalogo.length} temporadas. Deixe vazio para
+                    acompanhar todas juntas.
+                  </Text>
+                ) : null}
+              </View>
             ) : null}
           </View>
 
