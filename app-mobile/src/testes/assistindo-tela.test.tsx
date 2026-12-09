@@ -378,7 +378,8 @@ describe("ProvedorDeAssistindo, BannerAssistindo e fluxos de /assistindo", () =>
 
     expect(await screen.findByText("Na sua estante: Round 6")).toBeTruthy();
     expect(screen.getByText(/vínculo salvo/)).toBeTruthy();
-    expect(await screen.findByText("Marcado na estante ✓")).toBeTruthy();
+    expect(await screen.findByText("Já na estante")).toBeTruthy();
+    expect(screen.getByLabelText("Tirar Round 6 da lista")).toBeTruthy();
     expect(mockRepoEstante.avancar).toHaveBeenCalledWith("ana", "r6", 1);
   });
 
@@ -413,10 +414,18 @@ describe("ProvedorDeAssistindo, BannerAssistindo e fluxos de /assistindo", () =>
       </ProvedorDeTema>
     );
 
-    expect(await screen.findByText("Contados agora")).toBeTruthy();
+    expect(await screen.findByText("Já na estante")).toBeTruthy();
     expect(await screen.findByText("Cavaleiro da Lua")).toBeTruthy();
-    expect(await screen.findByText("Marcado na estante ✓")).toBeTruthy();
+    expect(await screen.findByText("Disney+ · T1:E2")).toBeTruthy();
+    expect(screen.queryByText("Esperando você")).toBeNull();
     expect(mockRepoEstante.avancar).toHaveBeenCalledWith("ana", "mk", 1);
+
+    // Tirar da lista some com a linha e não mexe na estante.
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("Tirar Cavaleiro da Lua da lista"));
+    });
+    await waitFor(() => expect(screen.queryByText("Já na estante")).toBeNull());
+    expect(mockRepoEstante.avancar).toHaveBeenCalledTimes(1);
 
     const interruptorAuto = screen.getByLabelText("Marcar automaticamente na estante");
     expect(interruptorAuto.props.value).toBe(true);
@@ -435,6 +444,64 @@ describe("ProvedorDeAssistindo, BannerAssistindo e fluxos de /assistindo", () =>
     });
     expect(mockConfigurarSegundoPlano).toHaveBeenCalledWith(true);
     expect(screen.getByLabelText("Acompanhar em segundo plano").props.value).toBe(true);
+  });
+
+  it("já marcados: uma linha por obra, as três mais recentes, 'Mostrar mais' e 'Limpar'", async () => {
+    mockObras = [
+      criarObra("m", "O Mentalista", { chapter: 12 }),
+      criarObra("d", "Dark", { chapter: 2 }),
+      criarObra("o", "Overgeared", { tipo: "anime", chapter: 11 }),
+      criarObra("b", "Bleach", { tipo: "anime", chapter: 7 }),
+    ];
+    const base = {
+      streaming: "netflix" as const,
+      tipo: "episodio" as const,
+      filme: null,
+      serie: null,
+      temporada: 1,
+      tituloDoEpisodio: null,
+      idNoStreaming: null,
+      duracaoMs: 2_600_000,
+      assistidoMs: 2_500_000,
+      contadoEm: 1_000,
+    };
+    const marcar = async (obraId: string, episodio: number, extra = {}) => {
+      const v = await mockRepoAssistindo.registrarVisto("ana", { ...base, episodio, ...extra });
+      await mockRepoAssistindo.marcarVisto("ana", v.id, obraId);
+    };
+    // A maratona do print: quatro episódios de O Mentalista, um sem a série.
+    for (const ep of [9, 10, 11, 12]) {
+      await marcar("m", ep, ep === 11 ? { tituloDoEpisodio: "Um caso pessoal" } : {});
+    }
+    await marcar("d", 2);
+    await marcar("o", 11, { streaming: "crunchyroll", temporada: null });
+    await marcar("b", 7, { streaming: "disney", temporada: 2 });
+
+    render(
+      <ProvedorDeTema>
+        <ProvedorDeAssistindo userId="ana">
+          <AssistindoAgora />
+        </ProvedorDeAssistindo>
+      </ProvedorDeTema>
+    );
+
+    expect(await screen.findByText("Já na estante")).toBeTruthy();
+    expect(screen.getByText("7 marcados. Tirar da lista não muda nada na estante.")).toBeTruthy();
+    expect(screen.getAllByLabelText(/^Tirar .* da lista$/)).toHaveLength(3);
+    expect(screen.queryByText("Um caso pessoal")).toBeNull();
+
+    await act(async () => {
+      fireEvent.press(screen.getByText("Mostrar mais 1"));
+    });
+    expect(screen.getByText("O Mentalista")).toBeTruthy();
+    expect(screen.getByText("Netflix · T1:E9 a E12")).toBeTruthy();
+    expect(screen.getAllByLabelText(/^Tirar .* da lista$/)).toHaveLength(4);
+
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("Limpar a lista do que já está na estante"));
+    });
+    await waitFor(() => expect(screen.queryByText("Já na estante")).toBeNull());
+    expect(mockRepoEstante.avancar).not.toHaveBeenCalled();
   });
 
   it("PopupForaDaEstante abre pop-up para filme concluído fora da estante e pré-preenche /obra/nova como finalizado", async () => {

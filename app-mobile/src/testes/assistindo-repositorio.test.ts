@@ -115,6 +115,29 @@ describe("repositorio de assistindo (SQLite)", () => {
     expect(finais.map((v) => v.id)).toEqual([v1.id]);
   });
 
+  it("tira da lista os já marcados (um grupo ou todos) sem tocar nos pendentes nem em outra conta", async () => {
+    const repo = montar();
+    await repo.preparar();
+
+    const m1 = await repo.registrarVisto(ANA, { ...VISTO_EP, episodio: 1 }, relogio);
+    const m2 = await repo.registrarVisto(ANA, { ...VISTO_EP, episodio: 2 }, relogio);
+    const m3 = await repo.registrarVisto(ANA, { ...VISTO_EP, episodio: 3 }, relogio);
+    const pendente = await repo.registrarVisto(ANA, { ...VISTO_EP, episodio: 4 }, relogio);
+    const doBeto = await repo.registrarVisto("beto", { ...VISTO_EP, episodio: 1 }, relogio);
+    for (const v of [m1, m2, m3]) await repo.marcarVisto(ANA, v.id, "obra-1");
+    await repo.marcarVisto("beto", doBeto.id, "obra-b");
+
+    await repo.dispensarVistos(ANA, [m1.id, m2.id]);
+    await repo.dispensarVistos(ANA, []);
+    expect((await repo.listarVistos(ANA)).map((v) => v.id).sort()).toEqual(
+      [m3.id, pendente.id].sort()
+    );
+
+    await repo.dispensarMarcados(ANA);
+    expect((await repo.listarVistos(ANA)).map((v) => v.id)).toEqual([pendente.id]);
+    expect((await repo.listarVistos("beto")).map((v) => v.id)).toEqual([doBeto.id]);
+  });
+
   it("salva e atualiza vínculos por conta, streaming e chave remota", async () => {
     const repo = montar();
     await repo.preparar();

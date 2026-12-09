@@ -99,6 +99,9 @@ export type ContextoDeAssistindo = {
   desfazer: () => Promise<void>;
   fecharAviso: () => void;
   dispensar: (id: string) => Promise<void>;
+  // Os já marcados na estante: some da lista, a estante não muda.
+  tirarDaLista: (ids: readonly string[]) => Promise<void>;
+  limparMarcados: () => Promise<void>;
   vincularManualmente: (alvo: OQueTocou, obra: Obra) => Promise<void>;
   mudarSegundoPlano: (ativado: boolean) => void;
   mudarMarcarAutomatico: (ativado: boolean) => void;
@@ -127,6 +130,8 @@ const VAZIO: ContextoDeAssistindo = {
   desfazer: async () => undefined,
   fecharAviso: () => undefined,
   dispensar: async () => undefined,
+  tirarDaLista: async () => undefined,
+  limparMarcados: async () => undefined,
   vincularManualmente: async () => undefined,
   mudarSegundoPlano: () => undefined,
   mudarMarcarAutomatico: () => undefined,
@@ -818,6 +823,29 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
     [userId]
   );
 
+  const tirarDaLista = useCallback(
+    async (ids: readonly string[]) => {
+      try {
+        const repo = await obterRepositorioDeAssistindo();
+        await repo.dispensarVistos(userId, ids);
+        setVistos(await repo.listarVistos(userId));
+      } catch (erro) {
+        registrar.erro("não foi possível tirar o episódio da lista", erro);
+      }
+    },
+    [userId]
+  );
+
+  const limparMarcados = useCallback(async () => {
+    try {
+      const repo = await obterRepositorioDeAssistindo();
+      await repo.dispensarMarcados(userId);
+      setVistos(await repo.listarVistos(userId));
+    } catch (erro) {
+      registrar.erro("não foi possível limpar os episódios marcados", erro);
+    }
+  }, [userId]);
+
   const vincularManualmente = useCallback(
     async (alvo: OQueTocou, obra: Obra) => {
       const chaveRemota = chaveRemotaDe(alvo);
@@ -878,6 +906,8 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
       desfazer,
       fecharAviso,
       dispensar,
+      tirarDaLista,
+      limparMarcados,
       vincularManualmente,
       mudarSegundoPlano,
       mudarMarcarAutomatico,
@@ -903,6 +933,8 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
       desfazer,
       fecharAviso,
       dispensar,
+      tirarDaLista,
+      limparMarcados,
       vincularManualmente,
       mudarSegundoPlano,
       mudarMarcarAutomatico,

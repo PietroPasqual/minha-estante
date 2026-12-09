@@ -346,6 +346,28 @@ export function criarRepositorioDeAssistindo(
     );
   }
 
+  // Tirar da lista não mexe na estante: o episódio marcado continua
+  // marcado lá. É o mesmo status do "Dispensar" — some da tela e a faxina
+  // apaga a linha depois de TTL_VISTOS_RESOLVIDOS_MS.
+  async function dispensarVistos(userId: string, ids: readonly string[]): Promise<void> {
+    if (ids.length === 0) return;
+    await banco.executar(
+      `update assistindo_vistos
+       set status = 'dispensado'
+       where user_id = ? and id in (${ids.map(() => "?").join(", ")})`,
+      [userId, ...ids]
+    );
+  }
+
+  async function dispensarMarcados(userId: string): Promise<void> {
+    await banco.executar(
+      `update assistindo_vistos
+       set status = 'dispensado'
+       where user_id = ? and status = 'marcado'`,
+      [userId]
+    );
+  }
+
   async function listarVinculos(userId: string): Promise<VinculoDeStreaming[]> {
     const linhas = await banco.todas<LinhaDeVinculo>(
       `select streaming, chave_remota, obra_id, temporada, episodio, atualizado_em
@@ -646,6 +668,8 @@ export function criarRepositorioDeAssistindo(
     marcarVisto,
     reabrirVisto,
     dispensarVisto,
+    dispensarVistos,
+    dispensarMarcados,
     listarVinculos,
     salvarVinculo,
     lerAliases,

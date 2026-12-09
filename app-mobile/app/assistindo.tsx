@@ -35,6 +35,7 @@ import {
   LIMITES_PADRAO,
   type Contagem,
 } from "@/nucleo/episodioAssistido";
+import { agruparMarcados, type GrupoDeMarcados } from "@/nucleo/contados";
 import { filtrarObras } from "@/nucleo/filtros";
 import { useUserId } from "@/dados/useUserId";
 import { fmtChap, STATUS, TIPOS, type NomeDeTipo } from "@/nucleo/tipos";
@@ -77,6 +78,8 @@ export default function AssistindoAgora() {
     desfazer,
     fecharAviso,
     dispensar,
+    tirarDaLista,
+    limparMarcados,
     vincularManualmente,
     mudarSegundoPlano,
     mudarMarcarAutomatico,
@@ -84,6 +87,17 @@ export default function AssistindoAgora() {
   } = useAssistindo();
 
   const [alvoParaVincular, setAlvoParaVincular] = useState<OQueTocou | null>(null);
+
+  // O que ainda pede um toque fica em cartão; o que já foi para a estante
+  // vira uma linha por obra, num bloco só, que dá para limpar.
+  const pendentes = useMemo(() => vistos.filter((v) => v.status !== "marcado"), [vistos]);
+  const gruposMarcados = useMemo(() => {
+    const nomes = new Map(obras.map((o) => [o.id, o.name]));
+    return agruparMarcados(
+      vistos.filter((v) => v.status === "marcado"),
+      (id) => nomes.get(id) ?? null
+    );
+  }, [vistos, obras]);
   const [corrigindoObraId, setCorrigindoObraId] = useState<string | null>(null);
   const [avisoLocal, setAvisoLocal] = useState<string | null>(null);
 
@@ -233,10 +247,10 @@ export default function AssistindoAgora() {
             })
           )}
 
-          {vistos.length > 0 && (
+          {pendentes.length > 0 && (
             <View style={{ gap: espaco.apertado }}>
-              <TituloDeSecao>Contados agora</TituloDeSecao>
-              {vistos.map((v) => (
+              <TituloDeSecao>Esperando você</TituloDeSecao>
+              {pendentes.map((v) => (
                 <Visto
                   key={v.id}
                   v={v}
@@ -249,6 +263,14 @@ export default function AssistindoAgora() {
                 />
               ))}
             </View>
+          )}
+
+          {gruposMarcados.length > 0 && (
+            <JaNaEstante
+              grupos={gruposMarcados}
+              aoTirar={(ids) => void tirarDaLista(ids)}
+              aoLimpar={() => void limparMarcados()}
+            />
           )}
 
           <Cartao>
@@ -1077,6 +1099,133 @@ function Visto({
           </Pressable>
         </View>
       )}
+    </View>
+  );
+}
+
+// Quantas obras aparecem antes do "Mostrar mais".
+const GRUPOS_VISIVEIS = 3;
+
+function JaNaEstante({
+  grupos,
+  aoTirar,
+  aoLimpar,
+}: {
+  grupos: GrupoDeMarcados[];
+  aoTirar: (ids: string[]) => void;
+  aoLimpar: () => void;
+}) {
+  const { cor } = useTema();
+  const [aberto, setAberto] = useState(false);
+  const visiveis = aberto ? grupos : grupos.slice(0, GRUPOS_VISIVEIS);
+  const escondidos = grupos.length - visiveis.length;
+  const episodios = grupos.reduce((n, g) => n + g.ids.length, 0);
+
+  const link = {
+    fontFamily: familias.corpoSemibold,
+    fontSize: tipografia.meta.tamanho,
+    color: cor.muted,
+    textDecorationLine: "underline" as const,
+  };
+
+  return (
+    <View style={{ gap: espaco.apertado }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.padrao }}>
+        <View style={{ flex: 1 }}>
+          <TituloDeSecao>Já na estante</TituloDeSecao>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Limpar a lista do que já está na estante"
+          onPress={aoLimpar}
+          hitSlop={8}
+          style={{ minHeight: 40, justifyContent: "center", paddingHorizontal: 4 }}
+        >
+          <Text style={link}>Limpar</Text>
+        </Pressable>
+      </View>
+
+      <Cartao>
+        <View style={{ paddingVertical: espaco.apertado }}>
+          {visiveis.map((g, i) => (
+            <View
+              key={g.chave}
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: espaco.padrao,
+                paddingLeft: espaco.padrao,
+                paddingVertical: espaco.apertado,
+                borderTopWidth: i === 0 ? 0 : 1,
+                borderTopColor: cor.linha,
+              }}
+            >
+              <View
+                style={{
+                  width: 20,
+                  height: 20,
+                  borderRadius: 10,
+                  backgroundColor: tom(cor.green, 0.16),
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Text
+                  style={{ color: cor.green, fontFamily: familias.corpoExtrabold, fontSize: 12 }}
+                >
+                  ✓
+                </Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text
+                  numberOfLines={1}
+                  style={{ fontFamily: familias.corpoBold, fontSize: 15, color: cor.ink }}
+                >
+                  {g.nome}
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.muted }}
+                >
+                  {g.detalhe}
+                </Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Tirar ${g.nome} da lista`}
+                onPress={() => aoTirar(g.ids)}
+                hitSlop={4}
+                style={{
+                  width: 44,
+                  height: 44,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Text style={{ fontFamily: familias.corpoBold, fontSize: 18, color: cor.muted }}>
+                  ×
+                </Text>
+              </Pressable>
+            </View>
+          ))}
+        </View>
+      </Cartao>
+
+      <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.padrao }}>
+        <Text style={{ flex: 1, fontFamily: familias.corpo, fontSize: 13, color: cor.muted }}>
+          {`${episodios} ${episodios === 1 ? "marcado" : "marcados"}. Tirar da lista não muda nada na estante.`}
+        </Text>
+        {grupos.length > GRUPOS_VISIVEIS ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setAberto((v) => !v)}
+            hitSlop={8}
+            style={{ minHeight: 40, justifyContent: "center", paddingHorizontal: 4 }}
+          >
+            <Text style={link}>{aberto ? "Mostrar menos" : `Mostrar mais ${escondidos}`}</Text>
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   );
 }
