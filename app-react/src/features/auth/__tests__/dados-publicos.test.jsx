@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 vi.mock("../../../services/authService", () => ({ cadastrar: vi.fn(), login: vi.fn() }));
@@ -8,6 +8,10 @@ import { _reiniciar } from "../../../lib/armazenamento";
 import { EMAIL_SUPORTE, USO_ATUAL } from "../../../lib/informacoesPublicas";
 import PortaDeEntrada from "../PortaDeEntrada";
 
+beforeAll(
+  () => Promise.all([import("../Demonstracao"), import("../AjudaPublicaConteudo")]),
+  30_000
+);
 beforeEach(() => {
   localStorage.clear();
   _reiniciar();

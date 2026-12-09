@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from "vitest";
 import { render, cleanup, screen, fireEvent, waitFor, within } from "@testing-library/react";
 
 vi.mock("../../../services/authService", () => ({
@@ -13,6 +13,7 @@ vi.mock("../../../lib/supabase", () => ({ sb: { auth: {} } }));
 import PortaDeEntrada from "../PortaDeEntrada";
 import { _reiniciar } from "../../../lib/armazenamento";
 
+beforeAll(() => import("../Demonstracao"), 30_000);
 beforeEach(() => {
   localStorage.clear();
   _reiniciar();
