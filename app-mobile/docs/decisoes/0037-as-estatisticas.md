@@ -173,3 +173,30 @@ Na segunda rodada, os onze (com a variante irmã do desvio) foram pegos.
 vermelho, nos dois temas; os meses uma vez cada, em ordem, na primeira
 semana e a 4 colunas ou mais (três datas); só o quadrado de hoje com a
 borda na tinta.
+
+## Complemento: carregamento, gêneros e conquistas (Fase 2, passo 3, 09/12)
+
+- **O carregamento é um esqueleto da tela**: os quatro quadros, um título,
+  o gráfico, outro título e mais um bloco. Antes era o indicador de giro
+  do sistema. O conjunto continua com o nome acessível "Carregando".
+- **Os gêneros ganharam uma barra proporcional.** Cada linha leva uma barra
+  de 4 sob o nome, do tamanho do valor: nos mais lidos, contra o maior; nos
+  melhor avaliados, contra 10. A do 1º lugar é vermelha e as outras na
+  tinta, com piso de 4% para nenhuma sumir. Uma linha fina separa os
+  gêneros, e cada linha tem 44 de altura e muda o fundo sob o dedo. Não há
+  cartão em volta: as linhas se tocam, e o cartão discreto é de quem só
+  informa (ADR 0078).
+- **Conquistas: sai a opacidade de 0,72 das trancadas.** Ela apagava
+  também a barra dourada do progresso. Agora a feita tem uma faixa dourada
+  de 4 à esquerda. A trancada guarda o mesmo espaço vazio, para o conteúdo
+  das duas ficar alinhado, e leva o nome em `muted` e o cadeado. A faixa é
+  um preenchimento que marca o estado, como a faixa de status do cartão da
+  obra, e não um contorno que concorra com a borda fina do cartão (ADR
+  0078).
+
+### Testes
+
+`estatisticas-tela.test.tsx`: o esqueleto com o nome "Carregando"; a
+largura e a cor das barras dos gêneros (100% e vermelho no 1º, 25% na
+tinta, 80% para a média 8) e a linha só a partir do 2º; a faixa dourada na
+feita, a transparente na trancada e a trancada sem opacidade.
