@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.media.MediaMetadata
 import android.media.session.MediaController
+import android.media.session.MediaSession
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.net.Uri
@@ -73,6 +74,27 @@ internal object MonitorDeSessoes {
     val duracaoMs: Long,
     val snapshot: Map<String, Any?>,
   )
+
+  // Prefixo das chaves que o próprio módulo junta à metadata: o que a sessão
+  // publica FORA da MediaMetadata (título da fila, extras) e o que o player
+  // do streaming mostra na notificação dele. A Netflix e o Crunchyroll não
+  // põem a série na metadata; estas são as outras portas onde ela costuma ir.
+  private const val PREFIXO = "estanty."
+  private const val MAX_TEXTO = 200
+  private const val MAX_EXTRAS = 12
+  // Só as chaves de extras cujo nome fala de série/programa: o resto do
+  // Bundle (ids, flags, URLs) não interessa e não sai do nativo.
+  private val EXTRA_DE_SERIE = Regex("(?i)(show|series|serie|program|programa|grandparent|parent_?title)")
+
+  private data class NotificacaoDeMidia(
+    val titulo: String?,
+    val texto: String?,
+    val subtexto: String?,
+  )
+
+  // A última notificação de PLAYER (com EXTRA_MEDIA_SESSION) de cada
+  // streaming permitido. Só em memória: nunca é gravada nem enviada sozinha.
+  private val notificacoesDeMidia = mutableMapOf<String, NotificacaoDeMidia>()
 
   private val principal = Handler(Looper.getMainLooper())
   private var contextoApp: Context? = null
@@ -148,6 +170,35 @@ internal object MonitorDeSessoes {
       ouvinteServicoConectado = false
       val app = contextoApp
       if (app != null) atualizarInscricao(app) else soltarTudo()
+    }
+  }
+
+  // Chamado pelo OuvinteDeMidia. Descarta, aqui, toda notificação que não
+  // seja a do player de um dos streamings permitidos: as outras nem são
+  // abertas. Da do player, só título, texto e subtexto.
+  fun aoPostarNotificacao(contexto: Context, pacote: String, notificacao: Notification?) {
+    val app = contexto.applicationContext
+    contextoApp = app
+    principal.post {
+      if (pacote !in pacotesAtivos(app)) return@post
+      val extras = notificacao?.extras ?: return@post
+      if (!extras.containsKey(Notification.EXTRA_MEDIA_SESSION)) return@post
+      val nova = NotificacaoDeMidia(
+        titulo = limpar(extras.getCharSequence(Notification.EXTRA_TITLE)),
+        texto = limpar(extras.getCharSequence(Notification.EXTRA_TEXT)),
+        subtexto = limpar(extras.getCharSequence(Notification.EXTRA_SUB_TEXT)),
+      )
+      if (notificacoesDeMidia[pacote] == nova) return@post
+      notificacoesDeMidia[pacote] = nova
+      if (acompanhados.keys.any { it.packageName == pacote }) aoEvento(app)
+    }
+  }
+
+  fun aoRemoverNotificacao(pacote: String, notificacao: Notification?) {
+    principal.post {
+      val extras = notificacao?.extras ?: return@post
+      if (!extras.containsKey(Notification.EXTRA_MEDIA_SESSION)) return@post
+      notificacoesDeMidia.remove(pacote)
     }
   }
 
@@ -452,8 +503,54 @@ internal object MonitorDeSessoes {
       "atualizadoEm" to (estado?.lastPositionUpdateTime ?: 0L),
       "velocidade" to (estado?.playbackSpeed?.toDouble() ?: 0.0),
       "agora" to agora,
-      "metadata" to metadata(c.metadata),
+      "metadata" to metadata(c.metadata) + fontesExtras(c),
     )
+  }
+
+  private fun limpar(texto: CharSequence?): String? {
+    val t = texto?.toString()?.replace(Regex("\\s+"), " ")?.trim().orEmpty()
+    return if (t.isEmpty()) null else t.take(MAX_TEXTO)
+  }
+
+  // O que a sessão publica fora da MediaMetadata, e a notificação do player.
+  // Cada fonte pode faltar (e costuma): quem decide o que vale é o núcleo.
+  private fun fontesExtras(c: MediaController): Map<String, Any> {
+    val saida = mutableMapOf<String, Any>()
+    try {
+      limpar(c.queueTitle)?.let { saida["${PREFIXO}FILA_TITULO"] = it }
+      val ativo = c.playbackState?.activeQueueItemId
+      if (ativo != null && ativo != MediaSession.QueueItem.UNKNOWN_ID.toLong()) {
+        val item = c.queue?.firstOrNull { it.queueId == ativo }?.description
+        limpar(item?.title)?.let { saida["${PREFIXO}FILA_ITEM_TITULO"] = it }
+        limpar(item?.subtitle)?.let { saida["${PREFIXO}FILA_ITEM_SUBTITULO"] = it }
+      }
+    } catch (_: Exception) {
+      // sessão destruída no meio da leitura
+    }
+    try {
+      val extras = c.extras
+      if (extras != null) {
+        var n = 0
+        for (chave in extras.keySet()) {
+          if (n >= MAX_EXTRAS) break
+          if (!EXTRA_DE_SERIE.containsMatchIn(chave)) continue
+          @Suppress("DEPRECATION")
+          val v = extras.get(chave) as? CharSequence ?: continue
+          limpar(v)?.let {
+            saida["${PREFIXO}EXTRA.$chave"] = it
+            n += 1
+          }
+        }
+      }
+    } catch (_: Exception) {
+      // Bundle com Parcelable de outra classe: não abre
+    }
+    notificacoesDeMidia[c.packageName]?.let { n ->
+      n.titulo?.let { saida["${PREFIXO}NOTIFICACAO_TITULO"] = it }
+      n.texto?.let { saida["${PREFIXO}NOTIFICACAO_TEXTO"] = it }
+      n.subtexto?.let { saida["${PREFIXO}NOTIFICACAO_SUBTEXTO"] = it }
+    }
+    return saida
   }
 
   private fun metadata(md: MediaMetadata?): Map<String, Any> {
@@ -584,6 +681,7 @@ internal object MonitorDeSessoes {
   }
 
   private fun soltarTudo() {
+    notificacoesDeMidia.clear()
     soltarInscricao()
     cancelarAgendamentos()
     estadoBg.clear()

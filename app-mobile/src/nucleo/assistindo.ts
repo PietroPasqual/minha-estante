@@ -89,11 +89,28 @@ const CHAVE = (nome: string) => `android.media.metadata.${nome}`;
 // Netflix, no HBO Max e no Crunchyroll — tomá-lo por série lá seria casar
 // "Gerente Oji e as coisas fofinhas" com uma obra que não existe.
 const COMUNS = ["ALBUM", "ALBUM_ARTIST", "ARTIST"];
+
+// O que o módulo nativo junta à metadata, com o prefixo "estanty.": o que a
+// sessão publica fora dela (título da fila, o item que toca na fila, extras
+// com nome de série) e a notificação do player do próprio streaming. Vêm
+// DEPOIS das chaves medidas: só valem quando a metadata não disse a série —
+// o caso da Netflix e do Crunchyroll, que a deixam de fora dela.
+export const PREFIXO_EXTRA = "estanty.";
+const EXTRA = (nome: string) => `${PREFIXO_EXTRA}${nome}`;
+const FONTES_EXTRAS = [
+  "FILA_TITULO",
+  "FILA_ITEM_SUBTITULO",
+  "NOTIFICACAO_TITULO",
+  "NOTIFICACAO_SUBTEXTO",
+  "NOTIFICACAO_TEXTO",
+].map(EXTRA);
+const PREFIXO_EXTRAS_DA_SESSAO = EXTRA("EXTRA.");
+
 const ORDEM_DA_SERIE: Record<Streaming, string[]> = {
-  netflix: COMUNS.map(CHAVE),
-  max: [...COMUNS, "DISPLAY_SUBTITLE"].map(CHAVE),
-  disney: [...COMUNS, "TITLE", "DISPLAY_TITLE"].map(CHAVE),
-  crunchyroll: COMUNS.map(CHAVE),
+  netflix: [...COMUNS.map(CHAVE), ...FONTES_EXTRAS],
+  max: [...[...COMUNS, "DISPLAY_SUBTITLE"].map(CHAVE), ...FONTES_EXTRAS],
+  disney: [...[...COMUNS, "TITLE", "DISPLAY_TITLE"].map(CHAVE), ...FONTES_EXTRAS],
+  crunchyroll: [...COMUNS.map(CHAVE), ...FONTES_EXTRAS],
 };
 
 const NOMES_DE_APP = new Set([
@@ -104,6 +121,15 @@ const NOMES_DE_APP = new Set([
   "disney plus",
   "crunchyroll",
 ]);
+
+// Textos de interface que uma notificação de player pode trazer no lugar do
+// conteúdo ("Toque para voltar", "Reproduzindo", "Transmitindo para a TV").
+// Nenhum é nome de série.
+const TEXTO_DE_INTERFACE =
+  /^(?:toque|tap|clique|click|deslize|swipe|abra|abrir|open|voltar|reproduzindo|em reprodu[cç][aã]o|tocando|playing|now playing|pausad[oa]|paused|em pausa|transmitindo|casting|conectad[oa]|connected|baixando|downloading|assistindo|watching|carregando|loading)(?:\s|$|[.:,!…])/i;
+
+// Um nome de série cabe numa linha e não é longo como uma sinopse.
+const MAX_NOME_DE_SERIE = 80;
 
 // "T1:E3 - Título" (Netflix)
 // "T1:E2 Invoque o Traje" (Disney+, sem o hífen)
@@ -123,6 +149,26 @@ type Partes = {
   titulo: string | null;
   usado: boolean;
 };
+
+const RE_MARCA_DE_EPISODIO = /(?:^|[\s:·|,–—-])(?:epis[oó]dio|ep\.?)\s*\d+/i;
+const RE_E_NUMERO = /(?:^|[\s:·|,–—-])E\d{1,4}\b/;
+
+// "Stranger Things: T1:E3 Título", "One Piece - E1071": o texto que vem ANTES
+// da marca do episódio, quando há uma, é o nome da série que o app juntou.
+function prefixoAntesDoEpisodio(texto: string): string | null {
+  const t = texto.trim();
+  let inicio = -1;
+  for (const re of [...RE_T_E, RE_MARCA_DE_EPISODIO, RE_E_NUMERO]) {
+    const m = re.exec(t);
+    if (m && m.index > 0 && (inicio < 0 || m.index < inicio)) inicio = m.index;
+  }
+  if (inicio <= 0) return null;
+  const antes = t
+    .slice(0, inicio)
+    .replace(/[\s:·|,–—-]+$/u, "")
+    .trim();
+  return antes.length >= 2 ? antes : null;
+}
 
 function partesDoEpisodio(texto: string): Partes {
   const t = texto.trim();
@@ -247,15 +293,49 @@ export function interpretar(s: SessaoBruta): Assistindo | null {
   const filme = tipo === "filme" ? (textoDe("TITLE") ?? textoDe("DISPLAY_TITLE")) : null;
 
   // A série é o primeiro texto, na ordem, que não diz episódio, não é o
-  // título do episódio e não é o nome do app.
+  // título do episódio e não é o nome do app. Nas fontes extras (fila,
+  // notificação), também não pode ser o TITLE quando ele é o episódio, nem
+  // texto de interface; e um texto como "Série: T1:E3 Título" dá a série
+  // pelo que vem antes da marca do episódio.
+  const tituloCru = textoDe("TITLE");
+  const ehNomeDeApp = (v: string) => NOMES_DE_APP.has(v.trim().toLowerCase());
   const ehCandidato = (chave: string, v: string) =>
-    !queDizemEpisodio.has(chave) &&
-    v.trim() !== tituloDoEpisodio &&
-    !NOMES_DE_APP.has(v.trim().toLowerCase());
+    !queDizemEpisodio.has(chave) && v.trim() !== tituloDoEpisodio && !ehNomeDeApp(v);
+  const ehCandidatoExtra = (v: string) => {
+    const t = v.trim();
+    return (
+      t.length >= 2 &&
+      t.length <= MAX_NOME_DE_SERIE &&
+      t !== tituloDoEpisodio &&
+      (streaming === "disney" || t !== tituloCru) &&
+      !ehNomeDeApp(t) &&
+      !TEXTO_DE_INTERFACE.test(t)
+    );
+  };
+  const extrasDaSessao = Object.keys(md)
+    .filter((k) => k.startsWith(PREFIXO_EXTRAS_DA_SESSAO))
+    .sort();
   let serie: string | null = null;
-  for (const chave of filme === null ? ORDEM_DA_SERIE[streaming] : []) {
+  for (const chave of filme === null ? [...ORDEM_DA_SERIE[streaming], ...extrasDaSessao] : []) {
     const v = md[chave];
-    if (typeof v === "string" && v.trim() !== "" && ehCandidato(chave, v)) {
+    if (typeof v !== "string" || v.trim() === "") continue;
+    if (!chave.startsWith(PREFIXO_EXTRA)) {
+      if (ehCandidato(chave, v)) {
+        serie = v.trim();
+        break;
+      }
+      continue;
+    }
+    const prefixo = prefixoAntesDoEpisodio(v);
+    if (prefixo !== null) {
+      if (ehCandidatoExtra(prefixo)) {
+        serie = prefixo;
+        break;
+      }
+      continue;
+    }
+    if (queDizemEpisodio.has(chave)) continue;
+    if (ehCandidatoExtra(v)) {
       serie = v.trim();
       break;
     }

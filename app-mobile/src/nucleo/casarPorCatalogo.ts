@@ -11,6 +11,7 @@
 import {
   avancoDe,
   casarComEstante,
+  episodioNaObra,
   normalizarTituloStreaming,
   temporadaFixaDe,
   type Casamento,
@@ -424,20 +425,66 @@ function resolverLotePorEpisodioExato<O extends ObraParaCasar>(
     : { situacao: "varias", obras: unicas };
 }
 
+// Continuidade (apenas "lendo"): o `T:E` que toca é EXATAMENTE o próximo
+// episódio de uma única série que a pessoa está vendo, o catálogo confirma que
+// a temporada tem esse episódio e a duração não desmente (±3 min). É o caso
+// comum da Netflix: a tradução do título no app e no TMDB diverge, mas a
+// pessoa está seguindo a série em ordem. Nunca marca sozinho
+// (`catalogo-provavel`): o banner pergunta "É esta?".
+export function resolverPorContinuidade<O extends ObraParaCasar>(
+  a: OQueTocou,
+  lendo: readonly O[],
+  episodios: readonly EpisodioCatalogo[]
+): ResolucaoDeCatalogo<O> | null {
+  if (a.temporada === null || a.episodio === null) return null;
+  const temDuracao = a.duracaoMs !== null && a.duracaoMs !== undefined && a.duracaoMs > 0;
+  const achadas = new Map<string, { obra: O; ep: EpisodioCatalogo }>();
+  for (const obra of lendo) {
+    if (!obra.tmdbId || !podeTerTemporada(obra, a.temporada)) continue;
+    if (obra.lastChapter !== null && obra.chapter >= obra.lastChapter) continue;
+    if (episodioNaObra(obra, a.temporada, a.episodio) !== obra.chapter + 1) continue;
+    const ep = episodios.find(
+      (e) => e.tmdbId === obra.tmdbId && e.temporada === a.temporada && e.episodio === a.episodio
+    );
+    if (!ep) continue;
+    if (
+      temDuracao &&
+      ep.duracaoMin !== null &&
+      !duracaoCompativel(a.duracaoMs, ep.duracaoMin, TOLERANCIA_EXATA_MS)
+    ) {
+      continue;
+    }
+    achadas.set(obra.id, { obra, ep });
+  }
+  if (achadas.size !== 1) return null;
+  const { obra, ep } = [...achadas.values()][0]!;
+  return {
+    situacao: "resolvido",
+    obra,
+    temporada: ep.temporada,
+    episodio: ep.episodio,
+    certeza: "catalogo-provavel",
+    motivo: "Próximo episódio de uma série que você está vendo",
+  };
+}
+
 // Caso B — Netflix e qualquer app com `T:E` sem `serie`.
 export function resolverObraPorEpisodio<O extends ObraParaCasar>(
   a: OQueTocou,
   obras: readonly O[],
   episodios: readonly EpisodioCatalogo[]
 ): ResolucaoDeCatalogo<O> {
-  if (a.temporada === null || a.episodio === null || !a.tituloDoEpisodio) {
+  if (a.temporada === null || a.episodio === null) {
     return { situacao: "nao-encontrado" };
   }
-  const alvo = normalizar(a.tituloDoEpisodio);
-  if (!alvo) return { situacao: "nao-encontrado" };
 
   const tiposEpisodio = (o: O) => o.tipo === "serie" || o.tipo === "anime" || o.tipo === "dorama";
   const lendo = obras.filter((o) => o.status === "lendo" && tiposEpisodio(o));
+
+  const alvo = a.tituloDoEpisodio ? normalizar(a.tituloDoEpisodio) : "";
+  if (!alvo) {
+    return resolverPorContinuidade(a, lendo, episodios) ?? { situacao: "nao-encontrado" };
+  }
 
   const emLendo = resolverLotePorEpisodioExato(a, lendo, episodios, alvo);
   if (emLendo) return emLendo;
@@ -484,7 +531,7 @@ export function resolverObraPorEpisodio<O extends ObraParaCasar>(
     }
   }
 
-  return { situacao: "nao-encontrado" };
+  return resolverPorContinuidade(a, lendo, episodios) ?? { situacao: "nao-encontrado" };
 }
 
 function agruparPorTmdb<O extends ObraParaCasar>(obras: readonly O[]): Map<string, O[]> {
