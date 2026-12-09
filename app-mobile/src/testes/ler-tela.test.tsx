@@ -564,6 +564,61 @@ describe("as preferências da sessão", () => {
   });
 });
 
+// ---------- o tique de 1 s só com algum número andando ----------
+// Sem sessão, ou com ela pausada e sem cronômetro correndo, nenhum número
+// da tela muda: o tique redesenharia a aba inteira a cada segundo por nada.
+describe("o tique da tela", () => {
+  const vivos = new Set<unknown>();
+  beforeEach(() => {
+    vivos.clear();
+    const marcar = global.setInterval;
+    const soltar = global.clearInterval;
+    jest.spyOn(global, "setInterval").mockImplementation(((
+      fn: () => void,
+      ms?: number,
+      ...resto: unknown[]
+    ) => {
+      const id = marcar(fn, ms, ...resto);
+      if (ms === 1000) vivos.add(id);
+      return id;
+    }) as typeof setInterval);
+    jest.spyOn(global, "clearInterval").mockImplementation(((id?: unknown) => {
+      vivos.delete(id);
+      soltar(id as Parameters<typeof clearInterval>[0]);
+    }) as typeof clearInterval);
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it("sem sessão, não há tique", async () => {
+    abrir();
+    expect(await screen.findByLabelText("Ler Berserk, cap. 10")).toBeTruthy();
+    expect(vivos.size).toBe(0);
+  });
+
+  it("lendo, há um; pausada, o tique para e o relógio fica no instante da pausa", async () => {
+    await gravada();
+    abrir();
+    expect(await screen.findByRole("header", { name: "Lendo" })).toBeTruthy();
+    expect(vivos.size).toBe(1);
+    fireEvent.press(screen.getByLabelText("Pausar sessão"));
+    expect(await screen.findByRole("header", { name: "Pausado" })).toBeTruthy();
+    expect(vivos.size).toBe(0);
+    expect(screen.getByLabelText(/^Tempo de sessão: 01:0\d$/)).toBeTruthy();
+    fireEvent.press(screen.getByLabelText("Retomar sessão"));
+    expect(await screen.findByRole("header", { name: "Lendo" })).toBeTruthy();
+    expect(vivos.size).toBe(1);
+  });
+
+  it("no intervalo a sessão não lê, mas a pausa conta: o tique segue", async () => {
+    await gravada();
+    abrir();
+    fireEvent.press(await screen.findByRole("radio", { name: "Pausa" }));
+    fireEvent.press(screen.getByLabelText("5 min"));
+    expect(await screen.findByRole("header", { name: "Intervalo" })).toBeTruthy();
+    expect(vivos.size).toBe(1);
+  });
+});
+
 describe("o topo da sessão", () => {
   it("o selo do estado, o relógio que começa no zero e a engrenagem", async () => {
     await gravada();
