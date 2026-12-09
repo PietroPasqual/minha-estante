@@ -56,8 +56,10 @@ describe("Modo Foco e painel persistente", () => {
     // lê por leitor de tela.
     expect(screen.getByRole("group", { name: "Capítulo 12 de 140" })).toBeTruthy();
     expect(screen.getByLabelText("Aumentar capítulo")).toBeTruthy();
-    expect(screen.getByText("Limite de leitura")).toBeTruthy();
-    expect(screen.getByText("Cronômetro de pausa")).toBeTruthy();
+    // Os dois cronômetros viraram um cartão com o seletor [ Foco | Pausa ].
+    const cronometro = screen.getByRole("region", { name: "Cronômetro da sessão" });
+    expect(within(cronometro).getByRole("radio", { name: "Foco" })).toBeTruthy();
+    expect(within(cronometro).getByRole("radio", { name: "Pausa" })).toBeTruthy();
   });
 
   it("Escape sai do foco sem encerrar e mostra o painel", () => {
@@ -97,9 +99,9 @@ describe("Modo Foco e painel persistente", () => {
     expect(remover).toHaveBeenCalledWith("visibilitychange", expect.any(Function));
   });
 
-  it("inicia, pausa, retoma, acrescenta e cancela o limite", () => {
+  it("inicia, pausa, retoma, acrescenta e cancela o foco", () => {
     render(<SessaoLeituraGlobal />);
-    const limite = screen.getByRole("region", { name: "Limite de leitura" });
+    const limite = screen.getByRole("region", { name: "Cronômetro da sessão" });
     fireEvent.click(within(limite).getByRole("button", { name: "15 min" }));
     expect(useStore.getState().sessaoLeitura.limiteLeitura.estado).toBe("em_andamento");
     fireEvent.click(within(limite).getByRole("button", { name: "Pausar" }));
@@ -113,7 +115,8 @@ describe("Modo Foco e painel persistente", () => {
 
   it("inicia uma pausa manual e volta à leitura", () => {
     render(<SessaoLeituraGlobal />);
-    const pausa = screen.getByRole("region", { name: "Cronômetro de pausa" });
+    const pausa = screen.getByRole("region", { name: "Cronômetro da sessão" });
+    fireEvent.click(within(pausa).getByRole("radio", { name: "Pausa" }));
     fireEvent.click(within(pausa).getByRole("button", { name: "5 min" }));
     expect(useStore.getState().sessaoLeitura.estado).toBe("intervalo");
     fireEvent.click(screen.getByRole("button", { name: "Voltar à leitura" }));
@@ -122,7 +125,10 @@ describe("Modo Foco e painel persistente", () => {
 
   it("aceita tempo personalizado", () => {
     render(<SessaoLeituraGlobal />);
-    const limite = screen.getByRole("region", { name: "Limite de leitura" });
+    const limite = screen.getByRole("region", { name: "Cronômetro da sessão" });
+    // O campo só aparece para quem pede: "Outro" o revela.
+    expect(within(limite).queryByLabelText("Minutos personalizados")).toBeNull();
+    fireEvent.click(within(limite).getByRole("button", { name: "Outro" }));
     fireEvent.change(within(limite).getByLabelText("Minutos personalizados"), {
       target: { value: "7" },
     });
