@@ -126,6 +126,94 @@ function tituloBateAproximado(alvo: string, ep: EpisodioCatalogo): boolean {
   );
 }
 
+// ---------- temporadas de anime cadastradas separadas ----------
+// O AniList (de onde vêm os animes da estante) separa cada temporada numa
+// obra: "Solo Leveling" (12 eps) e "Solo Leveling Season 2 -Arise from the
+// Shadow-" (13). No TMDB as duas são a MESMA série — e, nesse caso, numa
+// temporada só: o 2º episódio da Season 2 é o T1:E14 de lá. O episódio da
+// Crunchyroll batia nas duas obras e o app perguntava "2 obras com esse
+// nome" (medido em dez/2026). Em outras séries o TMDB separa (Frieren T2).
+//
+// A ordem das partes sai do nome ("Season 2", "2nd Season", "2ª Temporada",
+// "Temporada 2", "S2"; sem marca, a primeira) ou da temporada gravada. A
+// partir da parte que tem a temporada do TMDB, o número do episódio passa
+// para a parte seguinte enquanto excede o total da atual: T1:E14 com 12 na
+// primeira é o ep. 2 da segunda. "Part 2" e "Cour 2" não contam como
+// temporada: são partes de uma, e o total já as encadeia.
+const MARCAS_DE_TEMPORADA = [
+  /\b(?:season|temporada|saison|staffel)\s*(\d{1,2})\b/i,
+  /\b(\d{1,2})(?:st|nd|rd|th)\s+season\b/i,
+  /\b(\d{1,2})\s*(?:ª|a)\s+temporada\b/i,
+  /\bS(\d{1,2})\b/,
+];
+
+export function temporadaDoNome(nome: string): number | null {
+  for (const marca of MARCAS_DE_TEMPORADA) {
+    const achado = marca.exec(nome);
+    const n = achado ? Number(achado[1]) : NaN;
+    if (Number.isInteger(n) && n >= 1 && n <= 50) return n;
+  }
+  return null;
+}
+
+const ordemDaParte = (obra: ObraParaCasar): number =>
+  temporadaFixaDe(obra) ?? temporadaDoNome(obra.name) ?? 1;
+
+// Cada par (obra, episódio do TMDB) vai para a parte da série onde o
+// episódio cai, contado nela. As partes são os animes da estante com o
+// mesmo TMDB — todos, não só o lote: quem vê a Season 2 já terminou a
+// primeira, e o T1:E14 só se conta sabendo que ela tem 12. Sem como
+// decidir (partes sem ordem, total desconhecido, episódio além de todas),
+// o par fica como estava.
+function desempatarPelaTemporada<O extends ObraParaCasar>(
+  pares: { obra: O; ep: EpisodioCatalogo }[],
+  estante: readonly O[]
+): { obra: O; ep: EpisodioCatalogo }[] {
+  const saida = new Map<string, { obra: O; ep: EpisodioCatalogo }>();
+  for (const par of pares) {
+    const movido = parteDoEpisodio(par, estante) ?? par;
+    const chave = `${movido.obra.id}:${movido.ep.temporada}:${movido.ep.episodio}`;
+    if (!saida.has(chave)) saida.set(chave, movido);
+  }
+  return [...saida.values()];
+}
+
+function parteDoEpisodio<O extends ObraParaCasar>(
+  { obra, ep }: { obra: O; ep: EpisodioCatalogo },
+  estante: readonly O[]
+): { obra: O; ep: EpisodioCatalogo } | null {
+  const partes = [
+    ...new Map(
+      [obra, ...estante.filter((o) => o.tipo === "anime" && o.tmdbId === ep.tmdbId)].map((o) => [
+        o.id,
+        o,
+      ])
+    ).values(),
+  ].sort((x, y) => ordemDaParte(x) - ordemDaParte(y));
+  if (partes.length < 2) return null;
+  // Duas partes sem ordem entre si (nenhuma marca no nome) ou nenhuma parte
+  // com a temporada do TMDB: não há como encadear.
+  if (new Set(partes.map(ordemDaParte)).size < partes.length) return null;
+  let i = partes.findIndex((o) => ordemDaParte(o) === ep.temporada);
+  if (i < 0) return null;
+  let numero = ep.episodio;
+  while (i < partes.length - 1) {
+    const total = partes[i]!.lastChapter;
+    // Sem o total desta parte, não dá para saber se o episódio passa dela.
+    if (total === null) return null;
+    if (numero <= total) break;
+    numero -= total;
+    i += 1;
+  }
+  const escolhida = partes[i]!;
+  if (escolhida.lastChapter !== null && numero > escolhida.lastChapter) return null;
+  const fixa = temporadaFixaDe(escolhida);
+  if (fixa !== null && fixa !== ep.temporada) return null;
+  // Contado na obra: a temporada fixa dela, ou a 1 (que, sem mapa de
+  // temporadas, conta corrido).
+  return { obra: escolhida, ep: { ...ep, temporada: fixa ?? 1, episodio: numero } };
+}
+
 // O TMDB publica o episódio novo de anime com o título em pt-BR provisório
 // ("Episódio 11") semanas antes da tradução — e é justamente o episódio que
 // a pessoa está vendo no streaming, com o título já traduzido. Um título
@@ -580,7 +668,8 @@ function resolverCrunchyrollExato<O extends ObraParaCasar>(
   a: OQueTocou,
   animes: readonly O[],
   episodios: readonly EpisodioCatalogo[],
-  alvo: string
+  alvo: string,
+  estante: readonly O[]
 ): ResolucaoDeCatalogo<O> | null {
   const porTmdb = agruparPorTmdb(animes);
   if (porTmdb.size === 0) return null;
@@ -605,6 +694,7 @@ function resolverCrunchyrollExato<O extends ObraParaCasar>(
     }
   }
 
+  pares.splice(0, pares.length, ...desempatarPelaTemporada(pares, estante));
   if (pares.length === 0) return null;
   if (pares.length === 1) {
     const { obra, ep } = pares[0]!;
@@ -655,7 +745,8 @@ function resolverCrunchyrollAproximado<O extends ObraParaCasar>(
   a: OQueTocou,
   animes: readonly O[],
   episodios: readonly EpisodioCatalogo[],
-  alvo: string
+  alvo: string,
+  estante: readonly O[]
 ): ResolucaoDeCatalogo<O> | null {
   if (a.duracaoMs === null || a.duracaoMs === undefined) return null;
   const porTmdb = agruparPorTmdb(animes);
@@ -673,6 +764,7 @@ function resolverCrunchyrollAproximado<O extends ObraParaCasar>(
       pares.push({ obra, ep });
     }
   }
+  pares.splice(0, pares.length, ...desempatarPelaTemporada(pares, estante));
   if (pares.length !== 1) return null;
   const { obra, ep } = pares[0]!;
   return {
@@ -816,9 +908,9 @@ export function resolverCrunchyroll<O extends ObraParaCasar>(
   const alvo = a.tituloDoEpisodio ? normalizar(a.tituloDoEpisodio) : "";
 
   const peloTitulo = alvo
-    ? (resolverCrunchyrollExato(a, animesLendo, episodios, alvo) ??
-      resolverCrunchyrollExato(a, animesNaFila, episodios, alvo) ??
-      resolverCrunchyrollAproximado(a, animesLendo, episodios, alvo))
+    ? (resolverCrunchyrollExato(a, animesLendo, episodios, alvo, obras) ??
+      resolverCrunchyrollExato(a, animesNaFila, episodios, alvo, obras) ??
+      resolverCrunchyrollAproximado(a, animesLendo, episodios, alvo, obras))
     : null;
   return (
     peloTitulo ??
