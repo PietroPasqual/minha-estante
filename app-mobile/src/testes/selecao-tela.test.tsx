@@ -123,7 +123,7 @@ describe("o card com volume e temporada", () => {
 
   it("a temporada entra na frente do progresso, e o selo some", () => {
     montar(obra({ tipo: "serie", volumes: mapa, temporada: 2, lastChapter: 24 }));
-    expect(screen.getByLabelText("Abrir Berserk, Lendo, T2 · 10 de 24 ep.")).toBeTruthy();
+    expect(screen.getByLabelText("Abrir Berserk, Vendo, T2 · 10 de 24 ep.")).toBeTruthy();
     expect(screen.queryByText(/^T\d$/)).toBeNull();
   });
 });

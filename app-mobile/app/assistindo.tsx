@@ -38,7 +38,7 @@ import {
 import { agruparMarcados, type GrupoDeMarcados } from "@/nucleo/contados";
 import { filtrarObras } from "@/nucleo/filtros";
 import { useUserId } from "@/dados/useUserId";
-import { fmtChap, STATUS, TIPOS, type NomeDeTipo } from "@/nucleo/tipos";
+import { fmtChap, rotuloDoStatus, TIPOS, type NomeDeTipo } from "@/nucleo/tipos";
 import { useAssistindo } from "@/recursos/assistindo/contexto";
 import { abrirAjustesDeAcesso, disponivel } from "@/recursos/assistindo/nativo";
 import type { VistoPersistido } from "@/recursos/assistindo/repositorio";
@@ -1346,7 +1346,7 @@ function SeletorDeVinculo({
               candidatas.map((obra) => {
                 const info = [
                   TIPOS[obra.tipo].label,
-                  STATUS[obra.status].label,
+                  rotuloDoStatus(obra),
                   obra.temporada !== null ? `T${obra.temporada}` : null,
                   obra.tipo === "filme" ? null : `ep. ${fmtChap(obra.chapter)}`,
                 ]
