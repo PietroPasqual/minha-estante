@@ -8,13 +8,24 @@ import { limparNick } from "@/recursos/perfil/conta";
 
 export type Resposta = { erro: string | null };
 
+// O cadastro diz também se a conta espera o link do e-mail: com a
+// confirmação ligada no projeto, o `signUp` volta SEM sessão, e o próximo
+// passo da pessoa é a caixa de entrada. Com ela desligada, a sessão chega
+// e o layout troca a tela sozinho.
+export type RespostaDoCadastro = Resposta & { confirmar?: boolean };
+
+// O login recusado por e-mail não confirmado é o único erro em que a tela
+// tem algo melhor que uma frase a oferecer: reenviar o link.
+export type RespostaDaEntrada = Resposta & { naoConfirmado?: boolean };
+
 export type ClienteDeAuth = {
   signInWithPassword(dados: { email: string; password: string }): PromiseLike<{ error: unknown }>;
   signUp(dados: {
     email: string;
     password: string;
     options?: { data?: Record<string, unknown> };
-  }): PromiseLike<{ error: unknown }>;
+  }): PromiseLike<{ data?: { session?: unknown } | null; error: unknown }>;
+  resend(dados: { type: "signup"; email: string }): PromiseLike<{ error: unknown }>;
   resetPasswordForEmail(
     email: string,
     opcoes?: { redirectTo?: string }
@@ -35,13 +46,18 @@ export async function entrar(
   cliente: ClienteDeAuth,
   email: string,
   senha: string
-): Promise<Resposta> {
+): Promise<RespostaDaEntrada> {
   if (!email.trim() || !senha) return { erro: "Preencha e-mail e senha." };
   const { error } = await cliente.signInWithPassword({
     email: limparEmail(email),
     password: senha,
   });
-  return { erro: error ? mensagemDeAuth(error) : null };
+  if (!error) return { erro: null };
+  const bruta = (error as { message?: unknown }).message;
+  const naoConfirmado = typeof bruta === "string" && /email not confirmed/i.test(bruta);
+  return naoConfirmado
+    ? { erro: mensagemDeAuth(error), naoConfirmado }
+    : { erro: mensagemDeAuth(error) };
 }
 
 // ---------- o @nick viaja nos metadados, como na web ----------
@@ -60,7 +76,7 @@ export async function cadastrar(
   nome: string,
   nick: string,
   nickLivre?: (nick: string) => Promise<boolean>
-): Promise<Resposta> {
+): Promise<RespostaDoCadastro> {
   if (!email.trim()) return { erro: "Preencha o e-mail." };
 
   const daSenha = problemaNaSenha(senha);
@@ -83,12 +99,29 @@ export async function cadastrar(
     if (!livre) return { erro: `O @${username} já está em uso — escolha outro.` };
   }
 
-  const { error } = await cliente.signUp({
+  const { data, error } = await cliente.signUp({
     email: limparEmail(email),
     password: senha,
     // "Leitor" é o padrão da web para quem não quis dar nome.
     options: { data: { display_name: nome.trim() || "Leitor", username } },
   });
+  if (error) return { erro: mensagemDeAuth(error) };
+  return { erro: null, confirmar: !data?.session };
+}
+
+// ---------- reenviar o link da confirmação ----------
+// O e-mail do cadastro some no spam, ou demora: sem um "reenviar", a única
+// saída era criar a conta de novo — e o e-mail já estaria em uso. O tempo
+// entre um pedido e outro é do servidor; a tela só espera o mesmo tanto
+// antes de oferecer de novo (`ESPERA_DO_REENVIO_S`).
+export const ESPERA_DO_REENVIO_S = 60;
+
+export async function reenviarConfirmacao(
+  cliente: ClienteDeAuth,
+  email: string
+): Promise<Resposta> {
+  if (!email.trim()) return { erro: "Digite o e-mail da conta." };
+  const { error } = await cliente.resend({ type: "signup", email: limparEmail(email) });
   return { erro: error ? mensagemDeAuth(error) : null };
 }
 
