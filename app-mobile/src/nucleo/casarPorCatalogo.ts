@@ -60,6 +60,8 @@ export const TOLERANCIA_DURACAO_MS = TOLERANCIA_EXATA_MS;
 
 const JACCARD_MINIMO = 0.6;
 
+const MOTIVO_SEM_TRADUCAO = "Próximo episódio (o catálogo ainda não traduziu o título)";
+
 export function duracaoCompativel(
   duracaoMs: number | null | undefined,
   duracaoMin: number | null | undefined,
@@ -122,6 +124,14 @@ function tituloBateAproximado(alvo: string, ep: EpisodioCatalogo): boolean {
     bateAproximadoTexto(alvo, ep.nomePtNorm) ||
     (ep.nomeEnNorm !== null && bateAproximadoTexto(alvo, ep.nomeEnNorm))
   );
+}
+
+// O TMDB publica o episódio novo de anime com o título em pt-BR provisório
+// ("Episódio 11") semanas antes da tradução — e é justamente o episódio que
+// a pessoa está vendo no streaming, com o título já traduzido. Um título
+// provisório não desmente nada: só não confirma.
+function tituloAindaSemTraducao(ep: EpisodioCatalogo): boolean {
+  return ehTituloGenerico(ep.nomePtNorm);
 }
 
 // Determina a temporada provável de uma obra a partir de `temporadaFixaDe`,
@@ -324,6 +334,25 @@ export function resolverEpisodioDaObra<O extends ObraParaCasar>(
         episodio: ep.episodio,
         certeza: "catalogo-provavel",
         motivo: "Próximo episódio provável",
+      };
+    }
+    // Anime tem todo episódio com a mesma duração, então ela sozinha não
+    // separa nada. Mas quando o esperado ainda está com o título provisório
+    // no catálogo, a divergência de título é a esperada: sugere o próximo.
+    const proximo = epsDaTemporadaAtual.find((ep) => ep.episodio === esperado);
+    if (
+      proximo &&
+      tituloAindaSemTraducao(proximo) &&
+      (obra.lastChapter === null || obra.chapter < obra.lastChapter) &&
+      duracaoCompativel(a.duracaoMs, proximo.duracaoMin, TOLERANCIA_APROXIMADA_MS)
+    ) {
+      return {
+        situacao: "resolvido",
+        obra,
+        temporada: proximo.temporada,
+        episodio: proximo.episodio,
+        certeza: "catalogo-provavel",
+        motivo: MOTIVO_SEM_TRADUCAO,
       };
     }
   }
@@ -656,10 +685,101 @@ function resolverCrunchyrollAproximado<O extends ObraParaCasar>(
   };
 }
 
+// Sem série, sem número e sem título que bata: o próximo episódio de UM
+// anime em "lendo" cujo título no catálogo ainda é o provisório ("Episódio
+// 11"), com a duração batendo (±2 min). É o caso do anime em lançamento na
+// Crunchyroll: o episódio da semana já tem título traduzido lá e ainda não
+// no TMDB. Nunca marca sozinho (`catalogo-provavel`): o banner pergunta.
+function resolverCrunchyrollProximo<O extends ObraParaCasar>(
+  a: OQueTocou,
+  animes: readonly O[],
+  episodios: readonly EpisodioCatalogo[]
+): ResolucaoDeCatalogo<O> | null {
+  if (a.duracaoMs === null || a.duracaoMs === undefined || a.duracaoMs <= 0) return null;
+  const achadas = new Map<string, { obra: O; ep: EpisodioCatalogo }>();
+  for (const obra of animes) {
+    if (!obra.tmdbId) continue;
+    if (obra.lastChapter !== null && obra.chapter >= obra.lastChapter) continue;
+    const temporada = temporadaAtualDaObra(obra);
+    const esperado = episodioEsperadoNaTemporada(obra, temporada);
+    const ep = episodios.find(
+      (e) => e.tmdbId === obra.tmdbId && e.temporada === temporada && e.episodio === esperado
+    );
+    if (!ep || !tituloAindaSemTraducao(ep)) continue;
+    if (!duracaoCompativel(a.duracaoMs, ep.duracaoMin, TOLERANCIA_APROXIMADA_MS)) continue;
+    achadas.set(obra.id, { obra, ep });
+  }
+  if (achadas.size !== 1) return null;
+  const { obra, ep } = [...achadas.values()][0]!;
+  return {
+    situacao: "resolvido",
+    obra,
+    temporada: ep.temporada,
+    episodio: ep.episodio,
+    certeza: "catalogo-provavel",
+    motivo: MOTIVO_SEM_TRADUCAO,
+  };
+}
+
+// Sem série e sem temporada, mas com o NÚMERO do episódio: a Crunchyroll
+// publica "Episódio 11" no TITLE enquanto não tem a tradução (medido em
+// dez/2026, Overgeared: TITLE e DISPLAY_TITLE "Episódio 11", MEDIA_ID,
+// DURATION — e mais nada). Vale quando esse número é exatamente o próximo
+// episódio de UM anime em "Lendo" que ainda não terminou; se o catálogo
+// tem o episódio, a duração não pode desmentir (±3 min). Dois ou mais
+// animes no mesmo ponto: a pessoa escolhe. Nunca marca sozinho.
+function resolverPeloProximoNumero<O extends ObraParaCasar>(
+  a: OQueTocou,
+  animes: readonly O[],
+  episodios: readonly EpisodioCatalogo[]
+): ResolucaoDeCatalogo<O> | null {
+  if (a.serie || a.temporada !== null || a.episodio === null) return null;
+  const numero = a.episodio;
+  const temDuracao = a.duracaoMs !== null && a.duracaoMs !== undefined && a.duracaoMs > 0;
+  const achadas: { obra: O; temporada: number | null }[] = [];
+  for (const obra of animes) {
+    if (obra.lastChapter !== null && obra.chapter >= obra.lastChapter) continue;
+    const proximo = obra.chapter + 1;
+    const atual = temporadaAtualDaObra(obra);
+    // O número contado do começo (obra de uma temporada só, ou temporada
+    // fixa) ou contado dentro da temporada atual (obra com mapa).
+    let temporada: number | null;
+    if (episodioNaObra(obra, null, numero) === proximo) temporada = null;
+    else if (obra.volumes.length > 1 && episodioNaObra(obra, atual, numero) === proximo) {
+      temporada = atual;
+    } else continue;
+    if (obra.lastChapter !== null && proximo > obra.lastChapter) continue;
+    if (obra.tmdbId && temDuracao) {
+      const ep = episodios.find(
+        (e) =>
+          e.tmdbId === obra.tmdbId &&
+          e.temporada === (temporada ?? temporadaFixaDe(obra) ?? 1) &&
+          e.episodio === numero
+      );
+      if (ep && !duracaoCompativel(a.duracaoMs, ep.duracaoMin, TOLERANCIA_EXATA_MS)) continue;
+    }
+    achadas.push({ obra, temporada });
+  }
+  if (achadas.length === 0) return null;
+  if (achadas.length > 1) return { situacao: "varias", obras: achadas.map((x) => x.obra) };
+  const { obra, temporada } = achadas[0]!;
+  return {
+    situacao: "resolvido",
+    obra,
+    temporada,
+    episodio: numero,
+    certeza: "catalogo-provavel",
+    motivo: "Próximo episódio de um anime que você está vendo",
+  };
+}
+
 // Caso C — Crunchyroll e apps só com `tituloDoEpisodio` + `idNoStreaming`.
 // Prioridades: 1) vínculo salvo por `idNoStreaming`; 2) título exato em
 // animes "lendo"; 3) título exato em animes na fila ou em pausa; 4) título
-// aproximado + duração em animes "lendo" (catalogo-provavel).
+// aproximado + duração em animes "lendo" (catalogo-provavel); 5) o número
+// publicado ("Episódio 11") sendo o próximo de um anime "lendo"; 6) o
+// próximo episódio de um anime "lendo" com título ainda provisório no
+// catálogo.
 export function resolverCrunchyroll<O extends ObraParaCasar>(
   a: OQueTocou,
   obras: readonly O[],
@@ -689,19 +809,21 @@ export function resolverCrunchyroll<O extends ObraParaCasar>(
     }
   }
 
-  if (!a.tituloDoEpisodio) return { situacao: "nao-encontrado" };
-  const alvo = normalizar(a.tituloDoEpisodio);
-  if (!alvo) return { situacao: "nao-encontrado" };
-
   const animesLendo = obras.filter((o) => o.status === "lendo" && o.tipo === "anime");
   const animesNaFila = obras.filter(
     (o) => (o.status === "comecar" || o.status === "em_pausa") && o.tipo === "anime"
   );
+  const alvo = a.tituloDoEpisodio ? normalizar(a.tituloDoEpisodio) : "";
 
+  const peloTitulo = alvo
+    ? (resolverCrunchyrollExato(a, animesLendo, episodios, alvo) ??
+      resolverCrunchyrollExato(a, animesNaFila, episodios, alvo) ??
+      resolverCrunchyrollAproximado(a, animesLendo, episodios, alvo))
+    : null;
   return (
-    resolverCrunchyrollExato(a, animesLendo, episodios, alvo) ??
-    resolverCrunchyrollExato(a, animesNaFila, episodios, alvo) ??
-    resolverCrunchyrollAproximado(a, animesLendo, episodios, alvo) ?? {
+    peloTitulo ??
+    resolverPeloProximoNumero(a, animesLendo, episodios) ??
+    (alvo ? resolverCrunchyrollProximo(a, animesLendo, episodios) : null) ?? {
       situacao: "nao-encontrado",
     }
   );
@@ -770,7 +892,7 @@ export function casarPorCatalogo<O extends ObraParaCasar>(
   }
 
   // Sem série nem T:E (Crunchyroll e apps só com título do episódio / idNoStreaming)
-  if (!a.serie && (a.tituloDoEpisodio || a.idNoStreaming)) {
+  if (!a.serie && (a.tituloDoEpisodio || a.idNoStreaming || a.episodio !== null)) {
     const res = resolverCrunchyroll(a, obras, episodiosLocais, contexto?.vinculos ?? []);
     return paraCasamento(a, res, base);
   }

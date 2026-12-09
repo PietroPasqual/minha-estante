@@ -68,6 +68,8 @@ export function podeBuscarEpisodioNoCatalogo(
   if (base.situacao === "sem-nome") {
     if (!a.serie && a.temporada !== null && a.episodio !== null) return true;
     if (!a.serie && a.tituloDoEpisodio && a.tituloDoEpisodio.trim()) return true;
+    // Crunchyroll com "Episódio 11" e nada mais: só o número.
+    if (!a.serie && a.temporada === null && a.episodio !== null) return true;
   }
   return false;
 }
@@ -657,7 +659,7 @@ export async function buscarCatalogoSobDemanda(
         break;
       }
     }
-  } else if (!a.serie && a.tituloDoEpisodio) {
+  } else if (!a.serie && (a.tituloDoEpisodio || a.episodio !== null)) {
     // Crunchyroll / app só com título do episódio: temporada atual dos animes
     // em "lendo"; se eles não resolverem, os da fila e os em pausa.
     const grupos = [
