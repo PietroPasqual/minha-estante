@@ -102,6 +102,10 @@ export type TmdbObraLocal = {
   tmdbId: string | null;
   aliases: string[];
   atualizadoEm: number;
+  // O nome pesquisado no TMDB (null quando o id veio da mídia, ou em linha
+  // gravada antes de a coluna existir). Um "não achei" só vale para o
+  // mesmo nome: se a busca muda, pesquisa de novo.
+  termo?: string | null;
 };
 
 export type StatusDoVisto = "pendente" | "marcado" | "dispensado";
@@ -204,6 +208,12 @@ export function criarRepositorioDeAssistindo(
     );
     if (colsVinculos.length > 0 && !colsVinculos.some((c) => c.name === "episodio")) {
       await banco.executar("alter table assistindo_vinculos add column episodio integer");
+    }
+    const colsTmdbObras = await banco.todas<{ name: string }>(
+      "pragma table_info(catalogo_tmdb_obras)"
+    );
+    if (!colsTmdbObras.some((c) => c.name === "termo")) {
+      await banco.executar("alter table catalogo_tmdb_obras add column termo text");
     }
     await limparAntigos();
   }
@@ -480,8 +490,9 @@ export function criarRepositorioDeAssistindo(
       tmdb_id: string | null;
       aliases: string;
       atualizado_em: number;
+      termo: string | null;
     }>(
-      `select obra_id, tmdb_id, aliases, atualizado_em
+      `select obra_id, tmdb_id, aliases, atualizado_em, termo
        from catalogo_tmdb_obras
        where user_id = ?`,
       [userId]
@@ -502,6 +513,7 @@ export function criarRepositorioDeAssistindo(
         tmdbId: l.tmdb_id ?? null,
         aliases,
         atualizadoEm: l.atualizado_em,
+        termo: l.termo ?? null,
       });
     }
     return mapa;
@@ -509,21 +521,34 @@ export function criarRepositorioDeAssistindo(
 
   async function salvarTmdbObras(
     userId: string,
-    itens: readonly { obraId: string; tmdbId: string | null; aliases: readonly string[] }[],
+    itens: readonly {
+      obraId: string;
+      tmdbId: string | null;
+      aliases: readonly string[];
+      termo?: string | null;
+    }[],
     momento = agora()
   ): Promise<void> {
     if (itens.length === 0) return;
     await banco.transacao(async () => {
       for (const item of itens) {
         await banco.executar(
-          `insert into catalogo_tmdb_obras (obra_id, user_id, tmdb_id, aliases, atualizado_em)
-           values (?, ?, ?, ?, ?)
+          `insert into catalogo_tmdb_obras (obra_id, user_id, tmdb_id, aliases, atualizado_em, termo)
+           values (?, ?, ?, ?, ?, ?)
            on conflict(obra_id) do update set
              user_id = excluded.user_id,
              tmdb_id = excluded.tmdb_id,
              aliases = excluded.aliases,
-             atualizado_em = excluded.atualizado_em`,
-          [item.obraId, userId, item.tmdbId, JSON.stringify(item.aliases), momento]
+             atualizado_em = excluded.atualizado_em,
+             termo = excluded.termo`,
+          [
+            item.obraId,
+            userId,
+            item.tmdbId,
+            JSON.stringify(item.aliases),
+            momento,
+            item.termo ?? null,
+          ]
         );
       }
     });

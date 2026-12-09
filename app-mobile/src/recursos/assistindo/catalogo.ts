@@ -202,15 +202,25 @@ async function resolverTmdbObras(
 ): Promise<boolean> {
   let buscas = 0;
   let alterou = false;
-  const paraSalvar: { obraId: string; tmdbId: string | null; aliases: string[] }[] = [];
+  const paraSalvar: {
+    obraId: string;
+    tmdbId: string | null;
+    aliases: string[];
+    termo?: string;
+  }[] = [];
 
   for (const obra of candidatas) {
     if (!TIPOS_COM_EPISODIO.has(obra.tipo)) continue;
     const salvo = tmdbObras.get(obra.id);
-    // Quem ficou sem id tenta de novo em um dia, e não em 30: a busca muda
-    // (o nome sem o "Season 2", dez/2026) e o TMDB ganha séries novas.
+    const termo = obra.name ? nomeBaseDaSerie(obra.name) : "";
+    // Quem ficou sem id tenta de novo em um dia, e não em 30 (o TMDB ganha
+    // séries novas) — e na hora, se o nome pesquisado mudou: o "não achei"
+    // de "Frieren: Beyond Journey’s End Season 2" não vale para "Frieren:
+    // Beyond Journey’s End" (medido em dez/2026, o app novo herdava o
+    // "não achei" do antigo).
     const validade = salvo?.tmdbId ? TTL_TMDB_OBRAS_MS : TTL_TMDB_SEM_ID_MS;
-    if (salvo && momento - salvo.atualizadoEm < validade) continue;
+    const mesmaBusca = Boolean(salvo?.tmdbId) || salvo?.termo === termo;
+    if (salvo && mesmaBusca && momento - salvo.atualizadoEm < validade) continue;
 
     const daMidia = obra.midiaId ? aliasesPorMidia.get(obra.midiaId) : undefined;
     if (daMidia?.tmdbId) {
@@ -229,10 +239,7 @@ async function resolverTmdbObras(
     if (!obra.name || obra.name.trim().length < 2) continue;
     buscas += 1;
 
-    const { data, error } = await fonte.invocar("buscar-tmdb", {
-      nome: nomeBaseDaSerie(obra.name),
-      tipo: "serie",
-    });
+    const { data, error } = await fonte.invocar("buscar-tmdb", { nome: termo, tipo: "serie" });
     if (error || !data || typeof data !== "object") continue;
 
     const resp = data as {
@@ -261,6 +268,7 @@ async function resolverTmdbObras(
       obraId: obra.id,
       tmdbId,
       aliases: [...aliases],
+      termo,
     };
     paraSalvar.push(registro);
     tmdbObras.set(obra.id, { ...registro, atualizadoEm: momento });
