@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BotaoQueroComecar } from "@/componentes/BotaoQueroComecar";
 import { Capa } from "@/componentes/Capa";
+import { Esqueleto } from "@/componentes/Esqueleto";
 import { entradaDaFolha, useMovimentoReduzido } from "@/design/acessibilidade";
 import { useTema } from "@/design/tema";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
@@ -118,7 +119,7 @@ export function FichaDaMidia({
             borderTopRightRadius: raio.medio,
             borderWidth: borda.padrao,
             borderColor: cor.ink,
-            paddingBottom: insercoes.bottom + espaco.padrao,
+            overflow: "hidden",
           }}
         >
           <ScrollView contentContainerStyle={{ padding: espaco.folgado, gap: espaco.padrao }}>
@@ -145,15 +146,15 @@ export function FichaDaMidia({
                 </Text>
                 {/* Toda nota diz de onde veio: a dos outros e a sua não se
                     substituem, e um "★ 8" solto não diria qual é qual. */}
-                {daComunidade ? <Text style={textoMenor}>{daComunidade.descricao}</Text> : null}
+                {daComunidade ? <SeloDeNota>{daComunidade.descricao}</SeloDeNota> : null}
                 {notaExterna && notaExterna.valor > 0 ? (
-                  <Text style={textoMenor}>
+                  <SeloDeNota>
                     Nota {fmtChap(Number(notaExterna.valor.toFixed(1)))} de 10 no{" "}
                     {notaExterna.fonte}
-                  </Text>
+                  </SeloDeNota>
                 ) : null}
                 {minhaNota !== null && minhaNota > 0 ? (
-                  <Text style={textoMenor}>Sua nota: ★ {fmtChap(minhaNota)} de 10</Text>
+                  <SeloDeNota>Sua nota: ★ {fmtChap(minhaNota)} de 10</SeloDeNota>
                 ) : null}
               </View>
             </View>
@@ -209,9 +210,15 @@ export function FichaDaMidia({
             {/* "Ainda sem descrição" NÃO é "não deu para buscar": o primeiro
                 é o catálogo incompleto, e não há o que tentar de novo. */}
             {estado.tipo === "carregando" ? (
-              <Text accessibilityRole="text" style={textoMenor}>
-                carregando detalhes…
-              </Text>
+              <View
+                accessible
+                accessibilityLabel="carregando detalhes…"
+                style={{ gap: espaco.apertado }}
+              >
+                <Esqueleto altura={14} arredondamento={raio.pequeno} />
+                <Esqueleto largura="92%" altura={14} arredondamento={raio.pequeno} />
+                <Esqueleto largura="64%" altura={14} arredondamento={raio.pequeno} />
+              </View>
             ) : null}
             {estado.tipo === "falhou" ? (
               <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}>
@@ -232,31 +239,80 @@ export function FichaDaMidia({
             {estado.tipo === "pronta" && !adulto && !sinopse ? (
               <Text style={textoMenor}>Esta obra ainda não tem descrição no catálogo.</Text>
             ) : null}
-
-            <View
-              style={{ flexDirection: "row", gap: espaco.apertado, justifyContent: "flex-end" }}
-            >
-              <Pressable
-                onPress={aoFechar}
-                accessibilityRole="button"
-                style={{
-                  minHeight: 44,
-                  justifyContent: "center",
-                  paddingHorizontal: espaco.padrao,
-                }}
-              >
-                <Text style={{ fontFamily: familias.corpoBold, color: cor.ink }}>Fechar</Text>
-              </Pressable>
-              <BotaoQueroComecar
-                titulo={titulo}
-                naEstante={naEstante}
-                aoAdicionar={aoAdicionar}
-                aoAbrir={aoAbrirNaEstante}
-              />
-            </View>
           </ScrollView>
+          <View
+            testID="rodape-da-ficha"
+            style={{
+              flexDirection: "row",
+              gap: espaco.apertado,
+              justifyContent: "flex-end",
+              alignItems: "center",
+              paddingHorizontal: espaco.folgado,
+              paddingTop: espaco.padrao,
+              paddingBottom: insercoes.bottom + espaco.padrao,
+              borderTopWidth: borda.fina,
+              borderTopColor: cor.linha,
+              backgroundColor: cor.paper,
+            }}
+          >
+            <Pressable
+              onPress={aoFechar}
+              accessibilityRole="button"
+              style={{
+                minHeight: 44,
+                justifyContent: "center",
+                paddingHorizontal: espaco.padrao,
+              }}
+            >
+              {({ pressed }) => (
+                <Text
+                  style={{
+                    fontFamily: familias.corpoBold,
+                    color: cor.ink,
+                    opacity: pressed ? 0.6 : 1,
+                  }}
+                >
+                  Fechar
+                </Text>
+              )}
+            </Pressable>
+            <BotaoQueroComecar
+              titulo={titulo}
+              naEstante={naEstante}
+              aoAdicionar={aoAdicionar}
+              aoAbrir={aoAbrirNaEstante}
+            />
+          </View>
         </View>
       </View>
     </Modal>
+  );
+}
+
+function SeloDeNota({ children }: { children: ReactNode }) {
+  const { cor } = useTema();
+  return (
+    <View
+      style={{
+        alignSelf: "flex-start",
+        minHeight: 24,
+        justifyContent: "center",
+        paddingHorizontal: espaco.apertado,
+        paddingVertical: 2,
+        borderRadius: raio.pequeno,
+        backgroundColor: cor.badgeRatingBg,
+      }}
+    >
+      <Text
+        style={{
+          fontFamily: familias.corpoSemibold,
+          fontSize: tipografia.meta.tamanho,
+          lineHeight: 18,
+          color: cor.badgeRatingInk,
+        }}
+      >
+        {children}
+      </Text>
+    </View>
   );
 }

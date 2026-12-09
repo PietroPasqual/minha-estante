@@ -917,6 +917,7 @@ const ItemObra = memo(function ItemObra({
         aoSegurar={onSegurar}
         novos={novos}
         ocultarStatus={ocultarStatus}
+        marcacao={selecionando ? marcada : undefined}
       />
     ) : modo === "grade" ? (
       <CartaoDeGrade
@@ -925,9 +926,15 @@ const ItemObra = memo(function ItemObra({
         aoAbrir={onAbrir}
         aoFavoritar={onFavoritar}
         aoSegurar={onSegurar}
+        marcacao={selecionando ? marcada : undefined}
       />
     ) : (
-      <Lombada obra={obra} aoAbrir={onAbrir} aoSegurar={onSegurar} />
+      <Lombada
+        obra={obra}
+        aoAbrir={onAbrir}
+        aoSegurar={onSegurar}
+        marcacao={selecionando ? marcada : undefined}
+      />
     );
 
   return selecionando ? (

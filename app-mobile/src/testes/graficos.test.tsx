@@ -1,8 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
-import { GraficoDeBarras, MapaDeCalor } from "@/componentes/Graficos";
+import { StyleSheet } from "react-native";
+
+import { GraficoDeBarras, MapaDeCalor, rotulosDeMes } from "@/componentes/Graficos";
 import { ProvedorDeTema } from "@/design/tema";
-import { cores } from "@/design/tokens";
+import { borda, cores } from "@/design/tokens";
+import { mapaDeCalor } from "@/nucleo/streak";
 
 // ---------- os gráficos das Estatísticas (ADR 0037) ----------
 const comTema = (no: React.ReactElement) => render(<ProvedorDeTema>{no}</ProvedorDeTema>);
@@ -86,6 +89,86 @@ describe("a cor das barras", () => {
       backgroundColor: cores[tema].red,
     });
   });
+});
+
+describe("a base e o destaque", () => {
+  it.each(["claro", "escuro"] as const)(
+    "no %s, as barras pousam numa linha fina na tinta, e o número do destaque vem em vermelho",
+    (tema) => {
+      render(
+        <ProvedorDeTema escolhaInicial={tema}>
+          <GraficoDeBarras
+            titulo="Teste"
+            barras={[
+              { chave: "vazia", rotulo: "a", valor: 0 },
+              { chave: "comum", rotulo: "b", valor: 2 },
+              { chave: "agora", rotulo: "c", valor: 5, destaque: true },
+            ]}
+          />
+        </ProvedorDeTema>
+      );
+      expect(StyleSheet.flatten(screen.getByTestId("base-das-barras").props.style)).toMatchObject({
+        borderBottomWidth: borda.fina,
+        borderBottomColor: cores[tema].ink,
+      });
+      expect(StyleSheet.flatten(screen.getByText("5").props.style).color).toBe(cores[tema].red);
+      expect(StyleSheet.flatten(screen.getByText("2").props.style).color).toBe(cores[tema].muted);
+      expect(screen.queryByTestId("barra-vazia")).toBeNull();
+    }
+  );
+});
+
+describe("os meses do mapa", () => {
+  const semanasDe = (hoje: string) => {
+    const dias = mapaDeCalor([], 182, hoje);
+    const semanas = [];
+    for (let i = 0; i < dias.length; i += 7) semanas.push(dias.slice(i, i + 7));
+    return semanas;
+  };
+
+  it.each(["2026-12-09", "2026-03-01", "2026-07-31"])(
+    "até %s, cada mês aparece uma vez, em ordem, na coluna da sua primeira semana",
+    (hoje) => {
+      const semanas = semanasDe(hoje);
+      const rotulos = rotulosDeMes(semanas);
+      const colunas = rotulos.flatMap((r, i) => (r ? [i] : []));
+      colunas.forEach((c) => {
+        expect(Number(semanas[c]![0]!.dia.slice(8, 10))).toBeLessThanOrEqual(7);
+      });
+      const nomes = colunas.map((c) => rotulos[c]);
+      expect(new Set(nomes).size).toBe(nomes.length);
+      colunas.slice(1).forEach((c, i) => expect(c - colunas[i]!).toBeGreaterThanOrEqual(4));
+    }
+  );
+
+  it("até 9 de dezembro, vão de julho a dezembro", () => {
+    expect(rotulosDeMes(semanasDe("2026-12-09")).filter(Boolean)).toEqual([
+      "jul",
+      "ago",
+      "set",
+      "out",
+      "nov",
+      "dez",
+    ]);
+  });
+
+  it.each(["claro", "escuro"] as const)(
+    "no %s, só o quadrado de hoje tem a borda na tinta",
+    (tema) => {
+      render(
+        <ProvedorDeTema escolhaInicial={tema}>
+          <MapaDeCalor dias={mapaDeCalor([], 182, "2026-12-09")} />
+        </ProvedorDeTema>
+      );
+      const hoje = screen.getAllByTestId("mapa-hoje");
+      expect(hoje).toHaveLength(1);
+      expect(StyleSheet.flatten(hoje[0]!.props.style)).toMatchObject({
+        borderWidth: borda.fina,
+        borderColor: cores[tema].ink,
+      });
+      expect(screen.getByText("dez", { includeHiddenElements: true })).toBeTruthy();
+    }
+  );
 });
 
 describe("o mapa", () => {

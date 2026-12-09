@@ -1,8 +1,12 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { ScrollView, StyleSheet } from "react-native";
+import type { ReactTestInstance } from "react-test-renderer";
 
 import { BotaoQueroComecar } from "@/componentes/BotaoQueroComecar";
+import { Esqueleto } from "@/componentes/Esqueleto";
 import { FichaDaMidia, type EstadoDaFicha } from "@/componentes/FichaDaMidia";
 import { ProvedorDeTema } from "@/design/tema";
+import { cores } from "@/design/tokens";
 import type {
   FichaDaMidia as Ficha,
   FonteDaDescoberta,
@@ -152,7 +156,7 @@ describe("a ficha da mídia", () => {
   it("abre cheia com o que a lista sabia, enquanto o resto carrega", () => {
     montar({ tipo: "carregando" });
     expect(screen.getByText("Berserk")).toBeTruthy();
-    expect(screen.getByText("carregando detalhes…")).toBeTruthy();
+    expect(screen.getByLabelText("carregando detalhes…")).toBeTruthy();
     expect(screen.getByLabelText("Adicionar Berserk na Fila")).toBeTruthy();
   });
 
@@ -196,6 +200,37 @@ describe("a ficha da mídia", () => {
     montar({ tipo: "pronta", ficha: ficha() }, { nota: { media: "7.4", n: 12 }, minhaNota: 9 });
     expect(screen.getByText("Nota 7.4 de 10 entre 12 usuários do Estanty")).toBeTruthy();
     expect(screen.getByText("Sua nota: ★ 9 de 10")).toBeTruthy();
+  });
+
+  it("as notas são selos no amarelo das notas", () => {
+    montar({ tipo: "pronta", ficha: ficha() }, { nota: { media: "7.4", n: 12 }, minhaNota: 9 });
+    for (const texto of ["Nota 7.4 de 10 entre 12 usuários do Estanty", "Sua nota: ★ 9 de 10"]) {
+      const selo = screen.getByText(texto);
+      expect(StyleSheet.flatten(selo.props.style).color).toBe(cores.claro.badgeRatingInk);
+      expect(StyleSheet.flatten(selo.parent!.parent!.props.style).backgroundColor).toBe(
+        cores.claro.badgeRatingBg
+      );
+    }
+  });
+
+  it("enquanto carrega, três linhas de esqueleto no lugar da sinopse", () => {
+    montar({ tipo: "carregando" });
+    const carregando = screen.getByLabelText("carregando detalhes…");
+    expect(carregando.findAllByType(Esqueleto)).toHaveLength(3);
+  });
+
+  it("Fechar e o botão de adicionar ficam fora da rolagem: a sinopse inteira não os empurra", () => {
+    montar({ tipo: "pronta", ficha: ficha() });
+    fireEvent.press(screen.getByText("Ler mais"));
+    const rodape = screen.getByTestId("rodape-da-ficha");
+    expect(within(rodape).getByText("Fechar")).toBeTruthy();
+    expect(within(rodape).getByLabelText("Adicionar Berserk na Fila")).toBeTruthy();
+    let no: ReactTestInstance | null = rodape;
+    while (no) {
+      expect(no.type).not.toBe(ScrollView);
+      no = no.parent;
+    }
+    expect(within(screen.UNSAFE_getByType(ScrollView)).queryByText("Fechar")).toBeNull();
   });
 
   it("na estante, o botão leva até a obra; Fechar fecha", () => {

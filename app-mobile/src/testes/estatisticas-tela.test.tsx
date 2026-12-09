@@ -4,7 +4,8 @@ import type { ReactTestInstance } from "react-test-renderer";
 
 import { Cartao } from "@/componentes/Cartao";
 import { ProvedorDeTema } from "@/design/tema";
-import { cores } from "@/design/tokens";
+import { borda, cores } from "@/design/tokens";
+import { Esqueleto } from "@/componentes/Esqueleto";
 import type { Leitura } from "@/nucleo/streak";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { sumiu } from "@/testes/esperar";
@@ -170,6 +171,19 @@ beforeEach(() => {
 
 afterEach(() => {
   jest.useRealTimers();
+});
+
+describe("o carregamento", () => {
+  it("é o desenho da tela em esqueleto, com o nome Carregando", async () => {
+    render(
+      <ProvedorDeTema>
+        <Estatisticas />
+      </ProvedorDeTema>
+    );
+    expect(screen.getByLabelText("Carregando")).toBeTruthy();
+    expect(screen.UNSAFE_getAllByType(Esqueleto).length).toBeGreaterThanOrEqual(4);
+    await waitFor(() => sumiu(screen.queryByLabelText("Carregando")));
+  });
 });
 
 describe("os números do topo", () => {
@@ -418,6 +432,29 @@ describe("os gêneros", () => {
     expect(JSON.parse(params.filtroTags)).toEqual(["Ação", "acao"]);
   });
 
+  it("cada gênero tem uma barra do tamanho dele, a do 1º em vermelho, e uma linha entre eles", async () => {
+    mockObras = [
+      obra({ id: "a", tags: ["Ação"], rating: 8 }),
+      obra({ id: "b", tags: ["Ação"], rating: 10 }),
+      obra({ id: "c", tags: ["Ação", "Drama"], rating: 6 }),
+      obra({ id: "d", tags: ["Ação"] }),
+    ];
+    await montar();
+    const barra = (genero: string) =>
+      StyleSheet.flatten(
+        screen.getAllByTestId(`barra-do-genero-${genero}`)[0]!.props.style as ViewStyle
+      );
+    expect(barra("Ação")).toMatchObject({ width: "100%", backgroundColor: cores.claro.red });
+    expect(barra("Drama")).toMatchObject({ width: "25%", backgroundColor: cores.claro.ink });
+    expect(screen.getAllByTestId("barra-do-genero-Ação")[1]!.props.style).toMatchObject({
+      width: "80%",
+    });
+    const estilo = (rotulo: string) =>
+      StyleSheet.flatten(screen.getByLabelText(rotulo).props.style as ViewStyle);
+    expect(estilo("1º: Ação, 4").borderTopWidth).toBe(0);
+    expect(estilo("2º: Drama, 1")).toMatchObject({ borderTopWidth: borda.fina, minHeight: 44 });
+  });
+
   it("sem três avaliadas num gênero, a lista de melhores explica o porquê", async () => {
     mockObras = [obra({ tags: ["Drama"], rating: 9 }), obra({ id: "x", tags: ["Drama"] })];
     await montar();
@@ -536,6 +573,19 @@ describe("as conquistas", () => {
     expect(cartaoDe(rotulo(/^Colecionador\./))?.props.discreto).toBe(true);
     const trilha = screen.getByTestId("progresso-colecionador").parent as ReactTestInstance;
     expect(StyleSheet.flatten(trilha.props.style as ViewStyle).borderWidth).toBeUndefined();
+  });
+
+  it("a feita tem a faixa dourada; a trancada não, e não fica apagada", async () => {
+    mockObras = [obra()];
+    await montar();
+    await waitFor(() => expect(screen.getByText(/^Conquistas · /)).toBeTruthy());
+    const faixa = (id: string) =>
+      StyleSheet.flatten(screen.getByTestId(`faixa-${id}`).props.style as ViewStyle);
+    expect(faixa("primeira-pagina")).toMatchObject({ width: 4, backgroundColor: cores.claro.gold });
+    expect(faixa("colecionador")).toMatchObject({ width: 4, backgroundColor: "transparent" });
+    expect(
+      StyleSheet.flatten(rotulo(/^Colecionador\./).props.style as ViewStyle).opacity
+    ).toBeUndefined();
   });
 
   it("o placar, a feita e a trancada com o quanto falta", async () => {

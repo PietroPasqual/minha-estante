@@ -1,9 +1,13 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
-import { Linking, StyleSheet } from "react-native";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { Dimensions, Linking, StyleSheet } from "react-native";
+import type { ReactTestInstance } from "react-test-renderer";
 
+import { Capa } from "@/componentes/Capa";
+import { Cartao } from "@/componentes/Cartao";
+import { Esqueleto } from "@/componentes/Esqueleto";
 import { IconeLapis } from "@/componentes/Icones";
 import { ProvedorDeTema } from "@/design/tema";
-import { ALTURA_DO_CONTROLE, familias } from "@/design/tokens";
+import { ALTURA_DO_CONTROLE, borda, cores, familias } from "@/design/tokens";
 import { criarSessaoLeitura } from "@/nucleo/sessaoLeitura";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { criarRepositorioDaSessao, type RepositorioDaSessao } from "@/recursos/sessao/repositorio";
@@ -301,5 +305,81 @@ describe("ler agora", () => {
   it("obra finalizada não tem 'Ler agora': o caminho é o Reler", async () => {
     await abrir({ status: "finalizado", chapter: 380 });
     expect(screen.queryByRole("button", { name: "Ler agora" })).toBeNull();
+  });
+});
+
+describe("o acabamento da página (Fase 2, passo 2)", () => {
+  const cartaoDe = (no: ReactTestInstance) => {
+    let atual: ReactTestInstance | null = no;
+    while (atual && atual.type !== Cartao) atual = atual.parent;
+    return atual;
+  };
+
+  it("o esqueleto da capa tem o tamanho da capa, e a página não pula ao carregar", async () => {
+    let soltar: (o: Obra) => void = () => undefined;
+    mockRepo.porId.mockReturnValue(new Promise<Obra>((r) => (soltar = r)));
+    render(
+      <ProvedorDeTema>
+        <Detalhe />
+      </ProvedorDeTema>
+    );
+    const { largura, altura } = screen.UNSAFE_getAllByType(Esqueleto)[0]!.props as {
+      largura: number;
+      altura: number;
+    };
+    await act(async () => soltar(obra()));
+    await screen.findByText("Editar a obra");
+    expect(screen.UNSAFE_getByType(Capa).props).toMatchObject({ largura, altura });
+  });
+
+  it("a barra de progresso enche na cor do status, e some sem o total", async () => {
+    await abrir({ chapter: 95, lastChapter: 380, status: "em_pausa" });
+    expect(
+      screen.getByRole("progressbar", { name: "Progresso da obra" }).props.accessibilityValue
+    ).toMatchObject({ now: 25 });
+    expect(StyleSheet.flatten(screen.getByTestId("progresso-da-obra").props.style)).toMatchObject({
+      width: "25%",
+      backgroundColor: cores.claro.purple,
+    });
+    screen.unmount();
+    await abrir({ lastChapter: null });
+    expect(screen.queryByRole("progressbar", { name: "Progresso da obra" })).toBeNull();
+  });
+
+  it("cada tag é um selo, e não uma frase com pontos", async () => {
+    await abrir({ tags: ["Ação", "Fantasia"] });
+    expect(screen.getByText("Ação")).toBeTruthy();
+    expect(screen.getByText("Fantasia")).toBeTruthy();
+    expect(screen.queryByText("Ação · Fantasia")).toBeNull();
+  });
+
+  it("o histórico é um cartão que só informa, com uma linha entre os dias", async () => {
+    mockRepo.leituras.todasDaObra.mockResolvedValueOnce([
+      { delta: 3, created_at: "2026-12-08T15:00:00" },
+      { delta: 2, created_at: "2026-12-07T15:00:00" },
+    ] as never);
+    await abrir();
+    const primeiro = await screen.findByText(/\+3 cap\./);
+    const segundo = screen.getByText(/\+2 cap\./);
+    const cartao = cartaoDe(primeiro);
+    expect(cartao?.props.discreto).toBe(true);
+    expect(cartaoDe(segundo)).toBe(cartao);
+    expect(StyleSheet.flatten(segundo.parent!.parent!.props.style)).toMatchObject({
+      borderTopWidth: borda.fina,
+    });
+  });
+
+  it("Arquivar e Apagar ficam lado a lado depois de um divisor; com a fonte grande, um embaixo do outro", async () => {
+    const tela = Dimensions.get("window");
+    try {
+      Dimensions.set({ window: { ...tela, fontScale: 1 } });
+      await abrir();
+      const zona = () => StyleSheet.flatten(screen.getByTestId("arquivar-e-apagar").props.style);
+      expect(zona()).toMatchObject({ flexDirection: "row", borderTopWidth: borda.fina });
+      act(() => Dimensions.set({ window: { ...tela, fontScale: 1.5 } }));
+      expect(zona().flexDirection).toBe("column");
+    } finally {
+      act(() => Dimensions.set({ window: tela }));
+    }
   });
 });
