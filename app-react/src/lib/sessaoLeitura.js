@@ -269,11 +269,13 @@ export function descontarAusencia(sessao, agora = Date.now()) {
 // conta: o capítulo de agora menos o de quando a obra entrou na sessão.
 // Guardá-lo na sessão é o que faz a conta sobreviver à recarga da página.
 //
-// Obra sem capítulo numérico não deixa ponto de partida — e trocar de
-// obra apaga o da anterior, que deixaria a conta da nova errada.
+// Obra ainda sem capítulo (`chapter` vazio) parte do zero, que é o que a
+// tela mostra e de onde o "+" conta. Capítulo que não é número não deixa
+// ponto de partida — e trocar de obra sempre apaga o da anterior, que
+// deixaria a conta da nova errada.
 export function pendurarObra(sessao, obra) {
   const { capituloInicial: _anterior, ...resto } = sessao;
-  const capitulo = obra?.chapter == null || obra.chapter === "" ? NaN : Number(obra.chapter);
+  const capitulo = obra?.chapter == null || obra.chapter === "" ? 0 : Number(obra.chapter);
   const comObra = { ...resto, obraId: String(obra.id) };
   return Number.isFinite(capitulo) && capitulo >= 0
     ? { ...comObra, capituloInicial: capitulo }

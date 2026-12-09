@@ -350,12 +350,18 @@ const penduradas = [
   ["obra com capítulo", criarSessaoLeitura(null, 0, "u1"), { id: "a", chapter: 29 }],
   ["capítulo zero também é partida", criarSessaoLeitura(null, 0, "u1"), { id: "a", chapter: 0 }],
   ["capítulo quebrado", criarSessaoLeitura(null, 0, "u1"), { id: "a", chapter: 12.5 }],
-  ["obra sem capítulo", criarSessaoLeitura(null, 0, "u1"), { id: "a" }],
+  ["obra ainda sem capítulo parte do zero", criarSessaoLeitura(null, 0, "u1"), { id: "a" }],
+  ["capítulo vazio também", criarSessaoLeitura(null, 0, "u1"), { id: "a", chapter: "" }],
   ["capítulo negativo não é partida", criarSessaoLeitura(null, 0, "u1"), { id: "a", chapter: -1 }],
   [
-    "trocar apaga a partida da anterior",
+    "trocar para obra sem capítulo parte do zero",
     { ...criarSessaoLeitura("a", 0, "u1"), capituloInicial: 29 },
     { id: "b", chapter: null },
+  ],
+  [
+    "capítulo que não é número apaga a partida da anterior",
+    { ...criarSessaoLeitura("a", 0, "u1"), capituloInicial: 29 },
+    { id: "b", chapter: "abc" },
   ],
   [
     "trocar troca a partida",

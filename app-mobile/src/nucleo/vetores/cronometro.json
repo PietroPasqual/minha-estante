@@ -3847,7 +3847,8 @@
               "pausedAt": null,
               "endsAt": null,
               "restantePausadoMs": null
-            }
+            },
+            "capituloInicial": 0
           },
           "troca": null,
           "evento": null,
@@ -3877,7 +3878,8 @@
               "pausedAt": null,
               "endsAt": null,
               "restantePausadoMs": null
-            }
+            },
+            "capituloInicial": 0
           },
           "troca": null,
           "evento": null,
@@ -3907,7 +3909,8 @@
               "pausedAt": null,
               "endsAt": null,
               "restantePausadoMs": null
-            }
+            },
+            "capituloInicial": 0
           },
           "troca": null,
           "evento": null,
@@ -3937,7 +3940,8 @@
               "pausedAt": null,
               "endsAt": null,
               "restantePausadoMs": null
-            }
+            },
+            "capituloInicial": 0
           },
           "troca": "o2",
           "evento": null,
@@ -3967,7 +3971,8 @@
               "pausedAt": null,
               "endsAt": null,
               "restantePausadoMs": null
-            }
+            },
+            "capituloInicial": 0
           },
           "troca": null,
           "evento": null,
@@ -3997,7 +4002,8 @@
               "pausedAt": null,
               "endsAt": null,
               "restantePausadoMs": null
-            }
+            },
+            "capituloInicial": 0
           },
           "troca": "o2",
           "evento": null,
@@ -4027,7 +4033,8 @@
               "pausedAt": null,
               "endsAt": null,
               "restantePausadoMs": null
-            }
+            },
+            "capituloInicial": 0
           },
           "troca": null,
           "evento": null,
@@ -4145,7 +4152,8 @@
               "pausedAt": null,
               "endsAt": null,
               "restantePausadoMs": null
-            }
+            },
+            "capituloInicial": 0
           },
           "troca": null,
           "evento": null,
@@ -4175,7 +4183,8 @@
               "pausedAt": null,
               "endsAt": null,
               "restantePausadoMs": null
-            }
+            },
+            "capituloInicial": 0
           },
           "troca": null,
           "evento": null,
@@ -5158,7 +5167,8 @@
               "pausedAt": null,
               "endsAt": null,
               "restantePausadoMs": null
-            }
+            },
+            "capituloInicial": 0
           },
           "troca": null,
           "evento": null,
@@ -6405,7 +6415,7 @@
       }
     },
     {
-      "nome": "obra sem capítulo",
+      "nome": "obra ainda sem capítulo parte do zero",
       "sessao": {
         "versao": 1,
         "obraId": null,
@@ -6455,7 +6465,64 @@
           "pausedAt": null,
           "endsAt": null,
           "restantePausadoMs": null
+        },
+        "capituloInicial": 0
+      }
+    },
+    {
+      "nome": "capítulo vazio também",
+      "sessao": {
+        "versao": 1,
+        "obraId": null,
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
         }
+      },
+      "obra": {
+        "id": "a",
+        "chapter": ""
+      },
+      "resultado": {
+        "versao": 1,
+        "obraId": "a",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "capituloInicial": 0
       }
     },
     {
@@ -6514,7 +6581,7 @@
       }
     },
     {
-      "nome": "trocar apaga a partida da anterior",
+      "nome": "trocar para obra sem capítulo parte do zero",
       "sessao": {
         "versao": 1,
         "obraId": "a",
@@ -6543,6 +6610,63 @@
       "obra": {
         "id": "b",
         "chapter": null
+      },
+      "resultado": {
+        "versao": 1,
+        "obraId": "b",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "capituloInicial": 0
+      }
+    },
+    {
+      "nome": "capítulo que não é número apaga a partida da anterior",
+      "sessao": {
+        "versao": 1,
+        "obraId": "a",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "capituloInicial": 29
+      },
+      "obra": {
+        "id": "b",
+        "chapter": "abc"
       },
       "resultado": {
         "versao": 1,

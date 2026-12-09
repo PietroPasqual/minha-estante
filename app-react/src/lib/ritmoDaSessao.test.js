@@ -3,8 +3,11 @@ import {
   metasDaSessao,
   progressoDaMeta,
   resumoDaSessao,
+  ritmoCurto,
   ritmoDaSessao,
   saltoDaSessao,
+  relogioDaSessao,
+  tempoDaSessao,
 } from "./ritmoDaSessao";
 
 describe("ritmoDaSessao", () => {
@@ -77,5 +80,61 @@ describe("progressoDaMeta", () => {
     expect(progressoDaMeta(3, null)).toBeNull();
     expect(progressoDaMeta(3, 0)).toBeNull();
     expect(progressoDaMeta(3, "abc")).toBeNull();
+  });
+});
+
+// ---------- o recibo de fim de sessão ----------
+describe("ritmoCurto", () => {
+  it("o terceiro número do recibo, com o arredondamento da frase", () => {
+    expect(ritmoCurto(31, 5, "cap.")).toBe("≈ 6,2 min/cap");
+    expect(ritmoCurto(45, 3, "ep.")).toBe("≈ 15 min/ep");
+    expect(ritmoCurto(20, 40, "pág.")).toBe("≈ 0,5 min/pág");
+  });
+
+  it.each([
+    ["sem minuto inteiro", 0, 5, "cap."],
+    ["sem avanço", 31, 0, "cap."],
+    ["avanço negativo", 31, -2, "cap."],
+    ["filme, que já conta em minutos", 90, 30, "min"],
+    ["sem unidade", 31, 5, ""],
+  ])("%s não tem ritmo", (_, minutos, lidos, unidade) => {
+    expect(ritmoCurto(minutos, lidos, unidade)).toBeNull();
+  });
+});
+
+describe("tempoDaSessao", () => {
+  it.each([
+    [0, "menos de 1 min"],
+    [59_999, "menos de 1 min"],
+    [60_000, "1 min"],
+    [31 * 60_000 + 7_000, "31 min"],
+    [60 * 60_000, "1 h"],
+    [65 * 60_000, "1 h 05 min"],
+    [-5, "menos de 1 min"],
+    ["abc", "menos de 1 min"],
+  ])("%s ms → %s", (ms, texto) => {
+    expect(tempoDaSessao(ms)).toBe(texto);
+  });
+});
+
+describe("o relógio da sessão", () => {
+  it("começa no zero, e não no um", () => {
+    expect(relogioDaSessao(0)).toBe("00:00");
+    expect(relogioDaSessao(300)).toBe("00:00");
+    expect(relogioDaSessao(999)).toBe("00:00");
+    expect(relogioDaSessao(1000)).toBe("00:01");
+  });
+
+  it("conta minutos e segundos, e horas quando chega nelas", () => {
+    expect(relogioDaSessao((18 * 60 + 42) * 1000 + 500)).toBe("18:42");
+    expect(relogioDaSessao(59 * 60_000 + 59_999)).toBe("59:59");
+    expect(relogioDaSessao(60 * 60_000)).toBe("01:00:00");
+    expect(relogioDaSessao((65 * 60 + 9) * 1000)).toBe("01:05:09");
+  });
+
+  it("valor que não é tempo vira zero", () => {
+    expect(relogioDaSessao(-5)).toBe("00:00");
+    expect(relogioDaSessao("abc")).toBe("00:00");
+    expect(relogioDaSessao(null)).toBe("00:00");
   });
 });

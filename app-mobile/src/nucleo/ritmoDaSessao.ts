@@ -81,3 +81,45 @@ export function progressoDaMeta(feito: unknown, meta: unknown): ProgressoDaMeta 
     batida: lidos >= alvo,
   };
 }
+
+// ---------- o recibo: o ritmo sem a frase ----------
+// "≈ 6,2 min/cap", o terceiro número do recibo de fim de sessão, com o
+// arredondamento da frase de cima. Filme conta em minutos, e "min por min"
+// não é ritmo de nada: ali o recibo mostra um traço.
+export function ritmoCurto(
+  minutos: unknown,
+  lidos: unknown,
+  unidade: string | null | undefined
+): string | null {
+  const tempo = Number(minutos);
+  const quantos = Number(lidos);
+  if (!(tempo > 0) || !(quantos > 0) || !unidade || unidade === "min") return null;
+  const porUnidade = tempo / quantos;
+  const arred = porUnidade >= 10 ? Math.round(porUnidade) : Math.round(porUnidade * 10) / 10;
+  return `≈ ${String(arred).replace(".", ",")} min/${unidade.replace(/\.$/, "")}`;
+}
+
+// ---------- o tempo da sessão, dito como se diz ----------
+// "31 min", "1 h 05 min": minuto inteiro, porque o recibo é o que a pessoa
+// lembra da sessão. Menos de um minuto é dito com todas as letras.
+export function tempoDaSessao(ms: unknown): string {
+  const minutos = Math.floor(Math.max(0, Number(ms) || 0) / 60000);
+  if (minutos < 1) return "menos de 1 min";
+  if (minutos < 60) return `${minutos} min`;
+  const horas = Math.floor(minutos / 60);
+  const resto = minutos % 60;
+  return resto ? `${horas} h ${String(resto).padStart(2, "0")} min` : `${horas} h`;
+}
+
+// ---------- o relógio da sessão, que começa no zero ----------
+// "00:00", "18:42", "01:05:09". O `formatarDuracao` dos cronômetros
+// arredonda para cima (o regressivo diz "00:01" até o último instante); o
+// progressivo arredonda para baixo, senão nasceria em "00:01".
+export function relogioDaSessao(ms: unknown): string {
+  const segundos = Math.floor(Math.max(0, Number(ms) || 0) / 1000);
+  const horas = Math.floor(segundos / 3600);
+  const dois = (n: number) => String(n).padStart(2, "0");
+  const resto = `${dois(Math.floor((segundos % 3600) / 60))}:${dois(segundos % 60)}`;
+  return horas ? `${dois(horas)}:${resto}` : resto;
+}
+

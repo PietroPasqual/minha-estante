@@ -166,9 +166,16 @@ describe("a obra pendurada guarda de onde partiu", () => {
     expect(s.capituloInicial).toBe(29);
   });
 
-  it("trocar para obra sem capítulo apaga o ponto de partida da anterior", () => {
+  it("obra ainda sem capítulo parte do zero, como a tela mostra", () => {
     const comA = pendurarObra(criarSessaoLeitura(null, 0), { id: "a", chapter: 29 });
-    const comB = pendurarObra(comA, { id: "b" });
+    expect(pendurarObra(comA, { id: "b" }).capituloInicial).toBe(0);
+    expect(pendurarObra(comA, { id: "b", chapter: null }).capituloInicial).toBe(0);
+    expect(pendurarObra(comA, { id: "b", chapter: "" }).capituloInicial).toBe(0);
+  });
+
+  it("capítulo que não é número apaga o ponto de partida da anterior", () => {
+    const comA = pendurarObra(criarSessaoLeitura(null, 0), { id: "a", chapter: 29 });
+    const comB = pendurarObra(comA, { id: "b", chapter: "abc" });
     expect(comB.obraId).toBe("b");
     expect("capituloInicial" in comB).toBe(false);
     expect("capituloInicial" in pendurarObra(comA, { id: "c", chapter: -1 })).toBe(false);

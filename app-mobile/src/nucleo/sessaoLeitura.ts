@@ -243,12 +243,13 @@ export function descontarAusencia(sessao: Sessao, agora: number): Sessao {
 }
 
 // O capítulo de partida da obra na sessão: "+5 cap." e o "cap. 29 → 34" do
-// recibo são o capítulo de agora menos este. Trocar de obra apaga o da
-// anterior; obra sem capítulo numérico não deixa um.
+// recibo são o capítulo de agora menos este. Obra ainda sem capítulo parte
+// do zero (é o que a tela mostra); capítulo que não é número não deixa
+// partida, e trocar de obra sempre apaga a da anterior.
 export function pendurarObra(sessao: Sessao, obra: ObraDaSessao): Sessao {
   const { capituloInicial: _anterior, ...resto } = sessao;
   const bruto: unknown = obra.chapter;
-  const capitulo = bruto == null || bruto === "" ? NaN : Number(bruto);
+  const capitulo = bruto == null || bruto === "" ? 0 : Number(bruto);
   const comObra: Sessao = { ...resto, obraId: String(obra.id) };
   return Number.isFinite(capitulo) && capitulo >= 0
     ? { ...comObra, capituloInicial: capitulo }

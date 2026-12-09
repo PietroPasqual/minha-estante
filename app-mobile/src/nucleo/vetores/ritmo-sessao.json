@@ -442,5 +442,177 @@
         "batida": false
       }
     }
+  ],
+  "curtos": [
+    {
+      "minutos": 31,
+      "lidos": 5,
+      "unidade": "cap.",
+      "ritmo": "≈ 6,2 min/cap"
+    },
+    {
+      "minutos": 45,
+      "lidos": 3,
+      "unidade": "ep.",
+      "ritmo": "≈ 15 min/ep"
+    },
+    {
+      "minutos": 20,
+      "lidos": 40,
+      "unidade": "pág.",
+      "ritmo": "≈ 0,5 min/pág"
+    },
+    {
+      "minutos": 10,
+      "lidos": 1,
+      "unidade": "cap.",
+      "ritmo": "≈ 10 min/cap"
+    },
+    {
+      "minutos": 9,
+      "lidos": 1,
+      "unidade": "cap.",
+      "ritmo": "≈ 9 min/cap"
+    },
+    {
+      "minutos": 7,
+      "lidos": 3,
+      "unidade": "vol.",
+      "ritmo": "≈ 2,3 min/vol"
+    },
+    {
+      "minutos": 0,
+      "lidos": 5,
+      "unidade": "cap.",
+      "ritmo": null
+    },
+    {
+      "minutos": 31,
+      "lidos": 0,
+      "unidade": "cap.",
+      "ritmo": null
+    },
+    {
+      "minutos": 31,
+      "lidos": -2,
+      "unidade": "cap.",
+      "ritmo": null
+    },
+    {
+      "minutos": 90,
+      "lidos": 30,
+      "unidade": "min",
+      "ritmo": null
+    },
+    {
+      "minutos": 31,
+      "lidos": 5,
+      "unidade": "",
+      "ritmo": null
+    },
+    {
+      "minutos": 31,
+      "lidos": 5,
+      "unidade": null,
+      "ritmo": null
+    },
+    {
+      "minutos": "31",
+      "lidos": "5",
+      "unidade": "cap.",
+      "ritmo": "≈ 6,2 min/cap"
+    }
+  ],
+  "tempos": [
+    {
+      "ms": 0,
+      "texto": "menos de 1 min"
+    },
+    {
+      "ms": 59999,
+      "texto": "menos de 1 min"
+    },
+    {
+      "ms": 60000,
+      "texto": "1 min"
+    },
+    {
+      "ms": 1867000,
+      "texto": "31 min"
+    },
+    {
+      "ms": 3599999,
+      "texto": "59 min"
+    },
+    {
+      "ms": 3600000,
+      "texto": "1 h"
+    },
+    {
+      "ms": 3900000,
+      "texto": "1 h 05 min"
+    },
+    {
+      "ms": 7500000,
+      "texto": "2 h 05 min"
+    },
+    {
+      "ms": -5,
+      "texto": "menos de 1 min"
+    },
+    {
+      "ms": "abc",
+      "texto": "menos de 1 min"
+    },
+    {
+      "ms": null,
+      "texto": "menos de 1 min"
+    }
+  ],
+  "relogios": [
+    {
+      "ms": 0,
+      "texto": "00:00"
+    },
+    {
+      "ms": 300,
+      "texto": "00:00"
+    },
+    {
+      "ms": 999,
+      "texto": "00:00"
+    },
+    {
+      "ms": 1000,
+      "texto": "00:01"
+    },
+    {
+      "ms": 1122500,
+      "texto": "18:42"
+    },
+    {
+      "ms": 3599999,
+      "texto": "59:59"
+    },
+    {
+      "ms": 3600000,
+      "texto": "01:00:00"
+    },
+    {
+      "ms": 3909000,
+      "texto": "01:05:09"
+    },
+    {
+      "ms": -5,
+      "texto": "00:00"
+    },
+    {
+      "ms": "abc",
+      "texto": "00:00"
+    },
+    {
+      "ms": null,
+      "texto": "00:00"
+    }
   ]
 }

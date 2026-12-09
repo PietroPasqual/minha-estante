@@ -2,7 +2,9 @@
 // Ver docs/decisoes/0007 e 0085. `lib/ritmoDaSessao.js` diz o ritmo em
 // palavras ("≈ 6 min por capítulo — nesse ritmo, o fim fica a ~28 h"), a
 // linha viva da sessão ("+4 cap. · 24 min · …"), o tamanho do salto e das
-// metas rápidas por tipo de obra, e quanto da meta já foi. O app porta tudo
+// metas rápidas por tipo de obra, quanto da meta já foi, e os números do
+// recibo de fim de sessão ("≈ 6,2 min/cap", "1 h 05 min") e o relógio da
+// sessão ("18:42", que começa no zero). O app porta tudo
 // em `src/nucleo/ritmoDaSessao.ts`: a frase tem de sair igual, vírgula por
 // vírgula.
 //
@@ -16,9 +18,12 @@ import { writeFileSync } from "node:fs";
 import {
   metasDaSessao,
   progressoDaMeta,
+  relogioDaSessao,
   resumoDaSessao,
+  ritmoCurto,
   ritmoDaSessao,
   saltoDaSessao,
+  tempoDaSessao,
 } from "/tmp/claude-0/web/ritmoDaSessao.js";
 
 // [minutos, antes, depois, total, unidadeLonga]
@@ -98,6 +103,56 @@ const progressos = [
   [0.5, 3],
 ].map(([feito, meta]) => ({ feito, meta, progresso: progressoDaMeta(feito, meta) }));
 
+// [minutos, lidos, unidade] — o terceiro número do recibo
+const curtos = [
+  [31, 5, "cap."],
+  [45, 3, "ep."],
+  [20, 40, "pág."],
+  [10, 1, "cap."],
+  [9, 1, "cap."],
+  [7, 3, "vol."],
+  [0, 5, "cap."],
+  [31, 0, "cap."],
+  [31, -2, "cap."],
+  [90, 30, "min"],
+  [31, 5, ""],
+  [31, 5, null],
+  ["31", "5", "cap."],
+].map(([minutos, lidos, unidade]) => ({
+  minutos,
+  lidos,
+  unidade,
+  ritmo: ritmoCurto(minutos, lidos, unidade),
+}));
+
+const tempos = [
+  0,
+  59_999,
+  60_000,
+  31 * 60_000 + 7_000,
+  59 * 60_000 + 59_999,
+  60 * 60_000,
+  65 * 60_000,
+  125 * 60_000,
+  -5,
+  "abc",
+  null,
+].map((ms) => ({ ms, texto: tempoDaSessao(ms) }));
+
+const relogios = [
+  0,
+  300,
+  999,
+  1_000,
+  (18 * 60 + 42) * 1_000 + 500,
+  59 * 60_000 + 59_999,
+  60 * 60_000,
+  (65 * 60 + 9) * 1_000,
+  -5,
+  "abc",
+  null,
+].map((ms) => ({ ms, texto: relogioDaSessao(ms) }));
+
 const saida = {
   gerado_de: "app-react/src/lib/ritmoDaSessao.js",
   gerado_em: new Date().toISOString().slice(0, 10),
@@ -105,6 +160,9 @@ const saida = {
   resumos,
   tipos,
   progressos,
+  curtos,
+  tempos,
+  relogios,
 };
 
 writeFileSync(
@@ -112,5 +170,7 @@ writeFileSync(
   JSON.stringify(saida, null, 2) + "\n"
 );
 console.log(
-  `ritmo-sessao.json: ${ritmos.length} ritmos, ${resumos.length} resumos, ${tipos.length} tipos, ${progressos.length} metas`
+  `ritmo-sessao.json: ${ritmos.length} ritmos, ${resumos.length} resumos, ${tipos.length} tipos, ` +
+    `${progressos.length} metas, ${curtos.length} ritmos curtos, ${tempos.length} tempos, ` +
+    `${relogios.length} relógios`
 );

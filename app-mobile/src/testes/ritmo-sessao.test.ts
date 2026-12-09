@@ -2,8 +2,11 @@ import {
   metasDaSessao,
   progressoDaMeta,
   resumoDaSessao,
+  ritmoCurto,
   ritmoDaSessao,
   saltoDaSessao,
+  relogioDaSessao,
+  tempoDaSessao,
 } from "@/nucleo/ritmoDaSessao";
 import vetores from "@/nucleo/vetores/ritmo-sessao.json";
 
@@ -50,6 +53,28 @@ describe("quanto da meta já foi", () => {
     "%s",
     (_, p) => {
       expect(progressoDaMeta(p.feito, p.meta)).toEqual(p.progresso);
+    }
+  );
+});
+
+describe("os números do recibo", () => {
+  it.each(vetores.curtos.map((c) => [JSON.stringify([c.minutos, c.lidos, c.unidade]), c] as const))(
+    "ritmo curto %s",
+    (_, c) => {
+      expect(ritmoCurto(c.minutos, c.lidos, c.unidade)).toBe(c.ritmo);
+    }
+  );
+
+  it.each(vetores.tempos.map((t) => [JSON.stringify(t.ms), t] as const))("tempo %s", (_, t) => {
+    expect(tempoDaSessao(t.ms)).toBe(t.texto);
+  });
+});
+
+describe("o relógio da sessão", () => {
+  it.each(vetores.relogios.map((r) => [JSON.stringify(r.ms), r] as const))(
+    "relógio %s",
+    (_, r) => {
+      expect(relogioDaSessao(r.ms)).toBe(r.texto);
     }
   );
 });
