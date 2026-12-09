@@ -353,8 +353,11 @@ se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
 - [ ] Entrar com a conta nova (estante vazia). **Deve:** a Home mostrar
       "Comece sem digitar" com as populares; tocar em três **deve** pô-las
       na Fila com capa, com o ✓, e a grade continuar aberta até o "Pronto".
+- [ ] O topo do cartão. **Deve:** dizer "Primeiros passos · 0 de 3" (no
+      iPhone, "de 2"), e cada passo se marcar ao acontecer.
 - [ ] Tocar em "10" na meta. **Deve:** a barra da semana passar a "/ 10",
-      e o site mostrar a mesma meta.
+      e o site mostrar a mesma meta. Sair e voltar à Home: o "10" **deve**
+      continuar marcado.
 - [ ] No Android, com um anime na estante e sem o acesso às notificações.
       **Deve:** aparecer "Marque episódios automaticamente"; "Agora não"
       **deve** sumir com ele de vez, inclusive depois de fechar o app.

@@ -34,7 +34,7 @@ import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import { filtrarObras } from "@/nucleo/filtros";
 import { ALVO_PADRAO } from "@/nucleo/meta";
 import { rotuloDoDia, ultimosProgressos } from "@/nucleo/progressos";
-import { resumirSemana, type Resumo } from "@/nucleo/resumo";
+import { alvoLembrado, resumirSemana, type Resumo } from "@/nucleo/resumo";
 import type { Sessao } from "@/nucleo/sessaoLeitura";
 import { fmtChap, tipoDe } from "@/nucleo/tipos";
 import { chaveDaMidia, indiceDaEstante, nomeDoTipo } from "@/nucleo/vinculo";
@@ -110,6 +110,15 @@ export default function Pilha() {
     versaoLidaRef.current = { userId, versao: versaoDaEstante(userId) };
     const repo = await obterRepositorio();
 
+    // A recarga do servidor é espaçada (`valeRecarregar`): voltando à Home
+    // dentro da janela, o alvo vem do que a última recarga, ou a escolha,
+    // deixou lembrado. Quem tem alvo lembrado já escolheu uma meta.
+    const lembrado = alvoLembrado(userId);
+    if (lembrado !== null) {
+      setAlvo(lembrado);
+      setMetaEscolhida((atual) => atual ?? lembrado);
+    }
+
     const local = async () => {
       const historia = await repo.leituras.desde(userId, JANELA_DA_HISTORIA);
       setResumo(resumirSemana(historia));
@@ -169,7 +178,12 @@ export default function Pilha() {
     // porque a rede caiu seria a mentira mais cara desta tela.
     try {
       const recarga = await recarregarHistoria(userId);
-      if (recarga?.alvo) setAlvo(recarga.alvo);
+      if (recarga?.alvo) {
+        const doServidor = recarga.alvo;
+        setAlvo(doServidor);
+        // Quem tem linha em `metas` já escolheu uma meta, aqui ou no site.
+        setMetaEscolhida((atual) => atual ?? doServidor);
+      }
       if (recarga && recarga.absorvidas > 0) await local();
     } catch (erro) {
       registrar.aviso("a história não recarregou; a tela segue com o que é local", erro);
@@ -336,6 +350,21 @@ export default function Pilha() {
     destaques.flatMap((d) => (indice.obraDe(d) ? [chaveDaMidia(d) ?? d.midia_id] : []))
   );
 
+  const noPrimeiroUso = (nenhumaObra === true || (comecando && destaques.length > 0)) && !sessao;
+  const passos = [
+    { rotulo: "Trazer sua primeira obra", feito: nenhumaObra === false },
+    { rotulo: "Escolher uma meta semanal", feito: metaEscolhida !== null },
+    ...(vistoAutomaticoDisponivel
+      ? [
+          {
+            rotulo: "Marcar episódios automaticamente",
+            feito: vistoComAcesso,
+            aoTocar: () => router.push("/assistindo"),
+          },
+        ]
+      : []),
+  ];
+
   return (
     <Tela titulo="Home" naAba comMarca ativa={focada} aoAtualizar={atualizar}>
       {aviso ? (
@@ -384,7 +413,7 @@ export default function Pilha() {
         />
       ) : null}
 
-      {(nenhumaObra === true || (comecando && destaques.length > 0)) && !sessao ? (
+      {noPrimeiroUso ? (
         <PrimeiroUso
           aoAdicionar={() => router.push("/obra/nova")}
           aoImportar={() => router.push("/importar")}
@@ -403,6 +432,7 @@ export default function Pilha() {
                 }
               : undefined
           }
+          passos={passos}
           meta={{
             alvos: ALVOS_RAPIDOS,
             escolhido: metaEscolhida,
@@ -411,7 +441,9 @@ export default function Pilha() {
         />
       ) : null}
 
-      {cabeConvite({
+      {/* No primeiro uso, o Visto Automático é um dos passos do cartão. */}
+      {!noPrimeiroUso &&
+      cabeConvite({
         disponivel: vistoAutomaticoDisponivel,
         acesso: vistoComAcesso,
         dispensado: conviteFora,

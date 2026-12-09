@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import { ProvedorDeTema } from "@/design/tema";
+import { esquecerRecargas, lembrarAlvo } from "@/nucleo/resumo";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { sumiu } from "@/testes/esperar";
 
@@ -146,6 +147,7 @@ const montar = () =>
 
 beforeEach(() => {
   jest.clearAllMocks();
+  esquecerRecargas();
   mockObras = [];
   mockAcesso = false;
   mockDispensado = false;
@@ -233,6 +235,46 @@ describe("comece sem digitar", () => {
     await screen.findByText("Em cima da mesa");
     sumiu(screen.queryByRole("header", { name: "Comece sem digitar" }));
     expect(mockRpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("os primeiros passos", () => {
+  it("cada passo se marca sozinho quando acontece", async () => {
+    montar();
+    expect(await screen.findByText("Primeiros passos · 0 de 3")).toBeTruthy();
+    const frieren = await screen.findByRole("button", { name: "Adicionar Frieren" });
+    await act(async () => {
+      fireEvent.press(frieren);
+    });
+    expect(await screen.findByLabelText("Feito: Trazer sua primeira obra")).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByRole("button", { name: "Meta de 20 por semana" }));
+    });
+    expect(screen.getByLabelText("Primeiros passos: 2 de 3 feitos")).toBeTruthy();
+    expect(screen.getByLabelText("Feito: Escolher uma meta semanal")).toBeTruthy();
+    // o anime na estante não traz o convite à parte: ele é o terceiro passo
+    sumiu(screen.queryByRole("header", { name: "Marque episódios automaticamente" }));
+    fireEvent.press(
+      screen.getByRole("button", { name: "Falta: Marcar episódios automaticamente" })
+    );
+    expect(mockPush).toHaveBeenCalledWith("/assistindo");
+  });
+
+  it("com o acesso já dado, o Visto Automático já vem feito", async () => {
+    mockAcesso = true;
+    montar();
+    expect(await screen.findByLabelText("Feito: Marcar episódios automaticamente")).toBeTruthy();
+    sumiu(screen.queryByRole("button", { name: /Marcar episódios automaticamente/ }));
+  });
+
+  it("a meta que já existe (escolhida aqui ou no site) vem marcada", async () => {
+    lembrarAlvo("ana", 20);
+    montar();
+    expect(
+      await screen.findByRole("button", { name: "Meta de 20 por semana", selected: true })
+    ).toBeTruthy();
+    expect(screen.getByText("/ 20")).toBeTruthy();
+    expect(screen.getByLabelText("Feito: Escolher uma meta semanal")).toBeTruthy();
   });
 });
 

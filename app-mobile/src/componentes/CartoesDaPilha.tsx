@@ -144,6 +144,12 @@ export type PopularDoInicio = {
   capa: string | null;
 };
 
+// ---------- os primeiros passos, com o quanto falta ----------
+// O checklist do `OnboardingInicial` da web: a obra, a meta e, no Android,
+// o Visto Automático. Cada passo se marca sozinho quando acontece, por
+// qualquer porta; o que tem atalho (o Visto Automático) é um botão.
+export type PassoDoInicio = { rotulo: string; feito: boolean; aoTocar?: () => void };
+
 export function PrimeiroUso({
   aoAdicionar,
   aoImportar,
@@ -152,6 +158,7 @@ export function PrimeiroUso({
   aoEscolher,
   aoConcluir,
   meta,
+  passos,
 }: {
   aoAdicionar: () => void;
   aoImportar?: () => void;
@@ -161,6 +168,7 @@ export function PrimeiroUso({
   // Só depois de a estante ter alguma obra, por qualquer porta.
   aoConcluir?: () => void;
   meta?: { alvos: readonly number[]; escolhido: number | null; aoEscolher: (n: number) => void };
+  passos?: readonly PassoDoInicio[];
 }) {
   const { cor } = useTema();
   const grade = populares && populares.length > 0 && aoEscolher ? populares : null;
@@ -175,6 +183,7 @@ export function PrimeiroUso({
         >
           {grade ? "Comece sem digitar" : "Sua pilha começa com uma obra"}
         </Text>
+        {passos && passos.length > 0 ? <PrimeirosPassos passos={passos} /> : null}
         <Text style={{ fontFamily: familias.corpo, fontSize: 16, lineHeight: 24, color: cor.ink }}>
           {grade
             ? "Toque no que você lê ou quer ler. Entra na Fila da sua estante na hora."
@@ -256,6 +265,106 @@ export function PrimeiroUso({
         ) : null}
       </View>
     </Cartao>
+  );
+}
+
+function PrimeirosPassos({ passos }: { passos: readonly PassoDoInicio[] }) {
+  const { cor } = useTema();
+  const feitos = passos.filter((p) => p.feito).length;
+  return (
+    <View style={{ gap: espaco.respiro }}>
+      <Text
+        accessibilityLabel={`Primeiros passos: ${feitos} de ${passos.length} feitos`}
+        style={{
+          fontFamily: familias.corpoBold,
+          fontSize: tipografia.meta.tamanho,
+          color: cor.muted,
+        }}
+      >
+        Primeiros passos · {feitos} de {passos.length}
+      </Text>
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={{
+          height: 6,
+          borderRadius: raio.pequeno,
+          backgroundColor: cor.surface2,
+          overflow: "hidden",
+        }}
+      >
+        <View
+          style={{
+            width: `${Math.round((feitos / passos.length) * 100)}%`,
+            height: "100%",
+            backgroundColor: feitos === passos.length ? cor.green : cor.red,
+          }}
+        />
+      </View>
+      {passos.map((passo, i) => {
+        const tocavel = !passo.feito && passo.aoTocar;
+        const linha = (
+          <>
+            <View
+              style={{
+                width: 22,
+                height: 22,
+                borderRadius: 11,
+                borderWidth: borda.padrao,
+                borderColor: passo.feito ? cor.green : cor.contorno,
+                backgroundColor: passo.feito ? cor.green : "transparent",
+                justifyContent: "center",
+                alignItems: "center",
+              }}
+            >
+              <Text
+                style={{
+                  fontFamily: familias.corpoBold,
+                  fontSize: 12,
+                  color: passo.feito ? cor.paper : cor.muted,
+                }}
+              >
+                {passo.feito ? "✓" : String(i + 1)}
+              </Text>
+            </View>
+            <Text
+              style={{
+                flex: 1,
+                fontFamily: passo.feito ? familias.corpo : familias.corpoSemibold,
+                fontSize: 14,
+                color: passo.feito ? cor.muted : cor.ink,
+                textDecorationLine: passo.feito ? "line-through" : "none",
+              }}
+            >
+              {passo.rotulo}
+            </Text>
+            {tocavel ? <IconeChevronDir tamanho={16} cor={cor.muted} /> : null}
+          </>
+        );
+        const estilo = {
+          flexDirection: "row" as const,
+          alignItems: "center" as const,
+          gap: espaco.apertado,
+          minHeight: tocavel ? 44 : 28,
+        };
+        const nome = `${passo.feito ? "Feito" : "Falta"}: ${passo.rotulo}`;
+        return tocavel ? (
+          <Pressable
+            key={passo.rotulo}
+            onPress={passo.aoTocar}
+            accessibilityRole="button"
+            accessibilityLabel={nome}
+            style={estilo}
+          >
+            {linha}
+          </Pressable>
+        ) : (
+          <View key={passo.rotulo} accessible accessibilityLabel={nome} style={estilo}>
+            {linha}
+          </View>
+        );
+      })}
+    </View>
   );
 }
 

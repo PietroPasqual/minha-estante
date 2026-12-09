@@ -53,6 +53,15 @@ vazia era um cartão de texto que levava a um formulário.
   módulo nativo, sem o acesso dado e com série, anime, dorama ou filme na
   estante. "Agora não" grava `assistindo:convite:<conta>` no `local`, que
   sai junto com as outras marcas ao apagar a conta.
+- **Os primeiros passos, com o quanto falta:** o cartão do primeiro uso
+  abre com "Primeiros passos · 1 de 3" e uma barra: trazer a primeira
+  obra, escolher a meta e, só no Android, marcar episódios
+  automaticamente. Cada passo se marca sozinho quando acontece, por
+  qualquer porta (a meta conta como escolhida quando já existe linha em
+  `metas`, escolhida aqui ou no site). O passo do Visto Automático é um
+  botão para o Assistindo, e o convite à parte não aparece enquanto o
+  cartão do primeiro uso está na tela — seriam dois convites para a mesma
+  coisa.
 
 ### A Estante vazia
 
@@ -63,6 +72,4 @@ vazia era um cartão de texto que levava a um formulário.
 
 - **Entrar com o Google** (Etapa 4): OAuth no Supabase e o peso no
   `orcamento.json`.
-- **Um checklist com progresso** ("1 de 3") como o da web: aqui os três
-  passos aparecem cada um no seu lugar, sem o contador.
 - A meta não tem fila: sem rede, a escolha volta e a pessoa tenta de novo.
