@@ -43,8 +43,20 @@ export const MAXIMO_MINUTOS_TIMER = 12 * 60;
 export const SESSAO_ANTIGA_MS = 24 * 60 * 60 * 1000;
 export const SESSAO_DESCARTAVEL_MS = 7 * 24 * 60 * 60 * 1000;
 
+// A meta rápida da sessão ("+5 nesta sessão") tem teto pelo mesmo motivo
+// do cronômetro: um número absurdo vindo do armazenamento não pode virar
+// uma barra que nunca enche. Mil cobre o livro de páginas e o filme de
+// minutos, que são as unidades grandes do app.
+export const MAXIMO_META_SESSAO = 1000;
+
 const numeroFinito = (valor) => Number.isFinite(Number(valor));
 const agoraValido = (valor) => (numeroFinito(valor) ? Number(valor) : Date.now());
+// `Number(null)` é 0, e 0 é finito: sem esta guarda, "sem pausa aberta"
+// (`null`) viraria "pausa aberta em 1970" e congelaria o relógio.
+const instante = (valor) =>
+  valor === null || valor === undefined || valor === "" || !numeroFinito(valor)
+    ? null
+    : Number(valor);
 
 export const timerInativo = () => ({
   estado: "inativo",
@@ -186,6 +198,96 @@ export function criarSessaoLeitura(obraId, agora = Date.now(), usuarioId = null)
   };
 }
 
+// ---------- o relógio DA SESSÃO, que só corre lendo ----------
+// Os dois cronômetros são regressivos e opcionais: sem nenhum ligado, a
+// tela parecia parada, e a pergunta mais simples — "há quanto tempo eu
+// estou lendo?" — não tinha resposta. Este é o relógio progressivo, e ele
+// é derivado como os outros: nada conta, tudo se subtrai.
+//
+// Ele corre só no estado "lendo". Pausar a sessão e fazer intervalo não
+// são leitura, e contá-los faria o ritmo do fim ("≈ 6 min por capítulo")
+// mentir na proporção do café.
+//
+// Os dois campos que ele usa são OPCIONAIS, e é isso que mantém a
+// `versao: 1`: uma sessão gravada antes deles não tem pausa registrada e
+// conta desde `criadaEm` — exatamente o que ela teria mostrado.
+//   `tempoPausadoMs`   o total das pausas já encerradas;
+//   `pausadaSessaoEm`  o instante em que a pausa em curso começou (ou null).
+export function decorridoDaSessao(sessao, agora = Date.now()) {
+  const inicio = instante(sessao?.criadaEm);
+  if (inicio === null) return 0;
+  const pausaAberta = instante(sessao.pausadaSessaoEm);
+  const ate = pausaAberta === null ? agoraValido(agora) : Math.min(agoraValido(agora), pausaAberta);
+  return Math.max(0, ate - inicio - Math.max(0, Number(sessao.tempoPausadoMs) || 0));
+}
+
+// ---------- toda troca de estado passa por aqui ----------
+// Sair de "lendo" abre uma pausa; voltar a ele a fecha, somando o tempo
+// parado. Entre dois estados parados (pausado ⇄ intervalo) a pausa é a
+// mesma e continua aberta — trocar de "pausado" para "intervalo" não é
+// voltar a ler.
+//
+// Um lugar só porque são seis ações que mudam o estado da sessão, e uma
+// que esquecesse de fechar a pausa deixaria o relógio congelado para
+// sempre.
+export function mudarEstadoDaSessao(sessao, estado, agora = Date.now()) {
+  const instanteAgora = agoraValido(agora);
+  const lendoAntes = sessao.estado === "lendo";
+  const lendoDepois = estado === "lendo";
+  if (lendoAntes === lendoDepois) return { ...sessao, estado };
+  if (lendoAntes) return { ...sessao, estado, pausadaSessaoEm: instanteAgora };
+  const inicioDaPausa = instante(sessao.pausadaSessaoEm);
+  const pausa = inicioDaPausa === null ? 0 : Math.max(0, instanteAgora - inicioDaPausa);
+  return {
+    ...sessao,
+    estado,
+    tempoPausadoMs: Math.max(0, Number(sessao.tempoPausadoMs) || 0) + pausa,
+    pausadaSessaoEm: null,
+  };
+}
+
+// ---------- "retomar" a sessão de ontem é retomar, e não recontar ----------
+// A sessão de mais de 24h volta perguntando (ver SESSAO_ANTIGA_MS). Quem
+// responde "Retomar" continua de onde parou — e onde parou é a última
+// gravação. Sem este desconto, a sessão que ficou "lendo" de um dia para
+// o outro voltaria com 30 horas no relógio e um ritmo de 300 min por
+// capítulo. Sessão parada não tem o que descontar: a pausa aberta já
+// cobre a ausência.
+export function descontarAusencia(sessao, agora = Date.now()) {
+  if (!sessao || sessao.estado !== "lendo") return sessao;
+  const desde = instante(sessao.atualizadaEm);
+  if (desde === null) return sessao;
+  return {
+    ...sessao,
+    tempoPausadoMs:
+      Math.max(0, Number(sessao.tempoPausadoMs) || 0) + Math.max(0, agoraValido(agora) - desde),
+  };
+}
+
+// ---------- de onde a obra partiu nesta sessão ----------
+// "+5 cap. nesta sessão" e o "cap. 29 → cap. 34" do recibo são a mesma
+// conta: o capítulo de agora menos o de quando a obra entrou na sessão.
+// Guardá-lo na sessão é o que faz a conta sobreviver à recarga da página.
+//
+// Obra sem capítulo numérico não deixa ponto de partida — e trocar de
+// obra apaga o da anterior, que deixaria a conta da nova errada.
+export function pendurarObra(sessao, obra) {
+  const { capituloInicial: _anterior, ...resto } = sessao;
+  const capitulo = obra?.chapter == null || obra.chapter === "" ? NaN : Number(obra.chapter);
+  const comObra = { ...resto, obraId: String(obra.id) };
+  return Number.isFinite(capitulo) && capitulo >= 0
+    ? { ...comObra, capituloInicial: capitulo }
+    : comObra;
+}
+
+// A meta rápida é um número inteiro de unidades (capítulos, páginas,
+// minutos). Fora disso não há meta: `null`.
+export function metaSessaoValida(valor) {
+  if (valor === null || valor === undefined || valor === "") return null;
+  const n = Number(valor);
+  return Number.isInteger(n) && n >= 1 && n <= MAXIMO_META_SESSAO ? n : null;
+}
+
 // ---------- o que vem do armazenamento não é confiável ----------
 // O localStorage é editável à mão, sobrevive a atualizações do app e
 // guarda o que uma versão anterior escreveu. Ler de lá sem conferir é
@@ -234,10 +336,58 @@ export function validarSessaoLeitura(valor, agora = Date.now()) {
   };
 
   return {
-    ...valor,
+    ...camposOpcionais(valor),
     limiteLeitura: validarTimer(valor.limiteLeitura),
     cronometroPausa: validarTimer(valor.cronometroPausa),
   };
+}
+
+// ---------- os campos que vieram depois ----------
+// O relógio da sessão, a meta e o capítulo de partida são opcionais: a
+// sessão gravada antes deles não os tem, e continua valendo sem eles. O
+// que se confere é o campo que EXISTE — estragado, ele sai sozinho, e a
+// sessão fica como se ele nunca tivesse sido gravado. A regra do resto da
+// validação vale aqui também: perder a sessão por um campo seria pior do
+// que perder o campo.
+function camposOpcionais(valor) {
+  const sessao = { ...valor };
+  const tem = (campo) => sessao[campo] !== undefined;
+  // Número de verdade e não negativo, ou o campo sai. `instante` primeiro
+  // porque `null >= 0` é verdade em JavaScript: a comparação sozinha
+  // deixaria um campo nulo passar por zero.
+  const naoNegativo = (campo) => {
+    const n = instante(sessao[campo]);
+    if (n !== null && n >= 0) sessao[campo] = n;
+    else delete sessao[campo];
+  };
+
+  if (tem("tempoPausadoMs")) naoNegativo("tempoPausadoMs");
+  if (tem("capituloInicial")) naoNegativo("capituloInicial");
+  if (tem("metaSessao") && sessao.metaSessao !== null) {
+    const meta = metaSessaoValida(sessao.metaSessao);
+    if (meta === null) delete sessao.metaSessao;
+    else sessao.metaSessao = meta;
+  }
+
+  // A pausa aberta não começa antes da sessão nem depois da última
+  // gravação — abrir a pausa É uma gravação. Sessão lendo não tem pausa
+  // aberta: o relógio dela ficaria parado com a leitura correndo.
+  const aberta = instante(sessao.pausadaSessaoEm);
+  if (sessao.estado === "lendo") {
+    if (tem("pausadaSessaoEm")) sessao.pausadaSessaoEm = null;
+  } else if (aberta !== null) {
+    sessao.pausadaSessaoEm = Math.min(
+      Number(sessao.atualizadaEm),
+      Math.max(Number(sessao.criadaEm), aberta)
+    );
+  } else {
+    // Parada sem o instante da pausa: a sessão foi gravada antes de o
+    // relógio existir, ou o campo estragou. A pausa começou no máximo na
+    // última gravação, e é lá que o relógio para — contá-la como leitura
+    // faria o relógio correr com a sessão pausada.
+    sessao.pausadaSessaoEm = Number(sessao.atualizadaEm);
+  }
+  return sessao;
 }
 
 export function restaurarSessaoLeitura(agora = Date.now()) {
