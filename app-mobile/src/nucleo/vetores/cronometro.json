@@ -1,10 +1,11 @@
 {
   "gerado_de": "app-react/src/lib/sessaoLeitura.js + app-react/src/store/sessaoLeituraSlice.js",
-  "gerado_em": "2026-10-01",
+  "gerado_em": "2026-12-09",
   "constantes": {
     "MAXIMO_MINUTOS_TIMER": 720,
     "SESSAO_ANTIGA_MS": 86400000,
-    "SESSAO_DESCARTAVEL_MS": 604800000
+    "SESSAO_DESCARTAVEL_MS": 604800000,
+    "MAXIMO_META_SESSAO": 1000
   },
   "formatacao": [
     {
@@ -147,11 +148,26 @@
       "minutos": 5,
       "inicio": 10000,
       "passos": [
-        ["pausar", 70000],
-        ["reconciliar", 9000000],
-        ["retomar", 9000000],
-        ["reconciliar", 9239999],
-        ["reconciliar", 9240000]
+        [
+          "pausar",
+          70000
+        ],
+        [
+          "reconciliar",
+          9000000
+        ],
+        [
+          "retomar",
+          9000000
+        ],
+        [
+          "reconciliar",
+          9239999
+        ],
+        [
+          "reconciliar",
+          9240000
+        ]
       ],
       "rastro": [
         {
@@ -226,9 +242,18 @@
       "minutos": 10,
       "inicio": 1000,
       "passos": [
-        ["reconciliar", 121000],
-        ["reconciliar", 601000],
-        ["mais5", 700000]
+        [
+          "reconciliar",
+          121000
+        ],
+        [
+          "reconciliar",
+          601000
+        ],
+        [
+          "mais5",
+          700000
+        ]
       ],
       "rastro": [
         {
@@ -277,12 +302,30 @@
       "minutos": 15,
       "inicio": 0,
       "passos": [
-        ["mais5", 60000],
-        ["pausar", 120000],
-        ["mais5", 180000],
-        ["retomar", 240000],
-        ["reconciliar", 3600000],
-        ["mais5", 3660000]
+        [
+          "mais5",
+          60000
+        ],
+        [
+          "pausar",
+          120000
+        ],
+        [
+          "mais5",
+          180000
+        ],
+        [
+          "retomar",
+          240000
+        ],
+        [
+          "reconciliar",
+          3600000
+        ],
+        [
+          "mais5",
+          3660000
+        ]
       ],
       "rastro": [
         {
@@ -370,9 +413,18 @@
       "minutos": 715,
       "inicio": 0,
       "passos": [
-        ["mais5", 0],
-        ["mais5", 0],
-        ["mais10", 0]
+        [
+          "mais5",
+          0
+        ],
+        [
+          "mais5",
+          0
+        ],
+        [
+          "mais10",
+          0
+        ]
       ],
       "rastro": [
         {
@@ -421,10 +473,22 @@
       "minutos": 25,
       "inicio": 0,
       "passos": [
-        ["cancelar", 60000],
-        ["retomar", 120000],
-        ["pausar", 120000],
-        ["mais5", 180000]
+        [
+          "cancelar",
+          60000
+        ],
+        [
+          "retomar",
+          120000
+        ],
+        [
+          "pausar",
+          120000
+        ],
+        [
+          "mais5",
+          180000
+        ]
       ],
       "rastro": [
         {
@@ -486,8 +550,14 @@
       "minutos": 1,
       "inicio": 0,
       "passos": [
-        ["pausar", 60000],
-        ["retomar", 120000]
+        [
+          "pausar",
+          60000
+        ],
+        [
+          "retomar",
+          120000
+        ]
       ],
       "rastro": [
         {
@@ -1294,6 +1364,550 @@
       "valor": null,
       "agora": 2000,
       "resultado": null
+    },
+    {
+      "nome": "relógio, meta e partida válidos voltam como número",
+      "valor": {
+        "versao": 1,
+        "obraId": "obra-1",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 1000,
+        "atualizadaEm": 1000,
+        "limiteLeitura": {
+          "estado": "em_andamento",
+          "duracaoMs": 300000,
+          "startedAt": 1000,
+          "pausedAt": null,
+          "endsAt": 301000,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "tempoPausadoMs": "500",
+        "metaSessao": "5",
+        "capituloInicial": 12
+      },
+      "agora": 2000,
+      "resultado": {
+        "versao": 1,
+        "obraId": "obra-1",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 1000,
+        "atualizadaEm": 1000,
+        "limiteLeitura": {
+          "estado": "em_andamento",
+          "duracaoMs": 300000,
+          "startedAt": 1000,
+          "pausedAt": null,
+          "endsAt": 301000,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "tempoPausadoMs": 500,
+        "metaSessao": 5,
+        "capituloInicial": 12
+      }
+    },
+    {
+      "nome": "meta nula é meta nenhuma, e fica",
+      "valor": {
+        "versao": 1,
+        "obraId": "obra-1",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 1000,
+        "atualizadaEm": 1000,
+        "limiteLeitura": {
+          "estado": "em_andamento",
+          "duracaoMs": 300000,
+          "startedAt": 1000,
+          "pausedAt": null,
+          "endsAt": 301000,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "metaSessao": null
+      },
+      "agora": 2000,
+      "resultado": {
+        "versao": 1,
+        "obraId": "obra-1",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 1000,
+        "atualizadaEm": 1000,
+        "limiteLeitura": {
+          "estado": "em_andamento",
+          "duracaoMs": 300000,
+          "startedAt": 1000,
+          "pausedAt": null,
+          "endsAt": 301000,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "metaSessao": null
+      }
+    },
+    {
+      "nome": "campos opcionais estragados saem sem levar a sessão",
+      "valor": {
+        "versao": 1,
+        "obraId": "obra-1",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 1000,
+        "atualizadaEm": 1000,
+        "limiteLeitura": {
+          "estado": "em_andamento",
+          "duracaoMs": 300000,
+          "startedAt": 1000,
+          "pausedAt": null,
+          "endsAt": 301000,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "tempoPausadoMs": -1,
+        "metaSessao": 0,
+        "capituloInicial": null
+      },
+      "agora": 2000,
+      "resultado": {
+        "versao": 1,
+        "obraId": "obra-1",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 1000,
+        "atualizadaEm": 1000,
+        "limiteLeitura": {
+          "estado": "em_andamento",
+          "duracaoMs": 300000,
+          "startedAt": 1000,
+          "pausedAt": null,
+          "endsAt": 301000,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        }
+      }
+    },
+    {
+      "nome": "meta acima do teto sai",
+      "valor": {
+        "versao": 1,
+        "obraId": "obra-1",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 1000,
+        "atualizadaEm": 1000,
+        "limiteLeitura": {
+          "estado": "em_andamento",
+          "duracaoMs": 300000,
+          "startedAt": 1000,
+          "pausedAt": null,
+          "endsAt": 301000,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "metaSessao": 1001,
+        "tempoPausadoMs": "x"
+      },
+      "agora": 2000,
+      "resultado": {
+        "versao": 1,
+        "obraId": "obra-1",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 1000,
+        "atualizadaEm": 1000,
+        "limiteLeitura": {
+          "estado": "em_andamento",
+          "duracaoMs": 300000,
+          "startedAt": 1000,
+          "pausedAt": null,
+          "endsAt": 301000,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        }
+      }
+    },
+    {
+      "nome": "sessão lendo não tem pausa aberta",
+      "valor": {
+        "versao": 1,
+        "obraId": "obra-1",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 1000,
+        "atualizadaEm": 1000,
+        "limiteLeitura": {
+          "estado": "em_andamento",
+          "duracaoMs": 300000,
+          "startedAt": 1000,
+          "pausedAt": null,
+          "endsAt": 301000,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "pausadaSessaoEm": 1500
+      },
+      "agora": 2000,
+      "resultado": {
+        "versao": 1,
+        "obraId": "obra-1",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 1000,
+        "atualizadaEm": 1000,
+        "limiteLeitura": {
+          "estado": "em_andamento",
+          "duracaoMs": 300000,
+          "startedAt": 1000,
+          "pausedAt": null,
+          "endsAt": 301000,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "pausadaSessaoEm": null
+      }
+    },
+    {
+      "nome": "sessão lendo com pausa nula fica igual",
+      "valor": {
+        "versao": 1,
+        "obraId": "obra-1",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 1000,
+        "atualizadaEm": 1000,
+        "limiteLeitura": {
+          "estado": "em_andamento",
+          "duracaoMs": 300000,
+          "startedAt": 1000,
+          "pausedAt": null,
+          "endsAt": 301000,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "pausadaSessaoEm": null
+      },
+      "agora": 2000,
+      "resultado": {
+        "versao": 1,
+        "obraId": "obra-1",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 1000,
+        "atualizadaEm": 1000,
+        "limiteLeitura": {
+          "estado": "em_andamento",
+          "duracaoMs": 300000,
+          "startedAt": 1000,
+          "pausedAt": null,
+          "endsAt": 301000,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "pausadaSessaoEm": null
+      }
+    },
+    {
+      "nome": "a pausa aberta não passa da última gravação",
+      "valor": {
+        "versao": 1,
+        "obraId": "obra-1",
+        "usuarioId": "u1",
+        "estado": "pausado",
+        "criadaEm": 1000,
+        "atualizadaEm": 1800,
+        "limiteLeitura": {
+          "estado": "em_andamento",
+          "duracaoMs": 300000,
+          "startedAt": 1000,
+          "pausedAt": null,
+          "endsAt": 301000,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "pausadaSessaoEm": 9000
+      },
+      "agora": 2000,
+      "resultado": {
+        "versao": 1,
+        "obraId": "obra-1",
+        "usuarioId": "u1",
+        "estado": "pausado",
+        "criadaEm": 1000,
+        "atualizadaEm": 1800,
+        "limiteLeitura": {
+          "estado": "em_andamento",
+          "duracaoMs": 300000,
+          "startedAt": 1000,
+          "pausedAt": null,
+          "endsAt": 301000,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "pausadaSessaoEm": 1800
+      }
+    },
+    {
+      "nome": "a pausa aberta não começa antes da sessão",
+      "valor": {
+        "versao": 1,
+        "obraId": "obra-1",
+        "usuarioId": "u1",
+        "estado": "intervalo",
+        "criadaEm": 1000,
+        "atualizadaEm": 1800,
+        "limiteLeitura": {
+          "estado": "em_andamento",
+          "duracaoMs": 300000,
+          "startedAt": 1000,
+          "pausedAt": null,
+          "endsAt": 301000,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "pausadaSessaoEm": 10
+      },
+      "agora": 2000,
+      "resultado": {
+        "versao": 1,
+        "obraId": "obra-1",
+        "usuarioId": "u1",
+        "estado": "intervalo",
+        "criadaEm": 1000,
+        "atualizadaEm": 1800,
+        "limiteLeitura": {
+          "estado": "em_andamento",
+          "duracaoMs": 300000,
+          "startedAt": 1000,
+          "pausedAt": null,
+          "endsAt": 301000,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "pausadaSessaoEm": 1000
+      }
+    },
+    {
+      "nome": "parada de antes do relógio para na última gravação",
+      "valor": {
+        "versao": 1,
+        "obraId": "obra-1",
+        "usuarioId": "u1",
+        "estado": "pausado",
+        "criadaEm": 1000,
+        "atualizadaEm": 1800,
+        "limiteLeitura": {
+          "estado": "em_andamento",
+          "duracaoMs": 300000,
+          "startedAt": 1000,
+          "pausedAt": null,
+          "endsAt": 301000,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        }
+      },
+      "agora": 9000,
+      "resultado": {
+        "versao": 1,
+        "obraId": "obra-1",
+        "usuarioId": "u1",
+        "estado": "pausado",
+        "criadaEm": 1000,
+        "atualizadaEm": 1800,
+        "limiteLeitura": {
+          "estado": "em_andamento",
+          "duracaoMs": 300000,
+          "startedAt": 1000,
+          "pausedAt": null,
+          "endsAt": 301000,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "pausadaSessaoEm": 1800
+      }
+    },
+    {
+      "nome": "parada com pausa estragada também",
+      "valor": {
+        "versao": 1,
+        "obraId": "obra-1",
+        "usuarioId": "u1",
+        "estado": "pausado",
+        "criadaEm": 1000,
+        "atualizadaEm": 1800,
+        "limiteLeitura": {
+          "estado": "em_andamento",
+          "duracaoMs": 300000,
+          "startedAt": 1000,
+          "pausedAt": null,
+          "endsAt": 301000,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "pausadaSessaoEm": "ontem"
+      },
+      "agora": 9000,
+      "resultado": {
+        "versao": 1,
+        "obraId": "obra-1",
+        "usuarioId": "u1",
+        "estado": "pausado",
+        "criadaEm": 1000,
+        "atualizadaEm": 1800,
+        "limiteLeitura": {
+          "estado": "em_andamento",
+          "duracaoMs": 300000,
+          "startedAt": 1000,
+          "pausedAt": null,
+          "endsAt": 301000,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "pausadaSessaoEm": 1800
+      }
     }
   ],
   "idades": [
@@ -1611,7 +2225,8 @@
               "pausedAt": null,
               "endsAt": null,
               "restantePausadoMs": null
-            }
+            },
+            "pausadaSessaoEm": 300000
           },
           "troca": null,
           "evento": null,
@@ -1641,7 +2256,8 @@
               "pausedAt": null,
               "endsAt": null,
               "restantePausadoMs": null
-            }
+            },
+            "pausadaSessaoEm": 300000
           },
           "troca": null,
           "evento": null,
@@ -1671,7 +2287,9 @@
               "pausedAt": null,
               "endsAt": null,
               "restantePausadoMs": null
-            }
+            },
+            "pausadaSessaoEm": null,
+            "tempoPausadoMs": 3300000
           },
           "troca": null,
           "evento": null,
@@ -1701,7 +2319,9 @@
               "pausedAt": null,
               "endsAt": null,
               "restantePausadoMs": null
-            }
+            },
+            "pausadaSessaoEm": null,
+            "tempoPausadoMs": 3300000
           },
           "troca": null,
           "evento": "leitura",
@@ -1824,7 +2444,8 @@
               "pausedAt": null,
               "endsAt": 900000,
               "restantePausadoMs": null
-            }
+            },
+            "pausadaSessaoEm": 600000
           },
           "troca": null,
           "evento": null,
@@ -1854,7 +2475,8 @@
               "pausedAt": null,
               "endsAt": 900001,
               "restantePausadoMs": 0
-            }
+            },
+            "pausadaSessaoEm": 600000
           },
           "troca": null,
           "evento": "pausa",
@@ -1884,7 +2506,9 @@
               "pausedAt": null,
               "endsAt": 900001,
               "restantePausadoMs": 0
-            }
+            },
+            "pausadaSessaoEm": null,
+            "tempoPausadoMs": 360000
           },
           "troca": null,
           "evento": "pausa",
@@ -1914,7 +2538,9 @@
               "pausedAt": null,
               "endsAt": 900001,
               "restantePausadoMs": 0
-            }
+            },
+            "pausadaSessaoEm": null,
+            "tempoPausadoMs": 360000
           },
           "troca": null,
           "evento": "leitura",
@@ -2029,7 +2655,8 @@
               "pausedAt": null,
               "endsAt": 1200000,
               "restantePausadoMs": null
-            }
+            },
+            "pausadaSessaoEm": 600000
           },
           "troca": null,
           "evento": null,
@@ -2059,7 +2686,9 @@
               "pausedAt": null,
               "endsAt": null,
               "restantePausadoMs": 0
-            }
+            },
+            "pausadaSessaoEm": null,
+            "tempoPausadoMs": 120000
           },
           "troca": null,
           "evento": null,
@@ -2178,7 +2807,8 @@
               "pausedAt": null,
               "endsAt": 360000,
               "restantePausadoMs": null
-            }
+            },
+            "pausadaSessaoEm": 60000
           },
           "troca": null,
           "evento": null,
@@ -2208,7 +2838,8 @@
               "pausedAt": null,
               "endsAt": null,
               "restantePausadoMs": 0
-            }
+            },
+            "pausadaSessaoEm": 60000
           },
           "troca": null,
           "evento": null,
@@ -2238,7 +2869,9 @@
               "pausedAt": null,
               "endsAt": null,
               "restantePausadoMs": 0
-            }
+            },
+            "pausadaSessaoEm": null,
+            "tempoPausadoMs": 120000
           },
           "troca": null,
           "evento": null,
@@ -2331,7 +2964,8 @@
               "pausedAt": null,
               "endsAt": 300000,
               "restantePausadoMs": null
-            }
+            },
+            "pausadaSessaoEm": 0
           },
           "troca": null,
           "evento": null,
@@ -2361,7 +2995,8 @@
               "pausedAt": 60000,
               "endsAt": null,
               "restantePausadoMs": 240000
-            }
+            },
+            "pausadaSessaoEm": 0
           },
           "troca": null,
           "evento": null,
@@ -2391,7 +3026,8 @@
               "pausedAt": 60000,
               "endsAt": null,
               "restantePausadoMs": 540000
-            }
+            },
+            "pausadaSessaoEm": 0
           },
           "troca": null,
           "evento": null,
@@ -2421,7 +3057,8 @@
               "pausedAt": null,
               "endsAt": 1200000,
               "restantePausadoMs": null
-            }
+            },
+            "pausadaSessaoEm": 0
           },
           "troca": null,
           "evento": null,
@@ -2451,7 +3088,8 @@
               "pausedAt": null,
               "endsAt": 1200000,
               "restantePausadoMs": 0
-            }
+            },
+            "pausadaSessaoEm": 0
           },
           "troca": null,
           "evento": "pausa",
@@ -3209,7 +3847,8 @@
               "pausedAt": null,
               "endsAt": null,
               "restantePausadoMs": null
-            }
+            },
+            "capituloInicial": 0
           },
           "troca": null,
           "evento": null,
@@ -3239,7 +3878,8 @@
               "pausedAt": null,
               "endsAt": null,
               "restantePausadoMs": null
-            }
+            },
+            "capituloInicial": 0
           },
           "troca": null,
           "evento": null,
@@ -3269,7 +3909,8 @@
               "pausedAt": null,
               "endsAt": null,
               "restantePausadoMs": null
-            }
+            },
+            "capituloInicial": 0
           },
           "troca": null,
           "evento": null,
@@ -3299,7 +3940,8 @@
               "pausedAt": null,
               "endsAt": null,
               "restantePausadoMs": null
-            }
+            },
+            "capituloInicial": 0
           },
           "troca": "o2",
           "evento": null,
@@ -3329,7 +3971,8 @@
               "pausedAt": null,
               "endsAt": null,
               "restantePausadoMs": null
-            }
+            },
+            "capituloInicial": 0
           },
           "troca": null,
           "evento": null,
@@ -3359,7 +4002,8 @@
               "pausedAt": null,
               "endsAt": null,
               "restantePausadoMs": null
-            }
+            },
+            "capituloInicial": 0
           },
           "troca": "o2",
           "evento": null,
@@ -3389,7 +4033,8 @@
               "pausedAt": null,
               "endsAt": null,
               "restantePausadoMs": null
-            }
+            },
+            "capituloInicial": 0
           },
           "troca": null,
           "evento": null,
@@ -3507,7 +4152,8 @@
               "pausedAt": null,
               "endsAt": null,
               "restantePausadoMs": null
-            }
+            },
+            "capituloInicial": 0
           },
           "troca": null,
           "evento": null,
@@ -3537,7 +4183,8 @@
               "pausedAt": null,
               "endsAt": null,
               "restantePausadoMs": null
-            }
+            },
+            "capituloInicial": 0
           },
           "troca": null,
           "evento": null,
@@ -3617,7 +4264,8 @@
               "pausedAt": null,
               "endsAt": 300000,
               "restantePausadoMs": null
-            }
+            },
+            "pausadaSessaoEm": 0
           },
           "troca": null,
           "evento": null,
@@ -3647,7 +4295,8 @@
               "pausedAt": null,
               "endsAt": 300000,
               "restantePausadoMs": null
-            }
+            },
+            "pausadaSessaoEm": 0
           },
           "troca": null,
           "evento": null,
@@ -3747,6 +4396,998 @@
         {
           "retorno": null,
           "sessao": null,
+          "troca": null,
+          "evento": null,
+          "aviso": null
+        }
+      ]
+    },
+    {
+      "nome": "o relógio da sessão para na pausa e no intervalo",
+      "passos": [
+        {
+          "em": 0,
+          "acao": "abrirFoco"
+        },
+        {
+          "em": 600000,
+          "acao": "alternarPausaSessao"
+        },
+        {
+          "em": 2400000,
+          "acao": "alternarPausaSessao"
+        },
+        {
+          "em": 2700000,
+          "acao": "iniciarCronometroPausa",
+          "arg": 5
+        },
+        {
+          "em": 3000001,
+          "acao": "reconciliarCronometrosSessao"
+        },
+        {
+          "em": 3300000,
+          "acao": "voltarParaLeitura"
+        },
+        {
+          "em": 3600000,
+          "acao": "iniciarCronometroPausa",
+          "arg": 5
+        },
+        {
+          "em": 3660000,
+          "acao": "cancelarCronometroPausa"
+        },
+        {
+          "em": 4200000,
+          "acao": "iniciarLimiteLeitura",
+          "arg": 25
+        }
+      ],
+      "rastro": [
+        {
+          "retorno": null,
+          "sessao": {
+            "versao": 1,
+            "obraId": null,
+            "usuarioId": "u1",
+            "estado": "lendo",
+            "criadaEm": 0,
+            "atualizadaEm": 0,
+            "limiteLeitura": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "cronometroPausa": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            }
+          },
+          "troca": null,
+          "evento": null,
+          "aviso": null
+        },
+        {
+          "retorno": null,
+          "sessao": {
+            "versao": 1,
+            "obraId": null,
+            "usuarioId": "u1",
+            "estado": "pausado",
+            "criadaEm": 0,
+            "atualizadaEm": 600000,
+            "limiteLeitura": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "cronometroPausa": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "pausadaSessaoEm": 600000
+          },
+          "troca": null,
+          "evento": null,
+          "aviso": null
+        },
+        {
+          "retorno": null,
+          "sessao": {
+            "versao": 1,
+            "obraId": null,
+            "usuarioId": "u1",
+            "estado": "lendo",
+            "criadaEm": 0,
+            "atualizadaEm": 2400000,
+            "limiteLeitura": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "cronometroPausa": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "pausadaSessaoEm": null,
+            "tempoPausadoMs": 1800000
+          },
+          "troca": null,
+          "evento": null,
+          "aviso": null
+        },
+        {
+          "retorno": true,
+          "sessao": {
+            "versao": 1,
+            "obraId": null,
+            "usuarioId": "u1",
+            "estado": "intervalo",
+            "criadaEm": 0,
+            "atualizadaEm": 2700000,
+            "limiteLeitura": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "cronometroPausa": {
+              "estado": "em_andamento",
+              "duracaoMs": 300000,
+              "startedAt": 2700000,
+              "pausedAt": null,
+              "endsAt": 3000000,
+              "restantePausadoMs": null
+            },
+            "pausadaSessaoEm": 2700000,
+            "tempoPausadoMs": 1800000
+          },
+          "troca": null,
+          "evento": null,
+          "aviso": null
+        },
+        {
+          "retorno": null,
+          "sessao": {
+            "versao": 1,
+            "obraId": null,
+            "usuarioId": "u1",
+            "estado": "pausado",
+            "criadaEm": 0,
+            "atualizadaEm": 3000001,
+            "limiteLeitura": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "cronometroPausa": {
+              "estado": "finalizado",
+              "duracaoMs": 300000,
+              "startedAt": 2700000,
+              "pausedAt": null,
+              "endsAt": 3000001,
+              "restantePausadoMs": 0
+            },
+            "pausadaSessaoEm": 2700000,
+            "tempoPausadoMs": 1800000
+          },
+          "troca": null,
+          "evento": "pausa",
+          "aviso": "A pausa terminou — volte quando estiver pronto."
+        },
+        {
+          "retorno": null,
+          "sessao": {
+            "versao": 1,
+            "obraId": null,
+            "usuarioId": "u1",
+            "estado": "lendo",
+            "criadaEm": 0,
+            "atualizadaEm": 3300000,
+            "limiteLeitura": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "cronometroPausa": {
+              "estado": "finalizado",
+              "duracaoMs": 300000,
+              "startedAt": 2700000,
+              "pausedAt": null,
+              "endsAt": 3000001,
+              "restantePausadoMs": 0
+            },
+            "pausadaSessaoEm": null,
+            "tempoPausadoMs": 2400000
+          },
+          "troca": null,
+          "evento": "pausa",
+          "aviso": null
+        },
+        {
+          "retorno": true,
+          "sessao": {
+            "versao": 1,
+            "obraId": null,
+            "usuarioId": "u1",
+            "estado": "intervalo",
+            "criadaEm": 0,
+            "atualizadaEm": 3600000,
+            "limiteLeitura": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "cronometroPausa": {
+              "estado": "em_andamento",
+              "duracaoMs": 300000,
+              "startedAt": 3600000,
+              "pausedAt": null,
+              "endsAt": 3900000,
+              "restantePausadoMs": null
+            },
+            "pausadaSessaoEm": 3600000,
+            "tempoPausadoMs": 2400000
+          },
+          "troca": null,
+          "evento": "pausa",
+          "aviso": null
+        },
+        {
+          "retorno": null,
+          "sessao": {
+            "versao": 1,
+            "obraId": null,
+            "usuarioId": "u1",
+            "estado": "pausado",
+            "criadaEm": 0,
+            "atualizadaEm": 3660000,
+            "limiteLeitura": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "cronometroPausa": {
+              "estado": "cancelado",
+              "duracaoMs": 300000,
+              "startedAt": 3600000,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": 0
+            },
+            "pausadaSessaoEm": 3600000,
+            "tempoPausadoMs": 2400000
+          },
+          "troca": null,
+          "evento": "pausa",
+          "aviso": null
+        },
+        {
+          "retorno": true,
+          "sessao": {
+            "versao": 1,
+            "obraId": null,
+            "usuarioId": "u1",
+            "estado": "lendo",
+            "criadaEm": 0,
+            "atualizadaEm": 4200000,
+            "limiteLeitura": {
+              "estado": "em_andamento",
+              "duracaoMs": 1500000,
+              "startedAt": 4200000,
+              "pausedAt": null,
+              "endsAt": 5700000,
+              "restantePausadoMs": null
+            },
+            "cronometroPausa": {
+              "estado": "cancelado",
+              "duracaoMs": 300000,
+              "startedAt": 3600000,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": 0
+            },
+            "pausadaSessaoEm": null,
+            "tempoPausadoMs": 3000000
+          },
+          "troca": null,
+          "evento": "pausa",
+          "aviso": null
+        }
+      ]
+    },
+    {
+      "nome": "a meta rápida entra, troca e sai",
+      "passos": [
+        {
+          "em": 0,
+          "acao": "definirMetaSessao",
+          "arg": 5
+        },
+        {
+          "em": 0,
+          "acao": "abrirFoco"
+        },
+        {
+          "em": 60000,
+          "acao": "definirMetaSessao",
+          "arg": 5
+        },
+        {
+          "em": 120000,
+          "acao": "definirMetaSessao",
+          "arg": 0
+        },
+        {
+          "em": 180000,
+          "acao": "definirMetaSessao",
+          "arg": "abc"
+        },
+        {
+          "em": 240000,
+          "acao": "definirMetaSessao",
+          "arg": "10"
+        },
+        {
+          "em": 300000,
+          "acao": "definirMetaSessao",
+          "arg": null
+        }
+      ],
+      "rastro": [
+        {
+          "retorno": false,
+          "sessao": null,
+          "troca": null,
+          "evento": null,
+          "aviso": null
+        },
+        {
+          "retorno": null,
+          "sessao": {
+            "versao": 1,
+            "obraId": null,
+            "usuarioId": "u1",
+            "estado": "lendo",
+            "criadaEm": 0,
+            "atualizadaEm": 0,
+            "limiteLeitura": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "cronometroPausa": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            }
+          },
+          "troca": null,
+          "evento": null,
+          "aviso": null
+        },
+        {
+          "retorno": true,
+          "sessao": {
+            "versao": 1,
+            "obraId": null,
+            "usuarioId": "u1",
+            "estado": "lendo",
+            "criadaEm": 0,
+            "atualizadaEm": 60000,
+            "limiteLeitura": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "cronometroPausa": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "metaSessao": 5
+          },
+          "troca": null,
+          "evento": null,
+          "aviso": null
+        },
+        {
+          "retorno": false,
+          "sessao": {
+            "versao": 1,
+            "obraId": null,
+            "usuarioId": "u1",
+            "estado": "lendo",
+            "criadaEm": 0,
+            "atualizadaEm": 60000,
+            "limiteLeitura": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "cronometroPausa": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "metaSessao": 5
+          },
+          "troca": null,
+          "evento": null,
+          "aviso": null
+        },
+        {
+          "retorno": false,
+          "sessao": {
+            "versao": 1,
+            "obraId": null,
+            "usuarioId": "u1",
+            "estado": "lendo",
+            "criadaEm": 0,
+            "atualizadaEm": 60000,
+            "limiteLeitura": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "cronometroPausa": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "metaSessao": 5
+          },
+          "troca": null,
+          "evento": null,
+          "aviso": null
+        },
+        {
+          "retorno": true,
+          "sessao": {
+            "versao": 1,
+            "obraId": null,
+            "usuarioId": "u1",
+            "estado": "lendo",
+            "criadaEm": 0,
+            "atualizadaEm": 240000,
+            "limiteLeitura": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "cronometroPausa": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "metaSessao": 10
+          },
+          "troca": null,
+          "evento": null,
+          "aviso": null
+        },
+        {
+          "retorno": true,
+          "sessao": {
+            "versao": 1,
+            "obraId": null,
+            "usuarioId": "u1",
+            "estado": "lendo",
+            "criadaEm": 0,
+            "atualizadaEm": 300000,
+            "limiteLeitura": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "cronometroPausa": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "metaSessao": null
+          },
+          "troca": null,
+          "evento": null,
+          "aviso": null
+        }
+      ]
+    },
+    {
+      "nome": "a obra com capítulo guarda de onde partiu, e a troca também",
+      "passos": [
+        {
+          "em": 0,
+          "acao": "iniciarSessaoLeitura",
+          "arg": {
+            "id": "o3",
+            "name": "Monster",
+            "chapter": 29
+          }
+        },
+        {
+          "em": 60000,
+          "acao": "iniciarSessaoLeitura",
+          "arg": {
+            "id": "o3",
+            "name": "Monster",
+            "chapter": 29
+          }
+        },
+        {
+          "em": 120000,
+          "acao": "iniciarSessaoLeitura",
+          "arg": {
+            "id": "o4",
+            "name": "Pluto",
+            "chapter": 4
+          }
+        },
+        {
+          "em": 180000,
+          "acao": "confirmarTrocaSessao"
+        },
+        {
+          "em": 240000,
+          "acao": "definirObraDaSessao",
+          "arg": {
+            "id": "o1",
+            "name": "Berserk"
+          }
+        },
+        {
+          "em": 300000,
+          "acao": "definirObraDaSessao",
+          "arg": {
+            "id": "o3",
+            "name": "Monster",
+            "chapter": 29
+          }
+        }
+      ],
+      "rastro": [
+        {
+          "retorno": true,
+          "sessao": {
+            "versao": 1,
+            "obraId": "o3",
+            "usuarioId": "u1",
+            "estado": "lendo",
+            "criadaEm": 0,
+            "atualizadaEm": 0,
+            "limiteLeitura": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "cronometroPausa": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "capituloInicial": 29
+          },
+          "troca": null,
+          "evento": null,
+          "aviso": null
+        },
+        {
+          "retorno": true,
+          "sessao": {
+            "versao": 1,
+            "obraId": "o3",
+            "usuarioId": "u1",
+            "estado": "lendo",
+            "criadaEm": 0,
+            "atualizadaEm": 60000,
+            "limiteLeitura": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "cronometroPausa": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "capituloInicial": 29
+          },
+          "troca": null,
+          "evento": null,
+          "aviso": null
+        },
+        {
+          "retorno": false,
+          "sessao": {
+            "versao": 1,
+            "obraId": "o3",
+            "usuarioId": "u1",
+            "estado": "lendo",
+            "criadaEm": 0,
+            "atualizadaEm": 60000,
+            "limiteLeitura": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "cronometroPausa": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "capituloInicial": 29
+          },
+          "troca": "o4",
+          "evento": null,
+          "aviso": null
+        },
+        {
+          "retorno": null,
+          "sessao": {
+            "versao": 1,
+            "obraId": "o4",
+            "usuarioId": "u1",
+            "estado": "lendo",
+            "criadaEm": 180000,
+            "atualizadaEm": 180000,
+            "limiteLeitura": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "cronometroPausa": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "capituloInicial": 4
+          },
+          "troca": null,
+          "evento": null,
+          "aviso": null
+        },
+        {
+          "retorno": null,
+          "sessao": {
+            "versao": 1,
+            "obraId": "o1",
+            "usuarioId": "u1",
+            "estado": "lendo",
+            "criadaEm": 180000,
+            "atualizadaEm": 240000,
+            "limiteLeitura": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "cronometroPausa": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "capituloInicial": 0
+          },
+          "troca": null,
+          "evento": null,
+          "aviso": null
+        },
+        {
+          "retorno": null,
+          "sessao": {
+            "versao": 1,
+            "obraId": "o3",
+            "usuarioId": "u1",
+            "estado": "lendo",
+            "criadaEm": 180000,
+            "atualizadaEm": 300000,
+            "limiteLeitura": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "cronometroPausa": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "capituloInicial": 29
+          },
+          "troca": null,
+          "evento": null,
+          "aviso": null
+        }
+      ]
+    },
+    {
+      "nome": "retomar a sessão de ontem não conta o dia que passou",
+      "passos": [
+        {
+          "em": 0,
+          "acao": "abrirFoco"
+        },
+        {
+          "em": 1200000,
+          "acao": "definirMetaSessao",
+          "arg": 5
+        },
+        {
+          "em": 108000000,
+          "acao": "aceitarSessaoAntiga"
+        },
+        {
+          "em": 108060000,
+          "acao": "alternarPausaSessao"
+        },
+        {
+          "em": 111600000,
+          "acao": "aceitarSessaoAntiga"
+        }
+      ],
+      "rastro": [
+        {
+          "retorno": null,
+          "sessao": {
+            "versao": 1,
+            "obraId": null,
+            "usuarioId": "u1",
+            "estado": "lendo",
+            "criadaEm": 0,
+            "atualizadaEm": 0,
+            "limiteLeitura": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "cronometroPausa": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            }
+          },
+          "troca": null,
+          "evento": null,
+          "aviso": null
+        },
+        {
+          "retorno": true,
+          "sessao": {
+            "versao": 1,
+            "obraId": null,
+            "usuarioId": "u1",
+            "estado": "lendo",
+            "criadaEm": 0,
+            "atualizadaEm": 1200000,
+            "limiteLeitura": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "cronometroPausa": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "metaSessao": 5
+          },
+          "troca": null,
+          "evento": null,
+          "aviso": null
+        },
+        {
+          "retorno": null,
+          "sessao": {
+            "versao": 1,
+            "obraId": null,
+            "usuarioId": "u1",
+            "estado": "lendo",
+            "criadaEm": 0,
+            "atualizadaEm": 108000000,
+            "limiteLeitura": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "cronometroPausa": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "metaSessao": 5,
+            "tempoPausadoMs": 106800000
+          },
+          "troca": null,
+          "evento": null,
+          "aviso": null
+        },
+        {
+          "retorno": null,
+          "sessao": {
+            "versao": 1,
+            "obraId": null,
+            "usuarioId": "u1",
+            "estado": "pausado",
+            "criadaEm": 0,
+            "atualizadaEm": 108060000,
+            "limiteLeitura": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "cronometroPausa": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "metaSessao": 5,
+            "tempoPausadoMs": 106800000,
+            "pausadaSessaoEm": 108060000
+          },
+          "troca": null,
+          "evento": null,
+          "aviso": null
+        },
+        {
+          "retorno": null,
+          "sessao": {
+            "versao": 1,
+            "obraId": null,
+            "usuarioId": "u1",
+            "estado": "pausado",
+            "criadaEm": 0,
+            "atualizadaEm": 111600000,
+            "limiteLeitura": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "cronometroPausa": {
+              "estado": "inativo",
+              "duracaoMs": 0,
+              "startedAt": null,
+              "pausedAt": null,
+              "endsAt": null,
+              "restantePausadoMs": null
+            },
+            "metaSessao": 5,
+            "tempoPausadoMs": 106800000,
+            "pausadaSessaoEm": 108060000
+          },
           "troca": null,
           "evento": null,
           "aviso": null
@@ -3864,7 +5505,8 @@
               "pausedAt": null,
               "endsAt": 600000,
               "restantePausadoMs": null
-            }
+            },
+            "pausadaSessaoEm": 0
           },
           "troca": null,
           "evento": null,
@@ -3894,7 +5536,8 @@
               "pausedAt": null,
               "endsAt": 600000,
               "restantePausadoMs": null
-            }
+            },
+            "pausadaSessaoEm": 0
           },
           "troca": null,
           "evento": null,
@@ -3924,13 +5567,1234 @@
               "pausedAt": null,
               "endsAt": 600000,
               "restantePausadoMs": 0
-            }
+            },
+            "pausadaSessaoEm": 0
           },
           "troca": null,
           "evento": "pausa",
           "aviso": "A pausa terminou — volte quando estiver pronto."
         }
       ]
+    }
+  ],
+  "decorridos": [
+    {
+      "nome": "sem pausa",
+      "sessao": {
+        "versao": 1,
+        "obraId": "o",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 1000,
+        "atualizadaEm": 1000,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        }
+      },
+      "agora": 61000,
+      "decorrido": 60000
+    },
+    {
+      "nome": "sessão de antes do relógio",
+      "sessao": {
+        "versao": 1,
+        "criadaEm": 0
+      },
+      "agora": 1080000,
+      "decorrido": 1080000
+    },
+    {
+      "nome": "com pausas já encerradas",
+      "sessao": {
+        "criadaEm": 0,
+        "tempoPausadoMs": 300000
+      },
+      "agora": 1800000,
+      "decorrido": 1500000
+    },
+    {
+      "nome": "com pausa aberta",
+      "sessao": {
+        "criadaEm": 0,
+        "tempoPausadoMs": 60000,
+        "pausadaSessaoEm": 600000
+      },
+      "agora": 3600000,
+      "decorrido": 540000
+    },
+    {
+      "nome": "pausa aberta no futuro para no agora",
+      "sessao": {
+        "criadaEm": 0,
+        "pausadaSessaoEm": 540000
+      },
+      "agora": 60000,
+      "decorrido": 60000
+    },
+    {
+      "nome": "pausa nula não congela",
+      "sessao": {
+        "criadaEm": 0,
+        "pausadaSessaoEm": null
+      },
+      "agora": 180000,
+      "decorrido": 180000
+    },
+    {
+      "nome": "pausas maiores que a sessão",
+      "sessao": {
+        "criadaEm": 0,
+        "tempoPausadoMs": 540000
+      },
+      "agora": 60000,
+      "decorrido": 0
+    },
+    {
+      "nome": "pausa negativa não soma",
+      "sessao": {
+        "criadaEm": 0,
+        "tempoPausadoMs": -300000
+      },
+      "agora": 60000,
+      "decorrido": 60000
+    },
+    {
+      "nome": "criada no futuro",
+      "sessao": {
+        "criadaEm": 5000
+      },
+      "agora": 1000,
+      "decorrido": 0
+    },
+    {
+      "nome": "criadaEm estragado",
+      "sessao": {
+        "criadaEm": "ontem"
+      },
+      "agora": 1000,
+      "decorrido": 0
+    },
+    {
+      "nome": "criadaEm nulo",
+      "sessao": {
+        "criadaEm": null
+      },
+      "agora": 1000,
+      "decorrido": 0
+    },
+    {
+      "nome": "sem sessão",
+      "sessao": null,
+      "agora": 1000,
+      "decorrido": 0
+    }
+  ],
+  "estados": [
+    {
+      "estado": "lendo",
+      "em": 60000,
+      "sessao": {
+        "versao": 1,
+        "obraId": "o",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        }
+      },
+      "decorrido": 60000
+    },
+    {
+      "estado": "pausado",
+      "em": 600000,
+      "sessao": {
+        "versao": 1,
+        "obraId": "o",
+        "usuarioId": "u1",
+        "estado": "pausado",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "pausadaSessaoEm": 600000
+      },
+      "decorrido": 600000
+    },
+    {
+      "estado": "intervalo",
+      "em": 1200000,
+      "sessao": {
+        "versao": 1,
+        "obraId": "o",
+        "usuarioId": "u1",
+        "estado": "intervalo",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "pausadaSessaoEm": 600000
+      },
+      "decorrido": 600000
+    },
+    {
+      "estado": "pausado",
+      "em": 1500000,
+      "sessao": {
+        "versao": 1,
+        "obraId": "o",
+        "usuarioId": "u1",
+        "estado": "pausado",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "pausadaSessaoEm": 600000
+      },
+      "decorrido": 600000
+    },
+    {
+      "estado": "lendo",
+      "em": 1800000,
+      "sessao": {
+        "versao": 1,
+        "obraId": "o",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "pausadaSessaoEm": null,
+        "tempoPausadoMs": 1200000
+      },
+      "decorrido": 600000
+    },
+    {
+      "estado": "intervalo",
+      "em": 2400000,
+      "sessao": {
+        "versao": 1,
+        "obraId": "o",
+        "usuarioId": "u1",
+        "estado": "intervalo",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "pausadaSessaoEm": 2400000,
+        "tempoPausadoMs": 1200000
+      },
+      "decorrido": 1200000
+    },
+    {
+      "estado": "lendo",
+      "em": 3000000,
+      "sessao": {
+        "versao": 1,
+        "obraId": "o",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "pausadaSessaoEm": null,
+        "tempoPausadoMs": 1800000
+      },
+      "decorrido": 1200000
+    }
+  ],
+  "estadosSemPausa": [
+    {
+      "nome": "voltar a ler sem o instante da pausa",
+      "sessao": {
+        "versao": 1,
+        "obraId": "o",
+        "usuarioId": "u1",
+        "estado": "pausado",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        }
+      },
+      "estado": "lendo",
+      "em": 300000,
+      "resultado": {
+        "versao": 1,
+        "obraId": "o",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "tempoPausadoMs": 0,
+        "pausadaSessaoEm": null
+      }
+    },
+    {
+      "nome": "pausa aberta depois do agora não fica negativa",
+      "sessao": {
+        "versao": 1,
+        "obraId": "o",
+        "usuarioId": "u1",
+        "estado": "pausado",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "pausadaSessaoEm": 540000,
+        "tempoPausadoMs": 60000
+      },
+      "estado": "lendo",
+      "em": 300000,
+      "resultado": {
+        "versao": 1,
+        "obraId": "o",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "pausadaSessaoEm": null,
+        "tempoPausadoMs": 60000
+      }
+    }
+  ],
+  "ausencias": [
+    {
+      "nome": "lendo desde a última gravação",
+      "sessao": {
+        "versao": 1,
+        "obraId": "o",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 0,
+        "atualizadaEm": 1200000,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        }
+      },
+      "agora": 108000000,
+      "resultado": {
+        "versao": 1,
+        "obraId": "o",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 0,
+        "atualizadaEm": 1200000,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "tempoPausadoMs": 106800000
+      }
+    },
+    {
+      "nome": "lendo com pausas antigas",
+      "sessao": {
+        "versao": 1,
+        "obraId": "o",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 0,
+        "atualizadaEm": 1200000,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "tempoPausadoMs": 300000
+      },
+      "agora": 108000000,
+      "resultado": {
+        "versao": 1,
+        "obraId": "o",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 0,
+        "atualizadaEm": 1200000,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "tempoPausadoMs": 107100000
+      }
+    },
+    {
+      "nome": "parada já tem a ausência na pausa",
+      "sessao": {
+        "versao": 1,
+        "obraId": "o",
+        "usuarioId": "u1",
+        "estado": "pausado",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "pausadaSessaoEm": 300000
+      },
+      "agora": 108000000,
+      "resultado": {
+        "versao": 1,
+        "obraId": "o",
+        "usuarioId": "u1",
+        "estado": "pausado",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "pausadaSessaoEm": 300000
+      }
+    },
+    {
+      "nome": "gravação estragada não desconta",
+      "sessao": {
+        "versao": 1,
+        "obraId": "o",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 0,
+        "atualizadaEm": "x",
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        }
+      },
+      "agora": 108000000,
+      "resultado": {
+        "versao": 1,
+        "obraId": "o",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 0,
+        "atualizadaEm": "x",
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        }
+      }
+    }
+  ],
+  "penduradas": [
+    {
+      "nome": "obra com capítulo",
+      "sessao": {
+        "versao": 1,
+        "obraId": null,
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        }
+      },
+      "obra": {
+        "id": "a",
+        "chapter": 29
+      },
+      "resultado": {
+        "versao": 1,
+        "obraId": "a",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "capituloInicial": 29
+      }
+    },
+    {
+      "nome": "capítulo zero também é partida",
+      "sessao": {
+        "versao": 1,
+        "obraId": null,
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        }
+      },
+      "obra": {
+        "id": "a",
+        "chapter": 0
+      },
+      "resultado": {
+        "versao": 1,
+        "obraId": "a",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "capituloInicial": 0
+      }
+    },
+    {
+      "nome": "capítulo quebrado",
+      "sessao": {
+        "versao": 1,
+        "obraId": null,
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        }
+      },
+      "obra": {
+        "id": "a",
+        "chapter": 12.5
+      },
+      "resultado": {
+        "versao": 1,
+        "obraId": "a",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "capituloInicial": 12.5
+      }
+    },
+    {
+      "nome": "obra ainda sem capítulo parte do zero",
+      "sessao": {
+        "versao": 1,
+        "obraId": null,
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        }
+      },
+      "obra": {
+        "id": "a"
+      },
+      "resultado": {
+        "versao": 1,
+        "obraId": "a",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "capituloInicial": 0
+      }
+    },
+    {
+      "nome": "capítulo vazio também",
+      "sessao": {
+        "versao": 1,
+        "obraId": null,
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        }
+      },
+      "obra": {
+        "id": "a",
+        "chapter": ""
+      },
+      "resultado": {
+        "versao": 1,
+        "obraId": "a",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "capituloInicial": 0
+      }
+    },
+    {
+      "nome": "capítulo negativo não é partida",
+      "sessao": {
+        "versao": 1,
+        "obraId": null,
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        }
+      },
+      "obra": {
+        "id": "a",
+        "chapter": -1
+      },
+      "resultado": {
+        "versao": 1,
+        "obraId": "a",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        }
+      }
+    },
+    {
+      "nome": "trocar para obra sem capítulo parte do zero",
+      "sessao": {
+        "versao": 1,
+        "obraId": "a",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "capituloInicial": 29
+      },
+      "obra": {
+        "id": "b",
+        "chapter": null
+      },
+      "resultado": {
+        "versao": 1,
+        "obraId": "b",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "capituloInicial": 0
+      }
+    },
+    {
+      "nome": "capítulo que não é número apaga a partida da anterior",
+      "sessao": {
+        "versao": 1,
+        "obraId": "a",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "capituloInicial": 29
+      },
+      "obra": {
+        "id": "b",
+        "chapter": "abc"
+      },
+      "resultado": {
+        "versao": 1,
+        "obraId": "b",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        }
+      }
+    },
+    {
+      "nome": "trocar troca a partida",
+      "sessao": {
+        "versao": 1,
+        "obraId": "a",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "capituloInicial": 29
+      },
+      "obra": {
+        "id": "b",
+        "chapter": 4
+      },
+      "resultado": {
+        "versao": 1,
+        "obraId": "b",
+        "usuarioId": "u1",
+        "estado": "lendo",
+        "criadaEm": 0,
+        "atualizadaEm": 0,
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "capituloInicial": 4
+      }
+    }
+  ],
+  "metas": [
+    {
+      "valor": 5,
+      "meta": 5
+    },
+    {
+      "valor": "10",
+      "meta": 10
+    },
+    {
+      "valor": 1,
+      "meta": 1
+    },
+    {
+      "valor": 1000,
+      "meta": 1000
+    },
+    {
+      "valor": 1001,
+      "meta": null
+    },
+    {
+      "valor": 0,
+      "meta": null
+    },
+    {
+      "valor": -3,
+      "meta": null
+    },
+    {
+      "valor": 2.5,
+      "meta": null
+    },
+    {
+      "valor": "abc",
+      "meta": null
+    },
+    {
+      "valor": "",
+      "meta": null
+    },
+    {
+      "valor": null,
+      "meta": null
     }
   ]
 }

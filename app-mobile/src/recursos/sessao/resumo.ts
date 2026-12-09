@@ -1,4 +1,6 @@
+import { relogioDaSessao } from "@/nucleo/ritmoDaSessao";
 import {
+  decorridoDaSessao,
   formatarDuracao,
   reconciliarTimer,
   restanteDoTimer,
@@ -13,12 +15,16 @@ import {
 //
 // Qual cronômetro aparece: o que está correndo ou pausado. Durante o
 // intervalo é a pausa; fora dele, o limite de leitura. Sem nenhum ativo, o
-// card diz só o estado — a sessão existe e dá para voltar a ela.
+// card mostra o relógio da sessão ("18:42", o que só corre lendo): a sessão
+// não parece parada só porque ninguém ligou um alarme (ADR 0085).
 export type ResumoDaSessao = {
   estado: string;
   cronometro: "Leitura" | "Pausa" | null;
   restante: string | null;
   pausado: boolean;
+  relogio: string;
+  // o relógio só anda lendo: parado, ele aparece apagado
+  lendo: boolean;
 };
 
 const ESTADOS = { lendo: "Lendo", pausado: "Sessão pausada", intervalo: "Em pausa" } as const;
@@ -38,5 +44,7 @@ export function resumoDaSessao(sessao: Sessao, agora: number): ResumoDaSessao {
     cronometro: rotulo,
     restante: timer ? formatarDuracao(restanteDoTimer(timer, agora)) : null,
     pausado: timer?.estado === "pausado",
+    relogio: relogioDaSessao(decorridoDaSessao(sessao, agora)),
+    lendo: sessao.estado === "lendo",
   };
 }

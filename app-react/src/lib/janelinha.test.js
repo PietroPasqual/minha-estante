@@ -1,5 +1,13 @@
 import { describe, it, expect, vi } from "vitest";
-import { ALTURA, corpoQueCabe, cortar, desenharQuadro, janelinhaDisponivel } from "./janelinha";
+import {
+  ALTURA,
+  abrirJanelinha,
+  corpoQueCabe,
+  cortar,
+  desenharQuadro,
+  fecharJanelinha,
+  janelinhaDisponivel,
+} from "./janelinha";
 
 // A janelinha é PiP de verdade, e PiP não existe no jsdom — abrir uma
 // aqui só provaria que o jsdom não tem a API. O que dá para guardar sem
@@ -212,5 +220,108 @@ describe("suporte", () => {
     delete HTMLCanvasElement.prototype.captureStream;
     if (antes) Object.defineProperty(document, "pictureInPictureEnabled", antes);
     else delete document.pictureInPictureEnabled;
+  });
+});
+
+// ---------- o relógio da sessão e a meta, quando não há cronômetro ----------
+// A janelinha dizia "sem cronômetro" e mais nada: a sessão parecia parada
+// justamente na tela que fica à vista enquanto se lê em outro app.
+describe("sem cronômetro, a janelinha mostra a sessão", () => {
+  const textos = (extra) => {
+    const ctx = contextoFalso();
+    desenharQuadro(ctx, estado({ tempo: null, termina: null, ...extra }));
+    return ctx.textos.map((x) => x.t);
+  };
+
+  it("com obra, a linha do tempo é o relógio da sessão", () => {
+    expect(textos({ relogio: "18:42" })).toContain("18:42 de sessão");
+  });
+
+  it("sem obra, o relógio é o número grande, e a linha diz o que ele é", () => {
+    const t = textos({ capitulo: null, unidade: null, total: null, relogio: "05:00" });
+    expect(t).toContain("05:00");
+    expect(t).toContain("de sessão");
+  });
+
+  it("a contagem do cronômetro, quando há, continua mandando na linha", () => {
+    const ctx = contextoFalso();
+    desenharQuadro(ctx, estado({ relogio: "18:42" }));
+    const tudo = ctx.textos.map((x) => x.t).join(" | ");
+    expect(tudo).toContain("24:31");
+    expect(tudo).not.toContain("de sessão");
+  });
+
+  it("a meta rápida vem no fim da linha", () => {
+    expect(textos({ relogio: "18:42", meta: "meta 2/5" }).join(" | ")).toContain("meta 2/5");
+  });
+});
+
+// ---------- o "+1" pelo botão de "próxima" da janelinha ----------
+// A janelinha é vídeo, e vídeo não tem HTML; o que o navegador desenha
+// nela são os botões da Media Session. Aqui o PiP inteiro é de mentira:
+// o que se confere é o registro e a retirada do "próxima".
+describe("o +1 da janelinha", () => {
+  it("registra o 'próxima' enquanto ela está aberta, e o tira ao fechar", async () => {
+    const handlers = new Map();
+    const setActionHandler = vi.fn((acao, fn) => handlers.set(acao, fn));
+    const antes = {
+      pip: Object.getOwnPropertyDescriptor(document, "pictureInPictureEnabled"),
+      midia: Object.getOwnPropertyDescriptor(navigator, "mediaSession"),
+      contexto: HTMLCanvasElement.prototype.getContext,
+      play: HTMLMediaElement.prototype.play,
+    };
+    Object.defineProperty(document, "pictureInPictureEnabled", { value: true, configurable: true });
+    Object.defineProperty(navigator, "mediaSession", {
+      value: { setActionHandler },
+      configurable: true,
+    });
+    HTMLCanvasElement.prototype.captureStream = vi.fn(() => ({ getTracks: () => [] }));
+    HTMLCanvasElement.prototype.getContext = () => contextoFalso();
+    HTMLMediaElement.prototype.play = vi.fn(async () => {});
+    HTMLVideoElement.prototype.requestPictureInPicture = vi.fn(async () => ({}));
+    try {
+      const maisUm = vi.fn();
+      expect(await abrirJanelinha(() => estado(), { maisUm })).toBe(true);
+      expect(setActionHandler).toHaveBeenCalledWith("nexttrack", expect.any(Function));
+      handlers.get("nexttrack")();
+      expect(maisUm).toHaveBeenCalledTimes(1);
+      fecharJanelinha();
+      expect(setActionHandler).toHaveBeenLastCalledWith("nexttrack", null);
+    } finally {
+      fecharJanelinha();
+      delete HTMLCanvasElement.prototype.captureStream;
+      delete HTMLVideoElement.prototype.requestPictureInPicture;
+      HTMLCanvasElement.prototype.getContext = antes.contexto;
+      HTMLMediaElement.prototype.play = antes.play;
+      if (antes.pip) Object.defineProperty(document, "pictureInPictureEnabled", antes.pip);
+      else delete document.pictureInPictureEnabled;
+      if (antes.midia) Object.defineProperty(navigator, "mediaSession", antes.midia);
+      else delete navigator.mediaSession;
+    }
+  });
+
+  it("navegador sem Media Session abre a janelinha do mesmo jeito", async () => {
+    const antes = {
+      pip: Object.getOwnPropertyDescriptor(document, "pictureInPictureEnabled"),
+      contexto: HTMLCanvasElement.prototype.getContext,
+      play: HTMLMediaElement.prototype.play,
+    };
+    Object.defineProperty(document, "pictureInPictureEnabled", { value: true, configurable: true });
+    HTMLCanvasElement.prototype.captureStream = vi.fn(() => ({ getTracks: () => [] }));
+    HTMLCanvasElement.prototype.getContext = () => contextoFalso();
+    HTMLMediaElement.prototype.play = vi.fn(async () => {});
+    HTMLVideoElement.prototype.requestPictureInPicture = vi.fn(async () => ({}));
+    try {
+      expect(navigator.mediaSession).toBeUndefined();
+      expect(await abrirJanelinha(() => estado(), { maisUm: vi.fn() })).toBe(true);
+    } finally {
+      fecharJanelinha();
+      delete HTMLCanvasElement.prototype.captureStream;
+      delete HTMLVideoElement.prototype.requestPictureInPicture;
+      HTMLCanvasElement.prototype.getContext = antes.contexto;
+      HTMLMediaElement.prototype.play = antes.play;
+      if (antes.pip) Object.defineProperty(document, "pictureInPictureEnabled", antes.pip);
+      else delete document.pictureInPictureEnabled;
+    }
   });
 });

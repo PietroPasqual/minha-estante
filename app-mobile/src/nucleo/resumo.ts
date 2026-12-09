@@ -8,8 +8,23 @@ export const ESPACAMENTO_DA_RECARGA_MS = 5 * 60_000;
 
 const ultima = new Map<string, number>();
 
+// ---------- o alvo da semana, lembrado (ADR 0085) ----------
+// O alvo chega do servidor junto com a recarga da história, que é espaçada
+// (acima). O recibo da aba Ler mostra a meta da semana sem pedir outra
+// recarga: usa o último alvo que o servidor deu a esta conta. Alvo que não
+// é um número positivo não apaga o lembrado — "não sei" não é "zero".
+const alvos = new Map<string, number>();
+
+export function lembrarAlvo(userId: string, alvo: unknown): void {
+  const n = Number(alvo);
+  if (Number.isFinite(n) && n > 0) alvos.set(userId, n);
+}
+
+export const alvoLembrado = (userId: string): number | null => alvos.get(userId) ?? null;
+
 export function esquecerRecargas(): void {
   ultima.clear();
+  alvos.clear();
 }
 
 // Por conta: trocar de conta não herda a espera da outra, pela mesma razão

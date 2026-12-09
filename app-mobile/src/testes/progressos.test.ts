@@ -95,6 +95,8 @@ describe("o resumo da sessão para o card da Pilha", () => {
       cronometro: "Leitura",
       restante: "15:00",
       pausado: false,
+      relogio: "10:00",
+      lendo: true,
     });
   });
 
@@ -111,11 +113,20 @@ describe("o resumo da sessão para o card da Pilha", () => {
 
   it("pausado, o número fica parado e o card diz que está pausado", () => {
     const limite = pausarTimer(criarTimer(25, 0)!, 5 * MIN);
-    expect(resumoDaSessao(base({ estado: "pausado", limiteLeitura: limite }), 300 * MIN)).toEqual({
+    // a sessão gravada pausada sem o instante da pausa: o relógio para na
+    // última gravação, e não anda com o dia
+    expect(
+      resumoDaSessao(
+        base({ estado: "pausado", limiteLeitura: limite, pausadaSessaoEm: 5 * MIN }),
+        300 * MIN
+      )
+    ).toEqual({
       estado: "Sessão pausada",
       cronometro: "Leitura",
       restante: "20:00",
       pausado: true,
+      relogio: "05:00",
+      lendo: false,
     });
   });
 
@@ -125,10 +136,14 @@ describe("o resumo da sessão para o card da Pilha", () => {
       cronometro: null,
       restante: null,
       pausado: false,
+      relogio: "05:00",
+      lendo: true,
     });
   });
 
   it("sessão só aberta, sem cronômetro, ainda é uma sessão para onde voltar", () => {
     expect(resumoDaSessao(base(), 0).estado).toBe("Lendo");
+    // e o relógio da sessão começa no zero, e não em 00:01
+    expect(resumoDaSessao(base(), 400).relogio).toBe("00:00");
   });
 });

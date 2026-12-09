@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 
 import {
   CarrosselDeLombadas,
@@ -7,6 +8,7 @@ import {
   UltimosProgressos,
 } from "@/componentes/CartoesDaPilha";
 import { ProvedorDeTema } from "@/design/tema";
+import { cores } from "@/design/tokens";
 import { criarSessaoLeitura, criarTimer } from "@/nucleo/sessaoLeitura";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { resumoDaSessao } from "@/recursos/sessao/resumo";
@@ -74,6 +76,39 @@ describe("o card da sessão", () => {
   it("sem obra, diz que é só o cronômetro", () => {
     comTema(<CartaoDaSessao obra={null} resumo={resumoDaSessao(sessao, 0)} aoAbrir={() => {}} />);
     expect(screen.getByText("Sessão só com o cronômetro")).toBeTruthy();
+  });
+
+  // ---------- sem alarme, o relógio da sessão ----------
+  // A sessão sem cronômetro não parece parada: o card mostra há quanto
+  // tempo se lê, o mesmo número do topo da aba Ler (ADR 0085).
+  it("sem cronômetro ligado, mostra o relógio da sessão", () => {
+    const aberta = criarSessaoLeitura("o1", 0, "u1");
+    comTema(
+      <CartaoDaSessao
+        obra="Berserk"
+        resumo={resumoDaSessao(aberta, (18 * 60 + 42) * 1000)}
+        aoAbrir={() => {}}
+      />
+    );
+    expect(screen.getByText("18:42")).toBeTruthy();
+    expect(
+      screen.getByLabelText(
+        "Sessão de leitura. Berserk. Lendo. Tempo de sessão: 18:42. Toque para voltar a ler"
+      )
+    ).toBeTruthy();
+  });
+
+  it("a sessão pausada mostra o relógio parado, apagado", () => {
+    const pausada = {
+      ...criarSessaoLeitura("o1", 0, "u1"),
+      estado: "pausado" as const,
+      pausadaSessaoEm: 60_000,
+    };
+    comTema(
+      <CartaoDaSessao obra="Berserk" resumo={resumoDaSessao(pausada, 600_000)} aoAbrir={() => {}} />
+    );
+    const relogio = screen.getByText("01:00");
+    expect(StyleSheet.flatten(relogio.props.style).color).toBe(cores.claro.muted);
   });
 });
 

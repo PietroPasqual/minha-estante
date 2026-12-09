@@ -1,7 +1,7 @@
 import { config } from "@/dados/config";
 import { tabelasDoSupabase } from "@/dados/obras";
 import { obterCliente } from "@/dados/supabase";
-import { marcarRecarga, valeRecarregar } from "@/nucleo/resumo";
+import { lembrarAlvo, marcarRecarga, valeRecarregar } from "@/nucleo/resumo";
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import { JANELA_EM_DIAS, baixarAlvo, baixarLeituras } from "@/recursos/leituras/baixar";
 
@@ -24,6 +24,8 @@ export async function recarregarHistoria(
     baixarLeituras(tabelas, agora, JANELA_EM_DIAS),
     baixarAlvo(tabelas, userId),
   ]);
+  // O recibo da aba Ler lê o alvo daqui, sem recarregar de novo.
+  lembrarAlvo(userId, alvo);
   const repo = await obterRepositorio();
   return { absorvidas: await repo.leituras.absorver(userId, linhas), alvo };
 }

@@ -1,4 +1,5 @@
 import {
+  MAXIMO_META_SESSAO,
   MAXIMO_MINUTOS_TIMER,
   SESSAO_ANTIGA_MS,
   SESSAO_DESCARTAVEL_MS,
@@ -7,16 +8,25 @@ import {
   cancelarTimer,
   criarSessaoLeitura,
   criarTimer,
+  decorridoDaSessao,
+  descontarAusencia,
   ehAntiga,
   formatarDuracao,
   maquinaVazia,
+  metaSessaoValida,
+  mudarEstadoDaSessao,
   pausarTimer,
+  pendurarObra,
   reconciliarTimer,
   restanteDoTimer,
   retomarTimer,
   validarSessaoLeitura,
   type Acao,
+  type EstadoDaSessao,
   type Maquina,
+  type ObraDaSessao,
+  type RelogioDaSessao,
+  type Sessao,
   type Timer,
 } from "@/nucleo/sessaoLeitura";
 import vetores from "@/nucleo/vetores/cronometro.json";
@@ -28,9 +38,12 @@ import vetores from "@/nucleo/vetores/cronometro.json";
 
 describe("as constantes", () => {
   it("são as da web", () => {
-    expect({ MAXIMO_MINUTOS_TIMER, SESSAO_ANTIGA_MS, SESSAO_DESCARTAVEL_MS }).toEqual(
-      vetores.constantes
-    );
+    expect({
+      MAXIMO_MINUTOS_TIMER,
+      SESSAO_ANTIGA_MS,
+      SESSAO_DESCARTAVEL_MS,
+      MAXIMO_META_SESSAO,
+    }).toEqual(vetores.constantes);
   });
 });
 
@@ -86,6 +99,45 @@ describe("o que volta do armazenamento", () => {
   );
 });
 
+// ---------- o relógio da sessão, que só corre lendo ----------
+describe("o relógio da sessão", () => {
+  it.each(vetores.decorridos.map((d) => [d.nome, d] as const))("%s", (_, d) => {
+    expect(decorridoDaSessao(d.sessao as RelogioDaSessao | null, d.agora)).toBe(d.decorrido);
+  });
+
+  it("para e volta com o estado, numa linha do tempo inteira", () => {
+    let sessao: Sessao = criarSessaoLeitura("o", 0, "u1");
+    const rastro = vetores.estados.map((e) => {
+      sessao = mudarEstadoDaSessao(sessao, e.estado as EstadoDaSessao, e.em);
+      return { estado: e.estado, em: e.em, sessao, decorrido: decorridoDaSessao(sessao, e.em) };
+    });
+    expect(rastro).toEqual(vetores.estados);
+  });
+
+  it.each(vetores.estadosSemPausa.map((e) => [e.nome, e] as const))("%s", (_, e) => {
+    expect(mudarEstadoDaSessao(e.sessao as Sessao, e.estado as EstadoDaSessao, e.em)).toEqual(
+      e.resultado
+    );
+  });
+
+  it.each(vetores.ausencias.map((a) => [a.nome, a] as const))(
+    "retomar depois de muito tempo: %s",
+    (_, a) => {
+      expect(descontarAusencia(a.sessao as unknown as Sessao, a.agora)).toEqual(a.resultado);
+    }
+  );
+});
+
+describe("a obra pendurada e a meta rápida", () => {
+  it.each(vetores.penduradas.map((p) => [p.nome, p] as const))("%s", (_, p) => {
+    expect(pendurarObra(p.sessao as Sessao, p.obra as ObraDaSessao)).toEqual(p.resultado);
+  });
+
+  it.each(vetores.metas.map((m) => [JSON.stringify(m.valor), m] as const))("a meta %s", (_, m) => {
+    expect(metaSessaoValida(m.valor)).toBe(m.meta);
+  });
+});
+
 // ---------- a máquina de estados, passo a passo ----------
 type PassoDoRoteiro = { em: number; acao: string; arg?: unknown };
 
@@ -100,6 +152,8 @@ function acaoDe(p: PassoDoRoteiro): Acao {
     case "acrescentarLimiteLeitura":
     case "acrescentarCronometroPausa":
       return { tipo: p.acao, minutos: p.arg as number };
+    case "definirMetaSessao":
+      return { tipo: p.acao, meta: p.arg };
     default:
       return { tipo: p.acao } as Acao;
   }

@@ -48,7 +48,9 @@ describe("progresso no Modo Foco", () => {
     render(<SessaoLeituraGlobal />);
     const grupo = screen.getByRole("group", { name: `${unidade} 12 de 13` });
     expect(within(grupo).getByText(unidade)).toBeTruthy();
-    expect(document.querySelector(".sessao-estado").textContent).toBe(estado);
+    // O selo agora carrega o relógio da sessão ("Lendo · 00:00"): o
+    // verbo do tipo é a parte dele que diz o que se está fazendo.
+    expect(document.querySelector(".sessao-estado-rotulo").textContent).toBe(estado);
     const aumentar = within(grupo).getByRole("button", {
       name: `Aumentar ${unidade.toLowerCase()}`,
     });

@@ -41,9 +41,13 @@ export function CartaoDaSessao({
   const resumo = resumoExterno ?? (sessao ? resumoDaSessao(sessao, agora) : null);
   if (!resumo) return null;
 
+  // Sem cronômetro, o relógio da sessão no lugar: o mesmo número que a
+  // aba Ler mostra no topo.
   const tempo = resumo.restante
     ? `${resumo.cronometro}: ${resumo.restante}${resumo.pausado ? " (pausado)" : ""}`
-    : null;
+    : resumo.relogio
+      ? `Tempo de sessão: ${resumo.relogio}`
+      : null;
 
   return (
     // ---------- a sessão aberta é o aviso do Steely (ADR 0062) ----------
@@ -93,16 +97,21 @@ export function CartaoDaSessao({
             {obra ?? "Sessão só com o cronômetro"}
           </Text>
         </View>
-        {resumo.restante ? (
+        {resumo.restante || resumo.relogio ? (
           <Text
             style={{
               fontFamily: familias.contador,
               fontSize: 24,
-              color: resumo.pausado ? cor.muted : cor.ink,
+              // O regressivo pausado e o relógio da sessão parada ficam
+              // apagados: os dois estão de pé, e não correndo.
+              color:
+                (resumo.restante && resumo.pausado) || (!resumo.restante && !resumo.lendo)
+                  ? cor.muted
+                  : cor.ink,
               fontVariant: ["tabular-nums"],
             }}
           >
-            {resumo.restante}
+            {resumo.restante ?? resumo.relogio}
           </Text>
         ) : null}
         <IconeChevronDir tamanho={20} cor={cor.red} />

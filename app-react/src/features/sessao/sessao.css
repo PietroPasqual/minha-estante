@@ -63,6 +63,69 @@
 .sessao-estado.pausado { background: var(--purple); }
 .sessao-estado.intervalo { background: var(--blue); }
 
+/* ---------- a linha do topo: o estado, o relógio e as preferências ----------
+   O selo ganhou o relógio da sessão ("LENDO · 14:28"), e foi para uma
+   linha própria, acima da obra: é a primeira coisa que se procura ao
+   voltar para o foco — "quanto tempo já foi?" —, e a engrenagem mora na
+   ponta oposta, onde as preferências moram no resto do app. */
+.sessao-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 4px;
+}
+/* Os dígitos com a mesma largura: sem isto o selo inteiro mudaria de
+   tamanho a cada segundo (o "1" é mais estreito que o "0"). */
+.sessao-estado-relogio { font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+
+.sessao-ajustes { position: relative; flex-shrink: 0; }
+.sessao-ajustes-botao {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--linha);
+  border-radius: 9px;
+  background: var(--surface-2);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color var(--dur-curta) var(--ease);
+}
+.sessao-ajustes-botao[aria-expanded="true"] { border-color: var(--ink); }
+.sessao-ajustes-botao svg { width: 19px; height: 19px; }
+@media (hover: hover) {
+  .sessao-ajustes-botao:hover { border-color: var(--ink); }
+}
+@media (pointer: coarse) {
+  .sessao-ajustes-botao { width: 44px; height: 44px; }
+}
+.sessao-ajustes-caixa {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 2;
+  display: grid;
+  gap: 10px;
+  width: min(270px, 78vw);
+  padding: 12px;
+  border: 2.5px solid var(--ink);
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.sessao-teclas { margin: 0; color: var(--muted); font-size: 12.5px; font-weight: 700; line-height: 1.6; }
+.sessao-teclas kbd {
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 0 6px;
+  border: 1.5px solid var(--linha);
+  border-bottom-width: 3px;
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
 .sessao-foco-capa {
   width: 92px;
   aspect-ratio: 2 / 3;
@@ -90,14 +153,192 @@
   box-shadow: 3px 3px 0 var(--ink);
 }
 .sessao-progresso strong { min-width: 42px; text-align: center; font-size: 24px; line-height: 1; }
+/* ---------- o número é um botão, e diz isso ----------
+   Tocar nele abre o campo para digitar onde a pessoa parou. O sublinhado
+   grosso no acento é o sinal de que ele é tocável — o mesmo traço que
+   marca o número na tela Ler do app —, e o cursor de texto diz o que
+   acontece no PC. */
+.sessao-numero {
+  min-width: 46px;
+  padding: 2px 4px 1px;
+  border: 0;
+  border-bottom: 3px solid var(--acento);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 26px;
+  line-height: 1;
+  text-align: center;
+  cursor: text;
+}
+.sessao-numero:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; }
+.sessao-numero-campo {
+  width: 86px;
+  padding: 3px 4px;
+  border: 2px solid var(--ink);
+  border-radius: 7px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 24px;
+  line-height: 1;
+  text-align: center;
+}
+/* O salto ("+5", "+10"): recua para trás do "+", com a borda fina dos
+   atalhos — é o passo de quem leu fora daqui, e não o de toda hora. */
+.sessao-salto {
+  height: var(--alt-controle);
+  padding: 0 10px;
+  border: 2px solid var(--linha);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: border-color var(--dur-curta) var(--ease);
+}
+@media (hover: hover) {
+  .sessao-salto:hover { border-color: var(--ink); }
+}
 @media (pointer: coarse) {
   .sessao-progresso .stepper, .sessao-progresso .btn-reler { min-width: 44px; min-height: 44px; }
+  .sessao-salto { min-height: 44px; }
 }
 .sessao-progresso-rotulo,
 .sessao-progresso-total { color: var(--muted); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
 
-.sessao-estado-acoes { display: flex; align-items: center; gap: 12px; margin: 0 0 18px; }
+/* A margem de cima separa estes botões do cartão do cronômetro, que vem
+   logo antes e tem sombra dura: sem ela, a sombra encostava no botão. */
+.sessao-estado-acoes { display: flex; align-items: center; gap: 12px; margin: 18px 0; }
 .sessao-estado-acoes > button { flex: 1; }
+
+/* ---------- debaixo da obra: quanto foi, em que ritmo, e a meta ----------
+   Três linhas finas, e não três cartões: elas comentam a obra de cima,
+   e cartão próprio as faria competir com ela. */
+.sessao-obra-rodape { display: grid; gap: 10px; margin: -6px 0 16px; }
+/* As duas barras finas (a da obra e a da meta) crescem por `scaleX`, e
+   não por largura: o navegador resolve na composição, sem refazer o
+   layout da tela a cada capítulo marcado. */
+.sessao-barra-obra,
+.sessao-meta-barra {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(var(--ink-rgb), 0.12);
+  overflow: hidden;
+}
+.sessao-barra-obra > span,
+.sessao-meta-barra > span {
+  display: block;
+  height: 100%;
+  background: var(--acento);
+  transform-origin: left center;
+  transition: transform var(--dur-media) var(--ease);
+}
+.sessao-ritmo { margin: 0; font-size: 13.5px; font-weight: 700; line-height: 1.45; }
+
+.sessao-meta-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.sessao-meta-rotulo {
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.sessao-meta-pilulas { display: flex; gap: 6px; }
+.sessao-meta-pilulas .tagchip { height: 30px; padding: 0 12px; font-family: var(--mono); font-weight: 800; }
+.sessao-meta-conta { font-size: 13px; font-weight: 800; }
+/* Base de 64px, e não mais: com 110 a linha de um celular estreito não
+   cabia, e o × de tirar a meta caía sozinho na linha de baixo. */
+.sessao-meta-barra { flex: 1 1 64px; min-width: 48px; }
+.sessao-meta-tirar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(var(--ink-rgb), 0.07);
+  color: var(--muted);
+  font-size: 17px;
+  font-weight: 800;
+  cursor: pointer;
+}
+@media (pointer: coarse) {
+  .sessao-meta-pilulas .tagchip { height: 40px; }
+  .sessao-meta-tirar { width: 40px; height: 40px; }
+}
+/* ---------- a meta batida vira um SELO ----------
+   O mesmo vocabulário dos selos da estante: caixa alta, borda cheia,
+   levemente torto. Verde porque é o par de "terminou" no app inteiro. */
+.sessao-meta.batida .sessao-meta-barra > span { background: var(--green); }
+.sessao-meta.batida .sessao-meta-conta { color: var(--green); }
+.sessao-meta-status { margin: 0; }
+.sessao-meta-status:not(:empty) {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 4px 10px;
+  border: 2px solid var(--green);
+  border-radius: 8px;
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  transform: rotate(-1.5deg);
+}
+
+/* ---------- os atalhos de "vou ler agora" ----------
+   O link da obra, a janelinha e a anotação: a mesma pílula baixa para os
+   três. A janelinha continua sendo o acento da tela (`.sessao-sair`), só
+   que da altura dos vizinhos. */
+.sessao-atalhos { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 16px; }
+.sessao-atalho {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 13px;
+  border: 2px solid var(--linha);
+  border-radius: 9px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color var(--dur-curta) var(--ease);
+}
+@media (hover: hover) {
+  .sessao-atalho:hover { border-color: var(--ink); }
+}
+.sessao-atalho.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+/* Endereço em caixa alta ("MANGADEX.ORG") deixa de parecer endereço. */
+.sessao-link { text-transform: none; letter-spacing: 0; }
+.sessao-atalhos .sessao-sair { padding: 9px 14px; font-size: 12.5px; border-width: 2px; }
+@media (pointer: coarse) {
+  .sessao-atalho, .sessao-atalhos .sessao-sair { min-height: 44px; }
+}
+
+.sessao-anotacao { display: grid; gap: 8px; margin: -6px 0 16px; }
+.sessao-anotacao textarea {
+  width: 100%;
+  min-height: 78px;
+  resize: vertical;
+  padding: 10px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.sessao-anotacao .label-hint { margin: 0; }
+.sessao-anotacao-acoes { display: flex; justify-content: flex-end; gap: 8px; }
+.sessao-anotacao-acoes button { padding: 9px 14px; font-size: 12.5px; }
 /* ---------- um acento por tela, e é este ----------
    A tela inteira era creme sobre marrom: nenhum dos quatro botões dizia
    qual é o principal. Este é — é o que a sessão tem de diferente de
@@ -114,12 +355,13 @@
 }
 .sessao-sair:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
 /* Ele fechava a tela solto no canto de baixo, do tamanho de uma nota de
-   rodapé. Vira uma faixa de opção: a mesma pílula dos atalhos. */
+   rodapé. Virou uma faixa de opção — a mesma pílula dos atalhos — e
+   depois foi morar na caixa da engrenagem: é preferência, muda pouco, e
+   não é o que se procura ao abrir o foco. */
 .sessao-som {
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  margin-top: 16px;
   padding: 9px 13px;
   border: 2px solid var(--linha);
   border-radius: 9px;
@@ -135,7 +377,6 @@
    do sistema, pintada com a tinta do app, em vez de um controle
    desenhado à mão que não se comporta como caixa de seleção. */
 .sessao-som input { width: 17px; height: 17px; accent-color: var(--acento); }
-.sessao-timers { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 /* ---------- os cronômetros são CARTÕES, como todo o resto ----------
    Eram duas caixas de borda fina e nada mais: sem a sombra dura e sem a
    faixa de cor, elas não pertenciam à mesma tela que os cards da
@@ -182,7 +423,7 @@
    no MESMO contêiner, empurrava a quebra. Em grade os três têm sempre a
    mesma largura, ocupam sempre uma linha, e o personalizado é uma faixa
    própria em vez de um item que não cabe. */
-.sessao-rapidos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.sessao-rapidos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
 /* ---------- eles são OPÇÕES, e não botões ----------
    A tela tinha doze retângulos do mesmo tamanho, com a mesma borda
    grossa e a mesma caixa alta: três atalhos, um campo e um "iniciar",
@@ -218,6 +459,34 @@
 .sessao-timer .btn-ghost { padding: 9px 8px; font-size: 12px; border-width: 2px; }
 .sessao-timer-acoes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
 .sessao-finalizado { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; justify-content: space-between; color: var(--muted); font-weight: 700; }
+
+/* ---------- um cartão, dois cronômetros ----------
+   O Foco e a Pausa continuam independentes na máquina; na tela são um
+   cartão só, com o seletor no topo. Parado ele é baixo (seletor e uma
+   fileira de atalhos); correndo, o número é o assunto. */
+.sessao-modos { margin: 0; }
+.sessao-finalizado { margin-bottom: 12px; }
+.sessao-finalizado-acoes { display: flex; flex-wrap: wrap; gap: 7px; }
+.sessao-finalizado-acoes .de-pausa { border-color: var(--blue); color: var(--blue); }
+.sessao-timer-fim { color: var(--muted); font-size: 12px; font-weight: 700; }
+.sessao-timer.rodando .sessao-relogio { display: block; margin: 2px 0 12px; font-size: 44px; }
+/* A barra ESVAZIA com o tempo: o `scaleX` é a fração que falta. */
+.sessao-timer-barra {
+  height: 10px;
+  margin-bottom: 14px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.sessao-timer-barra > span {
+  display: block;
+  height: 100%;
+  background: var(--acento);
+  transform-origin: left center;
+  transition: transform var(--dur-media) var(--ease);
+}
+.sessao-timer.de-pausa .sessao-timer-barra > span { background: var(--blue); }
 
 /* ---------- a janela flutuante ----------
    `--z-painel-sessao` entra na lista de camadas do index.css em vez de
@@ -280,13 +549,42 @@
 .sessao-bolha { width: 100%; height: 100%; border: 0; border-radius: inherit; background: var(--acento); color: var(--sobre-acento); display: grid; place-items: center; cursor: pointer; }
 .sessao-bolha svg { width: 28px; height: 28px; }
 .sessao-painel-conteudo { padding-right: 20px; }
-.sessao-painel-obra { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 9px; align-items: center; }
+.sessao-painel-obra { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; gap: 9px; align-items: center; }
+.sessao-painel-obra.sem-capa { grid-template-columns: minmax(0, 1fr); }
 .sessao-painel-obra span { min-width: 0; display: grid; }
 .sessao-painel-obra strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; }
 .sessao-painel-obra small { color: var(--muted); font-weight: 700; }
 .sessao-mini-capa { width: 42px; height: 58px; object-fit: cover; border: 2px solid var(--ink); border-radius: 5px; }
 .sessao-mini-placeholder { display: grid; place-items: center; background: var(--cover-bg); }
-.sessao-painel-tempo { display: block; margin-top: 8px; color: var(--acento); font-size: 20px; font-weight: 800; }
+/* O "+1" do painel: o mesmo primário do card, do tamanho do painel. É
+   o único controle de obra que mora aqui, porque é o único que se usa
+   lendo em outro lugar. */
+.sessao-painel-mais {
+  min-width: 42px;
+  height: 34px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--acento);
+  color: var(--sobre-acento);
+  box-shadow: 2px 2px 0 var(--ink);
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.sessao-painel-mais:active { transform: translate(1px, 1px); box-shadow: none; }
+@media (pointer: coarse) {
+  .sessao-painel-mais { min-width: 44px; min-height: 44px; }
+}
+.sessao-painel-linha { display: flex; align-items: baseline; gap: 8px; margin-top: 8px; }
+.sessao-painel-rotulo { color: var(--muted); font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
+.sessao-painel-tempo { color: var(--acento); font-size: 20px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.sessao-painel-tempo.pausa { color: var(--blue); }
+/* Sem cronômetro, o relógio é o da SESSÃO: tinta, e não acento — ele
+   não está contando para acabar. */
+.sessao-painel-tempo.relogio { color: var(--ink); }
+.sessao-painel-meta { margin-left: auto; color: var(--muted); font-size: 11.5px; font-weight: 800; }
+.sessao-painel-meta.batida { color: var(--green); }
 .sessao-painel-acoes { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; padding-top: 8px; border-top: 1.5px dashed rgba(var(--ink-rgb), 0.25); }
 .sessao-painel-acoes button { border: 0; border-radius: 5px; background: rgba(var(--ink-rgb), 0.07); color: var(--ink); padding: 6px 8px; font: inherit; font-size: 11px; font-weight: 800; cursor: pointer; }
 .sessao-painel-acoes button.danger { color: var(--red); }
@@ -310,7 +608,6 @@
   /* Sem a terceira coluna o stepper desce inteiro para a linha de baixo,
      em vez de espremer o título contra a capa. */
   .sessao-progresso { grid-column: 1 / -1; justify-content: center; }
-  .sessao-timers { grid-template-columns: 1fr; }
 }
 
 /* Aqui havia um `@media (prefers-reduced-motion: reduce)` desligando uma
@@ -398,3 +695,66 @@
 }
 
 .encerrar-ritmo { margin: 0 0 6px; font-size: 13px; font-weight: 700; }
+
+/* ---------- o recibo da sessão ----------
+   Um papel de recibo: borda de tinta de 2px, os três números em linhas
+   separadas por picote, e a semana embaixo. A capa é pequena de
+   propósito — o assunto aqui é o que a sessão rendeu, e não a obra.
+
+   Linhas, e não três colunas: numa caixa de 460px cada coluna ficava com
+   ~110px, e "≈ 7,8 min/cap" quebrava em duas linhas até no computador.
+   Em linha, o rótulo vai à esquerda e o número à direita, como num
+   recibo de verdade, e nada quebra em largura nenhuma. */
+.sessao-recibo {
+  padding: 14px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.sessao-recibo-topo { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 12px; align-items: center; }
+.sessao-recibo-capa {
+  width: 54px;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+}
+.sessao-recibo-obra { min-width: 0; display: grid; gap: 3px; }
+.sessao-recibo-obra h2 { margin: 0; padding: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
+.sessao-recibo-obra h2::after { display: none; }
+.sessao-recibo-selo { color: var(--muted); font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; }
+.sessao-recibo-avanco { margin: 0; font-size: 13px; font-weight: 800; }
+.sessao-recibo-numeros {
+  margin: 14px 0 0;
+  border-top: 2px dashed rgba(var(--ink-rgb), 0.3);
+  border-bottom: 2px dashed rgba(var(--ink-rgb), 0.3);
+}
+.sessao-recibo-numeros > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 2px;
+}
+.sessao-recibo-numeros > div + div { border-top: 1.5px dashed rgba(var(--ink-rgb), 0.25); }
+.sessao-recibo-numeros dt { color: var(--muted); font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
+.sessao-recibo-numeros dd { min-width: 0; margin: 0; font-size: 17px; font-weight: 800; line-height: 1.2; text-align: right; overflow-wrap: anywhere; }
+.sessao-recibo-semana { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 12px; }
+.sessao-recibo-meta {
+  flex: 1 1 180px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 8px;
+  font-size: 12px;
+  font-weight: 800;
+}
+.sessao-recibo-meta > span:first-child { color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.sessao-recibo-barra { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: rgba(var(--ink-rgb), 0.12); overflow: hidden; }
+.sessao-recibo-barra > span { display: block; height: 100%; background: var(--acento); transform-origin: left center; }
+.sessao-recibo-chama { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 12.5px; font-weight: 800; }
+.sessao-recibo-chama .chama svg { width: 20px; height: 20px; }
+/* Três ações não cabem numa linha de 460px em caixa alta: elas quebram
+   em duas, e a principal fica sozinha na de baixo, inteira. */
+.sessao-recibo-acoes { flex-wrap: wrap; }
+.sessao-recibo-acoes > button { flex: 1 1 140px; }
+
