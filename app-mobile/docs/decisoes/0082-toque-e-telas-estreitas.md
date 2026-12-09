@@ -38,3 +38,31 @@ cronômetro saía pela borda do cartão. O campo de minutos não tinha largura
 própria e, na prévia web, ocupava a largura padrão de um campo de texto.
 Agora tem 88 de largura, o que basta para os três dígitos que ele aceita
 (até 720). No aparelho, ele também deixa de variar com o texto digitado.
+
+## Complemento: a página da obra (Fase 2, passo 2, 09/12)
+
+- **O esqueleto da capa tem o tamanho da capa (76×108).** Antes era
+  96×138, e a página encolhia quando a obra chegava. A capa não cresceu,
+  porque em 320 o nome em Anton perderia espaço.
+- **Uma barra de progresso fina embaixo do contador**, na cor do status,
+  só quando a obra tem total. O texto "de N cap." continua.
+- **As tags viraram selos**, iguais aos de gênero do cartão (fundo
+  `surface2`, Archivo 12, sem borda), em vez de uma frase com pontos.
+- **Arquivar e Apagar ficam lado a lado, depois de um divisor fino.** Os
+  dois mantêm a borda 2, porque se tocam (ADR 0078). O texto pode quebrar
+  de linha em vez de encolher. Com a fonte do sistema a 1,3× ou mais, eles
+  se empilham.
+- **Resposta ao toque** no "−", no "Editar a obra", em Arquivar e Apagar
+  (o fundo muda) e no link "Ler ↗" (a opacidade cai). O estado fica numa
+  `View` de dentro, e o estilo do `Pressable` continua o mesmo.
+- **O histórico de leituras virou um `Cartao discreto`** com uma linha
+  fina entre os dias, porque só informa (ADR 0078).
+- **O link continua texto.** A proposta pedia um botão com borda fina, mas
+  borda fina é de quem só informa.
+
+### Testes
+
+`detalhe-tela.test.tsx`: o esqueleto e a capa com o mesmo tamanho; a barra
+na cor do status e sem total nenhuma barra; cada tag um texto; o histórico
+num cartão discreto com a linha entre os dias; Arquivar e Apagar em
+fileira depois do divisor, e em coluna com a fonte a 1,5×.
