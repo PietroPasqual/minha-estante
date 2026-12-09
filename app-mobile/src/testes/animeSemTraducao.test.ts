@@ -1,3 +1,4 @@
+import { interpretar } from "@/nucleo/assistindo";
 import { type ObraParaCasar, type OQueTocou } from "@/nucleo/casarComEstante";
 import {
   casarPorCatalogo,
@@ -174,5 +175,94 @@ describe("Com a série (notificação) e sem número: o próximo com título pro
         traduzido
       )
     ).toEqual({ situacao: "nao-encontrado" });
+  });
+});
+
+// O que a Crunchyroll publicou de verdade no Overgeared ep. 11 (print do
+// "Ver o que o app publicou", dez/2026): o número no lugar do título, e
+// nem a série, nem a temporada, nem o título traduzido.
+const T = (n: string) => `android.media.metadata.${n}`;
+const OVERGEARED_EP11_REAL = interpretar({
+  pacote: "com.crunchyroll.crunchyroid",
+  estado: 2,
+  posicaoMs: 287_000,
+  atualizadoEm: 1000,
+  velocidade: 1,
+  agora: 1000,
+  metadata: {
+    [T("DURATION")]: 1_420_044,
+    [T("DISPLAY_TITLE")]: "Episódio 11",
+    [T("MEDIA_ID")]: "GE00384238PTBR",
+    [T("TITLE")]: "Episódio 11",
+    "estanty.FILA_ITEM_TITULO": "Episódio 11",
+  },
+})!;
+
+describe("Crunchyroll com só o número ('Episódio 11'): o próximo de um anime em 'Lendo'", () => {
+  it("o núcleo lê o episódio 11, sem série, sem temporada e sem título", () => {
+    expect(OVERGEARED_EP11_REAL).toMatchObject({
+      streaming: "crunchyroll",
+      serie: null,
+      temporada: null,
+      episodio: 11,
+      tituloDoEpisodio: null,
+    });
+  });
+
+  it("o caso real: sugere o Overgeared, avanço 10 → 11, pedindo confirmação", () => {
+    expect(casarPorCatalogo(OVERGEARED_EP11_REAL, [overgeared], catalogo)).toMatchObject({
+      situacao: "casou",
+      obra: overgeared,
+      certeza: "catalogo-provavel",
+      avanco: { tipo: "episodio", de: 10, para: 11 },
+    });
+  });
+
+  it("funciona sem catálogo nenhum (obra do AniList, sem id do TMDB ainda)", () => {
+    const doAnilist = obra("Overgeared", { chapter: 10, lastChapter: 12 });
+    expect(casarPorCatalogo(OVERGEARED_EP11_REAL, [doAnilist], [])).toMatchObject({
+      situacao: "casou",
+      obra: doAnilist,
+      avanco: { tipo: "episodio", de: 10, para: 11 },
+    });
+  });
+
+  it("número que não é o próximo (rever o ep. 5): não sugere", () => {
+    const ep5 = { ...OVERGEARED_EP11_REAL, episodio: 5 };
+    expect(resolverCrunchyroll(ep5, [overgeared], catalogo)).toEqual({
+      situacao: "nao-encontrado",
+    });
+  });
+
+  it("dois animes em 'Lendo' parados no ep. 10: a pessoa escolhe", () => {
+    const outro = obra("Outro Anime", { chapter: 10 });
+    expect(resolverCrunchyroll(OVERGEARED_EP11_REAL, [overgeared, outro], catalogo)).toMatchObject({
+      situacao: "varias",
+    });
+  });
+
+  it("duração que o catálogo desmente (45 min contra 24): não sugere", () => {
+    const longo = { ...OVERGEARED_EP11_REAL, duracaoMs: 45 * 60_000 };
+    expect(resolverCrunchyroll(longo, [overgeared], catalogo)).toEqual({
+      situacao: "nao-encontrado",
+    });
+  });
+
+  it("anime já no último episódio, ou só na fila: não sugere", () => {
+    const fim = obra("Overgeared", { tmdbId: OVERGEARED, chapter: 12, lastChapter: 12 });
+    const naFila = obra("Overgeared", { tmdbId: OVERGEARED, chapter: 10, status: "comecar" });
+    expect(resolverCrunchyroll(OVERGEARED_EP11_REAL, [fim], catalogo)).toEqual({
+      situacao: "nao-encontrado",
+    });
+    expect(resolverCrunchyroll(OVERGEARED_EP11_REAL, [naFila], catalogo)).toEqual({
+      situacao: "nao-encontrado",
+    });
+  });
+
+  it("série (não anime) em 'Lendo' no mesmo ponto não entra pela Crunchyroll", () => {
+    const serie = obra("Uma Série", { tipo: "serie", chapter: 10 });
+    expect(resolverCrunchyroll(OVERGEARED_EP11_REAL, [serie], [])).toEqual({
+      situacao: "nao-encontrado",
+    });
   });
 });

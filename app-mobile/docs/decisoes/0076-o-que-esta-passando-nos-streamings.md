@@ -175,6 +175,8 @@ filme já visto não oferecem nada.
   - Medido no uso (dez/2026): Overgeared no ep. 10, tocando o 11 na Crunchyroll. O TMDB tinha o ep. 11 como "Episódio 11" em pt-BR ("Cursed Pope" em en-US); a Crunchyroll já mostrava o título traduzido. Nenhum título bate, e em anime a duração (24 min em todos) não desempata.
   - Quando o episódio esperado (`chapter + 1`) de UM anime em "Lendo" ainda tem o título provisório no catálogo (`ehTituloGenerico` no pt-BR) e a duração bate (±2 min), o app sugere esse episódio como `catalogo-provavel` (toque no banner). Vale sem a série (`resolverCrunchyroll`, depois do exato e do aproximado) e com a série sem número (`resolverEpisodioDaObra`, nível 3b). Título já traduzido que não bate, dois animes candidatos, obra no último episódio ou só na fila: não sugere.
 
+  - Medido em seguida ("Ver o que o app publicou", mesmo episódio): a própria Crunchyroll publica `TITLE` e `DISPLAY_TITLE` "Episódio 11", `MEDIA_ID` e `DURATION` — sem série, temporada nem título traduzido, e nada na notificação. O núcleo lê o episódio 11 sem título. `resolverPeloProximoNumero` aceita quando esse número é exatamente o próximo (`chapter + 1`) de UM anime em "Lendo" que não terminou; com o episódio no catálogo, a duração não pode desmentir (±3 min). Dois animes no mesmo ponto: `varias`, a pessoa escolhe. Funciona sem catálogo (anime do AniList ainda sem id do TMDB). `podeBuscarEpisodioNoCatalogo` passa a buscar o catálogo também nesse caso.
+
 ## O que fica para depois
 
 - **Novos streamings (medição real obrigatória antes de ativar em `STREAMINGS`):**
