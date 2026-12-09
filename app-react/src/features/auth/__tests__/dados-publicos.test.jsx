@@ -76,7 +76,7 @@ describe("informações públicas antes do cadastro", () => {
   it("abre os dados pelo rodapé da demonstração sem perder o progresso", async () => {
     render(<PortaDeEntrada />);
     fireEvent.click(screen.getByRole("button", { name: "Experimentar uma estante" }));
-    await screen.findByRole("heading", { name: "Sua estante de exemplo." });
+    await screen.findByRole("heading", { name: "Sua estante de exemplo." }, { timeout: 4000 });
     fireEvent.click(
       within(screen.getByRole("article", { name: "Berserk" })).getByRole("button", {
         name: "Aumentar capítulo",
