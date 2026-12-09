@@ -27,12 +27,12 @@ on:
   workflow_dispatch:
     inputs:
       provedor:
-        description: "Só um streaming (vazio = os quatro)"
+        description: "Qual streaming (todos = os quatro)"
         required: false
-        default: ""
+        default: todos
         type: choice
         options:
-          - ""
+          - todos
           - netflix
           - max
           - disney
@@ -78,7 +78,7 @@ jobs:
         run: |
           url="https://$REF.supabase.co/functions/v1/semear-episodios"
           provedores="netflix max disney crunchyroll"
-          [ -n "$SO" ] && provedores="$SO"
+          [ -n "$SO" ] && [ "$SO" != "todos" ] && provedores="$SO"
           falhas=0
           for pagina in $(seq 1 10); do
             for provedor in $provedores; do
