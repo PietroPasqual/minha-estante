@@ -58,6 +58,7 @@ on:
           - buscar-mangaupdates
           - buscar-trakt
           - avisar-capitulos
+          - semear-episodios
           - apagar-conta
           - catalogo-verificado
 
@@ -157,7 +158,10 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           REF: ${{ secrets.SUPABASE_PROJECT_REF }}
           FUNCAO: ${{ inputs.funcao }}
-        run: supabase functions deploy "$FUNCAO" --project-ref "$REF"
+        # `--yes`: a CLI passou a pedir confirmação antes de publicar, e
+        # sem terminal ela responde "Nothing was changed" e sai com erro.
+        # Quem confirma aqui é quem apertou o botão.
+        run: supabase functions deploy "$FUNCAO" --project-ref "$REF" --yes
 
       - name: O que conferir agora
         env:
@@ -169,6 +173,9 @@ jobs:
           echo "(sem ele, toda escolha responde 503 e a obra salva sem vínculo) e do"
           echo "segredo TMDB_KEY no painel. O catalogo-corte.sql vem só DEPOIS dela"
           echo "e do app novo no ar — ver docs/seguranca/SECURITY-PRODUCTION-CHECKLIST.md."
+          echo
+          echo "A semear-episodios precisa de TMDB_KEY e CRON_SECRET no painel, e do"
+          echo "agendamento (supabase/README.md, \"Semear o índice de episódios\")."
           echo
           echo "A buscar-trakt precisa do segredo TRAKT_CLIENT_ID no painel; sem ele"
           echo "responde {\"semChave\":true} e a importação diz que a fonte não está"

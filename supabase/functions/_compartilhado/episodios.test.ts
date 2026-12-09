@@ -5,6 +5,7 @@ import {
   chaveDoAmbiente,
   chaveDoPedidoDeEpisodio,
   consultarIndice,
+  episodiosDasRespostas,
   gravarNoIndice,
   linhasDoIndice,
   normalizarTitulo,
@@ -486,5 +487,98 @@ describe("o PostgREST do projeto", () => {
     });
     expect(tokenDaRequisicao(req)).toBe("abc");
     expect(tokenDaRequisicao(new Request("https://x"))).toBeNull();
+  });
+});
+
+describe("busca aproximada no índice", () => {
+  const env = ambiente({
+    SUPABASE_URL: "https://x",
+    SUPABASE_ANON_KEY: "anon",
+  });
+
+  it("chama a RPC aproximada e lê a semelhança", async () => {
+    const r = rede(200, [
+      {
+        tmdb_id: "70523",
+        serie_nome_pt: "Dark",
+        temporada: 1,
+        episodio: 4,
+        nome_pt: "Vidas Dúplices",
+        duracao_min: 51,
+        semelhanca: 0.52,
+      },
+    ]);
+    const pedido = {
+      tituloNorm: "vidas duplas",
+      temporada: 1,
+      episodio: 4,
+      duracaoMin: 50,
+    };
+    const achados = await consultarIndice(env, r.fn, "t", pedido, true);
+    expect(r.idas[0]!.url).toBe(
+      "https://x/rest/v1/rpc/buscar_episodio_reverso_aproximado",
+    );
+    expect(achados).toEqual([
+      expect.objectContaining({ tmdbId: "70523", semelhanca: 0.52 }),
+    ]);
+  });
+
+  it("sem temporada ou episódio nem pergunta", async () => {
+    const r = rede(200, []);
+    const pedido = {
+      tituloNorm: "vidas duplas",
+      temporada: null,
+      episodio: 4,
+      duracaoMin: 50,
+    };
+    expect(await consultarIndice(env, r.fn, "t", pedido, true)).toEqual([]);
+    expect(r.idas).toHaveLength(0);
+  });
+
+  it("a busca exata não traz semelhança", () => {
+    const [c] = candidatosDoIndice([
+      {
+        tmdb_id: "1",
+        serie_nome_pt: "S",
+        temporada: 1,
+        episodio: 1,
+        nome_pt: "E",
+      },
+    ]);
+    expect(c).not.toHaveProperty("semelhanca");
+  });
+});
+
+describe("episodiosDasRespostas", () => {
+  it("junta pt-BR e en-US, e guarda o inglês só quando difere", () => {
+    const pt = {
+      episodes: [
+        { episode_number: 1, name: "Segredos", runtime: 51.4 },
+        { episode_number: 2, name: "Mentiras", runtime: 0 },
+        { episode_number: 0, name: "Especial" },
+        { episode_number: 3, name: "" },
+      ],
+    };
+    const en = {
+      episodes: [
+        { episode_number: 1, name: "Secrets" },
+        { episode_number: 2, name: "Mentiras" },
+      ],
+    };
+    expect(episodiosDasRespostas(pt, en)).toEqual([
+      { numero: 1, nomePt: "Segredos", nomeEn: "Secrets", duracaoMin: 51 },
+      { numero: 2, nomePt: "Mentiras", duracaoMin: null },
+    ]);
+  });
+
+  it("sem en-US, só pt-BR; resposta torta, nada", () => {
+    expect(
+      episodiosDasRespostas(
+        { episodes: [{ episode_number: 1, name: "A" }] },
+        null,
+      ),
+    ).toEqual([{ numero: 1, nomePt: "A", duracaoMin: null }]);
+    expect(episodiosDasRespostas(null, null)).toEqual([]);
+    expect(episodiosDasRespostas({ episodes: "x" }, undefined)).toEqual([]);
   });
 });

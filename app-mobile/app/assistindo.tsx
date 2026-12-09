@@ -185,8 +185,9 @@ export default function AssistindoAgora() {
           </Text>
           <Text style={fraco}>
             O Estanty não lê as suas notificações: o acesso é a porta que o Android usa para
-            entregar o que os players estão tocando. Só os quatro streamings são lidos; música,
-            podcast e outros apps ficam de fora. Dá para tirar o acesso nos Ajustes a qualquer hora.
+            entregar o que os players estão tocando. Dos quatro streamings, só o aviso do próprio
+            player é aberto (título e texto), para achar o nome da série; música, podcast, mensagens
+            e outros apps ficam de fora. Dá para tirar o acesso nos Ajustes a qualquer hora.
           </Text>
           <BotaoDeAcao rotulo="Abrir os Ajustes" aoTocar={abrirAjustesDeAcesso} />
         </View>
@@ -299,8 +300,9 @@ export default function AssistindoAgora() {
               </View>
               <Text style={fraco}>
                 O acesso a notificações é usado exclusivamente para consultar as sessões de mídia
-                ativas (MediaSessionManager) dos streamings suportados. O Estanty nunca lê, armazena
-                ou compartilha suas notificações; música, podcast e outros apps ficam de fora.
+                ativas (MediaSessionManager) dos streamings suportados e, deles, o aviso do player
+                (título e texto), onde costuma estar o nome da série. Nenhuma outra notificação é
+                lida, armazenada ou compartilhada; música, podcast e outros apps ficam de fora.
               </Text>
             </View>
           </Cartao>

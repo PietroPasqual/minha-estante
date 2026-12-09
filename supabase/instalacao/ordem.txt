@@ -335,6 +335,10 @@ push-nativo.sql
 # acima, e a política não usa `auth.uid()`, então o passo 9 não teria o
 # que reescrever nela.
 midias-episodios.sql
+# A busca APROXIMADA no mesmo índice (pg_trgm), para o título que a
+# tradução do streaming e a do TMDB escrevem diferente. Depende da tabela
+# acima.
+midias-episodios-aproximada.sql
 
 # ---------- 9. o que o tempo real entrega ----------
 # Por último: só adiciona tabelas a uma publicação, e as tabelas já

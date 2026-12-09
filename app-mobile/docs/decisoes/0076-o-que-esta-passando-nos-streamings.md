@@ -72,7 +72,8 @@ versionada.
 as sessões de outros apps a quem tem um `NotificationListenerService` com
 o acesso concedido pela pessoa em Ajustes. O serviço (`OuvinteDeMidia`)
 existe vazio: não lê, não guarda e não repassa notificação nenhuma. A tela
-diz isso antes de mandar a pessoa aos Ajustes.
+diz isso antes de mandar a pessoa aos Ajustes. (Revisto na Fase 6: só a
+notificação do player dos streamings da lista é aberta.)
 
 **O nativo filtra; o JS nunca vê o que não é streaming.** O sistema devolve
 as sessões de todos os apps de mídia. O módulo descarta, no Kotlin, toda
@@ -159,6 +160,16 @@ filme já visto não oferecem nada.
   - O aviso com **Desfazer** aparece tanto em `/assistindo` quanto no `BannerAssistindo` (Home/Estante), e desfazer nunca remarca o mesmo episódio automaticamente.
   - O Estágio 2 sob demanda (TMDB) também roda para `vistosPendentes`, garantindo que episódios concluídos em segundo plano no HBO Max ou Netflix sejam resolvidos e marcados automaticamente ao abrir o app.
   - Quando o filme ou série finalizado não está na estante (`situacao === "fora-da-estante"`), `PopupForaDaEstante` no layout raiz abre um pop-up ao entrar no app oferecendo adicionar a obra direto em `/obra/nova` já pré-preenchida (como `finalizado` para filmes, ou `lendo` com o episódio concluído para séries).
+
+- **Fase 6 (a série sem a pessoa dizer):**
+  - O módulo nativo junta à metadata, com o prefixo `estanty.`, o que a sessão publica fora da `MediaMetadata` — `FILA_TITULO` (`queueTitle`), `FILA_ITEM_TITULO`/`FILA_ITEM_SUBTITULO` (o item ativo da fila) e `EXTRA.<chave>` (só chaves de extras cujo nome fala de série ou programa) — e a notificação do **player** do streaming: `NOTIFICACAO_TITULO`, `NOTIFICACAO_TEXTO` e `NOTIFICACAO_SUBTEXTO`.
+  - **Mudança na regra de privacidade desta ADR:** o `OuvinteDeMidia` deixa de ser vazio. Ele abre apenas a notificação que traz `EXTRA_MEDIA_SESSION` (a do player) de um pacote da lista `STREAMINGS`, e dela só título, texto e subtexto, em memória, junto da sessão. Qualquer outra notificação é descartada sem ser aberta. As duas telas de `/assistindo` dizem isso.
+  - `interpretar()` só usa essas fontes depois das chaves medidas: elas não podem ser o título do episódio, o `TITLE` (fora do Disney+), o nome do app nem texto de interface ("Toque para…", "Reproduzindo…"); num texto como `Série: T1:E3 Título`, a série é o que vem antes da marca do episódio. Todas aparecem em "Ver o que o app publicou", para conferir no aparelho em qual porta cada app põe a série.
+  - Netflix sem título que bata com o TMDB: `resolverPorContinuidade` aceita (como `catalogo-provavel`, com toque no banner) quando o `T:E` tocado é exatamente o próximo episódio de UMA série em "Lendo", o catálogo tem esse episódio e a duração não desmente (±3 min).
+
+- **Fase 7 (o índice global deixa de depender de alguém ter baixado antes):**
+  - `semear-episodios` (Edge Function, `x-cron-secret`; lógica em `supabase/functions/_compartilhado/semeadura.ts`) enche `midias_episodios` pelo `/discover/tv` do TMDB filtrado por provedor no Brasil (Netflix 8, HBO Max 1899|384, Disney+ 337, Crunchyroll 283), 10 páginas de cada. Uma fatia por chamada, a fatia sai da hora, e só baixa a temporada que não está no índice ou venceu (45 dias; a última de série em produção, 3). Agendamento em `supabase/README.md`; a primeira carga pelo fluxo "Semear índice de episódios".
+  - Busca reversa por título **parecido**: `buscar_episodio_reverso_aproximado` (`pg_trgm`, `supabase/midias-episodios-aproximada.sql`), só com temporada e episódio, chamada pela `buscar-tmdb` quando o exato não acha. Cada candidato traz a `semelhanca`; `avaliarCandidatosGlobais` só o aceita com semelhança ≥ 0,4, a duração batendo (±2 min) dos dois lados, título não genérico e uma série só, e o Trakt ainda é perguntado (o exato confirmado por ele ganha do parecido).
 
 ## O que fica para depois
 

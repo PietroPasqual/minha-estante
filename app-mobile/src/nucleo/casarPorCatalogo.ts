@@ -11,6 +11,7 @@
 import {
   avancoDe,
   casarComEstante,
+  episodioNaObra,
   normalizarTituloStreaming,
   temporadaFixaDe,
   type Casamento,
@@ -424,20 +425,66 @@ function resolverLotePorEpisodioExato<O extends ObraParaCasar>(
     : { situacao: "varias", obras: unicas };
 }
 
+// Continuidade (apenas "lendo"): o `T:E` que toca é EXATAMENTE o próximo
+// episódio de uma única série que a pessoa está vendo, o catálogo confirma que
+// a temporada tem esse episódio e a duração não desmente (±3 min). É o caso
+// comum da Netflix: a tradução do título no app e no TMDB diverge, mas a
+// pessoa está seguindo a série em ordem. Nunca marca sozinho
+// (`catalogo-provavel`): o banner pergunta "É esta?".
+export function resolverPorContinuidade<O extends ObraParaCasar>(
+  a: OQueTocou,
+  lendo: readonly O[],
+  episodios: readonly EpisodioCatalogo[]
+): ResolucaoDeCatalogo<O> | null {
+  if (a.temporada === null || a.episodio === null) return null;
+  const temDuracao = a.duracaoMs !== null && a.duracaoMs !== undefined && a.duracaoMs > 0;
+  const achadas = new Map<string, { obra: O; ep: EpisodioCatalogo }>();
+  for (const obra of lendo) {
+    if (!obra.tmdbId || !podeTerTemporada(obra, a.temporada)) continue;
+    if (obra.lastChapter !== null && obra.chapter >= obra.lastChapter) continue;
+    if (episodioNaObra(obra, a.temporada, a.episodio) !== obra.chapter + 1) continue;
+    const ep = episodios.find(
+      (e) => e.tmdbId === obra.tmdbId && e.temporada === a.temporada && e.episodio === a.episodio
+    );
+    if (!ep) continue;
+    if (
+      temDuracao &&
+      ep.duracaoMin !== null &&
+      !duracaoCompativel(a.duracaoMs, ep.duracaoMin, TOLERANCIA_EXATA_MS)
+    ) {
+      continue;
+    }
+    achadas.set(obra.id, { obra, ep });
+  }
+  if (achadas.size !== 1) return null;
+  const { obra, ep } = [...achadas.values()][0]!;
+  return {
+    situacao: "resolvido",
+    obra,
+    temporada: ep.temporada,
+    episodio: ep.episodio,
+    certeza: "catalogo-provavel",
+    motivo: "Próximo episódio de uma série que você está vendo",
+  };
+}
+
 // Caso B — Netflix e qualquer app com `T:E` sem `serie`.
 export function resolverObraPorEpisodio<O extends ObraParaCasar>(
   a: OQueTocou,
   obras: readonly O[],
   episodios: readonly EpisodioCatalogo[]
 ): ResolucaoDeCatalogo<O> {
-  if (a.temporada === null || a.episodio === null || !a.tituloDoEpisodio) {
+  if (a.temporada === null || a.episodio === null) {
     return { situacao: "nao-encontrado" };
   }
-  const alvo = normalizar(a.tituloDoEpisodio);
-  if (!alvo) return { situacao: "nao-encontrado" };
 
   const tiposEpisodio = (o: O) => o.tipo === "serie" || o.tipo === "anime" || o.tipo === "dorama";
   const lendo = obras.filter((o) => o.status === "lendo" && tiposEpisodio(o));
+
+  const alvo = a.tituloDoEpisodio ? normalizar(a.tituloDoEpisodio) : "";
+  if (!alvo) {
+    return resolverPorContinuidade(a, lendo, episodios) ?? { situacao: "nao-encontrado" };
+  }
 
   const emLendo = resolverLotePorEpisodioExato(a, lendo, episodios, alvo);
   if (emLendo) return emLendo;
@@ -484,7 +531,7 @@ export function resolverObraPorEpisodio<O extends ObraParaCasar>(
     }
   }
 
-  return { situacao: "nao-encontrado" };
+  return resolverPorContinuidade(a, lendo, episodios) ?? { situacao: "nao-encontrado" };
 }
 
 function agruparPorTmdb<O extends ObraParaCasar>(obras: readonly O[]): Map<string, O[]> {
@@ -751,7 +798,14 @@ export type CandidatoGlobal = {
   nomePt: string;
   nomeEn: string | null;
   duracaoMin: number | null;
+  // Só nos candidatos da busca APROXIMADA do índice (trigramas, 0 a 1).
+  // Ausente: o título bateu exato.
+  semelhanca?: number;
 };
+
+// Piso da semelhança para um título parecido valer — e ele só vale com
+// temporada, episódio e duração publicados, batendo numa série só.
+export const SEMELHANCA_MINIMA = 0.4;
 
 // O que o Trakt devolve em `/search/episode`, já enxuto pela Edge Function.
 export type CandidatoExterno = {
@@ -827,13 +881,37 @@ export function avaliarCandidatosGlobais<O extends ObraParaCasar>(
   const alvo = normalizar(a.tituloDoEpisodio);
   if (!alvo || candidatos.length === 0) return semNome;
 
+  const temDuracao = a.duracaoMs !== null && a.duracaoMs !== undefined;
   let validos = candidatos.filter(
     (c) =>
+      c.semelhanca === undefined &&
       (normalizar(c.nomePt) === alvo || normalizar(c.nomeEn) === alvo) &&
       (a.temporada === null || c.temporada === a.temporada) &&
       (a.episodio === null || c.episodio === a.episodio)
   );
-  const temDuracao = a.duracaoMs !== null && a.duracaoMs !== undefined;
+  let aproximado = false;
+
+  // Nenhum título exato: o PARECIDO (busca aproximada do índice) vale só
+  // com a posição publicada (T:E), a duração conhecida e batendo (±2 min)
+  // dos dois lados, e título que não seja genérico. A série única é
+  // conferida adiante, como para o exato.
+  if (validos.length === 0) {
+    if (a.temporada === null || a.episodio === null || !temDuracao || ehTituloGenerico(alvo)) {
+      return semNome;
+    }
+    validos = candidatos.filter(
+      (c) =>
+        c.semelhanca !== undefined &&
+        c.semelhanca >= SEMELHANCA_MINIMA &&
+        c.temporada === a.temporada &&
+        c.episodio === a.episodio &&
+        c.duracaoMin !== null &&
+        duracaoCompativel(a.duracaoMs, c.duracaoMin, TOLERANCIA_APROXIMADA_MS)
+    );
+    if (validos.length === 0) return semNome;
+    aproximado = true;
+  }
+
   if (temDuracao) {
     validos = validos.filter(
       (c) =>
@@ -886,6 +964,8 @@ export function avaliarCandidatosGlobais<O extends ObraParaCasar>(
     obra,
     certeza: "catalogo-provavel",
     avanco: avancoDe(enriquecido, obra),
-    motivoCatalogo: "Episódio achado no catálogo global",
+    motivoCatalogo: aproximado
+      ? "Episódio de título parecido no catálogo global"
+      : "Episódio achado no catálogo global",
   };
 }
