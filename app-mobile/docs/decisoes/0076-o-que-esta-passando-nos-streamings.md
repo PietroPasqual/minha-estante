@@ -181,6 +181,13 @@ filme já visto não oferecem nada.
 
   - Medido em seguida (dez/2026): Frieren T2 em "Em pausa" no ep. 2, tocando o 3 na Crunchyroll ("Algum lugar de que ela gostaria", 24 min), e o app sugeriu o ep. 11 do Overgeared. Duas causas: o catálogo local só baixava episódios de obras em "Lendo", então o título do Frieren não batia em nada; e o palpite do próximo episódio com título provisório (`resolverCrunchyrollProximo`) aceitava qualquer título que não batesse. Agora `sincronizarCatalogoLocal` baixa também as obras em "Em pausa" (depois das em "Lendo", com os mesmos limites por ciclo), e o palpite só vale quando todo anime em "Lendo" ou "Em pausa" tem episódios no catálogo: um sem catálogo pode ser o dono do título, e aí o app não chuta.
 
+  - Validado em seguida contra uma estante real (22 animes) e os episódios reais do TMDB (`src/testes/estanteRealCrunchyroll.test.ts`, com o catálogo de 09/12/2026 em `src/testes/dados/`). O que os dados mostraram, e o que mudou:
+    - O TMDB junta as temporadas de anime na T1 (Frieren: 28 + 10 = 38; Re:ZERO: 25 + 25 + 16 + 19 = 85; Solo Leveling: 12 + 13), e o AniList as grava como obras com temporada (T2, T4). O Frieren T2 ep. 3 é o T1:E31 de lá. Obra de anime com temporada gravada passa a baixar também a T1 do TMDB (`temporadasParaCache`), e o encadeamento das partes vale também para elas: a ordem vem da temporada gravada, e o par só é descartado quando não há como encadear.
+    - A busca do TMDB pelo nome do AniList com "Season 2" volta vazia (Frieren). Ela passa a usar `nomeBaseDaSerie` (o nome até a marca de temporada: "Solo Leveling Season 2 -Arise from the Shadow-" → "Solo Leveling"), e quem ficou sem id tenta de novo em 1 dia, e não em 30.
+    - A primeira temporada, já finalizada, não tem o TMDB resolvido (só "Lendo" e "Em pausa" têm). As partes da mesma série são também as com o mesmo `nomeBaseDaSerie`.
+    - Anime sem temporada nem mapa casado com a T2+ do TMDB ("BLEACH: Thousand-Year Blood War" é a T2 do "Bleach") conta o episódio nele mesmo quando cabe no total; antes ficava sem número.
+    - Limite que fica: com todo anime acompanhado no catálogo e um com o próximo título ainda provisório, um título que não bate em nada (anime fora da estante) vira a sugestão desse anime — sempre com a pergunta no banner, nunca marcado sozinho.
+
 ## O que fica para depois
 
 - **Novos streamings (medição real obrigatória antes de ativar em `STREAMINGS`):**

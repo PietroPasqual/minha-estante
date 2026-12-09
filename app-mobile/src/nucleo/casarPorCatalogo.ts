@@ -156,6 +156,24 @@ export function temporadaDoNome(nome: string): number | null {
   return null;
 }
 
+// O nome da série sem a marca de temporada, e sem o que vem depois dela:
+// "Solo Leveling Season 2 -Arise from the Shadow-" → "Solo Leveling",
+// "Frieren: Beyond Journey’s End Season 2" → "Frieren: Beyond Journey’s
+// End". É o que a busca do TMDB acha (com o "Season 2" ela volta vazia,
+// medido em dez/2026) e o que junta as partes da mesma série na estante.
+export function nomeBaseDaSerie(nome: string): string {
+  let corte = nome.length;
+  for (const marca of MARCAS_DE_TEMPORADA) {
+    const achado = marca.exec(nome);
+    if (achado && achado.index < corte) corte = achado.index;
+  }
+  const base = nome
+    .slice(0, corte)
+    .replace(/(?:\s+[-–—]|[\s:;,(])+$/u, "")
+    .trim();
+  return base.length >= 3 ? base : nome.trim();
+}
+
 const ordemDaParte = (obra: ObraParaCasar): number =>
   temporadaFixaDe(obra) ?? temporadaDoNome(obra.name) ?? 1;
 
@@ -171,24 +189,50 @@ function desempatarPelaTemporada<O extends ObraParaCasar>(
 ): { obra: O; ep: EpisodioCatalogo }[] {
   const saida = new Map<string, { obra: O; ep: EpisodioCatalogo }>();
   for (const par of pares) {
-    const movido = parteDoEpisodio(par, estante) ?? par;
-    const chave = `${movido.obra.id}:${movido.ep.temporada}:${movido.ep.episodio}`;
+    const movido = parteDoEpisodio(par, estante) ?? soNaPropriaTemporada(par);
+    if (!movido) continue;
+    // Um par por obra e episódio do TMDB: dois episódios do catálogo que
+    // caem na mesma obra continuam dois (ambíguo), e o mesmo episódio
+    // movido de duas obras para uma só vira um.
+    const chave = `${movido.obra.id}:${par.ep.tmdbId}:${par.ep.temporada}:${par.ep.episodio}`;
     if (!saida.has(chave)) saida.set(chave, movido);
   }
   return [...saida.values()];
+}
+
+// Sem partes para encadear, a obra com temporada gravada só aceita o
+// episódio dessa temporada. Anime sem temporada nem mapa (uma obra do
+// AniList = uma parte) casado com a T2 ou além do TMDB conta o episódio
+// nela mesma, quando cabe: "BLEACH: Thousand-Year Blood War" é a T2 do
+// "Bleach" no TMDB, e o T2:E7 é o ep. 7 dela.
+function soNaPropriaTemporada<O extends ObraParaCasar>(par: {
+  obra: O;
+  ep: EpisodioCatalogo;
+}): { obra: O; ep: EpisodioCatalogo } | null {
+  const { obra, ep } = par;
+  const fixa = temporadaFixaDe(obra);
+  if (fixa !== null) return fixa === ep.temporada ? par : null;
+  const parteUnica =
+    obra.tipo === "anime" &&
+    obra.volumes.length === 0 &&
+    ep.temporada > 1 &&
+    (obra.lastChapter === null || ep.episodio <= obra.lastChapter);
+  return parteUnica ? { obra, ep: { ...ep, temporada: 1 } } : par;
 }
 
 function parteDoEpisodio<O extends ObraParaCasar>(
   { obra, ep }: { obra: O; ep: EpisodioCatalogo },
   estante: readonly O[]
 ): { obra: O; ep: EpisodioCatalogo } | null {
+  if (obra.tipo !== "anime") return null;
+  // As partes: os animes com o mesmo TMDB e os com o mesmo nome de série —
+  // a primeira temporada, já finalizada, costuma não ter o TMDB resolvido.
+  const base = normalizar(nomeBaseDaSerie(obra.name));
+  const daMesmaSerie = (o: O) =>
+    o.tipo === "anime" &&
+    (o.tmdbId === ep.tmdbId || (!o.tmdbId && normalizar(nomeBaseDaSerie(o.name)) === base));
   const partes = [
-    ...new Map(
-      [obra, ...estante.filter((o) => o.tipo === "anime" && o.tmdbId === ep.tmdbId)].map((o) => [
-        o.id,
-        o,
-      ])
-    ).values(),
+    ...new Map([obra, ...estante.filter(daMesmaSerie)].map((o) => [o.id, o])).values(),
   ].sort((x, y) => ordemDaParte(x) - ordemDaParte(y));
   if (partes.length < 2) return null;
   // Duas partes sem ordem entre si (nenhuma marca no nome) ou nenhuma parte
@@ -208,7 +252,6 @@ function parteDoEpisodio<O extends ObraParaCasar>(
   const escolhida = partes[i]!;
   if (escolhida.lastChapter !== null && numero > escolhida.lastChapter) return null;
   const fixa = temporadaFixaDe(escolhida);
-  if (fixa !== null && fixa !== ep.temporada) return null;
   // Contado na obra: a temporada fixa dela, ou a 1 (que, sem mapa de
   // temporadas, conta corrido).
   return { obra: escolhida, ep: { ...ep, temporada: fixa ?? 1, episodio: numero } };
@@ -247,10 +290,13 @@ export function temporadaAtualDaObra(
 // a temporada provável primeiro e, se estiver no fim da faixa e ela existir no
 // mapa, a próxima (evita pedir temporada futura/inexistente em séries encerradas).
 export function temporadasParaCache(
-  obra: Pick<ObraParaCasar, "temporada" | "volumes" | "chapter">
+  obra: Pick<ObraParaCasar, "temporada" | "volumes" | "chapter"> & { tipo?: string }
 ): number[] {
   const fixa = temporadaFixaDe(obra);
-  if (fixa !== null) return [fixa];
+  // Anime gravado como T2, T3...: o TMDB costuma juntar as temporadas de
+  // anime na 1 (Frieren: 28 + 10 na T1; Re:ZERO: 85 episódios na T1). A
+  // T1 vai junto, e o encadeamento das partes acha o episódio nela.
+  if (fixa !== null) return obra.tipo === "anime" && fixa > 1 ? [fixa, 1] : [fixa];
   if (obra.volumes.length > 0) {
     const ordenadas = [...obra.volumes].sort((a, b) => a.v - b.v);
     const atualNum = temporadaAtualDaObra(obra);
@@ -687,11 +733,7 @@ function resolverCrunchyrollExato<O extends ObraParaCasar>(
     }
     const obrasDoTmdb = porTmdb.get(ep.tmdbId);
     if (!obrasDoTmdb) continue;
-    for (const obra of obrasDoTmdb) {
-      const fixa = temporadaFixaDe(obra);
-      if (fixa !== null && fixa !== ep.temporada) continue;
-      pares.push({ obra, ep });
-    }
+    for (const obra of obrasDoTmdb) pares.push({ obra, ep });
   }
 
   pares.splice(0, pares.length, ...desempatarPelaTemporada(pares, estante));
@@ -758,11 +800,7 @@ function resolverCrunchyrollAproximado<O extends ObraParaCasar>(
     if (!duracaoCompativel(a.duracaoMs, ep.duracaoMin, TOLERANCIA_APROXIMADA_MS)) continue;
     const obrasDoTmdb = porTmdb.get(ep.tmdbId);
     if (!obrasDoTmdb) continue;
-    for (const obra of obrasDoTmdb) {
-      const fixa = temporadaFixaDe(obra);
-      if (fixa !== null && fixa !== ep.temporada) continue;
-      pares.push({ obra, ep });
-    }
+    for (const obra of obrasDoTmdb) pares.push({ obra, ep });
   }
   pares.splice(0, pares.length, ...desempatarPelaTemporada(pares, estante));
   if (pares.length !== 1) return null;
