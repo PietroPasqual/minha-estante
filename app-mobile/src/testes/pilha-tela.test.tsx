@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 
 import {
@@ -11,7 +11,7 @@ import { ProvedorDeTema } from "@/design/tema";
 import { cores } from "@/design/tokens";
 import { criarSessaoLeitura, criarTimer } from "@/nucleo/sessaoLeitura";
 import type { Obra } from "@/recursos/estante/repositorio";
-import { resumoDaSessao } from "@/recursos/sessao/resumo";
+import { relogioAnda, resumoDaSessao } from "@/recursos/sessao/resumo";
 
 // Os cartões não navegam (recebem a ação por propriedade), mas o
 // `TituloDeSecao` mora em Tela.tsx, que importa o expo-router — e o Jest
@@ -109,6 +109,67 @@ describe("o card da sessão", () => {
     );
     const relogio = screen.getByText("01:00");
     expect(StyleSheet.flatten(relogio.props.style).color).toBe(cores.claro.muted);
+  });
+});
+
+// ---------- o tique de 1 s só quando algum número anda ----------
+// Parada e sem cronômetro correndo, a sessão mostra os mesmos números a
+// cada segundo: redesenhar por nada é bateria gasta no Android fraco.
+describe("o tique do card da sessão", () => {
+  afterEach(() => jest.useRealTimers());
+
+  it("anda lendo ou com um cronômetro em andamento, e só", () => {
+    const aberta = criarSessaoLeitura("o1", 0, "u1");
+    const pausada = { ...aberta, estado: "pausado" as const, pausadaSessaoEm: 0 };
+    expect(relogioAnda(null)).toBe(false);
+    expect(relogioAnda(undefined)).toBe(false);
+    expect(relogioAnda(aberta)).toBe(true);
+    expect(relogioAnda(pausada)).toBe(false);
+    expect(relogioAnda({ ...pausada, limiteLeitura: criarTimer(25, 0)! })).toBe(true);
+    expect(
+      relogioAnda({ ...pausada, estado: "intervalo", cronometroPausa: criarTimer(5, 0)! })
+    ).toBe(true);
+  });
+
+  it("lendo, o relógio anda a cada segundo", () => {
+    jest.useFakeTimers({ now: 10_000 });
+    comTema(
+      <CartaoDaSessao
+        obra="Berserk"
+        sessao={criarSessaoLeitura("o1", 0, "u1")}
+        aoAbrir={() => {}}
+      />
+    );
+    expect(screen.getByText("00:10")).toBeTruthy();
+    act(() => jest.advanceTimersByTime(3_000));
+    expect(screen.getByText("00:13")).toBeTruthy();
+  });
+
+  it("pausada, não liga o tique e congela no instante da pausa", () => {
+    // O `agora` do card é de antes da pausa (pausada na aba Ler, com a
+    // Pilha fora de foco): o relógio mostra o instante em que parou.
+    jest.useFakeTimers({ now: 10_000 });
+    const pausada = {
+      ...criarSessaoLeitura("o1", 0, "u1"),
+      estado: "pausado" as const,
+      pausadaSessaoEm: 60_000,
+    };
+    comTema(<CartaoDaSessao obra="Berserk" sessao={pausada} aoAbrir={() => {}} />);
+    expect(screen.getByText("01:00")).toBeTruthy();
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it("fora de foco, não tiquetaqueia", () => {
+    jest.useFakeTimers({ now: 10_000 });
+    comTema(
+      <CartaoDaSessao
+        obra="Berserk"
+        sessao={criarSessaoLeitura("o1", 0, "u1")}
+        ativa={false}
+        aoAbrir={() => {}}
+      />
+    );
+    expect(jest.getTimerCount()).toBe(0);
   });
 });
 

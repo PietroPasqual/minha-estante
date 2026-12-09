@@ -29,6 +29,22 @@ export type ResumoDaSessao = {
 
 const ESTADOS = { lendo: "Lendo", pausado: "Sessão pausada", intervalo: "Em pausa" } as const;
 
+// ---------- o tique de 1 s só quando algum número anda ----------
+// O relógio da sessão só corre lendo, e um cronômetro só conta em
+// andamento: fora disso, todo número da tela é o mesmo a cada segundo, e
+// redesenhar a aba Ler (ou a Pilha) por nada é bateria gasta no Android
+// fraco. Lê o estado GRAVADO, sem reconciliar: um cronômetro que venceu
+// segue "em andamento" até o tique o reconciliar — e é esse tique que o
+// leva ao fim. Errar para o lado de tiquetaquear a mais, nunca a menos.
+export function relogioAnda(sessao: Sessao | null | undefined): boolean {
+  if (!sessao) return false;
+  return (
+    sessao.estado === "lendo" ||
+    sessao.limiteLeitura.estado === "em_andamento" ||
+    sessao.cronometroPausa.estado === "em_andamento"
+  );
+}
+
 export function resumoDaSessao(sessao: Sessao, agora: number): ResumoDaSessao {
   const limite = reconciliarTimer(sessao.limiteLeitura, agora);
   const pausa = reconciliarTimer(sessao.cronometroPausa, agora);

@@ -11,7 +11,7 @@ import { tom } from "@/design/tom";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import type { Sessao } from "@/nucleo/sessaoLeitura";
 import type { Obra } from "@/recursos/estante/repositorio";
-import { resumoDaSessao, type ResumoDaSessao } from "@/recursos/sessao/resumo";
+import { relogioAnda, resumoDaSessao, type ResumoDaSessao } from "@/recursos/sessao/resumo";
 
 // ---------- a sessão em andamento, a um toque ----------
 // O aceite do Passo 8: abrir o app e voltar a ler em no máximo dois toques.
@@ -32,13 +32,20 @@ export function CartaoDaSessao({
   const { cor } = useTema();
   const [agora, setAgora] = useState(() => Date.now());
 
+  // Só tiquetaqueia com algum número andando (ver `relogioAnda`). Parado,
+  // o `agora` do último tique pode ser de antes da pausa (pausada na aba
+  // Ler, com a Pilha fora de foco): o relógio congela no instante da
+  // pausa, que é o que ele mostraria com o tique ligado.
+  const anda = ativa && relogioAnda(sessao);
   useEffect(() => {
-    if (!sessao || !ativa) return undefined;
+    if (!anda) return undefined;
     const tique = setInterval(() => setAgora(Date.now()), 1000);
     return () => clearInterval(tique);
-  }, [sessao, ativa]);
+  }, [anda]);
 
-  const resumo = resumoExterno ?? (sessao ? resumoDaSessao(sessao, agora) : null);
+  const pausadaEm = sessao?.pausadaSessaoEm ?? null;
+  const instante = !anda && pausadaEm !== null ? Math.max(agora, pausadaEm) : agora;
+  const resumo = resumoExterno ?? (sessao ? resumoDaSessao(sessao, instante) : null);
   if (!resumo) return null;
 
   // Sem cronômetro, o relógio da sessão no lugar: o mesmo número que a
