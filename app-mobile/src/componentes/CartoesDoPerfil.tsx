@@ -37,8 +37,8 @@ export function CartaoDoPerfil({
   return (
     <View
       style={{
-        borderWidth: borda.padrao,
-        borderColor: identidade ? tom(cor.red, 0.35) : cor.ink,
+        borderWidth: identidade ? borda.padrao : borda.fina,
+        borderColor: identidade ? tom(cor.red, 0.35) : cor.contorno,
         borderRadius: raio.grande,
         backgroundColor: cor.surface,
         padding: 18,
@@ -231,9 +231,9 @@ export function VazioDoPerfil({ children }: { children: string }) {
   return (
     <View
       style={{
-        borderWidth: borda.padrao,
+        borderWidth: borda.fina,
         borderStyle: "dashed",
-        borderColor: cor.ink,
+        borderColor: cor.contorno,
         borderRadius: raio.medio,
         paddingVertical: 18,
         paddingHorizontal: 14,

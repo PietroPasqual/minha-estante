@@ -1,7 +1,7 @@
 # 0078 — O cartão que só informa
 
 Data: 2026-12-08
-Situação: aceita no código, na Home e nas telas do segundo complemento; falta o olho do dono no aparelho (regra 11)
+Situação: aceita no código, na Home, nas telas do segundo complemento e no Perfil; falta o olho do dono no aparelho (regra 11)
 Contexto do passo: Passo E1 do roteiro "Estanty mobile: o essencial". Os
 cartões, os campos, as abas e os botões usavam a mesma borda de 2 na
 tinta, e tudo pedia atenção ao mesmo tempo. A regra do roteiro: borda de 2
@@ -39,9 +39,8 @@ limite do bloco.
 - **As outras telas:** o cartão do topo da aba Ler, os blocos das
   Estatísticas e outros cartões informativos. Tratado no segundo
   complemento abaixo.
-- **O Perfil** tem desenho próprio (ADR 0062), com cartões de borda na cor
-  de destaque, e uma barra de progresso com a borda de 2 na tinta. Fica
-  para um passo à parte.
+- **O Perfil** tem desenho próprio (ADR 0062). Tratado no terceiro
+  complemento abaixo.
 
 ## Complemento: o miolo da meta
 
@@ -79,6 +78,30 @@ contador da obra, as seções de editar e de nova obra, os ajustes do
 Assistindo, os formulários) e o banner do Assistindo, que leva a cor de
 destaque.
 
+## Complemento: o Perfil
+
+O dono pediu para seguir com o Perfil.
+
+- **Os cartões de seção** (Lendo agora, as duas Estatísticas, Diário e
+  Obras favoritas) passam à borda de 1 no `contorno`. Não são tocáveis
+  inteiros: o botão de recolher e os itens de dentro têm os deles.
+- **Os cartões de identidade** (Leitor, Sequência, Título e Insígnias)
+  continuam com a borda de 2 no tom do destaque. É ela que separa quem você
+  é das seções (ADR 0062).
+- **As barras** do nível, do Lendo agora e da distribuição dos status
+  perdem o contorno de 2 na tinta, como a da meta. A trilha do Lendo agora
+  passa de `surface` para `surface2`, senão sumiria no cartão.
+- **A linha tracejada da releitura e a caixa do bloco vazio** seguem
+  tracejadas, com o traço de 1 no `contorno`.
+
+Ficam com a borda de 2 na tinta o que se toca: as abas Perfil e
+Configurações, o Personalizar, o seletor de título, as linhas das
+insígnias, o "Ver os outros meses", os botões de recolher e o "Ver
+estatísticas detalhadas". O selo do título segue com a borda vermelha.
+
+Este complemento revê o ADR 0062 só na borda dos cartões de seção e no
+contorno das barras.
+
 ## Testes
 
 - `desenho-do-site.test.tsx`: o discreto tem a borda de 1 no `contorno` e
@@ -90,6 +113,9 @@ destaque.
 - No segundo complemento, `ler-tela`, `estatisticas-tela`,
   `sincronizacao-tela`, `privacidade-tela` e `dados-tela`: cada cartão que
   só informa é o discreto, e a barra das conquistas não tem contorno.
+- No complemento do Perfil, `perfil-do-site` e `perfil-tela`: o cartão de
+  seção tem a borda de 1 no `contorno`, o de identidade segue com 2 no tom
+  do destaque, as barras não têm contorno, e as linhas tracejadas têm 1.
 
 ## Rollback
 
