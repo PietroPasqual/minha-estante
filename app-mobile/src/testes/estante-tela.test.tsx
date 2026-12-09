@@ -243,8 +243,9 @@ describe("o que a Estante diz quando não há o que mostrar", () => {
   it("estante vazia de verdade leva a adicionar a primeira obra (ADR 0084)", () => {
     expect(caso({}, [])).toEqual({
       titulo: "Estante vazia",
-      texto: "Adicione a primeira obra para começar.",
+      texto: "Adicione a primeira obra ou escolha entre as mais populares.",
       acao: { tipo: "adicionar", rotulo: "Adicionar obra" },
+      outraAcao: { tipo: "descobrir", rotulo: "Explorar populares" },
     });
   });
   it("filtro que não acha nada diz que é o filtro, com o rostinho de quem procurou", () => {

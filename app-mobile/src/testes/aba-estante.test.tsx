@@ -175,12 +175,17 @@ describe("a leitura", () => {
     await abrir([]);
     const caixa = screen.getByTestId("caixa-vazia");
     expect(within(caixa).getByRole("header", { name: "Estante vazia" })).toBeTruthy();
-    expect(within(caixa).getByText("Adicione a primeira obra para começar.")).toBeTruthy();
+    expect(
+      within(caixa).getByText("Adicione a primeira obra ou escolha entre as mais populares.")
+    ).toBeTruthy();
     expect(StyleSheet.flatten(caixa.props.style as ViewStyle).borderStyle).toBe("dashed");
     expect(naAbaTodos()).toBe("0 obras");
     mockPush.mockClear();
     fireEvent.press(within(caixa).getByRole("button", { name: "Adicionar obra" }));
     expect(mockPush).toHaveBeenCalledWith("/obra/nova");
+    // e o outro caminho: escolher entre as populares, sem digitar
+    fireEvent.press(within(caixa).getByRole("button", { name: "Explorar populares" }));
+    expect(mockPush).toHaveBeenLastCalledWith("/descobrir");
   });
 
   it("a leitura que falha diz isso, e não que a estante está vazia", async () => {

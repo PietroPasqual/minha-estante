@@ -46,6 +46,10 @@ jest.mock("@/recursos/leituras/contexto", () => ({ recarregarHistoria: async () 
 jest.mock("@/recursos/sessao/contexto", () => ({
   obterRepositorioDaSessao: async () => ({ ler: async () => ({ sessao: null }) }),
 }));
+// A grade do primeiro uso pede as populares: aqui, nenhuma.
+jest.mock("@/recursos/descobrir/contexto", () => ({
+  fonteDaDescoberta: () => ({ rpc: async () => ({ data: [], error: null }) }),
+}));
 jest.mock("@/sync/contexto", () => ({
   obterFila: async () => ({ diagnostico: async () => ({ pendentes: 0, quarentena: 0 }) }),
 }));

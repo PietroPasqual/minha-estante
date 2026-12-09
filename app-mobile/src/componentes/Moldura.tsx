@@ -52,12 +52,16 @@ export function CaixaVazia({
   texto,
   rosto = "( ・_・)",
   acao,
+  outraAcao,
   compacta = false,
 }: {
   titulo: string;
   texto: string;
   rosto?: string;
   acao?: { rotulo: string; aoTocar: () => void; principal?: boolean };
+  // O segundo caminho, ao lado do primeiro (a estante vazia: adicionar à
+  // mão OU escolher entre as populares).
+  outraAcao?: { rotulo: string; aoTocar: () => void };
   compacta?: boolean;
 }) {
   const { cor } = useTema();
@@ -110,9 +114,20 @@ export function CaixaVazia({
       >
         {texto}
       </Text>
-      {acao ? (
-        <View style={{ marginTop: espaco.apertado }}>
-          <Botao rotulo={acao.rotulo} principal={acao.principal} aoTocar={acao.aoTocar} />
+      {acao || outraAcao ? (
+        <View
+          style={{
+            marginTop: espaco.apertado,
+            flexDirection: "row",
+            flexWrap: "wrap",
+            justifyContent: "center",
+            gap: espaco.apertado,
+          }}
+        >
+          {acao ? (
+            <Botao rotulo={acao.rotulo} principal={acao.principal} aoTocar={acao.aoTocar} />
+          ) : null}
+          {outraAcao ? <Botao rotulo={outraAcao.rotulo} aoTocar={outraAcao.aoTocar} /> : null}
         </View>
       ) : null}
     </View>

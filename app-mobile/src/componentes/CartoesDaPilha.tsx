@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
-import { IconeChevronDir, IconeRelogio } from "@/componentes/Icones";
+import { Capa } from "@/componentes/Capa";
+import { IconeChevronDir, IconeRelogio, IconeTV } from "@/componentes/Icones";
 import { Cartao } from "@/componentes/Cartao";
 import { QuadroDeIcone } from "@/componentes/Lista";
 import { Lombada } from "@/componentes/Lombada";
@@ -130,14 +131,41 @@ export function CartaoDaSessao({
 // ---------- o primeiro uso ensina o primeiro gesto ----------
 // Estante vazia e nenhuma sessão: a Pilha não tem o que mostrar, e "Nada
 // aberto agora" não diz o que fazer. Aqui ela diz, e leva até lá.
+//
+// ---------- comece sem digitar ----------
+// O `OnboardingInicial` da web: as mais populares do próprio Estanty viram
+// uma grade de toque, e três toques já dão vida à estante, sem teclado. A
+// grade continua aberta depois do primeiro toque — a pessoa ainda está
+// escolhendo — até o "Pronto". Sem rede, a grade não vem, e o cartão é o
+// de antes: adicionar à mão ou trazer a lista do AniList.
+export type PopularDoInicio = {
+  chave: string;
+  titulo: string;
+  capa: string | null;
+};
+
 export function PrimeiroUso({
   aoAdicionar,
   aoImportar,
+  populares,
+  escolhidas,
+  aoEscolher,
+  aoConcluir,
+  meta,
 }: {
   aoAdicionar: () => void;
   aoImportar?: () => void;
+  populares?: readonly PopularDoInicio[];
+  escolhidas?: ReadonlySet<string>;
+  aoEscolher?: (chave: string) => void;
+  // Só depois de a estante ter alguma obra, por qualquer porta.
+  aoConcluir?: () => void;
+  meta?: { alvos: readonly number[]; escolhido: number | null; aoEscolher: (n: number) => void };
 }) {
   const { cor } = useTema();
+  const grade = populares && populares.length > 0 && aoEscolher ? populares : null;
+  const quantas = grade ? grade.filter((p) => escolhidas?.has(p.chave)).length : 0;
+
   return (
     <Cartao>
       <View style={{ padding: espaco.folgado, gap: espaco.padrao }}>
@@ -145,27 +173,71 @@ export function PrimeiroUso({
           accessibilityRole="header"
           style={{ fontFamily: familias.display, fontSize: 20, color: cor.ink }}
         >
-          Sua pilha começa com uma obra
+          {grade ? "Comece sem digitar" : "Sua pilha começa com uma obra"}
         </Text>
         <Text style={{ fontFamily: familias.corpo, fontSize: 16, lineHeight: 24, color: cor.ink }}>
-          Busque no catálogo ou digite o nome, com o capítulo em que você está.
+          {grade
+            ? "Toque no que você lê ou quer ler. Entra na Fila da sua estante na hora."
+            : "Busque no catálogo ou digite o nome, com o capítulo em que você está."}
         </Text>
+
+        {grade && aoEscolher ? (
+          <GradeDePopulares
+            itens={grade}
+            escolhidas={escolhidas ?? new Set()}
+            aoEscolher={aoEscolher}
+          />
+        ) : null}
+
+        {grade && aoConcluir ? (
+          <Pressable
+            onPress={aoConcluir}
+            accessibilityRole="button"
+            accessibilityLabel="Pronto, ir para minha estante"
+            style={{
+              minHeight: 48,
+              justifyContent: "center",
+              alignItems: "center",
+              borderWidth: borda.padrao,
+              borderColor: cor.red,
+              borderRadius: raio.medio,
+              backgroundColor: cor.red,
+            }}
+          >
+            <Text style={{ fontFamily: familias.corpoBold, fontSize: 15, color: cor.sobreRed }}>
+              {quantas === 0
+                ? "Pronto, ir para minha estante"
+                : `Pronto (${quantas === 1 ? "1 obra" : `${quantas} obras`}) · ir para a estante`}
+            </Text>
+          </Pressable>
+        ) : null}
+
+        {meta ? <EscolhaDaMeta {...meta} /> : null}
+
+        {/* Com a grade, adicionar à mão é o caminho secundário; sem ela,
+            é o principal. */}
         <Pressable
           onPress={aoAdicionar}
           accessibilityRole="button"
-          accessibilityLabel="Adicionar a primeira obra"
+          accessibilityLabel={grade ? "Adicionar manualmente" : "Adicionar a primeira obra"}
           style={{
             minHeight: 48,
             justifyContent: "center",
             alignItems: "center",
             borderWidth: borda.padrao,
-            borderColor: cor.red,
+            borderColor: grade ? cor.ink : cor.red,
             borderRadius: raio.medio,
-            backgroundColor: cor.red,
+            backgroundColor: grade ? cor.surface : cor.red,
           }}
         >
-          <Text style={{ fontFamily: familias.corpoBold, fontSize: 15, color: cor.sobreRed }}>
-            + Adicionar a primeira obra
+          <Text
+            style={{
+              fontFamily: familias.corpoBold,
+              fontSize: 15,
+              color: grade ? cor.ink : cor.sobreRed,
+            }}
+          >
+            {grade ? "+ Adicionar manualmente" : "+ Adicionar a primeira obra"}
           </Text>
         </Pressable>
         {/* Quem já acompanha em outro site tem a lista pronta lá:
@@ -184,6 +256,153 @@ export function PrimeiroUso({
         ) : null}
       </View>
     </Cartao>
+  );
+}
+
+const COLUNAS_DA_GRADE = 4;
+
+function GradeDePopulares({
+  itens,
+  escolhidas,
+  aoEscolher,
+}: {
+  itens: readonly PopularDoInicio[];
+  escolhidas: ReadonlySet<string>;
+  aoEscolher: (chave: string) => void;
+}) {
+  const { cor } = useTema();
+  // A largura da capa sai da largura do cartão: quatro por linha em
+  // qualquer telefone. Antes de medir, um palpite que cabe no menor.
+  const [largura, setLargura] = useState(0);
+  const lado =
+    largura > 0
+      ? Math.floor((largura - (COLUNAS_DA_GRADE - 1) * espaco.apertado) / COLUNAS_DA_GRADE)
+      : 64;
+
+  return (
+    <View
+      onLayout={(e) => setLargura(e.nativeEvent.layout.width)}
+      style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.apertado }}
+    >
+      {itens.map((item) => {
+        const ja = escolhidas.has(item.chave);
+        return (
+          <Pressable
+            key={item.chave}
+            onPress={() => (ja ? undefined : aoEscolher(item.chave))}
+            accessibilityRole="button"
+            accessibilityLabel={ja ? `${item.titulo}, já na estante` : `Adicionar ${item.titulo}`}
+            accessibilityState={{ selected: ja }}
+            style={{ width: lado, gap: espaco.respiro }}
+          >
+            <View>
+              <Capa
+                url={item.capa}
+                nome={item.titulo}
+                largura={lado}
+                altura={Math.round(lado * 1.42)}
+              />
+              {ja ? (
+                <View
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  style={{
+                    position: "absolute",
+                    top: 4,
+                    right: 4,
+                    width: 24,
+                    height: 24,
+                    borderRadius: 12,
+                    borderWidth: borda.padrao,
+                    borderColor: cor.ink,
+                    backgroundColor: cor.green,
+                    justifyContent: "center",
+                    alignItems: "center",
+                  }}
+                >
+                  <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.paper }}>
+                    ✓
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+            <Text
+              numberOfLines={2}
+              style={{
+                fontFamily: familias.corpoSemibold,
+                fontSize: 12,
+                lineHeight: 15,
+                color: ja ? cor.muted : cor.ink,
+              }}
+            >
+              {item.titulo}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+// ---------- a meta escolhida, e não herdada ----------
+// Os 30 do banco eram a meta de quem nunca foi perguntado. Quatro números
+// de um toque, que a barra da semana mostra na hora.
+function EscolhaDaMeta({
+  alvos,
+  escolhido,
+  aoEscolher,
+}: {
+  alvos: readonly number[];
+  escolhido: number | null;
+  aoEscolher: (n: number) => void;
+}) {
+  const { cor } = useTema();
+  return (
+    <View style={{ gap: espaco.apertado }}>
+      <Text
+        style={{
+          fontFamily: familias.corpoBold,
+          fontSize: tipografia.meta.tamanho,
+          color: cor.muted,
+        }}
+      >
+        Quantos capítulos ou episódios por semana?
+      </Text>
+      <View style={{ flexDirection: "row", gap: espaco.apertado }}>
+        {alvos.map((n) => {
+          const ligado = escolhido === n;
+          return (
+            <Pressable
+              key={n}
+              onPress={() => aoEscolher(n)}
+              accessibilityRole="button"
+              accessibilityLabel={`Meta de ${n} por semana`}
+              accessibilityState={{ selected: ligado }}
+              style={{
+                flex: 1,
+                minHeight: 44,
+                justifyContent: "center",
+                alignItems: "center",
+                borderWidth: borda.padrao,
+                borderColor: cor.ink,
+                borderRadius: raio.redondo,
+                backgroundColor: ligado ? cor.ink : cor.surface,
+              }}
+            >
+              <Text
+                style={{
+                  fontFamily: familias.corpoBold,
+                  fontSize: 15,
+                  color: ligado ? cor.paper : cor.ink,
+                }}
+              >
+                {n}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
   );
 }
 
@@ -298,5 +517,77 @@ export function CarrosselDeLombadas({
         />
       </View>
     </View>
+  );
+}
+
+// ---------- o convite do Visto Automático ----------
+// Compacto e dispensável: aparece só para quem tem o que assistir na
+// estante e ainda não deu o acesso (ver recursos/assistindo/convite).
+export function ConviteDoVistoAutomatico({
+  aoConfigurar,
+  aoDispensar,
+}: {
+  aoConfigurar: () => void;
+  aoDispensar: () => void;
+}) {
+  const { cor } = useTema();
+  return (
+    <Cartao arredondamento={raio.grande}>
+      <View style={{ padding: espaco.folgado, gap: espaco.apertado }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.padrao }}>
+          <QuadroDeIcone icone={IconeTV} cor={cor.blue} />
+          <Text
+            accessibilityRole="header"
+            style={{ flex: 1, fontFamily: familias.corpoBold, fontSize: 16, color: cor.ink }}
+          >
+            Marque episódios automaticamente
+          </Text>
+        </View>
+        <Text style={{ fontFamily: familias.corpo, fontSize: 14, lineHeight: 20, color: cor.ink }}>
+          Assiste na Netflix, HBO Max, Disney+ ou Crunchyroll? O Estanty pode detectar o que você
+          termina e atualizar sua estante.
+        </Text>
+        <View style={{ flexDirection: "row", gap: espaco.apertado }}>
+          <Pressable
+            onPress={aoConfigurar}
+            accessibilityRole="button"
+            accessibilityLabel="Configurar agora"
+            style={{
+              flex: 1,
+              minHeight: 44,
+              justifyContent: "center",
+              alignItems: "center",
+              borderWidth: borda.padrao,
+              borderColor: cor.ink,
+              borderRadius: raio.medio,
+              backgroundColor: cor.ink,
+            }}
+          >
+            <Text style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.paper }}>
+              Configurar agora
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={aoDispensar}
+            accessibilityRole="button"
+            accessibilityLabel="Agora não"
+            style={{
+              flex: 1,
+              minHeight: 44,
+              justifyContent: "center",
+              alignItems: "center",
+              borderWidth: borda.padrao,
+              borderColor: cor.ink,
+              borderRadius: raio.medio,
+              backgroundColor: cor.surface,
+            }}
+          >
+            <Text style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}>
+              Agora não
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+    </Cartao>
   );
 }

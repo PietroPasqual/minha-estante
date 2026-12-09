@@ -19,9 +19,11 @@ import {
 import {
   CarrosselDeLombadas,
   CartaoDaSessao,
+  ConviteDoVistoAutomatico,
   PrimeiroUso,
   UltimosProgressos,
   type ItemDeProgresso,
+  type PopularDoInicio,
 } from "@/componentes/CartoesDaPilha";
 import { Cartao } from "@/componentes/Cartao";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
@@ -35,11 +37,18 @@ import { rotuloDoDia, ultimosProgressos } from "@/nucleo/progressos";
 import { resumirSemana, type Resumo } from "@/nucleo/resumo";
 import type { Sessao } from "@/nucleo/sessaoLeitura";
 import { fmtChap, tipoDe } from "@/nucleo/tipos";
+import { chaveDaMidia, indiceDaEstante, nomeDoTipo } from "@/nucleo/vinculo";
+import { useAssistindo } from "@/recursos/assistindo/contexto";
+import { cabeConvite, conviteDispensado, dispensarConvite } from "@/recursos/assistindo/convite";
+import { disponivel as vistoAutomaticoDisponivel } from "@/recursos/assistindo/nativo";
+import { fonteDaDescoberta } from "@/recursos/descobrir/contexto";
+import { populares, type ItemDaDescoberta } from "@/recursos/descobrir/servico";
 import { avisoDoAvanco, type Aviso } from "@/recursos/estante/avisoDoAvanco";
 import { ouvirEstante, versaoDaEstante } from "@/recursos/estante/avisos";
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { recarregarHistoria } from "@/recursos/leituras/contexto";
+import { ALVOS_RAPIDOS, clienteDaMeta, gravarAlvo } from "@/recursos/leituras/meta";
 import { obterRepositorioDaSessao } from "@/recursos/sessao/contexto";
 import { registrar } from "@/seguranca/logger";
 import { obterFila } from "@/sync/contexto";
@@ -52,6 +61,9 @@ const JANELA_DOS_PROGRESSOS_MS = 14 * 86_400_000;
 // A estante inteira cabe de lado; vinte lombadas já passam da largura de
 // qualquer telefone, e o "Ver tudo" leva ao resto.
 const LOMBADAS_NA_PILHA = 20;
+
+// A grade do primeiro uso: as oito do `OnboardingInicial` da web.
+const POPULARES_NO_INICIO = 8;
 
 type ProgressoNaTela = Omit<ItemDeProgresso, "aoAbrir"> & { obraId: string };
 
@@ -83,6 +95,15 @@ export default function Pilha() {
   const [sessao, setSessao] = useState<{ dados: Sessao; obra: string | null } | null>(null);
   const [focada, setFocada] = useState(true);
   const versaoLidaRef = useRef<{ userId: string; versao: number } | null>(null);
+  // ---------- o primeiro uso fica aberto enquanto a pessoa escolhe ----------
+  // Ligado na primeira leitura de estante vazia, e só o "Pronto" desliga:
+  // a primeira obra tocada não pode fechar a grade no meio da escolha.
+  const [comecando, setComecando] = useState(false);
+  const [destaques, setDestaques] = useState<ItemDaDescoberta[]>([]);
+  const [metaEscolhida, setMetaEscolhida] = useState<number | null>(null);
+  const adicionando = useRef(new Set<string>());
+  const { acesso: vistoComAcesso } = useAssistindo();
+  const [conviteFora, setConviteFora] = useState<boolean | null>(null);
 
   const carregar = useCallback(async () => {
     if (!userId) return;
@@ -99,6 +120,7 @@ export default function Pilha() {
       const ativas = filtrarObras(todas);
       setNaMesa(filtrarObras(todas, { aba: "lendo" }).slice(0, 3));
       setNenhumaObra(todas.length === 0);
+      if (todas.length === 0) setComecando(true);
       setEstante(ativas);
       const porId = new Map(ativas.map((o) => [o.id, o]));
       const momento = Date.now();
@@ -181,6 +203,93 @@ export default function Pilha() {
     [carregar, userId]
   );
 
+  // As populares só são pedidas para quem está começando, e uma vez. Sem
+  // rede ou sem a função, a grade não vem e o cartão é o de sempre.
+  useEffect(() => {
+    if (!comecando) return undefined;
+    let viva = true;
+    // Dentro da promessa: sem o cliente configurado, `fonteDaDescoberta`
+    // lança na hora, e a falha tem de cair no mesmo silêncio da rede.
+    Promise.resolve()
+      .then(() => populares(fonteDaDescoberta()))
+      .then(
+        (lista) => {
+          if (viva) setDestaques(lista.slice(0, POPULARES_NO_INICIO));
+        },
+        (erro: unknown) => registrar.aviso("as populares do primeiro uso não vieram", erro)
+      );
+    return () => {
+      viva = false;
+    };
+  }, [comecando]);
+
+  useEffect(() => {
+    if (!userId || !vistoAutomaticoDisponivel) return undefined;
+    let viva = true;
+    conviteDispensado(userId).then(
+      (dispensado) => {
+        if (viva) setConviteFora(dispensado);
+      },
+      (erro: unknown) => registrar.aviso("não deu para ler a marca do convite", erro)
+    );
+    return () => {
+      viva = false;
+    };
+  }, [userId]);
+
+  // A mesma porta da Descobrir: nome, capa e vínculo da mídia, capítulo 0,
+  // na Fila. A gravação é local e entra na fila de sync — funciona sem rede.
+  const escolherPopular = async (chave: string) => {
+    if (!userId || adicionando.current.has(chave)) return;
+    const midia = destaques.find((d) => chaveDaMidia(d) === chave);
+    if (!midia) return;
+    adicionando.current.add(chave);
+    try {
+      const repo = await obterRepositorio();
+      if (indiceDaEstante(await repo.todas(userId)).obraDe(midia)) return;
+      await repo.adicionar(userId, {
+        name: midia.titulo,
+        tipo: nomeDoTipo(midia.tipo),
+        status: "comecar",
+        coverUrl: midia.capa_url,
+        midiaId: midia.midia_id,
+      });
+      void Haptics.selectionAsync();
+      await carregar();
+    } catch (erro) {
+      registrar.erro("não foi possível adicionar uma popular no primeiro uso", erro);
+      setAviso({ texto: "Não foi possível adicionar a obra. Tente de novo." });
+    } finally {
+      adicionando.current.delete(chave);
+    }
+  };
+
+  // A barra da semana muda na hora; se o servidor recusar, ela volta ao
+  // que era e a pessoa fica sabendo.
+  const escolherMeta = async (n: number) => {
+    if (!userId) return;
+    void Haptics.selectionAsync();
+    const antes = { alvo, metaEscolhida };
+    setAlvo(n);
+    setMetaEscolhida(n);
+    try {
+      await gravarAlvo(clienteDaMeta(), userId, n);
+    } catch (erro) {
+      registrar.aviso("a meta escolhida no primeiro uso não foi gravada", erro);
+      setAlvo(antes.alvo);
+      setMetaEscolhida(antes.metaEscolhida);
+      setAviso({ texto: "Não deu para salvar a meta agora. Confira a internet e tente de novo." });
+    }
+  };
+
+  const dispensarOConvite = () => {
+    if (!userId) return;
+    setConviteFora(true);
+    void dispensarConvite(userId).catch((erro: unknown) =>
+      registrar.aviso("não deu para guardar o convite dispensado", erro)
+    );
+  };
+
   // Puxar a Pilha: sincroniza e relê o que veio.
   const atualizar = useCallback(async () => {
     await sincronizarAgora();
@@ -219,6 +328,13 @@ export default function Pilha() {
       setAviso({ texto: "Não foi possível desfazer. Tente de novo." });
     }
   };
+
+  // O ✓ vem da própria estante, e não do toque: a obra que já estava lá
+  // (de outra porta, ou da web) aparece marcada.
+  const indice = indiceDaEstante(estante ?? []);
+  const escolhidas = new Set(
+    destaques.flatMap((d) => (indice.obraDe(d) ? [chaveDaMidia(d) ?? d.midia_id] : []))
+  );
 
   return (
     <Tela titulo="Home" naAba comMarca ativa={focada} aoAtualizar={atualizar}>
@@ -268,10 +384,42 @@ export default function Pilha() {
         />
       ) : null}
 
-      {nenhumaObra === true && !sessao ? (
+      {(nenhumaObra === true || (comecando && destaques.length > 0)) && !sessao ? (
         <PrimeiroUso
           aoAdicionar={() => router.push("/obra/nova")}
           aoImportar={() => router.push("/importar")}
+          populares={destaques.map((d): PopularDoInicio => ({
+            chave: chaveDaMidia(d) ?? d.midia_id,
+            titulo: d.titulo,
+            capa: d.capa_url,
+          }))}
+          escolhidas={escolhidas}
+          aoEscolher={(chave) => void escolherPopular(chave)}
+          aoConcluir={
+            nenhumaObra === false
+              ? () => {
+                  setComecando(false);
+                  router.push("/estante");
+                }
+              : undefined
+          }
+          meta={{
+            alvos: ALVOS_RAPIDOS,
+            escolhido: metaEscolhida,
+            aoEscolher: (n) => void escolherMeta(n),
+          }}
+        />
+      ) : null}
+
+      {cabeConvite({
+        disponivel: vistoAutomaticoDisponivel,
+        acesso: vistoComAcesso,
+        dispensado: conviteFora,
+        obras: estante,
+      }) ? (
+        <ConviteDoVistoAutomatico
+          aoConfigurar={() => router.push("/assistindo")}
+          aoDispensar={dispensarOConvite}
         />
       ) : null}
 
