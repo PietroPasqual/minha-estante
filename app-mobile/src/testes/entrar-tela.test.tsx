@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { Linking, StyleSheet, type ViewStyle } from "react-native";
+import { KeyboardAvoidingView, Linking, StyleSheet, type ViewStyle } from "react-native";
 
 import { ProvedorDeTema } from "@/design/tema";
 import { DICA_SENHA } from "@/nucleo/auth/senha";
@@ -31,8 +31,13 @@ const mockAuth = {
   signUp: jest.fn(),
   resetPasswordForEmail: jest.fn(),
   signOut: jest.fn(),
+  resend: jest.fn(),
 };
-jest.mock("@/recursos/auth/contexto", () => ({ clienteDeAuth: () => mockAuth }));
+const mockNickLivre = jest.fn();
+jest.mock("@/recursos/auth/contexto", () => ({
+  clienteDeAuth: () => mockAuth,
+  nickLivre: (nick: string) => mockNickLivre(nick),
+}));
 const mockErro = jest.fn();
 const mockAviso = jest.fn();
 jest.mock("@/seguranca/logger", () => ({
@@ -72,7 +77,11 @@ beforeEach(() => {
   mockAuth.signInWithPassword.mockResolvedValue({ error: null });
   mockAuth.signUp.mockResolvedValue({ error: null });
   mockAuth.resetPasswordForEmail.mockResolvedValue({ error: null });
+  mockAuth.resend.mockResolvedValue({ error: null });
+  mockNickLivre.mockResolvedValue(true);
 });
+
+const criarConta = () => fireEvent.press(screen.getByRole("tab", { name: "Criar conta" }));
 
 describe("entrar", () => {
   it("manda o e-mail aparado e em minúscula, e a senha como veio", async () => {
@@ -214,7 +223,7 @@ describe("entrar", () => {
 describe("criar conta", () => {
   it("pede o nome, mostra a regra da senha e avisa o gerenciador que a senha é nova", () => {
     abrir();
-    fireEvent.press(screen.getByRole("button", { name: "Criar uma conta" }));
+    criarConta();
     expect(screen.getByLabelText("Seu nome")).toBeTruthy();
     expect(screen.getByLabelText("@nick")).toBeTruthy();
     expect(screen.getByText(DICA_SENHA)).toBeTruthy();
@@ -223,7 +232,7 @@ describe("criar conta", () => {
 
   it("sem @nick, não cria a conta", async () => {
     abrir();
-    fireEvent.press(screen.getByRole("button", { name: "Criar uma conta" }));
+    criarConta();
     digitar("E-mail", "ana@exemplo.invalid");
     digitar("Senha", SENHA);
     await act(async () => {
@@ -235,7 +244,7 @@ describe("criar conta", () => {
 
   it("a senha fraca é barrada antes da rede", async () => {
     abrir();
-    fireEvent.press(screen.getByRole("button", { name: "Criar uma conta" }));
+    criarConta();
     digitar("E-mail", "ana@exemplo.invalid");
     digitar("Senha", "abcdef");
     await act(async () => {
@@ -249,7 +258,7 @@ describe("criar conta", () => {
 
   it("cria com o nome, diz para conferir o e-mail e volta a entrar sem a senha", async () => {
     abrir();
-    fireEvent.press(screen.getByRole("button", { name: "Criar uma conta" }));
+    criarConta();
     digitar("Seu nome", "  Ana  ");
     digitar("@nick", "Ána_1");
     digitar("E-mail", "Ana@Exemplo.invalid");
@@ -264,9 +273,13 @@ describe("criar conta", () => {
         options: { data: { display_name: "Ana", username: "ana_1" } },
       })
     );
+    // o aviso diz para onde o link foi, e o reenvio espera o minuto
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Conta criada. Confira seu e-mail se for pedido, e depois entre."
+      "Confirme seu e-mail. Enviamos um link para Ana@Exemplo.invalid. Abra o link e depois entre aqui."
     );
+    expect(
+      screen.getByRole("button", { name: "Reenviar e-mail em 60s", disabled: true })
+    ).toBeTruthy();
     expect(botao("Entrar")).toBeTruthy();
     expect(screen.getByLabelText("Senha").props.value).toBe("");
     // o e-mail fica, para entrar logo
@@ -312,7 +325,7 @@ describe("trocar de modo", () => {
       fireEvent.press(botao("Enviar link"));
     });
     expect(screen.getByRole("alert")).toHaveTextContent(/Link enviado/);
-    fireEvent.press(screen.getByRole("button", { name: "Criar uma conta" }));
+    criarConta();
     sumiu(screen.queryByRole("alert"));
   });
 
@@ -326,6 +339,225 @@ describe("trocar de modo", () => {
     sumiu(screen.queryByRole("alert"));
     fireEvent.press(screen.getByRole("button", { name: "Já tenho conta" }));
     expect(botao("Entrar")).toBeTruthy();
+  });
+});
+
+describe("a porta de entrada", () => {
+  it("as duas portas no alto do cartão, a de entrar acesa", () => {
+    abrir();
+    expect(screen.getByRole("tab", { name: "Entrar", selected: true })).toBeTruthy();
+    criarConta();
+    expect(screen.getByRole("tab", { name: "Criar conta", selected: true })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Entrar", selected: false })).toBeTruthy();
+    // o link pequeno embaixo do cartão não existe mais
+    sumiu(screen.queryByText("Criar uma conta"));
+  });
+
+  it("diz o que o app é antes de pedir qualquer coisa", () => {
+    abrir();
+    expect(
+      screen.getByLabelText(
+        "Mangás, animes, séries e livros. Funciona offline. Sincroniza com a web"
+      )
+    ).toBeTruthy();
+  });
+
+  it("o teclado não cobre o formulário", () => {
+    abrir();
+    expect(screen.UNSAFE_getByType(KeyboardAvoidingView)).toBeTruthy();
+  });
+});
+
+describe("o teclado leva de campo em campo", () => {
+  it("cada campo diz 'próximo', e o último, 'pronto'", () => {
+    abrir();
+    criarConta();
+    const tecla = (rotulo: string) => screen.getByLabelText(rotulo).props.returnKeyType;
+    expect(["Seu nome", "@nick", "E-mail", "Senha"].map(tecla)).toEqual([
+      "next",
+      "next",
+      "next",
+      "done",
+    ]);
+  });
+
+  it("o 'pronto' da senha entra", async () => {
+    abrir();
+    digitar("E-mail", "ana@exemplo.invalid");
+    digitar("Senha", SENHA);
+    await act(async () => {
+      fireEvent(screen.getByLabelText("Senha"), "submitEditing");
+    });
+    expect(mockAuth.signInWithPassword).toHaveBeenCalledTimes(1);
+  });
+
+  it("na recuperação, o 'pronto' do e-mail manda o link", async () => {
+    abrir();
+    fireEvent.press(screen.getByRole("button", { name: "Esqueci a senha" }));
+    expect(screen.getByLabelText("E-mail").props.returnKeyType).toBe("done");
+    digitar("E-mail", "ana@exemplo.invalid");
+    await act(async () => {
+      fireEvent(screen.getByLabelText("E-mail"), "submitEditing");
+    });
+    expect(mockAuth.resetPasswordForEmail).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("o @nick enquanto se digita", () => {
+  it("o nome sugere o @nick, até a pessoa mexer nele", () => {
+    abrir();
+    criarConta();
+    digitar("Seu nome", "Pietro Silva");
+    expect(screen.getByLabelText("@nick").props.value).toBe("pietrosilva");
+    digitar("@nick", "pietro_");
+    digitar("Seu nome", "Pietro Silva Souza");
+    expect(screen.getByLabelText("@nick").props.value).toBe("pietro_");
+    // apagado o @nick, a sugestão volta
+    digitar("@nick", "");
+    digitar("Seu nome", "Ana");
+    expect(screen.getByLabelText("@nick").props.value).toBe("ana");
+  });
+
+  it("a sugestão ainda curta não é erro: a pessoa está digitando o nome", () => {
+    abrir();
+    criarConta();
+    digitar("Seu nome", "An");
+    sumiu(screen.queryByText("O @nick precisa ter ao menos 3 caracteres."));
+  });
+
+  it("a regra local responde na hora, sem rede", () => {
+    abrir();
+    criarConta();
+    digitar("@nick", "ab");
+    expect(screen.getByText("O @nick precisa ter ao menos 3 caracteres.")).toBeTruthy();
+    digitar("@nick", "admin");
+    expect(screen.getByText("O @admin é um endereço do site — escolha outro.")).toBeTruthy();
+    expect(mockNickLivre).not.toHaveBeenCalled();
+  });
+
+  it("confere a disponibilidade depois da pausa, uma vez só", async () => {
+    abrir();
+    criarConta();
+    digitar("@nick", "ana");
+    digitar("@nick", "ana_1");
+    expect(screen.getByText("Conferindo disponibilidade…")).toBeTruthy();
+    expect(await screen.findByText("@ana_1 disponível ✓")).toBeTruthy();
+    expect(mockNickLivre.mock.calls).toEqual([["ana_1"]]);
+  });
+
+  it("em uso, diz na hora e nem tenta criar a conta", async () => {
+    mockNickLivre.mockResolvedValue(false);
+    abrir();
+    criarConta();
+    digitar("@nick", "ana_1");
+    digitar("E-mail", "ana@exemplo.invalid");
+    digitar("Senha", SENHA);
+    expect(await screen.findByText("Esse @nick já está em uso.")).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(botao("Criar conta"));
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent("O @ana_1 já está em uso — escolha outro.");
+    expect(mockAuth.signUp).not.toHaveBeenCalled();
+  });
+
+  it("sem resposta do servidor, não diz nada e o cadastro segue", async () => {
+    mockNickLivre.mockRejectedValue(new Error("fora do ar"));
+    abrir();
+    criarConta();
+    digitar("@nick", "ana_1");
+    digitar("E-mail", "ana@exemplo.invalid");
+    digitar("Senha", SENHA);
+    await waitFor(() => sumiu(screen.queryByText("Conferindo disponibilidade…")));
+    await act(async () => {
+      fireEvent.press(botao("Criar conta"));
+    });
+    expect(mockAuth.signUp).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a confirmação do e-mail", () => {
+  it("o cadastro que já entra não mostra o aviso do link", async () => {
+    mockAuth.signUp.mockResolvedValue({ data: { session: { access_token: "x" } }, error: null });
+    abrir();
+    criarConta();
+    digitar("@nick", "ana_1");
+    digitar("E-mail", "ana@exemplo.invalid");
+    digitar("Senha", SENHA);
+    await act(async () => {
+      fireEvent.press(botao("Criar conta"));
+    });
+    expect(mockAuth.signUp).toHaveBeenCalledTimes(1);
+    sumiu(screen.queryByText(/Enviamos um link/));
+  });
+
+  it("entrar sem ter confirmado oferece reenviar, e o reenvio espera o minuto", async () => {
+    mockAuth.signInWithPassword.mockResolvedValue({ error: { message: "Email not confirmed" } });
+    abrir();
+    digitar("E-mail", " ana@exemplo.invalid");
+    digitar("Senha", SENHA);
+    await act(async () => {
+      fireEvent.press(botao("Entrar"));
+    });
+    expect(screen.getByText(/Enviamos um link para/)).toHaveTextContent(/ana@exemplo\.invalid/);
+    await act(async () => {
+      fireEvent.press(screen.getByRole("button", { name: "Reenviar e-mail" }));
+    });
+    expect(mockAuth.resend).toHaveBeenCalledWith({ type: "signup", email: "ana@exemplo.invalid" });
+    expect(screen.getByText("Enviamos de novo. Confira também o spam.")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Reenviar e-mail em 60s", disabled: true })
+    ).toBeTruthy();
+  });
+
+  it("o reenvio recusado diz o porquê", async () => {
+    mockAuth.signInWithPassword.mockResolvedValue({ error: { message: "Email not confirmed" } });
+    mockAuth.resend.mockResolvedValue({ error: { message: "rate limit exceeded" } });
+    abrir();
+    digitar("E-mail", "ana@exemplo.invalid");
+    digitar("Senha", SENHA);
+    await act(async () => {
+      fireEvent.press(botao("Entrar"));
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByRole("button", { name: "Reenviar e-mail" }));
+    });
+    expect(
+      screen.getByText("Muitas tentativas seguidas. Espere um pouco e tente de novo.")
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Reenviar e-mail" })).toBeTruthy();
+  });
+
+  it("outro e-mail é outro cartão, com o endereço novo e sem o resultado do anterior", async () => {
+    mockAuth.signInWithPassword.mockResolvedValue({ error: { message: "Email not confirmed" } });
+    abrir();
+    digitar("E-mail", "ana@exemplo.invalid");
+    digitar("Senha", SENHA);
+    await act(async () => {
+      fireEvent.press(botao("Entrar"));
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByRole("button", { name: "Reenviar e-mail" }));
+    });
+    expect(screen.getByText("Enviamos de novo. Confira também o spam.")).toBeTruthy();
+    digitar("E-mail", "bia@exemplo.invalid");
+    await act(async () => {
+      fireEvent.press(botao("Entrar"));
+    });
+    expect(screen.getByText(/Enviamos um link para/)).toHaveTextContent(/bia@exemplo\.invalid/);
+    sumiu(screen.queryByText("Enviamos de novo. Confira também o spam."));
+    expect(screen.getByRole("button", { name: "Reenviar e-mail" })).toBeTruthy();
+  });
+
+  it("trocar de porta tira o aviso", async () => {
+    mockAuth.signInWithPassword.mockResolvedValue({ error: { message: "Email not confirmed" } });
+    abrir();
+    digitar("E-mail", "ana@exemplo.invalid");
+    digitar("Senha", SENHA);
+    await act(async () => {
+      fireEvent.press(botao("Entrar"));
+    });
+    criarConta();
+    sumiu(screen.queryByText(/Enviamos um link/));
   });
 });
 

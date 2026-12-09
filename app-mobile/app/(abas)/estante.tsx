@@ -731,6 +731,7 @@ export default function Estante() {
             aoSelecionar={entrarEmSelecao}
             aoFecharPasta={fecharPasta}
             aoAdicionar={() => router.push("/obra/nova")}
+            aoDescobrir={() => router.push("/descobrir")}
           />
         }
         renderItem={renderItem}
@@ -1088,6 +1089,7 @@ function CabecalhoDaEstante({
   aoSelecionar,
   aoFecharPasta,
   aoAdicionar,
+  aoDescobrir,
 }: {
   criterios: Criterios;
   modo: Modo;
@@ -1106,11 +1108,13 @@ function CabecalhoDaEstante({
   aoSelecionar: () => void;
   aoFecharPasta: () => void;
   aoAdicionar: () => void;
+  aoDescobrir: () => void;
 }) {
   const { cor } = useTema();
   const aba = criterios.aba ?? "todos";
   const acoesDoVazio: Record<AcaoDoVazio["tipo"], () => void> = {
     adicionar: aoAdicionar,
+    descobrir: aoDescobrir,
     limpar: aoLimpar,
     todas: () => aoMudar({ aba: "todos" }),
     sairDoArquivo: () => aoMudar({ mostrarArquivadas: false }),
@@ -1128,6 +1132,11 @@ function CabecalhoDaEstante({
               principal: vazio.acao.tipo === "adicionar",
               aoTocar: acoesDoVazio[vazio.acao.tipo],
             }
+          : undefined
+      }
+      outraAcao={
+        vazio.outraAcao
+          ? { rotulo: vazio.outraAcao.rotulo, aoTocar: acoesDoVazio[vazio.outraAcao.tipo] }
           : undefined
       }
     />
