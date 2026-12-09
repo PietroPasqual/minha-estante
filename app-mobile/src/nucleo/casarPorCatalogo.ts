@@ -798,7 +798,14 @@ export type CandidatoGlobal = {
   nomePt: string;
   nomeEn: string | null;
   duracaoMin: number | null;
+  // Só nos candidatos da busca APROXIMADA do índice (trigramas, 0 a 1).
+  // Ausente: o título bateu exato.
+  semelhanca?: number;
 };
+
+// Piso da semelhança para um título parecido valer — e ele só vale com
+// temporada, episódio e duração publicados, batendo numa série só.
+export const SEMELHANCA_MINIMA = 0.4;
 
 // O que o Trakt devolve em `/search/episode`, já enxuto pela Edge Function.
 export type CandidatoExterno = {
@@ -874,13 +881,37 @@ export function avaliarCandidatosGlobais<O extends ObraParaCasar>(
   const alvo = normalizar(a.tituloDoEpisodio);
   if (!alvo || candidatos.length === 0) return semNome;
 
+  const temDuracao = a.duracaoMs !== null && a.duracaoMs !== undefined;
   let validos = candidatos.filter(
     (c) =>
+      c.semelhanca === undefined &&
       (normalizar(c.nomePt) === alvo || normalizar(c.nomeEn) === alvo) &&
       (a.temporada === null || c.temporada === a.temporada) &&
       (a.episodio === null || c.episodio === a.episodio)
   );
-  const temDuracao = a.duracaoMs !== null && a.duracaoMs !== undefined;
+  let aproximado = false;
+
+  // Nenhum título exato: o PARECIDO (busca aproximada do índice) vale só
+  // com a posição publicada (T:E), a duração conhecida e batendo (±2 min)
+  // dos dois lados, e título que não seja genérico. A série única é
+  // conferida adiante, como para o exato.
+  if (validos.length === 0) {
+    if (a.temporada === null || a.episodio === null || !temDuracao || ehTituloGenerico(alvo)) {
+      return semNome;
+    }
+    validos = candidatos.filter(
+      (c) =>
+        c.semelhanca !== undefined &&
+        c.semelhanca >= SEMELHANCA_MINIMA &&
+        c.temporada === a.temporada &&
+        c.episodio === a.episodio &&
+        c.duracaoMin !== null &&
+        duracaoCompativel(a.duracaoMs, c.duracaoMin, TOLERANCIA_APROXIMADA_MS)
+    );
+    if (validos.length === 0) return semNome;
+    aproximado = true;
+  }
+
   if (temDuracao) {
     validos = validos.filter(
       (c) =>
@@ -933,6 +964,8 @@ export function avaliarCandidatosGlobais<O extends ObraParaCasar>(
     obra,
     certeza: "catalogo-provavel",
     avanco: avancoDe(enriquecido, obra),
-    motivoCatalogo: "Episódio achado no catálogo global",
+    motivoCatalogo: aproximado
+      ? "Episódio de título parecido no catálogo global"
+      : "Episódio achado no catálogo global",
   };
 }

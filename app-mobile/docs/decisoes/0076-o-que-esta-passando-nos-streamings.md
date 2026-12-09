@@ -167,6 +167,10 @@ filme já visto não oferecem nada.
   - `interpretar()` só usa essas fontes depois das chaves medidas: elas não podem ser o título do episódio, o `TITLE` (fora do Disney+), o nome do app nem texto de interface ("Toque para…", "Reproduzindo…"); num texto como `Série: T1:E3 Título`, a série é o que vem antes da marca do episódio. Todas aparecem em "Ver o que o app publicou", para conferir no aparelho em qual porta cada app põe a série.
   - Netflix sem título que bata com o TMDB: `resolverPorContinuidade` aceita (como `catalogo-provavel`, com toque no banner) quando o `T:E` tocado é exatamente o próximo episódio de UMA série em "Lendo", o catálogo tem esse episódio e a duração não desmente (±3 min).
 
+- **Fase 7 (o índice global deixa de depender de alguém ter baixado antes):**
+  - `semear-episodios` (Edge Function, `x-cron-secret`; lógica em `supabase/functions/_compartilhado/semeadura.ts`) enche `midias_episodios` pelo `/discover/tv` do TMDB filtrado por provedor no Brasil (Netflix 8, HBO Max 1899|384, Disney+ 337, Crunchyroll 283), 10 páginas de cada. Uma fatia por chamada, a fatia sai da hora, e só baixa a temporada que não está no índice ou venceu (45 dias; a última de série em produção, 3). Agendamento em `supabase/README.md`; a primeira carga pelo fluxo "Semear índice de episódios".
+  - Busca reversa por título **parecido**: `buscar_episodio_reverso_aproximado` (`pg_trgm`, `supabase/midias-episodios-aproximada.sql`), só com temporada e episódio, chamada pela `buscar-tmdb` quando o exato não acha. Cada candidato traz a `semelhanca`; `avaliarCandidatosGlobais` só o aceita com semelhança ≥ 0,4, a duração batendo (±2 min) dos dois lados, título não genérico e uma série só, e o Trakt ainda é perguntado (o exato confirmado por ele ganha do parecido).
+
 ## O que fica para depois
 
 - **Novos streamings (medição real obrigatória antes de ativar em `STREAMINGS`):**

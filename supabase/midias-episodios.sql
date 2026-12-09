@@ -20,7 +20,8 @@
 --
 --  ---------- quem escreve, e por que só ele ----------
 --  Tabela COMPARTILHADA: o que uma conta grava aparece para todas. Por
---  isso a escrita é só da `buscar-tmdb`, com a `service_role`, e só com
+--  isso a escrita é só da `buscar-tmdb` (e da `semear-episodios`, que
+--  enche o índice antes de alguém pedir), com a `service_role`, e só com
 --  o que o TMDB respondeu — o nome da série inclusive, que a função
 --  busca no TMDB e NUNCA aceita do app. `anon` e `authenticated` não
 --  têm INSERT, UPDATE nem DELETE (mesma regra da `midias` no

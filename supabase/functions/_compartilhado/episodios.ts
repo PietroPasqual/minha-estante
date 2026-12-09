@@ -110,6 +110,43 @@ export function serieDoDetalhe(detalhe: unknown): SerieDoIndice | null {
   };
 }
 
+// `/tv/{id}/season/{n}` em pt-BR e en-US -> os episódios da temporada, com o
+// nome em inglês só quando difere. A `buscar-tmdb` (modo temporada) e a
+// `semear-episodios` leem o TMDB do mesmo jeito: uma regra, um lugar.
+export function episodiosDasRespostas(
+  dadosPt: unknown,
+  dadosEn: unknown,
+): EpisodioDaTemporada[] {
+  const lista = (d: unknown): Record<string, unknown>[] => {
+    const eps = (d as { episodes?: unknown } | null)?.episodes;
+    return Array.isArray(eps) ? (eps as Record<string, unknown>[]) : [];
+  };
+  const nomesEn = new Map<number, string>();
+  for (const ep of lista(dadosEn)) {
+    const numero = Number(ep?.episode_number);
+    const nome = typeof ep?.name === "string" ? ep.name.trim() : "";
+    if (Number.isInteger(numero) && numero >= 1 && nome)
+      nomesEn.set(numero, nome);
+  }
+  const episodios: EpisodioDaTemporada[] = [];
+  for (const ep of lista(dadosPt)) {
+    const numero = Number(ep?.episode_number);
+    const nomePt = typeof ep?.name === "string" ? ep.name.trim() : "";
+    const duracao = Number(ep?.runtime);
+    if (!Number.isInteger(numero) || numero < 1 || !nomePt) continue;
+    const item: EpisodioDaTemporada = {
+      numero,
+      nomePt,
+      duracaoMin:
+        Number.isFinite(duracao) && duracao > 0 ? Math.round(duracao) : null,
+    };
+    const nomeEn = nomesEn.get(numero);
+    if (nomeEn && nomeEn !== nomePt) item.nomeEn = nomeEn;
+    episodios.push(item);
+  }
+  return episodios;
+}
+
 export type LinhaDoIndice = {
   tmdb_id: string;
   temporada: number;
@@ -220,6 +257,9 @@ export type CandidatoDoIndice = {
   nomePt: string;
   nomeEn: string | null;
   duracaoMin: number | null;
+  // Só na busca aproximada: a semelhança de trigramas (0 a 1) do título
+  // pedido com o do índice. Ausente = o título bateu exato.
+  semelhanca?: number;
 };
 
 const TIPOS = new Set<TipoDeSerie>(["serie", "anime", "dorama"]);
@@ -236,6 +276,7 @@ export function candidatosDoIndice(linhas: unknown): CandidatoDoIndice[] {
     if (!tmdbId || !serieNomePt || !nomePt) continue;
     if (!Number.isInteger(temporada) || !Number.isInteger(episodio)) continue;
     const duracao = Number(l.duracao_min);
+    const semelhanca = Number(l.semelhanca);
     saida.push({
       tmdbId,
       serieNomePt,
@@ -248,6 +289,11 @@ export function candidatosDoIndice(linhas: unknown): CandidatoDoIndice[] {
       nomePt,
       nomeEn: textoLimpo(l.nome_en),
       duracaoMin: Number.isInteger(duracao) && duracao > 0 ? duracao : null,
+      ...(l.semelhanca !== undefined &&
+      l.semelhanca !== null &&
+      Number.isFinite(semelhanca)
+        ? { semelhanca: Math.max(0, Math.min(1, semelhanca)) }
+        : {}),
     });
   }
   return saida;
@@ -392,12 +438,19 @@ export async function gravarNoIndice(
 
 // Lê o índice com a SESSÃO de quem chamou (e a chave publicável): a RLS
 // da tabela vale como valeria para o app. `null` = não deu para perguntar.
+// `aproximado`: a mesma pergunta pela `buscar_episodio_reverso_aproximado`
+// (supabase/midias-episodios-aproximada.sql), que só responde com
+// temporada e episódio e devolve a `semelhanca` de cada candidato.
 export async function consultarIndice(
   env: Ambiente,
   rede: Rede,
   tokenDaSessao: string | null,
   pedido: PedidoReverso,
+  aproximado = false,
 ): Promise<CandidatoDoIndice[] | null> {
+  if (aproximado && (pedido.temporada === null || pedido.episodio === null)) {
+    return [];
+  }
   const url = env.get("SUPABASE_URL")?.replace(/\/$/, "");
   const publicavel = chaveDoAmbiente(
     env,
@@ -407,7 +460,10 @@ export async function consultarIndice(
   if (!url || !publicavel || !tokenDaSessao || tokenDaSessao.startsWith("sb_"))
     return null;
   try {
-    const res = await rede(`${url}/rest/v1/rpc/buscar_episodio_reverso`, {
+    const rpc = aproximado
+      ? "buscar_episodio_reverso_aproximado"
+      : "buscar_episodio_reverso";
+    const res = await rede(`${url}/rest/v1/rpc/${rpc}`, {
       method: "POST",
       headers: cabecalhos(publicavel, tokenDaSessao),
       body: JSON.stringify({

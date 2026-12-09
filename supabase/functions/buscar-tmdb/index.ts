@@ -31,7 +31,9 @@
 //  4. REVERSA (`modo: "reversa"`, `titulo`, e opcionais `temporada`,
 //     `episodio`, `duracaoMin`) — lê esse índice pelo título do episódio,
 //     para a Netflix e o Crunchyroll, que não publicam a série. Não usa
-//     a chave do TMDB: funciona mesmo sem ela.
+//     a chave do TMDB: funciona mesmo sem ela. Sem título exato e com
+//     temporada e episódio, tenta o título parecido (trigramas), e cada
+//     candidato volta com a `semelhanca`.
 //
 //  A descoberta é NOVA. Enquanto esta função não for republicada, a
 //  versão antiga simplesmente ignora `genero` e cai na busca por nome,
@@ -59,6 +61,7 @@
 
 import {
   consultarIndice,
+  episodiosDasRespostas,
   gravarNoIndice,
   linhasDoIndice,
   pedidoReverso,
@@ -160,42 +163,15 @@ async function buscarTemporada(chave: string, tmdbId: string, temporada: number)
   if (!resPt.ok) return erroDaFonte(CORS);
 
   const dadosPt = await resPt.json();
-  const listaPt = Array.isArray(dadosPt?.episodes) ? dadosPt.episodes : [];
-
-  const nomesEn = new Map<number, string>();
+  let dadosEn: unknown = null;
   if (resEn && resEn.ok) {
     try {
-      const dadosEn = await resEn.json();
-      const listaEn = Array.isArray(dadosEn?.episodes) ? dadosEn.episodes : [];
-      for (const ep of listaEn as Record<string, unknown>[]) {
-        const numero = Number(ep?.episode_number);
-        const nome = typeof ep?.name === "string" ? ep.name.trim() : "";
-        if (Number.isInteger(numero) && numero >= 1 && nome) {
-          nomesEn.set(numero, nome);
-        }
-      }
+      dadosEn = await resEn.json();
     } catch {
       // Degrada graciosamente para pt-BR se a leitura de en-US falhar.
     }
   }
-
-  const episodios: EpisodioTemporada[] = [];
-  for (const ep of listaPt as Record<string, unknown>[]) {
-    const numero = Number(ep?.episode_number);
-    const nomePt = typeof ep?.name === "string" ? ep.name.trim() : "";
-    const duracao = Number(ep?.runtime);
-    if (!Number.isInteger(numero) || numero < 1 || !nomePt) continue;
-    const nomeEn = nomesEn.get(numero);
-    const item: EpisodioTemporada = {
-      numero,
-      nomePt,
-      duracaoMin: Number.isFinite(duracao) && duracao > 0 ? Math.round(duracao) : null,
-    };
-    if (nomeEn && nomeEn !== nomePt) {
-      item.nomeEn = nomeEn;
-    }
-    episodios.push(item);
-  }
+  const episodios: EpisodioTemporada[] = episodiosDasRespostas(dadosPt, dadosEn);
 
   // O app lê `episodios` como sempre; `serie` é campo novo, e quem não o
   // conhece simplesmente o ignora.
@@ -220,7 +196,20 @@ async function buscarReversa(req: Request, dados: Record<string, unknown>) {
   const pedido = pedidoReverso(dados);
   if ("invalido" in pedido) return json({ erro: "pedido inválido" }, 400);
   if (pedido.tituloNorm.length < 2) return json({ origem: "indice-global", candidatos: [] });
-  const candidatos = await consultarIndice(ambiente, fetch, tokenDaRequisicao(req), pedido);
+  const token = tokenDaRequisicao(req);
+  const candidatos = await consultarIndice(ambiente, fetch, token, pedido);
+  if (candidatos && candidatos.length > 0) {
+    return json({ origem: "indice-global", candidatos });
+  }
+  // Nenhum título exato: com temporada e episódio (a Netflix), a mesma
+  // posição com título PARECIDO — a tradução do app e a do TMDB costumam
+  // diferir numa palavra. Cada candidato leva a `semelhanca`, e o app só
+  // aceita com a duração batendo e uma série só (casarPorCatalogo.ts).
+  // Sem a RPC instalada, responde vazio como antes.
+  const aproximados = await consultarIndice(ambiente, fetch, token, pedido, true);
+  if (aproximados && aproximados.length > 0) {
+    return json({ origem: "indice-global-aproximado", candidatos: aproximados });
+  }
   return json({ origem: "indice-global", candidatos: candidatos ?? [] });
 }
 

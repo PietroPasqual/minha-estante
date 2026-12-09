@@ -1,0 +1,99 @@
+# Enche o índice global de episódios (`midias_episodios`) de uma vez.
+#
+# ---------- por que este fluxo existe ----------
+# A busca reversa do "Assistindo" (título do episódio -> série) só acha o
+# que está no índice. A `semear-episodios` enche o índice com as séries
+# mais populares dos quatro streamings no Brasil, uma fatia (um
+# streaming, uma página de 20 séries) por chamada. O agendamento de
+# rotina é do `pg_cron`, de hora em hora (supabase/README.md, "Semear o
+# índice de episódios"), e leva ~2 dias para dar a volta completa.
+#
+# Este botão faz a volta inteira AGORA: as 40 fatias em sequência. Serve
+# para a primeira carga e para depois de publicar uma mudança na função.
+# Uma volta leva ~20 minutos (a maior parte esperando o TMDB).
+#
+# ---------- o que precisa estar configurado ----------
+# Segredos do REPOSITÓRIO (Settings → Secrets and variables → Actions):
+#   SUPABASE_PROJECT_REF    o mesmo do "Publicar Edge Function"
+#   VITE_SUPABASE_ANON_KEY  a chave anon/publicável (não é segredo; só
+#                           passa pelo verify_jwt da função)
+#   CRON_SECRET             o MESMO valor do segredo CRON_SECRET da
+#                           função, no painel do Supabase
+# E a função publicada, com TMDB_KEY e CRON_SECRET no painel.
+
+name: Semear índice de episódios
+
+on:
+  workflow_dispatch:
+    inputs:
+      provedor:
+        description: "Só um streaming (vazio = os quatro)"
+        required: false
+        default: ""
+        type: choice
+        options:
+          - ""
+          - netflix
+          - max
+          - disney
+          - crunchyroll
+
+# Lê o repositório e chama uma função. Não escreve nada aqui.
+permissions:
+  contents: read
+
+concurrency:
+  group: semear-episodios
+  cancel-in-progress: false
+
+jobs:
+  semear:
+    name: Uma volta completa
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Conferir os segredos
+        env:
+          REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          ANON: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          CRON: ${{ secrets.CRON_SECRET }}
+        run: |
+          faltou=""
+          [ -z "$REF" ] && faltou="$faltou SUPABASE_PROJECT_REF"
+          [ -z "$ANON" ] && faltou="$faltou VITE_SUPABASE_ANON_KEY"
+          [ -z "$CRON" ] && faltou="$faltou CRON_SECRET"
+          if [ -n "$faltou" ]; then
+            echo "Faltam segredos do repositório:$faltou"
+            exit 1
+          fi
+
+      # Os valores entram por `env`, nunca colados no script (`${{ }}`
+      # dentro de `run:` vira texto do bash antes de ele rodar).
+      - name: Semear
+        env:
+          REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          ANON: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          CRON: ${{ secrets.CRON_SECRET }}
+          SO: ${{ inputs.provedor }}
+        run: |
+          url="https://$REF.supabase.co/functions/v1/semear-episodios"
+          provedores="netflix max disney crunchyroll"
+          [ -n "$SO" ] && provedores="$SO"
+          falhas=0
+          for pagina in $(seq 1 10); do
+            for provedor in $provedores; do
+              corpo=$(printf '{"provedor":"%s","pagina":%d}' "$provedor" "$pagina")
+              resposta=$(curl -sS --max-time 150 -w '\n%{http_code}' -X POST "$url" \
+                -H "Authorization: Bearer $ANON" \
+                -H "x-cron-secret: $CRON" \
+                -H "Content-Type: application/json" \
+                -d "$corpo") || { falhas=$((falhas+1)); echo "$provedor p$pagina: sem resposta"; continue; }
+              status=$(printf '%s' "$resposta" | tail -n1)
+              echo "$provedor p$pagina [$status] $(printf '%s' "$resposta" | head -n -1)"
+              [ "$status" = "200" ] || falhas=$((falhas+1))
+              # Respiro para o limite do TMDB (~50 pedidos por segundo).
+              sleep 2
+            done
+          done
+          echo "Fatias com falha: $falhas"
+          [ "$falhas" -lt 5 ]

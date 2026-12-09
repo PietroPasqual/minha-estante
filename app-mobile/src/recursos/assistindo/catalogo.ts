@@ -408,6 +408,9 @@ export function lerCandidatosGlobais(data: unknown): CandidatoGlobal[] {
       nomePt,
       nomeEn: texto(c.nomeEn),
       duracaoMin: inteiroPositivo(c.duracaoMin),
+      ...(typeof c.semelhanca === "number" && Number.isFinite(c.semelhanca)
+        ? { semelhanca: Math.max(0, Math.min(1, c.semelhanca)) }
+        : {}),
     });
   }
   return saida;
@@ -477,13 +480,23 @@ export async function buscarCandidatosGlobais(
   });
   if (reversa.error) return { candidatos: [], falhou: true };
   const doIndice = lerCandidatosGlobais(reversa.data);
-  if (doIndice.length > 0) return { candidatos: doIndice, falhou: false };
+  // Título exato no índice: pronto. Só PARECIDO (busca aproximada): fica
+  // de reserva, e o Trakt ainda pode achar o exato — a decisão
+  // (avaliarCandidatosGlobais) prefere o exato quando há os dois.
+  if (doIndice.some((c) => c.semelhanca === undefined)) {
+    return { candidatos: doIndice, falhou: false };
+  }
+  const aproximados = doIndice;
   if ((reversa.data as { semChave?: unknown } | null)?.semChave) {
-    return { candidatos: [], falhou: false };
+    return { candidatos: aproximados, falhou: false };
   }
 
   const trakt = await fonte.invocar("buscar-trakt", { modo: "episodio", titulo, ...filtros });
-  if (trakt.error) return { candidatos: [], falhou: true };
+  if (trakt.error) {
+    return aproximados.length > 0
+      ? { candidatos: aproximados, falhou: false }
+      : { candidatos: [], falhou: true };
+  }
   const externos = filtrarCandidatosExternos(a, lerCandidatosExternos(trakt.data));
 
   const paraConfirmar = [
@@ -520,7 +533,8 @@ export async function buscarCandidatosGlobais(
       });
     }
   }
-  return { candidatos: confirmados, falhou: falhou && confirmados.length === 0 };
+  const todos = [...confirmados, ...aproximados];
+  return { candidatos: todos, falhou: falhou && todos.length === 0 };
 }
 
 export type ResultadoSobDemanda = {
