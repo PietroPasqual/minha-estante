@@ -220,7 +220,7 @@ export default function Privacidade() {
       ) : null}
 
       <TituloDeSecao>Quem vê o quê</TituloDeSecao>
-      <Cartao>
+      <Cartao discreto>
         <View style={{ padding: espaco.padrao, gap: espaco.apertado }}>
           {quemVe(atual.visibilidade, atual.estante).map((p) => (
             <Text key={p.quem} style={forte}>

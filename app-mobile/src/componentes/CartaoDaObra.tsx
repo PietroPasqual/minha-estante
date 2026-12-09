@@ -503,7 +503,13 @@ export const CartaoDeGrade = memo(function CartaoDeGrade({
         />
         <Text
           numberOfLines={2}
-          style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.ink, minHeight: 34 }}
+          style={{
+            fontFamily: familias.corpoBold,
+            fontSize: 13,
+            lineHeight: 17,
+            color: cor.ink,
+            minHeight: 34,
+          }}
         >
           {obra.name}
         </Text>

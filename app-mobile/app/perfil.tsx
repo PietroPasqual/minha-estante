@@ -702,8 +702,6 @@ function Nivel({
         }}
         style={{
           height: 10,
-          borderWidth: borda.padrao,
-          borderColor: cor.ink,
           borderRadius: raio.pequeno,
           backgroundColor: cor.surface2,
           overflow: "hidden",

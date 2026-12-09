@@ -116,7 +116,7 @@ export default function Sincronizacao() {
       <Tela titulo="Sincronização">
         <TituloDeSecao>O que ainda não subiu</TituloDeSecao>
 
-        <Cartao>
+        <Cartao discreto>
           <View style={{ padding: espaco.folgado, gap: espaco.folgado }}>
             {linha(
               "esperando a vez",

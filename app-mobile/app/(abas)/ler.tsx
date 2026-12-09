@@ -351,7 +351,7 @@ export default function Ler() {
 
       {!sessao ? (
         <>
-          <Cartao>
+          <Cartao discreto>
             <View style={miolo}>
               <Text
                 style={{ fontFamily: familias.corpo, fontSize: 16, lineHeight: 24, color: cor.ink }}

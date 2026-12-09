@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Linking } from "react-native";
+import type { ReactTestInstance } from "react-test-renderer";
 
+import { Cartao } from "@/componentes/Cartao";
 import { Capa } from "@/componentes/Capa";
 import { ProvedorDeTema } from "@/design/tema";
 import { resumirSemana } from "@/nucleo/resumo";
@@ -9,6 +11,12 @@ import type { Obra } from "@/recursos/estante/repositorio";
 import { criarRepositorioDaSessao, type RepositorioDaSessao } from "@/recursos/sessao/repositorio";
 import { bancoDeTeste } from "@/testes/banco-de-teste";
 import { sumiu } from "@/testes/esperar";
+
+const cartaoDe = (no: ReactTestInstance) => {
+  let atual: ReactTestInstance | null = no;
+  while (atual && atual.type !== Cartao) atual = atual.parent;
+  return atual;
+};
 
 // ---------- a aba Ler (Passo 14b, ADR 0049) ----------
 // A tela inteira, com o hook de verdade e a sessão no SQLite em memória.
@@ -161,6 +169,12 @@ beforeEach(async () => {
 const NADA_AINDA = "Nada registrado nesta sessão ainda — o ritmo aparece aqui.";
 
 describe("sem sessão", () => {
+  it("o cartão de começar só informa: borda fina (ADR 0078)", async () => {
+    abrir();
+    const texto = await screen.findByText(/^Comece o cronômetro agora/);
+    expect(cartaoDe(texto)?.props.discreto).toBe(true);
+  });
+
   it("oferece começar, e a mesa com até 12 obras em 'Lendo'", async () => {
     for (let i = 3; i <= 14; i++) estante[`o${i}`] = obra(`o${i}`, `Obra ${i}`);
     abrir();

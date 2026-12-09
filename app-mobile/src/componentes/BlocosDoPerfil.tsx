@@ -133,10 +133,8 @@ export function CartaoLendoAgora({ obra }: { obra: Obra | null }) {
           accessibilityValue={{ min: 0, max: 100, now: Math.round(parte * 100), text: posicao }}
           style={{
             height: 11,
-            borderWidth: borda.padrao,
-            borderColor: cor.ink,
             borderRadius: raio.medio,
-            backgroundColor: cor.surface,
+            backgroundColor: cor.surface2,
             overflow: "hidden",
           }}
         >
@@ -248,8 +246,6 @@ export function CartaoDeNumeros({
             style={{
               flexDirection: "row",
               height: 12,
-              borderWidth: borda.padrao,
-              borderColor: cor.ink,
               borderRadius: raio.pequeno,
               backgroundColor: cor.surface2,
               overflow: "hidden",
@@ -299,9 +295,9 @@ export function CartaoDeNumeros({
               style={{
                 gap: 7,
                 paddingTop: espaco.padrao,
-                borderTopWidth: borda.padrao,
+                borderTopWidth: borda.fina,
                 borderStyle: "dashed",
-                borderColor: cor.ink,
+                borderColor: cor.contorno,
               }}
             >
               <Text

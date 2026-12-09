@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { StyleSheet, type TextStyle } from "react-native";
 
 import { BotaoFavorito } from "@/componentes/BotaoFavorito";
 import { CartaoDaObra, CartaoDeGrade } from "@/componentes/CartaoDaObra";
+import { PastaDeGrade } from "@/componentes/CartaoDePasta";
 import { FiltrosDaEstante } from "@/componentes/FiltrosDaEstante";
 import { ProvedorDeTema } from "@/design/tema";
 import type { Criterios } from "@/nucleo/filtros";
@@ -131,6 +133,26 @@ describe("o card da grade", () => {
     fireEvent.press(screen.getByLabelText("Remover Berserk dos favoritos"));
     expect(aoAbrir).toHaveBeenCalledTimes(1);
     expect(aoFavoritar).toHaveBeenCalledTimes(1);
+  });
+
+  it("o nome ocupa duas linhas inteiras, sem mostrar o topo da terceira", () => {
+    const nome = "JoJo's Bizarre Adventure: Steel Ball Run";
+    comTema(
+      <>
+        <CartaoDeGrade
+          obra={obra({ name: nome })}
+          largura={100}
+          aoAbrir={() => {}}
+          aoFavoritar={() => {}}
+        />
+        <PastaDeGrade serie="Fate" membros={[obra()]} largura={100} aoAbrir={() => {}} />
+      </>
+    );
+    for (const texto of [screen.getByText(nome), screen.getByText("Fate")]) {
+      const estilo = StyleSheet.flatten(texto.props.style as TextStyle);
+      expect(texto.props.numberOfLines).toBe(2);
+      expect(estilo.minHeight).toBe(2 * (estilo.lineHeight ?? 0));
+    }
   });
 });
 
