@@ -111,7 +111,7 @@ export default function Dados() {
         </Text>
       ) : null}
 
-      <Cartao>
+      <Cartao discreto>
         <View style={{ padding: espaco.padrao, gap: espaco.apertado }}>
           <Text style={{ ...forte, fontFamily: familias.corpoBold }}>
             O arquivo leva as suas anotações privadas, em texto.
@@ -290,7 +290,7 @@ function ImportarBackup({ userId, aoTerminar }: { userId: string; aoTerminar: ()
       ) : null}
 
       {fase === "previa" && previa ? (
-        <Cartao>
+        <Cartao discreto>
           <View style={{ padding: espaco.padrao, gap: espaco.apertado }}>
             <Text style={{ ...forte, fontFamily: familias.corpoBold }}>
               {previa.prontas.length === 0

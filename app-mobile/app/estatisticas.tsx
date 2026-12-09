@@ -199,7 +199,7 @@ function Quadro({ numero, rotulo }: { numero: string; rotulo: string }) {
   const varias = partes.length > 1;
   return (
     <View style={{ flexBasis: "47%", flexGrow: 1 }}>
-      <Cartao style={{ flexGrow: 1 }}>
+      <Cartao discreto style={{ flexGrow: 1 }}>
         <View
           accessible
           accessibilityLabel={`${rotulo}: ${numero}`}
