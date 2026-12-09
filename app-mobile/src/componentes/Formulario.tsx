@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
 import type { TextInputProps } from "react-native";
 
@@ -15,10 +16,17 @@ export function Campo({
   ...props
 }: TextInputProps & { rotulo: string; dica?: string; contador?: string }) {
   const { cor } = useTema();
+  const [focado, setFocado] = useState(false);
   return (
     <View style={{ gap: 6 }}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
-        <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.ink }}>
+        <Text
+          style={{
+            fontFamily: familias.corpoBold,
+            fontSize: 13,
+            color: focado ? cor.red : cor.ink,
+          }}
+        >
           {rotulo}
         </Text>
         {contador ? (
@@ -32,10 +40,18 @@ export function Campo({
         accessibilityHint={dica}
         placeholderTextColor={cor.muted}
         {...props}
+        onFocus={(e) => {
+          setFocado(true);
+          props.onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocado(false);
+          props.onBlur?.(e);
+        }}
         style={{
           minHeight: props.multiline ? 96 : 48,
           borderWidth: borda.padrao,
-          borderColor: cor.ink,
+          borderColor: focado ? cor.red : cor.ink,
           borderRadius: raio.medio,
           backgroundColor: cor.surface,
           paddingHorizontal: espaco.padrao,
@@ -101,21 +117,44 @@ export function BotaoDeAcao({
   );
 }
 
-// A frase do resultado: o erro em vermelho e anunciado; o "salvo" na tinta.
+// A frase do resultado: o erro com a faixa vermelha e anunciado; o "salvo"
+// com a faixa verde.
 export function AvisoDoFormulario({ texto, erro }: { texto: string | null; erro: boolean }) {
   const { cor } = useTema();
   if (!texto) return null;
   return (
-    <Text
-      accessibilityRole={erro ? "alert" : "text"}
-      accessibilityLiveRegion="polite"
+    <View
+      testID="aviso-do-formulario"
       style={{
-        fontSize: tipografia.meta.tamanho,
-        lineHeight: 20,
-        color: erro ? cor.red : cor.ink,
+        flexDirection: "row",
+        borderWidth: borda.fina,
+        borderColor: erro ? cor.red : cor.contorno,
+        borderRadius: raio.pequeno,
+        backgroundColor: erro ? cor.msgMineBg : cor.surface2,
+        overflow: "hidden",
       }}
     >
-      {texto}
-    </Text>
+      <View
+        testID="faixa-do-aviso-do-formulario"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={{ width: 4, backgroundColor: erro ? cor.red : cor.green }}
+      />
+      <Text
+        accessibilityRole={erro ? "alert" : "text"}
+        accessibilityLiveRegion="polite"
+        style={{
+          flex: 1,
+          paddingHorizontal: espaco.padrao,
+          paddingVertical: espaco.apertado,
+          fontFamily: familias.corpoSemibold,
+          fontSize: tipografia.meta.tamanho,
+          lineHeight: 20,
+          color: cor.ink,
+        }}
+      >
+        {texto}
+      </Text>
+    </View>
   );
 }

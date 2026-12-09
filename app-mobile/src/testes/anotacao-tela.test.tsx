@@ -1,7 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 
 import { EditarAnotacao, EditarResenha } from "@/componentes/AnotacaoEResenha";
 import { ProvedorDeTema } from "@/design/tema";
+import { cores, familias } from "@/design/tokens";
+import { LIMITE_RESENHA } from "@/nucleo/resenha";
 import type { Obra } from "@/recursos/estante/repositorio";
 
 // `TituloDeSecao` mora em Tela.tsx, que importa o expo-router (ESM que o
@@ -103,6 +106,80 @@ describe("a resenha", () => {
     fireEvent.changeText(screen.getByLabelText("Sua resenha"), texto);
     expect(screen.getByLabelText("Salvar resenha").props.accessibilityState).toEqual({
       disabled: true,
+    });
+  });
+});
+
+describe("o desenho dos campos da anotação e da resenha", () => {
+  it("a anotação mostra um exemplo e fica vermelha com o foco", () => {
+    comTema(<EditarAnotacao obra={obra()} aoSalvar={() => {}} />);
+    const campo = screen.getByLabelText("Anotações sobre a obra");
+    expect(campo.props.placeholder).toBe("Onde parou, uma citação, uma teoria…");
+    expect(campo.props.placeholderTextColor).toBe(cores.claro.muted);
+    expect(StyleSheet.flatten(campo.props.style).borderColor).toBe(cores.claro.ink);
+    fireEvent(campo, "focus");
+    expect(
+      StyleSheet.flatten(screen.getByLabelText("Anotações sobre a obra").props.style).borderColor
+    ).toBe(cores.claro.red);
+    fireEvent(screen.getByLabelText("Anotações sobre a obra"), "blur");
+    expect(
+      StyleSheet.flatten(screen.getByLabelText("Anotações sobre a obra").props.style).borderColor
+    ).toBe(cores.claro.ink);
+  });
+
+  it("a resenha mostra um exemplo que não promete o feed, e fica vermelha com o foco", () => {
+    comTema(<EditarResenha obra={obra()} aoSalvar={() => {}} />);
+    const campo = screen.getByLabelText("Sua resenha");
+    expect(campo.props.placeholder).toBe("O que você achou desta obra?");
+    fireEvent(campo, "focus");
+    expect(StyleSheet.flatten(screen.getByLabelText("Sua resenha").props.style).borderColor).toBe(
+      cores.claro.red
+    );
+  });
+
+  it("o contador avisa aos 80% e fica vermelho depois do limite", () => {
+    comTema(<EditarResenha obra={obra()} aoSalvar={() => {}} />);
+    const estilo = (n: number) =>
+      StyleSheet.flatten(screen.getByLabelText(`${n} de ${LIMITE_RESENHA} caracteres`).props.style);
+    const perto = Math.floor(LIMITE_RESENHA * 0.8);
+
+    fireEvent.changeText(screen.getByLabelText("Sua resenha"), "a".repeat(perto - 1));
+    expect(estilo(perto - 1)).toMatchObject({
+      color: cores.claro.muted,
+      fontFamily: familias.corpo,
+    });
+
+    fireEvent.changeText(screen.getByLabelText("Sua resenha"), "a".repeat(perto));
+    expect(estilo(perto)).toMatchObject({
+      color: cores.claro.badgeRatingInk,
+      fontFamily: familias.corpoBold,
+    });
+
+    fireEvent.changeText(screen.getByLabelText("Sua resenha"), "a".repeat(LIMITE_RESENHA + 1));
+    expect(estilo(LIMITE_RESENHA + 1)).toMatchObject({
+      color: cores.claro.red,
+      fontFamily: familias.corpoBold,
+    });
+    expect(StyleSheet.flatten(screen.getByLabelText("Sua resenha").props.style).borderColor).toBe(
+      cores.claro.red
+    );
+  });
+
+  it("o Salvar e a marca guardam o alvo de 44 no botão, e o fundo numa peça de dentro", () => {
+    comTema(<EditarResenha obra={obra()} aoSalvar={() => {}} />);
+    for (const nome of ["Salvar resenha", "Contém spoiler"]) {
+      const botao = screen.getByLabelText(nome);
+      expect(StyleSheet.flatten(botao.props.style)).toMatchObject({
+        minHeight: 44,
+        overflow: "hidden",
+      });
+    }
+    expect(StyleSheet.flatten(screen.getByTestId("fundo-do-salvar").props.style)).toMatchObject({
+      backgroundColor: cores.claro.disabledBg,
+      opacity: 1,
+    });
+    expect(StyleSheet.flatten(screen.getByTestId("fundo-da-marca").props.style)).toMatchObject({
+      backgroundColor: "transparent",
     });
   });
 });

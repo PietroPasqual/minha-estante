@@ -94,3 +94,37 @@ Reverter o commit do Passo 16n: as Configurações voltam às seções soltas,
 as duas telas e o serviço somem, o Perfil volta a mostrar tudo e a Nova
 obra volta ao desenho anterior. O teto do orçamento volta ao de 07/10
 (e o export não cabe nele sem reverter o código junto).
+
+## Complemento: foco e aviso nos formulários (Fase 3, passo 1, 09/12)
+
+- **O `Campo` mostra o foco.** A borda fica vermelha com a mesma
+  espessura (2), então o texto não pula. O rótulo de cima também fica
+  vermelho (4,52 sobre o papel no claro e 6,00 no escuro). Os `onFocus` e
+  `onBlur` que a tela passar continuam sendo chamados. Vale para as sete
+  telas que usam o `Campo`.
+- **O `AvisoDoFormulario` virou uma caixa.** Ela tem borda fina e uma
+  faixa de 4 à esquerda, e o texto fica em `corpoSemibold`.
+  - Erro: faixa e borda vermelhas, fundo `msgMineBg` e texto na tinta,
+    com o papel `alert`. A proposta pedia o texto vermelho, mas vermelho
+    sobre `msgMineBg` fica abaixo de AA (4,12 no claro e 4,35 no escuro).
+  - Salvo: faixa verde, borda `contorno` e fundo `surface2`.
+- **Anotação e resenha:**
+  - borda vermelha no foco; na resenha, também acima do limite;
+  - um exemplo em `muted`: "Onde parou, uma citação, uma teoria…" e "O
+    que você achou desta obra?". A proposta incluía "(vai para o seu
+    perfil/feed)" no exemplo da resenha. Saiu porque no app a resenha só
+    grava (ADR 0029) e porque o exemplo some quando a pessoa digita;
+  - o contador fica em `badgeRatingInk` e negrito a partir de 80% (1.600
+    caracteres), com 6,41 no claro e 11,43 no escuro;
+  - o "Salvar" e a caixa de marcar respondem ao toque. O estado fica numa
+    `View` de dentro, e o `Pressable` mantém a altura de 44.
+
+Na prévia web, o Chromium desenha o próprio contorno de foco por cima da
+borda. No aparelho esse contorno não existe.
+
+### Testes
+
+- `formulario.test.tsx` (novo): o foco muda a borda e o rótulo sem mudar
+  a espessura, e repassa os eventos; o aviso de erro e o de salvo.
+- `anotacao-tela.test.tsx`: os exemplos, o foco, o contador aos 80% e
+  depois do limite, e o alvo de 44 com o fundo na peça de dentro.
