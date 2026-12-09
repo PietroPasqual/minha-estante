@@ -122,4 +122,3 @@ export function relogioDaSessao(ms: unknown): string {
   const resto = `${dois(Math.floor((segundos % 3600) / 60))}:${dois(segundos % 60)}`;
   return horas ? `${dois(horas)}:${resto}` : resto;
 }
-

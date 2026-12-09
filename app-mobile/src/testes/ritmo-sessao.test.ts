@@ -71,10 +71,7 @@ describe("os números do recibo", () => {
 });
 
 describe("o relógio da sessão", () => {
-  it.each(vetores.relogios.map((r) => [JSON.stringify(r.ms), r] as const))(
-    "relógio %s",
-    (_, r) => {
-      expect(relogioDaSessao(r.ms)).toBe(r.texto);
-    }
-  );
+  it.each(vetores.relogios.map((r) => [JSON.stringify(r.ms), r] as const))("relógio %s", (_, r) => {
+    expect(relogioDaSessao(r.ms)).toBe(r.texto);
+  });
 });

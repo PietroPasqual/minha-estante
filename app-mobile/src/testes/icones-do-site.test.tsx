@@ -101,6 +101,7 @@ const PARES: [string, Icone][] = [
   ["IconBusca", Icones.IconeBusca],
   ["IconGrafico", Icones.IconeGrafico],
   ["IconAlvo", Icones.IconeAlvo],
+  ["IconEngrenagem", Icones.IconeEngrenagem],
 ];
 
 beforeAll(() => {

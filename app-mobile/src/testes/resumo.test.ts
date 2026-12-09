@@ -1,7 +1,9 @@
 import type { Leitura } from "@/nucleo/streak";
 import {
   ESPACAMENTO_DA_RECARGA_MS,
+  alvoLembrado,
   esquecerRecargas,
+  lembrarAlvo,
   resumirSemana,
   valeRecarregar,
 } from "@/nucleo/resumo";
@@ -109,5 +111,30 @@ describe("o espaçamento da recarga", () => {
 
   it("cinco minutos é o espaçamento", () => {
     expect(ESPACAMENTO_DA_RECARGA_MS).toBe(300_000);
+  });
+});
+
+describe("o alvo da semana, lembrado", () => {
+  beforeEach(() => esquecerRecargas());
+
+  it("guarda o último alvo de cada conta", () => {
+    expect(alvoLembrado("ana")).toBeNull();
+    lembrarAlvo("ana", 40);
+    lembrarAlvo("bruno", 12);
+    lembrarAlvo("ana", 45);
+    expect(alvoLembrado("ana")).toBe(45);
+    expect(alvoLembrado("bruno")).toBe(12);
+  });
+
+  it("'não sei' não apaga o que se sabia", () => {
+    lembrarAlvo("ana", 40);
+    for (const vazio of [null, undefined, 0, -3, "", "abc", Number.NaN]) lembrarAlvo("ana", vazio);
+    expect(alvoLembrado("ana")).toBe(40);
+  });
+
+  it("esquecer as recargas esquece os alvos junto", () => {
+    lembrarAlvo("ana", 40);
+    esquecerRecargas();
+    expect(alvoLembrado("ana")).toBeNull();
   });
 });

@@ -68,6 +68,17 @@ export function IconeRelogio(props: PropsDeIcone) {
   );
 }
 
+// A engrenagem das preferências da sessão: o `IconEngrenagem` da web.
+export function IconeEngrenagem(props: PropsDeIcone) {
+  const base = useBase(props);
+  return (
+    <Moldura {...base}>
+      <Circle cx={12} cy={12} r={3.2} />
+      <Path d="M19.4 14.5a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a2 2 0 1 1 0 4H21a1.7 1.7 0 0 0-1.6 1.2z" />
+    </Moldura>
+  );
+}
+
 export function IconeBusca(props: PropsDeIcone) {
   const base = useBase(props);
   return (
