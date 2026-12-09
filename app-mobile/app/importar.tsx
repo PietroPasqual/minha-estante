@@ -12,7 +12,7 @@ import { ESCALA_MAXIMA_DO_SIMBOLO } from "@/design/acessibilidade";
 import { useTema } from "@/design/tema";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import { prepararImportacao, resumoDaImportacao, type Previa } from "@/nucleo/importar";
-import { STATUS, fmtChap, tipoDe } from "@/nucleo/tipos";
+import { fmtChap, rotuloDoStatus, tipoDe } from "@/nucleo/tipos";
 import { ambienteDoCatalogo } from "@/recursos/catalogo/contexto";
 import { avisarEstante } from "@/recursos/estante/avisos";
 import { obterRepositorio } from "@/recursos/estante/contexto";
@@ -253,7 +253,7 @@ export default function Importar() {
                     onPress={() => alternar(i)}
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: marcada }}
-                    accessibilityLabel={`${item.obra.name}, ${STATUS[item.obra.status].label}, ${progresso}`}
+                    accessibilityLabel={`${item.obra.name}, ${rotuloDoStatus(item.obra)}, ${progresso}`}
                     style={{
                       flexDirection: "row",
                       alignItems: "center",
@@ -293,7 +293,7 @@ export default function Importar() {
                       <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
                         <IconeTipo tipo={item.obra.tipo} tamanho={14} cor={cor.muted} />
                         <Text style={[textoMenor, { flexShrink: 1 }]}>
-                          {STATUS[item.obra.status].label} · {progresso}
+                          {rotuloDoStatus(item.obra)} · {progresso}
                         </Text>
                       </View>
                     </View>

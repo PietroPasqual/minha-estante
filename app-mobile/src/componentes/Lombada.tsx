@@ -3,6 +3,7 @@ import { Pressable, Text, View } from "react-native";
 
 import { useTema } from "@/design/tema";
 import { borda, espaco, familias, status as tokensDeStatus } from "@/design/tokens";
+import { rotuloDoStatus } from "@/nucleo/tipos";
 import type { Obra } from "@/recursos/estante/repositorio";
 
 const LARGURA = 36;
@@ -34,7 +35,7 @@ export const Lombada = memo(function Lombada({
       onPress={aoAbrir}
       onLongPress={aoSegurar}
       accessibilityRole="button"
-      accessibilityLabel={`${obra.name}, ${tokensDeStatus[obra.status].rotulo}`}
+      accessibilityLabel={`${obra.name}, ${rotuloDoStatus(obra)}`}
       style={{
         width: LARGURA,
         height: altura,

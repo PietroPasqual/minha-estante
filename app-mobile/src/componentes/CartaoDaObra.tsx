@@ -26,7 +26,7 @@ import {
   tipografia,
 } from "@/design/tokens";
 import { capTravado, seloDeReleitura } from "@/nucleo/releitura";
-import { fmtChap, tipoDe } from "@/nucleo/tipos";
+import { fmtChap, rotuloDoStatus, tipoDe } from "@/nucleo/tipos";
 import { prefixoDaTemporada, seloDoVolume } from "@/nucleo/volumes";
 import type { Obra } from "@/recursos/estante/repositorio";
 
@@ -102,7 +102,7 @@ function SeloDeStatus({ obra }: { obra: Obra }) {
           color: cor.sobreStatus,
         }}
       >
-        {tokensDeStatus[obra.status].rotulo}
+        {rotuloDoStatus(obra)}
       </Text>
     </View>
   );
@@ -298,7 +298,7 @@ export const CartaoDaObra = memo(function CartaoDaObra({
                 onPress={aoAbrir}
                 onLongPress={aoSegurar}
                 accessibilityRole="button"
-                accessibilityLabel={`Abrir ${obra.name}, ${tokensDeStatus[obra.status].rotulo}, ${progresso(obra)}${novosPorExtenso}`}
+                accessibilityLabel={`Abrir ${obra.name}, ${rotuloDoStatus(obra)}, ${progresso(obra)}${novosPorExtenso}`}
                 accessibilityActions={
                   acaoAcessivel ? [{ name: "mover", label: acaoAcessivel.rotulo }] : undefined
                 }
@@ -438,7 +438,7 @@ export const CartaoDeGrade = memo(function CartaoDeGrade({
         onPress={aoAbrir}
         onLongPress={aoSegurar}
         accessibilityRole="button"
-        accessibilityLabel={`Abrir ${obra.name}, ${tokensDeStatus[obra.status].rotulo}, ${progresso(obra)}`}
+        accessibilityLabel={`Abrir ${obra.name}, ${rotuloDoStatus(obra)}, ${progresso(obra)}`}
         style={{ gap: espaco.respiro }}
       >
         <View style={{ position: "relative" }}>

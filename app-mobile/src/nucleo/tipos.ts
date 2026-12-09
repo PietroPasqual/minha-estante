@@ -159,6 +159,14 @@ export type NomeDeAba = (typeof ABAS)[number]["id"];
 export const tipoDe = (obra: { tipo?: string | null } | null | undefined): Tipo =>
   (TIPOS as Record<string, Tipo>)[obra?.tipo ?? ""] ?? TIPOS[TIPO_PADRAO];
 
+// O nome do status na tela: "Lendo" vira o verbo do tipo ("Vendo" num
+// anime, numa série, num dorama ou num filme), como no site
+// (app-react/src/lib/helpers.js, `statusLabel`). Os outros servem igual.
+export function rotuloDoStatus(obra: { status: string; tipo?: string | null }): string {
+  if (obra.status === "lendo") return tipoDe(obra).verbo;
+  return (STATUS as Record<string, { label: string }>)[obra.status]?.label ?? obra.status;
+}
+
 export function fmtChap(n: number | null | undefined): string {
   if (n === null || n === undefined || Number.isNaN(n)) return "0";
   return String(Number(n));

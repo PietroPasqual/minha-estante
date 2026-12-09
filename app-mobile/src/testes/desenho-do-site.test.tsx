@@ -306,12 +306,12 @@ describe("o cartão da obra", () => {
         />
       );
     montar(false);
-    expect(screen.getByText("Lendo")).toBeTruthy();
+    expect(screen.getByText("Vendo")).toBeTruthy();
     expect(screen.getByText("Faltam 5")).toBeTruthy();
     expect(screen.queryByText("Série/TV · T2")).toBeNull();
     screen.unmount();
     montar(true);
-    expect(screen.queryByText("Lendo")).toBeNull();
+    expect(screen.queryByText("Vendo")).toBeNull();
     expect(screen.getByText("Série/TV · T2")).toBeTruthy();
   });
 });
