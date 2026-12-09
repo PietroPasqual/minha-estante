@@ -266,3 +266,57 @@ describe("Crunchyroll com só o número ('Episódio 11'): o próximo de um anime
     });
   });
 });
+
+describe("o palpite do próximo episódio não atropela outro anime acompanhado", () => {
+  // Caso real (dez/2026): Frieren T2 em pausa no ep. 2, sem catálogo baixado;
+  // tocando o ep. 3 ("Algum lugar de que ela gostaria", 24 min) e o app
+  // sugeria o ep. 11 do Overgeared, cujo título ainda é o provisório.
+  const FRIEREN = "209867";
+  const frieren = obra("Frieren: Beyond Journey's End Season 2", {
+    tmdbId: FRIEREN,
+    status: "em_pausa",
+    chapter: 2,
+    lastChapter: 10,
+    temporada: 2,
+  });
+  const tocando = crunchyroll({
+    tituloDoEpisodio: "Algum lugar de que ela gostaria",
+    duracaoMs: 24 * 60_000,
+  });
+
+  it("com o Frieren em pausa sem catálogo, não sugere o Overgeared", () => {
+    expect(resolverCrunchyroll(tocando, [overgeared, frieren], catalogo)).toEqual({
+      situacao: "nao-encontrado",
+    });
+  });
+
+  it("com um anime em 'Lendo' sem id do catálogo, também não", () => {
+    const semId = obra("Anime do AniList", { chapter: 3 });
+    expect(resolverCrunchyroll(tocando, [overgeared, semId], catalogo)).toEqual({
+      situacao: "nao-encontrado",
+    });
+  });
+
+  it("com o catálogo do Frieren, acha o ep. 3 dele", () => {
+    const comFrieren = [
+      ...catalogo,
+      ep(FRIEREN, 3, "Algum lugar de que ela gostaria", null, 24, 2),
+    ];
+    expect(resolverCrunchyroll(tocando, [overgeared, frieren], comFrieren)).toMatchObject({
+      situacao: "resolvido",
+      obra: frieren,
+      temporada: 2,
+      episodio: 3,
+      certeza: "catalogo-exato",
+    });
+  });
+
+  it("com todos os acompanhados no catálogo, o palpite do Overgeared continua", () => {
+    const comFrieren = [...catalogo, ep(FRIEREN, 3, "A travessia", null, 24, 2)];
+    expect(resolverCrunchyroll(crunchyroll(), [overgeared, frieren], comFrieren)).toMatchObject({
+      situacao: "resolvido",
+      obra: overgeared,
+      episodio: 11,
+    });
+  });
+});

@@ -785,9 +785,17 @@ function resolverCrunchyrollAproximado<O extends ObraParaCasar>(
 function resolverCrunchyrollProximo<O extends ObraParaCasar>(
   a: OQueTocou,
   animes: readonly O[],
-  episodios: readonly EpisodioCatalogo[]
+  episodios: readonly EpisodioCatalogo[],
+  emPausa: readonly O[]
 ): ResolucaoDeCatalogo<O> | null {
   if (a.duracaoMs === null || a.duracaoMs === undefined || a.duracaoMs <= 0) return null;
+  // O título veio e não bateu em nada: só é o próximo do anime em "Lendo" se
+  // nenhum outro anime acompanhado pudesse ser. Um em "Lendo" ou "Em pausa"
+  // sem episódios no catálogo pode ser o dono do título — e então não se
+  // chuta. Medido em dez/2026: Frieren T2 em pausa, sem catálogo, tocando o
+  // ep. 3, e o app sugeria o ep. 11 do Overgeared.
+  const semCatalogo = (o: O) => !o.tmdbId || !episodios.some((e) => e.tmdbId === o.tmdbId);
+  if ([...animes, ...emPausa].some(semCatalogo)) return null;
   const achadas = new Map<string, { obra: O; ep: EpisodioCatalogo }>();
   for (const obra of animes) {
     if (!obra.tmdbId) continue;
@@ -915,7 +923,14 @@ export function resolverCrunchyroll<O extends ObraParaCasar>(
   return (
     peloTitulo ??
     resolverPeloProximoNumero(a, animesLendo, episodios) ??
-    (alvo ? resolverCrunchyrollProximo(a, animesLendo, episodios) : null) ?? {
+    (alvo
+      ? resolverCrunchyrollProximo(
+          a,
+          animesLendo,
+          episodios,
+          animesNaFila.filter((o) => o.status === "em_pausa")
+        )
+      : null) ?? {
       situacao: "nao-encontrado",
     }
   );

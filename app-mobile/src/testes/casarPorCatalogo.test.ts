@@ -507,6 +507,46 @@ describe("sincronizarCatalogoLocal e buscarCatalogoSobDemanda", () => {
     expect(chamadas).toHaveLength(0);
   });
 
+  test("baixa também o catálogo da série em pausa (Frieren T2, dez/2026)", async () => {
+    const banco = bancoDeTeste();
+    const repo = criarRepositorioDeAssistindo(banco, () => 10_000);
+    await repo.preparar();
+    const pedidos: Record<string, unknown>[] = [];
+    const fonte: FonteDaDescoberta = {
+      rpc: async () => ({ data: null, error: null }),
+      midia: async () => ({ data: null, error: null }),
+      midias: async () => ({ data: [], error: null }),
+      invocar: async (_fn, corpo) => {
+        pedidos.push(corpo);
+        if ("nome" in corpo) return { data: { id: 209867, name: "Frieren" }, error: null };
+        return {
+          data: {
+            tmdbId: "209867",
+            temporada: corpo.temporada,
+            episodios: [{ numero: 3, nomePt: "Algum lugar de que ela gostaria", duracaoMin: 24 }],
+          },
+          error: null,
+        };
+      },
+    };
+    const pausada = obraCompleta({
+      id: "f2",
+      name: "Frieren: Beyond Journey's End Season 2",
+      tipo: "anime",
+      status: "em_pausa",
+      chapter: 2,
+      temporada: 2,
+    });
+    const naFila = obraCompleta({ id: "c1", name: "Outro", tipo: "anime", status: "comecar" });
+    const r = await sincronizarCatalogoLocal("u1", [pausada, naFila], repo, fonte, () => 10_000);
+    expect(r.tmdbObras.get("f2")?.tmdbId).toBe("209867");
+    expect(r.tmdbObras.has("c1")).toBe(false);
+    expect(pedidos).toContainEqual({ tmdbId: "209867", temporada: 2 });
+    expect(await repo.lerEpisodiosCatalogo()).toContainEqual(
+      expect.objectContaining({ temporada: 2, episodio: 3 })
+    );
+  });
+
   test("buscarCatalogoSobDemanda expande para a próxima temporada na HBO Max e para assim que acha", async () => {
     const banco = bancoDeTeste();
     const repo = criarRepositorioDeAssistindo(banco, () => 10_000);

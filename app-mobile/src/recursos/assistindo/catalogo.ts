@@ -279,8 +279,8 @@ function tmdbIdDe(
 }
 
 // Sincroniza títulos alternativos (titulo_alt) + tmdb_id das obras vinculadas,
-// resolve tmdb_id sob demanda para animes/obras manuais em "lendo" e popula o
-// índice local de episódios apenas para obras em "lendo" (série/anime/dorama).
+// resolve tmdb_id sob demanda para animes/obras manuais em "lendo" e "em pausa"
+// e popula o índice local de episódios dessas obras (série/anime/dorama).
 export async function sincronizarCatalogoLocal(
   userId: string,
   obras: readonly Obra[],
@@ -325,10 +325,16 @@ export async function sincronizarCatalogoLocal(
     await repo.salvarAliases(novos, momento);
   }
 
+  // "Lendo" primeiro e depois "Em pausa": quem volta a uma série pausada (o
+  // Frieren T2, dez/2026) precisa do catálogo dela tanto quanto da que está
+  // vendo — sem ele o título do episódio não bate em nada. Os limites por
+  // ciclo continuam valendo: as pausadas entram nos ciclos seguintes.
   const lendo = obras.filter((o) => o.status === "lendo" && TIPOS_COM_EPISODIO.has(o.tipo));
+  const emPausa = obras.filter((o) => o.status === "em_pausa" && TIPOS_COM_EPISODIO.has(o.tipo));
+  const acompanhadas = [...lendo, ...emPausa];
   await resolverTmdbObras(
     userId,
-    lendo,
+    acompanhadas,
     atuais,
     tmdbObras,
     repo,
@@ -341,7 +347,7 @@ export async function sincronizarCatalogoLocal(
   let atualizouEpisodios = false;
   const visitadas = new Set<string>();
 
-  for (const obra of lendo) {
+  for (const obra of acompanhadas) {
     if (buscadas >= MAX_TEMPORADAS_POR_CICLO) break;
     const tmdbId = tmdbIdDe(obra, atuais, tmdbObras);
     if (!tmdbId) continue;
