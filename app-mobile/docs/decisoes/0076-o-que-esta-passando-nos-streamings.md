@@ -193,6 +193,8 @@ filme já visto não oferecem nada.
 
   - Medido no APK seguinte (dez/2026): o Frieren T2 continuava sem catálogo. O app antigo tinha pesquisado o nome com "Season 2", guardado o "não achei" (`catalogo_tmdb_obras` com `tmdb_id` nulo), e o app novo o respeitava por 24 h. A linha passa a guardar o `termo` pesquisado (coluna nova, migração em `preparar`), e um "não achei" só vale para o mesmo termo: se a busca muda, pesquisa de novo na hora.
 
+  - Medido em seguida (dez/2026): O Mentalista com o E9 a E13 marcados da Netflix, e o E14 e o E15 ficaram "Não está na sua estante" — o E14 lido como da série "T1", o E15 como da série "Casanova escarlate". Duas causas nas fontes da Fase 6: num texto da notificação como `T1:E14 Casanova escarlate`, o `:E14` de dentro fazia do "T1" a série (agora a marca que vem primeiro decide, e a temporada sozinha — "T1", "S2", "Temporada 1" — nunca é série); e a notificação da Netflix ainda trazia o título do episódio anterior quando o próximo começou. Para o segundo não há regra de texto segura, então o casamento ganhou uma segunda chance: série que não bate em nada da estante, mas com temporada e episódio, passa pelo caminho do T:E (catálogo e continuidade das obras da estante). Achou, casa; não achou, fica o "não está na estante" de antes. Validado em `src/testes/sessaoNosStreamings.test.ts`.
+
 ## O que fica para depois
 
 - **Novos streamings (medição real obrigatória antes de ativar em `STREAMINGS`):**
@@ -202,4 +204,3 @@ filme já visto não oferecem nada.
   - Apple TV / Paramount+ (confirmar package name exato da Play Store BR)
   - Para cada novo app, coletar as chaves reais via "Ver o que o app publicou" / `adb shell dumpsys media_session` em aparelho físico e incluir ao menos 2 fixtures reais (1 episódio + 1 filme) em `src/testes/assistindo.test.ts` antes de ativá-lo.
 - Revisão final da justificativa da permissão `BIND_NOTIFICATION_LISTENER_SERVICE` no console da Google Play Store antes do build de loja.
-
