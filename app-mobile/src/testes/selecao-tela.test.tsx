@@ -1,11 +1,12 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { Text } from "react-native";
+import { StyleSheet, Text } from "react-native";
 
 import { BarraDeSelecao, Marcavel } from "@/componentes/BarraDeSelecao";
 import { CartaoDaObra, CartaoDeGrade } from "@/componentes/CartaoDaObra";
 import { CartaoDePasta, PastaDeGrade } from "@/componentes/CartaoDePasta";
 import { Lombada } from "@/componentes/Lombada";
 import { ProvedorDeTema } from "@/design/tema";
+import { ALVO_MINIMO, cores, ORDEM_DOS_STATUS, status as tokensDeStatus } from "@/design/tokens";
 import { TAG_ARQUIVO } from "@/nucleo/filtros";
 import { membrosDaPasta } from "@/nucleo/pastas";
 import { avisoDoArquivo, avisoDoLote } from "@/recursos/estante/avisoDoAvanco";
@@ -235,6 +236,24 @@ describe("a barra de seleção", () => {
     expect(f.aoMudarStatus.mock.calls).toEqual([["finalizado"], ["comecar"]]);
     expect(f.aoFavoritar).toHaveBeenCalledTimes(1);
     expect(f.aoArquivar).toHaveBeenCalledTimes(1);
+  });
+
+  it("cada status leva um quadradinho na cor dele, e um divisor separa os status do resto", () => {
+    montar(1);
+    for (const nome of ORDEM_DOS_STATUS) {
+      const rotulo = tokensDeStatus[nome].rotulo;
+      const botao = screen.getByLabelText(`Mover para ${rotulo}`);
+      expect(StyleSheet.flatten(botao.props.style).minHeight).toBeGreaterThanOrEqual(
+        ALVO_MINIMO.ios
+      );
+      expect(StyleSheet.flatten(screen.getByTestId(`ponto-${rotulo}`).props.style)).toMatchObject({
+        width: 8,
+        height: 8,
+        backgroundColor: cores.claro[tokensDeStatus[nome].cor],
+      });
+    }
+    expect(screen.queryByTestId("ponto-★")).toBeNull();
+    expect(screen.getByTestId("divisor-da-selecao")).toBeTruthy();
   });
 
   it("uma marcada fala no singular", () => {

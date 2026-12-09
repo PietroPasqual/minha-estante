@@ -4,6 +4,7 @@ import { AvisoComDesfazer } from "@/componentes/AvisoComDesfazer";
 import { CartaoDaObra } from "@/componentes/CartaoDaObra";
 import { BotaoReler, VezesQueLeu } from "@/componentes/FimDaLeitura";
 import { ProvedorDeTema } from "@/design/tema";
+import { cores } from "@/design/tokens";
 import { avisoDoAvanco, avisoDoReler, avisoDoSalto } from "@/recursos/estante/avisoDoAvanco";
 import type { Obra } from "@/recursos/estante/repositorio";
 
@@ -87,6 +88,10 @@ describe("o aviso com desfazer", () => {
     const { rerender } = comTema(
       <AvisoComDesfazer texto="Fim" aoDesfazer={aoDesfazer} aoFechar={aoFechar} />
     );
+    expect(screen.getByTestId("faixa-do-aviso").props.style).toMatchObject({
+      width: 4,
+      backgroundColor: cores.claro.red,
+    });
     fireEvent.press(screen.getByLabelText("Desfazer"));
     fireEvent.press(screen.getByLabelText("Fechar o aviso"));
     expect(aoDesfazer).toHaveBeenCalledTimes(1);

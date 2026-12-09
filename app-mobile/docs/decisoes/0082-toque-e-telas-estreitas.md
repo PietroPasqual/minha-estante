@@ -66,3 +66,31 @@ Agora tem 88 de largura, o que basta para os três dígitos que ele aceita
 na cor do status e sem total nenhuma barra; cada tag um texto; o histórico
 num cartão discreto com a linha entre os dias; Arquivar e Apagar em
 fileira depois do divisor, e em coluna com a fonte a 1,5×.
+
+## Complemento: Perfil, aviso e seleção (Fase 2, passo 5, 09/12)
+
+- **O Perfil carrega com um esqueleto** (a foto e três linhas num cartão
+  fino, mais dois blocos), e não mais com o indicador de giro do sistema.
+  O conjunto continua com o nome acessível "Carregando".
+- **O status do Perfil fica numa caixinha `surface2` com uma faixa
+  vermelha de 3 (`borda.enfase`) à esquerda.** Antes era uma linha solta,
+  igual ao resto do texto. O nome acessível ("Status: …") não mudou.
+- **O "Lendo agora" do Perfil mostra que abre a obra**: uma seta "→" em
+  `muted` no fim, e o fundo muda sob o dedo. O estado fica numa `View` de
+  dentro, e o rótulo do botão não mudou.
+- **O aviso com Desfazer ganhou uma faixa vermelha de 4 à esquerda.**
+  Antes ele tinha o mesmo fundo e a mesma borda dos cartões e se perdia
+  entre eles. O fundo continua `surface`. A proposta pedia o `tipBg`, mas
+  nele o "Desfazer" vermelho fica abaixo de AA (4,48 no claro e 4,30 no
+  escuro).
+- **Na barra de seleção, cada status leva um quadradinho 8×8 na cor
+  dele**, e um divisor fino separa os status de ★, Pasta, #Tag e
+  Arquivar. Os botões mudam o fundo sob o dedo. O `Pressable` mantém a
+  altura mínima de 44, e o estado fica numa `View` de dentro.
+
+### Testes
+
+`perfil-tela.test.tsx`: o esqueleto com o nome "Carregando"; a caixinha
+do status com a faixa e o fundo; a seta dentro do botão do "Lendo agora".
+`selecao-tela.test.tsx`: o quadradinho na cor de cada status, a altura
+mínima e o divisor. `fim-tela.test.tsx`: a faixa vermelha do aviso.

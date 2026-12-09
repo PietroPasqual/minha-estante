@@ -3,7 +3,14 @@ import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
 import { ESCALA_MAXIMA_DO_SIMBOLO } from "@/design/acessibilidade";
 import { useTema } from "@/design/tema";
-import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
+import {
+  borda,
+  espaco,
+  familias,
+  raio,
+  status as tokensDeStatus,
+  tipografia,
+} from "@/design/tokens";
 import { ORDEM_DOS_STATUS, STATUS, type NomeDeStatus } from "@/nucleo/tipos";
 
 // ---------- a seleção múltipla (Passo 9d, ADR 0030) ----------
@@ -17,11 +24,13 @@ function Acao({
   rotuloAcessivel,
   desligada,
   aoTocar,
+  corDoPonto,
 }: {
   rotulo: string;
   rotuloAcessivel: string;
   desligada: boolean;
   aoTocar: () => void;
+  corDoPonto?: string;
 }) {
   const { cor } = useTema();
   return (
@@ -33,23 +42,46 @@ function Acao({
       accessibilityState={{ disabled: desligada }}
       style={{
         minHeight: 44,
-        justifyContent: "center",
-        paddingHorizontal: espaco.padrao,
         borderWidth: borda.padrao,
         borderColor: cor.ink,
         borderRadius: raio.pequeno,
-        backgroundColor: desligada ? cor.disabledBg : cor.surface,
+        overflow: "hidden",
       }}
     >
-      <Text
-        style={{
-          fontFamily: familias.corpoBold,
-          fontSize: 13,
-          color: desligada ? cor.muted : cor.ink,
-        }}
-      >
-        {rotulo}
-      </Text>
+      {({ pressed }) => (
+        <View
+          style={{
+            flex: 1,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 6,
+            paddingHorizontal: espaco.padrao,
+            backgroundColor: desligada ? cor.disabledBg : pressed ? cor.surface2 : cor.surface,
+          }}
+        >
+          {corDoPonto ? (
+            <View
+              testID={`ponto-${rotulo}`}
+              style={{
+                width: 8,
+                height: 8,
+                borderRadius: 2,
+                backgroundColor: corDoPonto,
+                opacity: desligada ? 0.4 : 1,
+              }}
+            />
+          ) : null}
+          <Text
+            style={{
+              fontFamily: familias.corpoBold,
+              fontSize: 13,
+              color: desligada ? cor.muted : cor.ink,
+            }}
+          >
+            {rotulo}
+          </Text>
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -210,8 +242,19 @@ export function BarraDeSelecao({
               rotuloAcessivel={`Mover para ${STATUS[status].label}`}
               desligada={nada}
               aoTocar={() => aoMudarStatus(status)}
+              corDoPonto={cor[tokensDeStatus[status].cor]}
             />
           ))}
+          <View
+            testID="divisor-da-selecao"
+            style={{
+              width: borda.fina,
+              alignSelf: "stretch",
+              marginVertical: espaco.apertado,
+              marginHorizontal: espaco.respiro,
+              backgroundColor: cor.linha,
+            }}
+          />
           <Acao rotulo="★" rotuloAcessivel="Favoritar" desligada={nada} aoTocar={aoFavoritar} />
           {aoOrganizar ? (
             <>
