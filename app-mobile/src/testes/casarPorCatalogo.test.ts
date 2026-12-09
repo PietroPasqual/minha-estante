@@ -547,6 +547,117 @@ describe("sincronizarCatalogoLocal e buscarCatalogoSobDemanda", () => {
     );
   });
 
+  // O caso real de dez/2026: o app antigo pesquisou "Frieren: Beyond
+  // Journey’s End Season 2", não achou e guardou o "não achei". O app novo
+  // pesquisa sem o "Season 2" — e o "não achei" antigo não pode valer.
+  test("Frieren T2 na Crunchyroll, com o 'não achei' do app antigo guardado", async () => {
+    const banco = bancoDeTeste();
+    const agora = 50 * 3_600_000;
+    const repo = criarRepositorioDeAssistindo(banco, () => agora);
+    await repo.preparar();
+    // Gravado uma hora antes, sem o termo (a coluna não existia).
+    await repo.salvarTmdbObras(
+      "u1",
+      [{ obraId: "f2", tmdbId: null, aliases: [] }],
+      agora - 3_600_000
+    );
+
+    const pesquisados: unknown[] = [];
+    const fonte: FonteDaDescoberta = {
+      rpc: async () => ({ data: { candidatos: [] }, error: null }),
+      midia: async () => ({ data: null, error: null }),
+      midias: async () => ({ data: [], error: null }),
+      invocar: async (_fn, corpo) => {
+        if ("nome" in corpo) {
+          pesquisados.push(corpo.nome);
+          return corpo.nome === "Frieren: Beyond Journey’s End"
+            ? { data: { id: 209867, name: "Frieren e a Jornada para o Além" }, error: null }
+            : { data: { vazio: true }, error: null };
+        }
+        if (corpo.tmdbId === "209867" && corpo.temporada === 1) {
+          return {
+            data: {
+              tmdbId: "209867",
+              temporada: 1,
+              episodios: [
+                { numero: 28, nomePt: "O fim da aventura", duracaoMin: 24 },
+                { numero: 31, nomePt: "Algum lugar de que ela gostaria", duracaoMin: 23 },
+              ],
+            },
+            error: null,
+          };
+        }
+        return {
+          data: { tmdbId: corpo.tmdbId, temporada: corpo.temporada, episodios: [] },
+          error: null,
+        };
+      },
+    };
+
+    const t1 = obraCompleta({
+      id: "f1",
+      name: "Frieren: Beyond Journey’s End",
+      tipo: "anime",
+      status: "finalizado",
+      chapter: 28,
+      lastChapter: 28,
+      temporada: 1,
+    });
+    const t2 = obraCompleta({
+      id: "f2",
+      name: "Frieren: Beyond Journey’s End Season 2",
+      tipo: "anime",
+      status: "lendo",
+      chapter: 2,
+      lastChapter: 10,
+      temporada: 2,
+    });
+    const obras = [t1, t2];
+    const a: OQueTocou = {
+      streaming: "crunchyroll",
+      tipo: null,
+      filme: null,
+      serie: null,
+      temporada: null,
+      episodio: null,
+      tituloDoEpisodio: "Algum lugar de que ela gostaria",
+      idNoStreaming: "GR00000000PTBR",
+      duracaoMs: 24 * 60_000,
+    };
+    const base = casarComEstante(a, obras);
+    const res = await buscarCatalogoSobDemanda("u1", a, obras, base, repo, fonte, () => agora);
+
+    expect(pesquisados).toEqual(["Frieren: Beyond Journey’s End"]);
+    expect(res.tmdbObras.get("f2")?.tmdbId).toBe("209867");
+
+    // O que a tela casa depois, com a estante inteira e o catálogo baixado.
+    const enriquecidas = obras.map((o) => ({
+      ...o,
+      tmdbId: res.tmdbObras.get(o.id)?.tmdbId ?? null,
+    }));
+    expect(casarPorCatalogo(a, enriquecidas, await repo.lerEpisodiosCatalogo())).toMatchObject({
+      situacao: "casou",
+      obra: { id: "f2" },
+      avanco: { tipo: "episodio", de: 2, para: 3 },
+    });
+
+    // O "não achei" com o termo de hoje vale: não pesquisa de novo.
+    await repo.salvarTmdbObras(
+      "u1",
+      [{ obraId: "x", tmdbId: null, aliases: [], termo: "Sem Catálogo" }],
+      agora - 3_600_000
+    );
+    pesquisados.length = 0;
+    await sincronizarCatalogoLocal(
+      "u1",
+      [obraCompleta({ id: "x", name: "Sem Catálogo", tipo: "anime", status: "lendo" })],
+      repo,
+      fonte,
+      () => agora
+    );
+    expect(pesquisados).toEqual([]);
+  });
+
   test("buscarCatalogoSobDemanda expande para a próxima temporada na HBO Max e para assim que acha", async () => {
     const banco = bancoDeTeste();
     const repo = criarRepositorioDeAssistindo(banco, () => 10_000);
