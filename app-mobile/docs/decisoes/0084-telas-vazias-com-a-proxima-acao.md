@@ -42,3 +42,10 @@ Contexto do passo: Passo E4 do roteiro "Estanty mobile: o essencial".
 No Ler sem obras, o cartão do topo dizia "…ou toque numa obra abaixo", e
 não havia obra abaixo. Nesse caso ele diz só "Comece o cronômetro agora.".
 Com obras, ou com uma busca na mesa, a frase continua a de antes.
+
+## Complemento: o segundo caminho da Estante vazia (ADR 0086)
+
+A Estante vazia passou a dizer "Adicione a primeira obra ou escolha entre
+as mais populares." e ganhou um segundo botão, "Explorar populares", que
+leva à Descobrir. A `CaixaVazia` aceita uma `outraAcao`, ao lado da
+principal.

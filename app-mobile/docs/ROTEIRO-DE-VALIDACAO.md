@@ -330,14 +330,36 @@ se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
 
 ## 1. Entrar
 
-- [ ] Criar a conta de teste. **Deve:** dizer "Conta criada. Confira seu
-      e-mail…" e voltar a "Entrar".
+- [ ] Abrir o app sem conta. **Deve:** mostrar `[ Entrar | Criar conta ]`
+      no alto do cartão e as três frases embaixo da marca (ADR 0086).
+- [ ] Em "Criar conta", digitar o nome. **Deve:** o `@nick` se preencher
+      sozinho; mexer nele para a sugestão. Um `@nick` já usado **deve**
+      dizer "Esse @nick já está em uso." antes de tocar em "Criar conta".
+- [ ] Com o teclado aberto num celular pequeno. **Deve:** o "próximo" do
+      teclado levar de campo em campo, sem o teclado cobrir a senha nem o
+      botão; o "pronto" da senha envia.
+- [ ] Criar a conta de teste. **Deve:** voltar a "Entrar" com o cartão
+      "Confirme seu e-mail", o endereço em negrito e "Reenviar e-mail em
+      60s"; passado o minuto, reenviar **deve** mandar outro e-mail.
 - [ ] Entrar. **Deve:** abrir a Pilha. O gerenciador de senhas do aparelho
       deve oferecer salvar a senha.
 - [ ] Tocar "Entrar" duas vezes rápido. **Deve:** mandar um pedido só.
 - [ ] "Esqueci a senha". **Deve:** mandar o e-mail; o link abre o **site**
       (o retorno ao app depende do link universal, que é do dono).
 - [ ] Os links "Termos de uso" e "Política de privacidade" abrem o site.
+
+## 1b. Os primeiros 60 segundos (ADR 0086)
+
+- [ ] Entrar com a conta nova (estante vazia). **Deve:** a Home mostrar
+      "Comece sem digitar" com as populares; tocar em três **deve** pô-las
+      na Fila com capa, com o ✓, e a grade continuar aberta até o "Pronto".
+- [ ] Tocar em "10" na meta. **Deve:** a barra da semana passar a "/ 10",
+      e o site mostrar a mesma meta.
+- [ ] No Android, com um anime na estante e sem o acesso às notificações.
+      **Deve:** aparecer "Marque episódios automaticamente"; "Agora não"
+      **deve** sumir com ele de vez, inclusive depois de fechar o app.
+- [ ] A Estante vazia. **Deve:** ter "Adicionar obra" e "Explorar
+      populares".
 
 ## 2. Estante
 
