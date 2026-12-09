@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { Pressable, Text, View } from "react-native";
 
+import { CaixaDeMarcar, TAMANHO_DA_CAIXA } from "@/componentes/CaixaDeMarcar";
 import { useTema } from "@/design/tema";
 import { borda, espaco, familias, status as tokensDeStatus } from "@/design/tokens";
 import { rotuloDoStatus } from "@/nucleo/tipos";
@@ -20,15 +21,21 @@ export const Lombada = memo(function Lombada({
   altura = ALTURA,
   aoAbrir,
   aoSegurar,
+  marcacao,
 }: {
   obra: Obra;
   altura?: number;
   aoAbrir: () => void;
   aoSegurar?: () => void;
+  marcacao?: boolean;
 }) {
   const { cor } = useTema();
   const corDoStatus = cor[tokensDeStatus[obra.status].cor];
-  const comprimento = Math.max(60, altura - 24);
+  const emSelecao = marcacao !== undefined;
+  const comprimento = Math.max(
+    emSelecao ? 40 : 60,
+    altura - 24 - (emSelecao ? TAMANHO_DA_CAIXA + espaco.respiro : 0)
+  );
 
   return (
     <Pressable
@@ -40,7 +47,7 @@ export const Lombada = memo(function Lombada({
         width: LARGURA,
         height: altura,
         borderWidth: borda.padrao,
-        borderColor: cor.ink,
+        borderColor: marcacao ? cor.red : cor.ink,
         borderRadius: 4,
         backgroundColor: cor.coverBg,
         overflow: "hidden",
@@ -59,6 +66,33 @@ export const Lombada = memo(function Lombada({
           backgroundColor: corDoStatus,
         }}
       />
+      {marcacao ? (
+        <View
+          testID="borda-da-marcacao"
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            borderWidth: borda.enfase - borda.padrao,
+            borderColor: cor.red,
+            borderRadius: 4 - borda.padrao,
+          }}
+        />
+      ) : null}
+      {emSelecao ? (
+        <View
+          style={{
+            position: "absolute",
+            top: 6 + espaco.respiro,
+            left: (LARGURA - borda.padrao * 2 - TAMANHO_DA_CAIXA) / 2,
+          }}
+        >
+          <CaixaDeMarcar marcada={marcacao} />
+        </View>
+      ) : null}
       {/* ---------- o nome deitado (Passo 16b, ADR 0057) ----------
           O texto girado era medido na largura da lombada (36) antes de
           girar: saía "Elec…" na prévia e, no Android, o começo cortado

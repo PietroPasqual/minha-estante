@@ -10,6 +10,7 @@ import Animated, {
 import { BotaoFavorito } from "@/componentes/BotaoFavorito";
 import { BotaoMaisUm } from "@/componentes/BotaoMaisUm";
 import { BotaoReler } from "@/componentes/FimDaLeitura";
+import { CaixaDeMarcar } from "@/componentes/CaixaDeMarcar";
 import { Capa } from "@/componentes/Capa";
 import { IconeTipo } from "@/componentes/Icones";
 import { Cartao } from "@/componentes/Cartao";
@@ -183,6 +184,7 @@ export const CartaoDaObra = memo(function CartaoDaObra({
   novos,
   acaoAcessivel,
   ocultarStatus = false,
+  marcacao,
 }: {
   obra: Obra;
   aoAbrir: () => void;
@@ -198,9 +200,11 @@ export const CartaoDaObra = memo(function CartaoDaObra({
   // Quando já estamos numa aba de status específico, oculta a pílula
   // repetida (a faixa lateral de 8px continua presente).
   ocultarStatus?: boolean;
+  marcacao?: boolean;
 }) {
   const { cor } = useTema();
   const { width } = useWindowDimensions();
+  const emSelecao = marcacao !== undefined;
   const estreito = width < 360;
   const reduzido = useMovimentoReduzido();
   const pulsoCap = useSharedValue(1);
@@ -252,7 +256,7 @@ export const CartaoDaObra = memo(function CartaoDaObra({
   const selosVisiveis = selos.slice(0, ocultarStatus ? 3 : 2);
 
   return (
-    <Cartao arredondamento={raio.grande}>
+    <Cartao arredondamento={raio.grande} cor={marcacao ? cor.red : undefined}>
       <View style={{ flexDirection: "row" }}>
         {/* O `.card::before` do site: 8 de cor, com a tinta separando a
             faixa do cartão. É desenho; o status já está no selo e no nome
@@ -333,16 +337,26 @@ export const CartaoDaObra = memo(function CartaoDaObra({
                   </View>
                 )}
               </Pressable>
-              <View
-                style={{
-                  position: "absolute",
-                  top: -espaco.apertado,
-                  right: -espaco.apertado,
-                  zIndex: 1,
-                }}
-              >
-                <BotaoFavorito nome={obra.name} favorita={obra.favorite} aoAlternar={aoFavoritar} />
-              </View>
+              {emSelecao ? (
+                <View style={{ position: "absolute", top: 0, right: 0, zIndex: 1 }}>
+                  <CaixaDeMarcar marcada={marcacao} />
+                </View>
+              ) : (
+                <View
+                  style={{
+                    position: "absolute",
+                    top: -espaco.apertado,
+                    right: -espaco.apertado,
+                    zIndex: 1,
+                  }}
+                >
+                  <BotaoFavorito
+                    nome={obra.name}
+                    favorita={obra.favorite}
+                    aoAlternar={aoFavoritar}
+                  />
+                </View>
+              )}
             </View>
             <View
               style={{
@@ -394,7 +408,11 @@ export const CartaoDaObra = memo(function CartaoDaObra({
                 ) : null}
               </View>
               {/* Finalizada não mexe no capítulo: no lugar do +1, o Reler. */}
-              <View style={{ marginLeft: "auto" }}>
+              <View
+                testID="acao-do-cartao"
+                pointerEvents={emSelecao ? "none" : "auto"}
+                style={{ marginLeft: "auto", opacity: emSelecao ? 0 : 1 }}
+              >
                 {capTravado(obra) ? (
                   <BotaoReler obra={obra} aoReler={aoReler} />
                 ) : (
@@ -409,6 +427,22 @@ export const CartaoDaObra = memo(function CartaoDaObra({
           </View>
         </View>
       </View>
+      {marcacao ? (
+        <View
+          testID="borda-da-marcacao"
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            borderWidth: borda.enfase - borda.padrao,
+            borderColor: cor.red,
+            borderRadius: raio.grande - borda.padrao,
+          }}
+        />
+      ) : null}
     </Cartao>
   );
 });
@@ -423,12 +457,14 @@ export const CartaoDeGrade = memo(function CartaoDeGrade({
   aoAbrir,
   aoFavoritar,
   aoSegurar,
+  marcacao,
 }: {
   obra: Obra;
   largura: number;
   aoAbrir: () => void;
   aoFavoritar: () => void;
   aoSegurar?: () => void;
+  marcacao?: boolean;
 }) {
   const { cor } = useTema();
   const parte = obra.lastChapter ? Math.max(0, Math.min(1, obra.chapter / obra.lastChapter)) : null;
@@ -448,6 +484,22 @@ export const CartaoDeGrade = memo(function CartaoDeGrade({
             largura={largura}
             altura={Math.round(largura * 1.5)}
           />
+          {marcacao ? (
+            <View
+              testID="borda-da-marcacao"
+              pointerEvents="none"
+              style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                borderWidth: borda.enfase,
+                borderColor: cor.red,
+                borderRadius: raio.pequeno,
+              }}
+            />
+          ) : null}
           <View
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
@@ -524,23 +576,29 @@ export const CartaoDeGrade = memo(function CartaoDeGrade({
           {progresso(obra)}
         </Text>
       </Pressable>
-      <View style={{ position: "absolute", top: 0, right: 0 }}>
-        {/* O `.fav` do Steely: o círculo escuro translúcido no canto da capa. */}
-        <View
-          style={{
-            margin: 2,
-            borderRadius: raio.redondo,
-            backgroundColor: cor.veu,
-          }}
-        >
-          <BotaoFavorito
-            nome={obra.name}
-            favorita={obra.favorite}
-            aoAlternar={aoFavoritar}
-            tamanho={20}
-          />
+      {marcacao !== undefined ? (
+        <View style={{ position: "absolute", top: espaco.respiro, right: espaco.respiro }}>
+          <CaixaDeMarcar marcada={marcacao} />
         </View>
-      </View>
+      ) : (
+        <View style={{ position: "absolute", top: 0, right: 0 }}>
+          {/* O `.fav` do Steely: o círculo escuro translúcido no canto da capa. */}
+          <View
+            style={{
+              margin: 2,
+              borderRadius: raio.redondo,
+              backgroundColor: cor.veu,
+            }}
+          >
+            <BotaoFavorito
+              nome={obra.name}
+              favorita={obra.favorite}
+              aoAlternar={aoFavoritar}
+              tamanho={20}
+            />
+          </View>
+        </View>
+      )}
     </View>
   );
 });

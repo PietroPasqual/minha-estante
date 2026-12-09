@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
-import { ESCALA_MAXIMA_DO_SIMBOLO } from "@/design/acessibilidade";
 import { useTema } from "@/design/tema";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import { ORDEM_DOS_STATUS, STATUS, type NomeDeStatus } from "@/nucleo/tipos";
@@ -33,23 +32,32 @@ function Acao({
       accessibilityState={{ disabled: desligada }}
       style={{
         minHeight: 44,
-        justifyContent: "center",
-        paddingHorizontal: espaco.padrao,
         borderWidth: borda.padrao,
         borderColor: cor.ink,
         borderRadius: raio.pequeno,
-        backgroundColor: desligada ? cor.disabledBg : cor.surface,
+        overflow: "hidden",
       }}
     >
-      <Text
-        style={{
-          fontFamily: familias.corpoBold,
-          fontSize: 13,
-          color: desligada ? cor.muted : cor.ink,
-        }}
-      >
-        {rotulo}
-      </Text>
+      {({ pressed }) => (
+        <View
+          style={{
+            flex: 1,
+            justifyContent: "center",
+            paddingHorizontal: espaco.padrao,
+            backgroundColor: desligada ? cor.disabledBg : pressed ? cor.surface2 : cor.surface,
+          }}
+        >
+          <Text
+            style={{
+              fontFamily: familias.corpoBold,
+              fontSize: 13,
+              color: desligada ? cor.muted : cor.ink,
+            }}
+          >
+            {rotulo}
+          </Text>
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -212,6 +220,16 @@ export function BarraDeSelecao({
               aoTocar={() => aoMudarStatus(status)}
             />
           ))}
+          <View
+            testID="divisor-da-selecao"
+            style={{
+              width: borda.fina,
+              alignSelf: "stretch",
+              marginVertical: espaco.apertado,
+              marginHorizontal: espaco.respiro,
+              backgroundColor: cor.linha,
+            }}
+          />
           <Acao rotulo="★" rotuloAcessivel="Favoritar" desligada={nada} aoTocar={aoFavoritar} />
           {aoOrganizar ? (
             <>
@@ -257,7 +275,6 @@ export function Marcavel({
   aoAlternar: () => void;
   children: React.ReactNode;
 }) {
-  const { cor } = useTema();
   return (
     <Pressable
       onPress={aoAlternar}
@@ -269,49 +286,8 @@ export function Marcavel({
         pointerEvents="none"
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        style={{ opacity: marcada ? 1 : 0.75 }}
       >
         {children}
-      </View>
-      {marcada ? (
-        <View
-          pointerEvents="none"
-          style={{
-            position: "absolute",
-            top: -3,
-            left: -3,
-            right: -3,
-            bottom: -3,
-            borderWidth: 3,
-            borderColor: cor.red,
-            borderRadius: raio.medio,
-          }}
-        />
-      ) : null}
-      <View
-        pointerEvents="none"
-        style={{
-          position: "absolute",
-          top: 4,
-          left: 4,
-          width: 22,
-          height: 22,
-          borderRadius: raio.pequeno,
-          borderWidth: borda.padrao,
-          borderColor: cor.ink,
-          backgroundColor: marcada ? cor.red : cor.surface,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        {marcada ? (
-          <Text
-            maxFontSizeMultiplier={ESCALA_MAXIMA_DO_SIMBOLO}
-            style={{ fontFamily: familias.corpoBold, fontSize: 12, color: cor.sobreRed }}
-          >
-            ✓
-          </Text>
-        ) : null}
       </View>
     </Pressable>
   );

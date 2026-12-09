@@ -104,26 +104,48 @@ export function CartaoLendoAgora({ obra }: { obra: Obra | null }) {
         onPress={() => router.push(`/obra/${obra.id}`)}
         accessibilityRole="button"
         accessibilityLabel={`Abrir ${obra.name}, ${t.label}, ${posicao}`}
-        style={{ flexDirection: "row", alignItems: "center", gap: espaco.padrao }}
+        style={{ borderRadius: raio.pequeno, overflow: "hidden" }}
       >
-        <Capa url={obra.coverUrl} nome={obra.name} largura={60} altura={88} />
-        <View style={{ flex: 1, gap: 5 }}>
-          <Text
-            numberOfLines={2}
-            style={{ fontFamily: familias.corpoBold, fontSize: 16, color: cor.ink }}
+        {({ pressed }) => (
+          <View
+            testID="lendo-agora-do-perfil"
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: espaco.padrao,
+              backgroundColor: pressed ? cor.surface2 : "transparent",
+            }}
           >
-            {obra.name}
-          </Text>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-            <IconeTipo tipo={obra.tipo} tamanho={14} cor={cor.muted} />
-            <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.muted }}>
-              {t.label}
+            <Capa url={obra.coverUrl} nome={obra.name} largura={60} altura={88} />
+            <View style={{ flex: 1, gap: 5 }}>
+              <Text
+                numberOfLines={2}
+                style={{ fontFamily: familias.corpoBold, fontSize: 16, color: cor.ink }}
+              >
+                {obra.name}
+              </Text>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                <IconeTipo tipo={obra.tipo} tamanho={14} cor={cor.muted} />
+                <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.muted }}>
+                  {t.label}
+                </Text>
+              </View>
+              <Text style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.ink }}>
+                {posicao}
+              </Text>
+            </View>
+            <Text
+              style={{
+                fontFamily: familias.corpoBold,
+                fontSize: 18,
+                color: cor.muted,
+                paddingRight: espaco.respiro,
+              }}
+            >
+              →
             </Text>
           </View>
-          <Text style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.ink }}>
-            {posicao}
-          </Text>
-        </View>
+        )}
       </Pressable>
       {parte !== null ? (
         <View

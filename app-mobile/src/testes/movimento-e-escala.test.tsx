@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { AccessibilityInfo, Modal, Text } from "react-native";
 
 import { Marcavel } from "@/componentes/BarraDeSelecao";
+import { CaixaDeMarcar } from "@/componentes/CaixaDeMarcar";
 import { FiltrosDaEstante } from "@/componentes/FiltrosDaEstante";
 import {
   ESCALA_MAXIMA_DO_SIMBOLO,
@@ -123,12 +124,15 @@ describe("o símbolo na caixa fixa", () => {
     render(
       <ProvedorDeTema>
         <Marcavel nome="Berserk" marcada aoAlternar={() => {}}>
+          <CaixaDeMarcar marcada />
           <Text>Berserk</Text>
         </Marcavel>
       </ProvedorDeTema>
     );
     expect(ESCALA_MAXIMA_DO_SIMBOLO).toBe(1.5);
-    expect(screen.getByText("✓").props.maxFontSizeMultiplier).toBe(1.5);
+    expect(screen.getByText("✓", { includeHiddenElements: true }).props.maxFontSizeMultiplier).toBe(
+      1.5
+    );
     // o texto de verdade continua sem teto
     // (o cartão dentro da caixa fica escondido do leitor de tela: a caixa já
     // diz o nome)
@@ -175,7 +179,7 @@ describe("o código-fonte", () => {
       "app/importar.tsx": 1,
       "app/perfil.tsx": 1,
       "src/componentes/AnotacaoEResenha.tsx": 1,
-      "src/componentes/BarraDeSelecao.tsx": 1,
+      "src/componentes/CaixaDeMarcar.tsx": 1,
       // o +1 do detalhe saiu para o botão comum (Passo 16c, ADR 0058)
       "src/componentes/BotaoMaisUm.tsx": 1,
     };
