@@ -1,7 +1,15 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import type { ReactTestInstance } from "react-test-renderer";
 
+import { Cartao } from "@/componentes/Cartao";
 import { ProvedorDeTema } from "@/design/tema";
 import { sumiu } from "@/testes/esperar";
+
+const cartaoDe = (no: ReactTestInstance) => {
+  let atual: ReactTestInstance | null = no;
+  while (atual && atual.type !== Cartao) atual = atual.parent;
+  return atual;
+};
 
 // ---------- a tela de Privacidade (Passo 12d, ADR 0040) ----------
 const mockPush = jest.fn();
@@ -119,6 +127,11 @@ describe("o que está valendo", () => {
     expect(screen.getByText(/não vê nem o perfil nem a estante\.$/)).toBeTruthy();
     expect(screen.queryByText(/sugerido a quem lê/)).toBeNull();
     expect(screen.queryByText(/link público da estante é separado/)).toBeNull();
+  });
+
+  it("o quadro de quem vê só informa: borda fina (ADR 0078)", async () => {
+    await montar();
+    expect(cartaoDe(screen.getByText(/vê o perfil e a estante\.$/))?.props.discreto).toBe(true);
   });
 
   it("os dois públicos: a tela diz que você pode ser sugerido a estranhos", async () => {

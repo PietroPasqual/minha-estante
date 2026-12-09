@@ -37,8 +37,8 @@ escondida.
 
 - Em 320, a fileira das abas mostrava cerca de uma aba e meia de cada vez.
   Tratado no complemento abaixo.
-- A lupa da busca some quando o campo fica estreito na prévia web. É o
-  ponto 2 do Passo 5.
+- A lupa da busca sumia quando o campo ficava estreito na prévia web.
+  Resolvido no Passo 5 (ADR 0082): o campo ganhou `minWidth: 0`.
 
 ## Complemento: as abas em 320
 

@@ -1,11 +1,19 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { StyleSheet, type ViewStyle } from "react-native";
+import type { ReactTestInstance } from "react-test-renderer";
 
+import { Cartao } from "@/componentes/Cartao";
 import { ProvedorDeTema } from "@/design/tema";
 import { cores } from "@/design/tokens";
 import type { Leitura } from "@/nucleo/streak";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { sumiu } from "@/testes/esperar";
+
+const cartaoDe = (no: ReactTestInstance) => {
+  let atual: ReactTestInstance | null = no;
+  while (atual && atual.type !== Cartao) atual = atual.parent;
+  return atual;
+};
 
 // ---------- a tela de Estatísticas (ADR 0037) ----------
 // O foco da tela vira um efeito comum: abrir é focar.
@@ -181,6 +189,14 @@ describe("os números do topo", () => {
     expect(screen.getByText("24 ep.", { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getByLabelText("Finalizadas: 1")).toBeTruthy();
     expect(screen.getByLabelText("Nota média: 8.5")).toBeTruthy();
+  });
+
+  it("os quadros só informam: borda fina (ADR 0078)", async () => {
+    mockObras = [obra()];
+    await montar();
+    for (const rotulo of ["Obras: 1", "Finalizadas: 0"]) {
+      expect(cartaoDe(screen.getByLabelText(rotulo))?.props.discreto).toBe(true);
+    }
   });
 
   it("estante vazia: zeros e o traço da nota", async () => {
@@ -512,6 +528,15 @@ describe("o ano a ano", () => {
 
 describe("as conquistas", () => {
   const rotulo = (texto: RegExp) => screen.getByLabelText(texto);
+
+  it("cada conquista só informa: borda fina, e a barra sem contorno (ADR 0078)", async () => {
+    mockObras = [obra()];
+    await montar();
+    await waitFor(() => expect(screen.getByText(/^Conquistas · /)).toBeTruthy());
+    expect(cartaoDe(rotulo(/^Colecionador\./))?.props.discreto).toBe(true);
+    const trilha = screen.getByTestId("progresso-colecionador").parent as ReactTestInstance;
+    expect(StyleSheet.flatten(trilha.props.style as ViewStyle).borderWidth).toBeUndefined();
+  });
 
   it("o placar, a feita e a trancada com o quanto falta", async () => {
     mockObras = [obra()];

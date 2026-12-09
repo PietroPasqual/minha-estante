@@ -221,7 +221,7 @@ export default function Ler() {
 
       {!sessao ? (
         <>
-          <Cartao>
+          <Cartao discreto>
             <View style={cartao(cor)}>
               <Text
                 style={{ fontFamily: familias.corpo, fontSize: 16, lineHeight: 24, color: cor.ink }}

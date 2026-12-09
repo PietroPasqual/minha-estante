@@ -4,7 +4,7 @@ import { IconeDaConquista } from "@/componentes/IconesConquista";
 import { Cartao } from "@/componentes/Cartao";
 import { TituloDeSecao } from "@/componentes/Tela";
 import { useTema } from "@/design/tema";
-import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
+import { espaco, familias, raio, tipografia } from "@/design/tokens";
 import type { EstadoDaConquista } from "@/nucleo/conquistas";
 
 // ---------- as conquistas, no fim das Estatísticas (Passo 12b, ADR 0038) ----------
@@ -57,7 +57,7 @@ export function Conquistas({
             .filter(Boolean)
             .join(". ");
           return (
-            <Cartao key={conquista.id}>
+            <Cartao key={conquista.id} discreto>
               <View
                 accessible
                 accessibilityLabel={falado}
@@ -87,8 +87,6 @@ export function Conquistas({
                         style={{
                           flex: 1,
                           height: 6,
-                          borderWidth: borda.padrao,
-                          borderColor: cor.ink,
                           borderRadius: raio.pequeno,
                           backgroundColor: cor.surface2,
                           overflow: "hidden",

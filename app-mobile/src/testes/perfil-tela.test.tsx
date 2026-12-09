@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { StyleSheet, type ViewStyle } from "react-native";
 
 import { ProvedorDeTema } from "@/design/tema";
 import { TAG_ARQUIVO } from "@/nucleo/filtros";
@@ -291,6 +292,7 @@ describe("o nível", () => {
     expect(screen.getByTestId("barra-do-nivel").props.style).toEqual(
       expect.objectContaining({ width: "19%" })
     );
+    expect(StyleSheet.flatten(barra.props.style as ViewStyle).borderWidth).toBeUndefined();
     expect(screen.queryByText(/última conexão/)).toBeNull();
   });
 

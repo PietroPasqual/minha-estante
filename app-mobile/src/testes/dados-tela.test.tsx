@@ -1,7 +1,15 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { Platform, Share } from "react-native";
+import type { ReactTestInstance } from "react-test-renderer";
 
+import { Cartao } from "@/componentes/Cartao";
 import { ProvedorDeTema } from "@/design/tema";
+
+const cartaoDe = (no: ReactTestInstance) => {
+  let atual: ReactTestInstance | null = no;
+  while (atual && atual.type !== Cartao) atual = atual.parent;
+  return atual;
+};
 
 // ---------- a tela Dados e backup (Passo 12f, ADR 0042) ----------
 jest.mock("expo-router", () => ({
@@ -137,6 +145,12 @@ it("diz quantas obras saem, e avisa que as anotações privadas vão junto", asy
   await montar();
   expect(screen.getByText("2 obras neste aparelho.")).toBeTruthy();
   expect(screen.getByText("O arquivo leva as suas anotações privadas, em texto.")).toBeTruthy();
+});
+
+it("os cartões de explicação só informam: borda fina (ADR 0078)", async () => {
+  await montar();
+  const aviso = screen.getByText("O arquivo leva as suas anotações privadas, em texto.");
+  expect(cartaoDe(aviso)?.props.discreto).toBe(true);
 });
 
 it("uma obra, no singular; nenhuma, a estante vazia", async () => {
@@ -304,6 +318,11 @@ describe("importar um backup", () => {
     expect(screen.getByText("As anotações entram privadas, como na web.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Importar 1 obra" })).toBeTruthy();
     expect(mockImportar).not.toHaveBeenCalled();
+  });
+
+  it("a prévia só informa: borda fina (ADR 0078)", async () => {
+    await abrirPrevia();
+    expect(cartaoDe(screen.getByText("1 obra vai entrar."))?.props.discreto).toBe(true);
   });
 
   it("cancelar a prévia não grava nada e volta ao começo", async () => {

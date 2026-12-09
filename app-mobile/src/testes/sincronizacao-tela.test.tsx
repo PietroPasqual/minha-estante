@@ -1,7 +1,15 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
+import type { ReactTestInstance } from "react-test-renderer";
 
+import { Cartao } from "@/componentes/Cartao";
 import { ProvedorDeTema } from "@/design/tema";
+
+const cartaoDe = (no: ReactTestInstance) => {
+  let atual: ReactTestInstance | null = no;
+  while (atual && atual.type !== Cartao) atual = atual.parent;
+  return atual;
+};
 
 // ---------- a tela Sincronização (Passo 14a, ADR 0048) ----------
 // A carga do quadro passou a mudar o estado só nos `.then` (o aviso
@@ -73,6 +81,12 @@ it("lê o quadro da conta aberta e mostra cada número", async () => {
   expect(mockDiagnostico).toHaveBeenCalledWith("ana");
   expect(screen.getByText("1")).toBeTruthy();
   expect(screen.getByText("2")).toBeTruthy();
+});
+
+it("o quadro só informa: borda fina (ADR 0078)", async () => {
+  montar();
+  const linha = await screen.findByText("esperando a vez");
+  expect(cartaoDe(linha)?.props.discreto).toBe(true);
 });
 
 it("sem conta, não lê nada", async () => {
