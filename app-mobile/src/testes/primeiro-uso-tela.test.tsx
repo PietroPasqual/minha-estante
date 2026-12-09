@@ -41,7 +41,10 @@ jest.mock("@/recursos/estante/avisos", () => ({
   ouvirEstante: () => () => {},
   versaoDaEstante: () => 0,
 }));
-jest.mock("@/recursos/leituras/contexto", () => ({ recarregarHistoria: async () => null }));
+const mockRecarga = jest.fn();
+jest.mock("@/recursos/leituras/contexto", () => ({
+  recarregarHistoria: (...a: unknown[]) => mockRecarga(...a),
+}));
 jest.mock("@/recursos/sessao/contexto", () => ({
   obterRepositorioDaSessao: async () => ({ ler: async () => ({ sessao: null }) }),
 }));
@@ -59,7 +62,13 @@ jest.mock("@/recursos/leituras/meta", () => ({
   ...jest.requireActual<object>("@/recursos/leituras/meta"),
   clienteDaMeta: () => "cliente-da-meta",
   gravarAlvo: (...a: unknown[]) => mockGravarAlvo(...a),
+  lerMetaPendente: async () => mockPendente,
+  guardarMetaPendente: (...a: unknown[]) => mockGuardar(...a),
+  enviarMetaPendente: (...a: unknown[]) => mockEnviarPendente(...a),
 }));
+let mockPendente: number | null = null;
+const mockGuardar = jest.fn();
+const mockEnviarPendente = jest.fn();
 
 let mockAcesso = false;
 jest.mock("@/recursos/assistindo/contexto", () => ({
@@ -153,6 +162,10 @@ beforeEach(() => {
   mockDispensado = false;
   mockRpc.mockResolvedValue({ data: NOVE, error: null });
   mockGravarAlvo.mockResolvedValue(undefined);
+  mockPendente = null;
+  mockGuardar.mockResolvedValue(undefined);
+  mockEnviarPendente.mockResolvedValue(null);
+  mockRecarga.mockResolvedValue(null);
   mockAdicionar.mockImplementation(async (_u: string, d: { name: string; midiaId: string }) => {
     const nova = obra(`o${mockObras.length + 1}`, d.name, { midiaId: d.midiaId });
     mockObras = [...mockObras, nova];
@@ -293,17 +306,54 @@ describe("a meta da semana, escolhida", () => {
     ).toBeTruthy();
   });
 
-  it("se o servidor recusa, a barra volta e a pessoa fica sabendo", async () => {
+  it("sem rede, a meta fica no aparelho e a barra já mostra o número", async () => {
     mockGravarAlvo.mockRejectedValue(new Error("sem rede"));
     montar();
     await screen.findByText("Quantos capítulos ou episódios por semana?");
     await act(async () => {
       fireEvent.press(screen.getByRole("button", { name: "Meta de 5 por semana" }));
     });
-    expect(screen.getByText("/ 30")).toBeTruthy();
+    expect(mockGuardar).toHaveBeenCalledWith("ana", 5);
+    expect(screen.getByText("/ 5")).toBeTruthy();
     expect(
-      screen.getByText("Não deu para salvar a meta agora. Confira a internet e tente de novo.")
+      screen.getByText("Sem conexão agora: a meta ficou no aparelho e sobe sozinha depois.")
     ).toBeTruthy();
+  });
+
+  it("nem no aparelho: aí a barra volta e a pessoa fica sabendo", async () => {
+    mockGravarAlvo.mockRejectedValue(new Error("sem rede"));
+    mockGuardar.mockRejectedValue(new Error("disco"));
+    montar();
+    await screen.findByText("Quantos capítulos ou episódios por semana?");
+    await act(async () => {
+      fireEvent.press(screen.getByRole("button", { name: "Meta de 5 por semana" }));
+    });
+    expect(screen.getByText("/ 30")).toBeTruthy();
+    expect(screen.getByText("Não deu para salvar a meta agora. Tente de novo.")).toBeTruthy();
+  });
+
+  it("a meta guardada aparece ao abrir, e sobe", async () => {
+    mockPendente = 20;
+    mockEnviarPendente.mockResolvedValue(20);
+    mockRecarga.mockResolvedValue({ absorvidas: 0, alvo: 20 });
+    montar();
+    expect(
+      await screen.findByRole("button", { name: "Meta de 20 por semana", selected: true })
+    ).toBeTruthy();
+    expect(mockEnviarPendente).toHaveBeenCalledWith("cliente-da-meta", "ana");
+    expect(screen.getByText("/ 20")).toBeTruthy();
+  });
+
+  it("ainda sem rede, o alvo antigo do servidor não passa por cima da escolha", async () => {
+    mockPendente = 10;
+    mockEnviarPendente.mockRejectedValue(new Error("sem rede"));
+    mockRecarga.mockResolvedValue({ absorvidas: 0, alvo: 30 });
+    montar();
+    await waitFor(() => expect(mockRecarga).toHaveBeenCalled());
+    expect(
+      await screen.findByRole("button", { name: "Meta de 10 por semana", selected: true })
+    ).toBeTruthy();
+    expect(screen.getByText("/ 10")).toBeTruthy();
   });
 });
 

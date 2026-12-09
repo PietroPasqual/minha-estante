@@ -527,6 +527,27 @@ describe("a confirmação do e-mail", () => {
     expect(screen.getByRole("button", { name: "Reenviar e-mail" })).toBeTruthy();
   });
 
+  it("outro e-mail é outro cartão, com o endereço novo e sem o resultado do anterior", async () => {
+    mockAuth.signInWithPassword.mockResolvedValue({ error: { message: "Email not confirmed" } });
+    abrir();
+    digitar("E-mail", "ana@exemplo.invalid");
+    digitar("Senha", SENHA);
+    await act(async () => {
+      fireEvent.press(botao("Entrar"));
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByRole("button", { name: "Reenviar e-mail" }));
+    });
+    expect(screen.getByText("Enviamos de novo. Confira também o spam.")).toBeTruthy();
+    digitar("E-mail", "bia@exemplo.invalid");
+    await act(async () => {
+      fireEvent.press(botao("Entrar"));
+    });
+    expect(screen.getByText(/Enviamos um link para/)).toHaveTextContent(/bia@exemplo\.invalid/);
+    sumiu(screen.queryByText("Enviamos de novo. Confira também o spam."));
+    expect(screen.getByRole("button", { name: "Reenviar e-mail" })).toBeTruthy();
+  });
+
   it("trocar de porta tira o aviso", async () => {
     mockAuth.signInWithPassword.mockResolvedValue({ error: { message: "Email not confirmed" } });
     abrir();

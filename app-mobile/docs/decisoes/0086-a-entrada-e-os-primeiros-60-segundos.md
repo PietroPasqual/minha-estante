@@ -3,8 +3,8 @@
 Data: 2026-12-09
 Situação: aceita no código; falta o olho do dono no aparelho (regra 11)
 Contexto do passo: "Melhorias na Entrada e Onboarding de Novos Usuários
-(`app-mobile`)", Etapas 1 a 3. A Etapa 4 (entrar com o Google) ficou de
-fora: depende do OAuth no Supabase, que é decisão do dono.
+(`app-mobile`)", Etapas 1 a 3. A Etapa 4 (entrar com o Google) foi
+descartada pelo dono em 09/12.
 Muda: ADR 0084 (a Estante vazia ganha um segundo botão)
 
 ## O pedido
@@ -49,6 +49,12 @@ vazia era um cartão de texto que levava a um formulário.
   `recursos/leituras/meta.ts` muda só o alvo de quem já tem linha e cria a
   linha zerada para quem não tem — o `upsert` da web, com a semana de
   hoje, levaria o `lidos` da semana passada para a nova.
+- **A meta escolhida sem rede espera no aparelho**
+  (`metas:pendente:<conta>` no `local`): a barra já mostra o número, e a
+  Home tenta subir de novo a cada leitura da estante. Enquanto não sobe, o
+  alvo antigo do servidor não passa por cima. Só se nem o aparelho guardar
+  é que a escolha volta e a pessoa é avisada. A marca sai junto com a
+  conta.
 - **O convite do Visto Automático:** cartão compacto na Home, só com o
   módulo nativo, sem o acesso dado e com série, anime, dorama ou filme na
   estante. "Agora não" grava `assistindo:convite:<conta>` no `local`, que
@@ -68,8 +74,7 @@ vazia era um cartão de texto que levava a um formulário.
 "Adicione a primeira obra ou escolha entre as mais populares.", com
 "Adicionar obra" (o principal) e "Explorar populares" (leva à Descobrir).
 
-## O que ficou de fora
+## O que não entrou
 
-- **Entrar com o Google** (Etapa 4): OAuth no Supabase e o peso no
-  `orcamento.json`.
-- A meta não tem fila: sem rede, a escolha volta e a pessoa tenta de novo.
+- **Entrar com o Google:** descartado pelo dono. A entrada continua só com
+  e-mail e senha, e o gerenciador de senhas do aparelho preenche os dois.

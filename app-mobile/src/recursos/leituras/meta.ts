@@ -1,3 +1,4 @@
+import { local as localDoAparelho, type Local } from "@/dados/local";
 import { obterCliente } from "@/dados/supabase";
 import { lembrarAlvo } from "@/nucleo/resumo";
 import { semanaAtual } from "@/nucleo/meta";
@@ -78,3 +79,41 @@ export const clienteDaMeta = (): ClienteDaMeta => {
     },
   };
 };
+
+// ---------- a meta escolhida sem rede espera no aparelho ----------
+// A escolha é de um toque, no primeiro minuto do app — às vezes no metrô.
+// Desfazer o toque porque a rede caiu ensinaria que a escolha não vale;
+// então ela fica guardada aqui, a barra já mostra o número, e a Home tenta
+// mandar de novo a cada vez que lê a estante. Uma só por conta: a última
+// escolha vence.
+export const chaveDaMetaPendente = (userId: string) => `metas:pendente:${userId}`;
+
+export async function guardarMetaPendente(
+  userId: string,
+  alvo: number,
+  local: Local = localDoAparelho
+): Promise<void> {
+  await local.gravar(chaveDaMetaPendente(userId), String(alvo));
+}
+
+export async function lerMetaPendente(
+  userId: string,
+  local: Local = localDoAparelho
+): Promise<number | null> {
+  const n = Number(await local.ler(chaveDaMetaPendente(userId)));
+  return Number.isInteger(n) && n >= 1 && n <= 9999 ? n : null;
+}
+
+// Devolve o alvo que subiu, ou `null` quando não havia nada esperando. A
+// falha sobe: quem chama decide (a Home segue com o número guardado).
+export async function enviarMetaPendente(
+  cliente: ClienteDaMeta,
+  userId: string,
+  local: Local = localDoAparelho
+): Promise<number | null> {
+  const alvo = await lerMetaPendente(userId, local);
+  if (alvo === null) return null;
+  await gravarAlvo(cliente, userId, alvo);
+  await local.apagar(chaveDaMetaPendente(userId));
+  return alvo;
+}

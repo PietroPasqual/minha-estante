@@ -48,7 +48,14 @@ import { ouvirEstante, versaoDaEstante } from "@/recursos/estante/avisos";
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { recarregarHistoria } from "@/recursos/leituras/contexto";
-import { ALVOS_RAPIDOS, clienteDaMeta, gravarAlvo } from "@/recursos/leituras/meta";
+import {
+  ALVOS_RAPIDOS,
+  clienteDaMeta,
+  enviarMetaPendente,
+  gravarAlvo,
+  guardarMetaPendente,
+  lerMetaPendente,
+} from "@/recursos/leituras/meta";
 import { obterRepositorioDaSessao } from "@/recursos/sessao/contexto";
 import { registrar } from "@/seguranca/logger";
 import { obterFila } from "@/sync/contexto";
@@ -176,9 +183,25 @@ export default function Pilha() {
     // O que está na tela já veio do aparelho. Se o servidor não responde, o
     // número continua sendo o que a pessoa acabou de fazer — zerar a barra
     // porque a rede caiu seria a mentira mais cara desta tela.
+    // A meta escolhida sem rede: mostra o número guardado e tenta subir. Se
+    // ainda não subiu, o alvo do servidor (o antigo) não passa por cima.
+    let metaPendente: number | null = null;
+    try {
+      metaPendente = await lerMetaPendente(userId);
+      if (metaPendente !== null) {
+        const pendente = metaPendente;
+        setAlvo(pendente);
+        setMetaEscolhida(pendente);
+        await enviarMetaPendente(clienteDaMeta(), userId);
+        metaPendente = null;
+      }
+    } catch (erro) {
+      registrar.aviso("a meta guardada no aparelho ainda não subiu", erro);
+    }
+
     try {
       const recarga = await recarregarHistoria(userId);
-      if (recarga?.alvo) {
+      if (recarga?.alvo && metaPendente === null) {
         const doServidor = recarga.alvo;
         setAlvo(doServidor);
         // Quem tem linha em `metas` já escolheu uma meta, aqui ou no site.
@@ -289,10 +312,17 @@ export default function Pilha() {
     try {
       await gravarAlvo(clienteDaMeta(), userId, n);
     } catch (erro) {
-      registrar.aviso("a meta escolhida no primeiro uso não foi gravada", erro);
-      setAlvo(antes.alvo);
-      setMetaEscolhida(antes.metaEscolhida);
-      setAviso({ texto: "Não deu para salvar a meta agora. Confira a internet e tente de novo." });
+      registrar.aviso("a meta escolhida no primeiro uso não subiu; fica no aparelho", erro);
+      try {
+        await guardarMetaPendente(userId, n);
+        setAviso({ texto: "Sem conexão agora: a meta ficou no aparelho e sobe sozinha depois." });
+      } catch (erroLocal) {
+        // Nem no aparelho: aí, sim, a escolha volta, e a pessoa fica sabendo.
+        registrar.erro("não deu para guardar a meta no aparelho", erroLocal);
+        setAlvo(antes.alvo);
+        setMetaEscolhida(antes.metaEscolhida);
+        setAviso({ texto: "Não deu para salvar a meta agora. Tente de novo." });
+      }
     }
   };
 

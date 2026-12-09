@@ -1,5 +1,6 @@
 import { local } from "@/dados/local";
 import { chaveDoConvite } from "@/recursos/assistindo/convite";
+import { chaveDaMetaPendente } from "@/recursos/leituras/meta";
 import { cofre, CHAVE_DA_SESSAO, obterCliente } from "@/dados/supabase";
 import { chaveDoAvisoDoLinkAntigo } from "@/nucleo/compartilhar";
 import { chaveDaCoruja, chaveDasContagens, chaveDoBackup } from "@/recursos/conquistas/contagens";
@@ -79,8 +80,8 @@ export const faxinaDaConta = (): FaxinaDaConta => ({
     // Descobrir (Passo 9g), o dia da última conferida (Passo 9f), o aviso
     // do link antigo já dispensado (Passo 9j), das conquistas (Passo 12b)
     // as contagens guardadas e a marca da Coruja e, do perfil (Passo 12c),
-    // a última linha e os totais do nível, e o convite do Visto
-    // Automático já dispensado.
+    // a última linha e os totais do nível, o convite do Visto Automático já
+    // dispensado e a meta escolhida sem rede, que nunca vai subir.
     for (const chave of [
       chaveDasPreferencias(userId),
       chaveDoDia(userId),
@@ -93,6 +94,7 @@ export const faxinaDaConta = (): FaxinaDaConta => ({
       chaveDoModo(userId),
       chaveDoRascunho(userId),
       chaveDoConvite(userId),
+      chaveDaMetaPendente(userId),
     ]) {
       try {
         await local.apagar(chave);

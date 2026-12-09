@@ -358,6 +358,9 @@ se empilhando, e nenhum caminho curto para a Pilha. Conferir primeiro:
 - [ ] Tocar em "10" na meta. **Deve:** a barra da semana passar a "/ 10",
       e o site mostrar a mesma meta. Sair e voltar à Home: o "10" **deve**
       continuar marcado.
+- [ ] Em modo avião, tocar em "20". **Deve:** a barra passar a "/ 20" com
+      o aviso "a meta ficou no aparelho"; tirar do modo avião e puxar a
+      Home **deve** levar o 20 ao site.
 - [ ] No Android, com um anime na estante e sem o acesso às notificações.
       **Deve:** aparecer "Marque episódios automaticamente"; "Agora não"
       **deve** sumir com ele de vez, inclusive depois de fechar o app.

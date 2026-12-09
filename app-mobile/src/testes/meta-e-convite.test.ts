@@ -1,6 +1,14 @@
 import { alvoLembrado, esquecerRecargas } from "@/nucleo/resumo";
 import { cabeConvite, chaveDoConvite } from "@/recursos/assistindo/convite";
-import { gravarAlvo, type ClienteDaMeta } from "@/recursos/leituras/meta";
+import type { Local } from "@/dados/local";
+import {
+  chaveDaMetaPendente,
+  enviarMetaPendente,
+  guardarMetaPendente,
+  gravarAlvo,
+  lerMetaPendente,
+  type ClienteDaMeta,
+} from "@/recursos/leituras/meta";
 
 jest.mock("@/dados/supabase", () => ({ obterCliente: () => ({}) }));
 jest.mock("@/dados/local", () => ({ local: {} }));
@@ -79,6 +87,59 @@ describe("gravar o alvo", () => {
       await expect(gravarAlvo(c, "ana", ruim)).rejects.toThrow("alvo fora do limite");
       expect(c.chamadas).toEqual([]);
     }
+  });
+});
+
+describe("a meta escolhida sem rede", () => {
+  const localFalso = (): Local & { marcas: Map<string, string> } => {
+    const marcas = new Map<string, string>();
+    return {
+      marcas,
+      ler: async (k) => marcas.get(k) ?? null,
+      gravar: async (k, v) => {
+        marcas.set(k, v);
+      },
+      apagar: async (k) => {
+        marcas.delete(k);
+      },
+    };
+  };
+
+  it("guarda uma por conta, e a última vence", async () => {
+    const l = localFalso();
+    await guardarMetaPendente("ana", 5, l);
+    await guardarMetaPendente("ana", 20, l);
+    expect(await lerMetaPendente("ana", l)).toBe(20);
+    expect(await lerMetaPendente("bia", l)).toBeNull();
+    expect(chaveDaMetaPendente("ana")).toBe("metas:pendente:ana");
+  });
+
+  it("o que não é alvo válido é ignorado", async () => {
+    const l = localFalso();
+    for (const ruim of ["", "abc", "0", "1.5", "10000"]) {
+      l.marcas.set(chaveDaMetaPendente("ana"), ruim);
+      expect(await lerMetaPendente("ana", l)).toBeNull();
+    }
+  });
+
+  it("sobe e sai do aparelho; sem nada guardado, nem vai à rede", async () => {
+    const l = localFalso();
+    const c = clienteFalso();
+    expect(await enviarMetaPendente(c, "ana", l)).toBeNull();
+    expect(c.chamadas).toEqual([]);
+    await guardarMetaPendente("ana", 10, l);
+    expect(await enviarMetaPendente(c, "ana", l)).toBe(10);
+    expect(c.chamadas).toEqual([{ metodo: "mudarAlvo", args: ["ana", 10] }]);
+    expect(await lerMetaPendente("ana", l)).toBeNull();
+  });
+
+  it("se ainda não sobe, continua guardada", async () => {
+    const l = localFalso();
+    await guardarMetaPendente("ana", 10, l);
+    await expect(
+      enviarMetaPendente(clienteFalso({ erroAoMudar: { message: "sem rede" } }), "ana", l)
+    ).rejects.toThrow("sem rede");
+    expect(await lerMetaPendente("ana", l)).toBe(10);
   });
 });
 

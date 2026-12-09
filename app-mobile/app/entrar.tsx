@@ -130,7 +130,10 @@ export default function Entrar() {
           // Sem confirmar o e-mail, a frase sozinha não leva a lugar
           // nenhum: o cartão traz o reenvio junto.
           if (r.naoConfirmado) {
-            setConfirmacao((c) => c ?? { email: email.trim(), liberaEm: 0 });
+            // O mesmo e-mail guarda a espera do reenvio; outro começa do zero.
+            setConfirmacao((c) =>
+              c?.email === email.trim() ? c : { email: email.trim(), liberaEm: 0 }
+            );
           }
           setErro(r.erro);
         }
@@ -352,6 +355,9 @@ export default function Entrar() {
 
             {confirmacao ? (
               <CartaoDeConfirmacao
+                // Outro e-mail é outro cartão: o "Enviamos de novo" do
+                // anterior não vale para ele.
+                key={confirmacao.email}
                 confirmacao={confirmacao}
                 aoReenviado={(liberaEm) => setConfirmacao({ ...confirmacao, liberaEm })}
               />
