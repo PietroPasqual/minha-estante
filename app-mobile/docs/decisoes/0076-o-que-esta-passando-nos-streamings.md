@@ -188,6 +188,8 @@ filme já visto não oferecem nada.
     - Anime sem temporada nem mapa casado com a T2+ do TMDB ("BLEACH: Thousand-Year Blood War" é a T2 do "Bleach") conta o episódio nele mesmo quando cabe no total; antes ficava sem número.
     - Limite que fica: com todo anime acompanhado no catálogo e um com o próximo título ainda provisório, um título que não bate em nada (anime fora da estante) vira a sugestão desse anime — sempre com a pergunta no banner, nunca marcado sozinho.
 
+  - Medido em seguida (dez/2026): O Mentalista na Netflix, E13 pedindo o toque. A Netflix tem tradução própria dos títulos (E12 "Vítimas inocentes", E13 "O quadro", E14 "Casanova escarlate"; no TMDB, "Rum Vermelho", "Pinte de Vermelho", "Carmesim Casanova"), então o título quase nunca bate e o app acha pelo próximo episódio (`resolverPorContinuidade`), que é sugestão. `continuaUmaSessao` (núcleo) faz a sugestão marcar sozinha quando continua uma sessão: o episódio anterior da MESMA obra foi contado do MESMO streaming nas últimas 48 h, o avanço é exatamente o próximo, e o streaming publicou o número (T:E, ou só o episódio na Crunchyroll). O palpite pelo título provisório, sem número, continua pedindo o toque. O primeiro episódio de uma sessão ainda pede o toque; dali em diante, a sessão segue sozinha.
+
 ## O que fica para depois
 
 - **Novos streamings (medição real obrigatória antes de ativar em `STREAMINGS`):**

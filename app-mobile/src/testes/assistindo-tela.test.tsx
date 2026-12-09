@@ -190,6 +190,82 @@ describe("ProvedorDeAssistindo, BannerAssistindo e fluxos de /assistindo", () =>
     expect(mockRepoEstante.avancar).toHaveBeenCalledTimes(2);
   });
 
+  // Medido em dez/2026: a Netflix chama o E13 do Mentalista de "O quadro" e o
+  // catálogo, de "Pinte de Vermelho". O app acha pelo próximo episódio (uma
+  // sugestão); com o E12 contado da Netflix logo antes, marca sozinho.
+  async function mentalistaNaNetflix(comE12: boolean) {
+    mockObras = [
+      criarObra("mentalista", "O Mentalista", { chapter: 12, lastChapter: 151, status: "lendo" }),
+    ];
+    // Só quando vai marcar: um valor não usado vazaria para o próximo teste.
+    if (comE12) mockRepoEstante.avancar.mockResolvedValueOnce({ capitulo: 13, mudou: true });
+    const agora = Date.now();
+    await mockRepoAssistindo.salvarTmdbObras(
+      "ana",
+      [{ obraId: "mentalista", tmdbId: "5920", aliases: [] }],
+      agora
+    );
+    await mockRepoAssistindo.salvarEpisodiosTemporada(
+      "5920",
+      1,
+      [
+        { numero: 12, nomePt: "Rum Vermelho", nomeEn: "Red Rum", duracaoMin: 42 },
+        { numero: 13, nomePt: "Pinte de Vermelho", nomeEn: "Paint It Red", duracaoMin: 43 },
+      ],
+      agora
+    );
+    const netflix = {
+      streaming: "netflix" as const,
+      tipo: "episodio" as const,
+      filme: null,
+      serie: null,
+      temporada: 1,
+      idNoStreaming: null,
+      duracaoMs: 42 * 60_000 + 30_000,
+      assistidoMs: 36 * 60_000,
+    };
+    if (comE12) {
+      await mockRepoAssistindo.registrarVisto("ana", {
+        ...netflix,
+        episodio: 12,
+        tituloDoEpisodio: "Rum Vermelho",
+        contadoEm: agora - 3_600_000,
+      });
+      const [e12] = await mockRepoAssistindo.listarVistos("ana");
+      await mockRepoAssistindo.marcarVisto("ana", e12!.id, "mentalista");
+    }
+    await mockRepoAssistindo.registrarVisto("ana", {
+      ...netflix,
+      episodio: 13,
+      tituloDoEpisodio: "O quadro",
+      contadoEm: agora,
+    });
+    render(
+      <ProvedorDeTema>
+        <ProvedorDeAssistindo userId="ana">
+          <BannerAssistindo />
+        </ProvedorDeAssistindo>
+      </ProvedorDeTema>
+    );
+  }
+
+  it("Netflix com o título diferente do catálogo: continua a sessão e marca sozinho", async () => {
+    await mentalistaNaNetflix(true);
+    expect(
+      await screen.findByText('"O Mentalista" foi para o ep. 13 automaticamente.')
+    ).toBeTruthy();
+    expect(mockRepoEstante.avancar).toHaveBeenCalledWith("ana", "mentalista", 1);
+  });
+
+  it("o mesmo episódio sem o anterior contado continua pedindo o toque", async () => {
+    await mentalistaNaNetflix(false);
+    expect(await screen.findByText(/O Mentalista/)).toBeTruthy();
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    expect(mockRepoEstante.avancar).not.toHaveBeenCalled();
+  });
+
   it("com marcação automática desligada, BannerAssistindo mostra o episódio pendente, marca com 1 toque + Desfazer e dispensa", async () => {
     mockObras = [criarObra("mk", "Cavaleiro da Lua", { chapter: 1, status: "comecar" })];
     mockRepoEstante.avancar.mockResolvedValueOnce({ capitulo: 2, mudou: true });

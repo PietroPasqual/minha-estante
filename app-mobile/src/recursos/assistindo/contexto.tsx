@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { continuaUmaSessao } from "@/nucleo/sessaoDeEpisodios";
 import { AppState } from "react-native";
 
 import {
@@ -760,7 +761,9 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
 
   // Marcação automática: assim que um episódio ou filme concluído casa com uma
   // obra da estante, atualiza o progresso sozinho (mantendo o aviso com Desfazer).
-  // Sugestão (`catalogo-provavel`) nunca marca sozinha: pede o toque no banner.
+  // Sugestão (`catalogo-provavel`) pede o toque no banner, a não ser que
+  // continue uma sessão: o episódio anterior da mesma obra contado do mesmo
+  // streaming nas últimas 48 h (`continuaUmaSessao`).
   // Processa do mais antigo para o mais recente, um por vez, e nunca remarca o
   // mesmo visto caso o usuário clique em Desfazer ou haja falha de gravação.
   useEffect(() => {
@@ -779,7 +782,11 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
       if (tentadosAutoRef.current.has(v.id)) continue;
       const casamento = casar(v);
       const gravacao = gravacaoDe(casamento);
-      if (casamento.situacao === "casou" && casamento.certeza !== "catalogo-provavel" && gravacao) {
+      const certo =
+        casamento.situacao === "casou" &&
+        (casamento.certeza !== "catalogo-provavel" ||
+          continuaUmaSessao(v, casamento.obra.id, casamento.avanco, vistos));
+      if (casamento.situacao === "casou" && certo && gravacao) {
         tentadosAutoRef.current.add(v.id);
         void Promise.resolve().then(() => {
           if (vivo) {
@@ -792,7 +799,16 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
     return () => {
       vivo = false;
     };
-  }, [persistidosCarregados, marcarAutomatico, obras, vistosPendentes, gravando, casar, marcar]);
+  }, [
+    persistidosCarregados,
+    marcarAutomatico,
+    obras,
+    vistos,
+    vistosPendentes,
+    gravando,
+    casar,
+    marcar,
+  ]);
 
   const desfazer = useCallback(async () => {
     if (!aviso?.desfazer) return;
