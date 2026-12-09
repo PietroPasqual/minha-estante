@@ -763,7 +763,7 @@ function ProvedorAtivo({ userId, children }: { userId: string; children: ReactNo
   // obra da estante, atualiza o progresso sozinho (mantendo o aviso com Desfazer).
   // Sugestão (`catalogo-provavel`) pede o toque no banner, a não ser que
   // continue uma sessão: o episódio anterior da mesma obra contado do mesmo
-  // streaming nas últimas 48 h (`continuaUmaSessao`).
+  // streaming nas últimas 12 h (`continuaUmaSessao`).
   // Processa do mais antigo para o mais recente, um por vez, e nunca remarca o
   // mesmo visto caso o usuário clique em Desfazer ou haja falha de gravação.
   useEffect(() => {

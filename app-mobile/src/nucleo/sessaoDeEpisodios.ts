@@ -10,7 +10,10 @@
 // ou só o episódio, na Crunchyroll): o palpite pelo título provisório
 // (sem número) continua pedindo o toque.
 
-export const JANELA_DA_SESSAO_MS = 48 * 3_600_000;
+// Uma sessão de verdade: a mesma noite, não a semana. Quanto mais larga a
+// janela, maior a chance de outro programa no mesmo número (ver
+// src/testes/sessaoNosStreamings.test.ts).
+export const JANELA_DA_SESSAO_MS = 12 * 3_600_000;
 
 type VistoDaSessao = {
   streaming: string;
