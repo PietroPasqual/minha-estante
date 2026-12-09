@@ -1,16 +1,8 @@
 import { useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
-import { ESCALA_MAXIMA_DO_SIMBOLO } from "@/design/acessibilidade";
 import { useTema } from "@/design/tema";
-import {
-  borda,
-  espaco,
-  familias,
-  raio,
-  status as tokensDeStatus,
-  tipografia,
-} from "@/design/tokens";
+import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import { ORDEM_DOS_STATUS, STATUS, type NomeDeStatus } from "@/nucleo/tipos";
 
 // ---------- a seleção múltipla (Passo 9d, ADR 0030) ----------
@@ -24,13 +16,11 @@ function Acao({
   rotuloAcessivel,
   desligada,
   aoTocar,
-  corDoPonto,
 }: {
   rotulo: string;
   rotuloAcessivel: string;
   desligada: boolean;
   aoTocar: () => void;
-  corDoPonto?: string;
 }) {
   const { cor } = useTema();
   return (
@@ -52,25 +42,11 @@ function Acao({
         <View
           style={{
             flex: 1,
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 6,
+            justifyContent: "center",
             paddingHorizontal: espaco.padrao,
             backgroundColor: desligada ? cor.disabledBg : pressed ? cor.surface2 : cor.surface,
           }}
         >
-          {corDoPonto ? (
-            <View
-              testID={`ponto-${rotulo}`}
-              style={{
-                width: 8,
-                height: 8,
-                borderRadius: 2,
-                backgroundColor: corDoPonto,
-                opacity: desligada ? 0.4 : 1,
-              }}
-            />
-          ) : null}
           <Text
             style={{
               fontFamily: familias.corpoBold,
@@ -242,7 +218,6 @@ export function BarraDeSelecao({
               rotuloAcessivel={`Mover para ${STATUS[status].label}`}
               desligada={nada}
               aoTocar={() => aoMudarStatus(status)}
-              corDoPonto={cor[tokensDeStatus[status].cor]}
             />
           ))}
           <View
@@ -300,7 +275,6 @@ export function Marcavel({
   aoAlternar: () => void;
   children: React.ReactNode;
 }) {
-  const { cor } = useTema();
   return (
     <Pressable
       onPress={aoAlternar}
@@ -312,49 +286,8 @@ export function Marcavel({
         pointerEvents="none"
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        style={{ opacity: marcada ? 1 : 0.75 }}
       >
         {children}
-      </View>
-      {marcada ? (
-        <View
-          pointerEvents="none"
-          style={{
-            position: "absolute",
-            top: -3,
-            left: -3,
-            right: -3,
-            bottom: -3,
-            borderWidth: 3,
-            borderColor: cor.red,
-            borderRadius: raio.medio,
-          }}
-        />
-      ) : null}
-      <View
-        pointerEvents="none"
-        style={{
-          position: "absolute",
-          top: 4,
-          left: 4,
-          width: 22,
-          height: 22,
-          borderRadius: raio.pequeno,
-          borderWidth: borda.padrao,
-          borderColor: cor.ink,
-          backgroundColor: marcada ? cor.red : cor.surface,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        {marcada ? (
-          <Text
-            maxFontSizeMultiplier={ESCALA_MAXIMA_DO_SIMBOLO}
-            style={{ fontFamily: familias.corpoBold, fontSize: 12, color: cor.sobreRed }}
-          >
-            ✓
-          </Text>
-        ) : null}
       </View>
     </Pressable>
   );

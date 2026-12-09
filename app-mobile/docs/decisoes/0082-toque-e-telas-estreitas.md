@@ -94,3 +94,55 @@ fileira depois do divisor, e em coluna com a fonte a 1,5×.
 do status com a faixa e o fundo; a seta dentro do botão do "Lendo agora".
 `selecao-tela.test.tsx`: o quadradinho na cor de cada status, a altura
 mínima e o divisor. `fim-tela.test.tsx`: a faixa vermelha do aviso.
+
+## Complemento: a marcação da seleção (Fase 2, passo 5b, 09/12)
+
+O dono achou feia a marcação da seleção na Estante. Os problemas eram
+estes:
+
+- a caixa de marcar (22, com o ✓ de 12) ficava colada no canto de cima à
+  esquerda, por cima da faixa, da borda e da capa;
+- o cartão marcado ganhava um contorno vermelho de 3 _por fora_ da borda
+  de tinta, com um raio diferente (`medio` contra `grande`);
+- os não marcados ficavam a 0,75 de opacidade, apagados como se
+  estivessem desligados;
+- a ★ e o +1 continuavam à vista sem responder.
+
+O que mudou:
+
+- **A marcação mora no próprio cartão.** `CartaoDaObra`, `CartaoDeGrade`
+  e `Lombada` recebem `marcacao` (indefinida fora da seleção). O
+  `Marcavel` ficou só com o papel de caixa de marcar para o leitor de
+  tela: o nome da obra, o estado e o conteúdo escondido. Ele não desenha
+  mais nada.
+- **A caixa (`CaixaDeMarcar`) tem 28, borda 2 na tinta e `raio.pequeno`.**
+  Marcada, ela fica vermelha com o ✓ de 16 em `sobreRed`. Ela fica no
+  lugar da ★: no canto do título na lista e no canto da capa na grade. Na
+  lombada ela fica no alto, debaixo da cor do status, e o nome encurta
+  para não passar por baixo.
+- **Marcada, a borda do próprio cartão fica vermelha e chega a 3**
+  (`borda.enfase`): a borda de 2 troca de cor, e uma linha de 1 por
+  dentro completa. Assim não há borda dupla nem deslocamento de 1 ao
+  marcar. Na grade, a borda vermelha fica sobre a capa.
+- **A opacidade de 0,75 saiu.** O não marcado fica igual ao cartão
+  normal, com a caixa vazia.
+- **Na seleção, a ★ sai e o +1 (ou Reler/Rever) fica invisível**, sem
+  receber toque. O espaço do +1 continua lá, então o cartão não muda de
+  altura ao entrar na seleção e a lista não pula.
+- **Os quadradinhos coloridos da barra de seleção saíram.** Os botões de
+  status voltaram a ser só texto. O divisor e a resposta ao toque
+  ficaram.
+
+### Testes
+
+`selecao-tela.test.tsx`:
+
+- fora da seleção há a ★ e o +1, e não há caixa;
+- na seleção a ★ sai, a caixa aparece e o +1 fica invisível e sem toque;
+- marcada, a borda do cartão fica vermelha e a caixa ganha o ✓;
+- a grade e a lombada com a caixa e a borda;
+- o `Marcavel` sem opacidade;
+- os botões de status sem quadradinho.
+
+`movimento-e-escala.test.tsx`: o teto do ✓ passou para a
+`CaixaDeMarcar`.

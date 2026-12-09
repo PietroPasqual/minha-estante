@@ -205,6 +205,134 @@ describe("o card enquanto se seleciona", () => {
   });
 });
 
+describe("a marcação no próprio cartão", () => {
+  const lista = (marcacao?: boolean, campos: Partial<Obra> = {}) =>
+    comTema(
+      <CartaoDaObra
+        obra={obra(campos)}
+        aoAbrir={() => {}}
+        aoAvancar={() => {}}
+        aoReler={() => {}}
+        aoFavoritar={() => {}}
+        marcacao={marcacao}
+      />
+    );
+  const bordaDe = (no: ReturnType<typeof screen.getByTestId>) => {
+    let atual = no.parent;
+    while (atual && StyleSheet.flatten(atual.props.style)?.borderWidth === undefined) {
+      atual = atual.parent;
+    }
+    return StyleSheet.flatten(atual?.props.style);
+  };
+
+  it("fora da seleção, a estrela e o +1 continuam e não há caixa", () => {
+    lista();
+    expect(screen.getByLabelText("Favoritar Berserk")).toBeTruthy();
+    expect(screen.queryByTestId("caixa-de-marcar", { includeHiddenElements: true })).toBeNull();
+    expect(StyleSheet.flatten(screen.getByTestId("acao-do-cartao").props.style).opacity).toBe(1);
+  });
+
+  it("na seleção, a caixa toma o lugar da estrela e o +1 some sem mexer na altura", () => {
+    lista(false);
+    expect(screen.queryByLabelText("Favoritar Berserk")).toBeNull();
+    expect(screen.getByTestId("caixa-de-marcar", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByText("✓", { includeHiddenElements: true })).toBeNull();
+    const acao = screen.getByTestId("acao-do-cartao");
+    expect(StyleSheet.flatten(acao.props.style).opacity).toBe(0);
+    expect(acao.props.pointerEvents).toBe("none");
+    expect(screen.queryByTestId("borda-da-marcacao")).toBeNull();
+    expect(
+      bordaDe(screen.getByTestId("faixa-do-status", { includeHiddenElements: true }))
+    ).toMatchObject({
+      borderColor: cores.claro.ink,
+    });
+  });
+
+  it("marcada, a borda do próprio cartão vira vermelha e a caixa ganha o ✓", () => {
+    lista(true);
+    expect(screen.getByText("✓", { includeHiddenElements: true })).toBeTruthy();
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId("caixa-de-marcar", { includeHiddenElements: true }).props.style
+      )
+    ).toMatchObject({
+      width: 28,
+      height: 28,
+      backgroundColor: cores.claro.red,
+    });
+    expect(
+      bordaDe(screen.getByTestId("faixa-do-status", { includeHiddenElements: true }))
+    ).toMatchObject({
+      borderColor: cores.claro.red,
+    });
+    expect(StyleSheet.flatten(screen.getByTestId("borda-da-marcacao").props.style)).toMatchObject({
+      top: 0,
+      left: 0,
+      borderColor: cores.claro.red,
+    });
+  });
+
+  it("na grade, a caixa fica no lugar da estrela e a capa marcada ganha a borda vermelha", () => {
+    const { rerender } = comTema(
+      <CartaoDeGrade
+        obra={obra()}
+        largura={100}
+        aoAbrir={() => {}}
+        aoFavoritar={() => {}}
+        marcacao={false}
+      />
+    );
+    expect(screen.queryByLabelText("Favoritar Berserk")).toBeNull();
+    expect(screen.getByTestId("caixa-de-marcar", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByTestId("borda-da-marcacao")).toBeNull();
+    rerender(
+      <ProvedorDeTema>
+        <CartaoDeGrade
+          obra={obra()}
+          largura={100}
+          aoAbrir={() => {}}
+          aoFavoritar={() => {}}
+          marcacao
+        />
+      </ProvedorDeTema>
+    );
+    expect(screen.getByText("✓", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByTestId("borda-da-marcacao")).toBeTruthy();
+  });
+
+  it("na lombada, a caixa fica no alto e o nome encurta para não passar por baixo dela", () => {
+    const { rerender } = comTema(<Lombada obra={obra()} aoAbrir={() => {}} />);
+    const largo = StyleSheet.flatten(
+      screen.getByText("Berserk", { includeHiddenElements: true }).parent?.parent?.props.style
+    ).width;
+    expect(screen.queryByTestId("caixa-de-marcar", { includeHiddenElements: true })).toBeNull();
+    rerender(
+      <ProvedorDeTema>
+        <Lombada obra={obra()} aoAbrir={() => {}} marcacao />
+      </ProvedorDeTema>
+    );
+    expect(screen.getByText("✓", { includeHiddenElements: true })).toBeTruthy();
+    expect(
+      StyleSheet.flatten(
+        screen.getByText("Berserk", { includeHiddenElements: true }).parent?.parent?.props.style
+      ).width
+    ).toBeLessThan(largo);
+    expect(screen.getByTestId("borda-da-marcacao")).toBeTruthy();
+  });
+
+  it("o invólucro da seleção não apaga o cartão", () => {
+    comTema(
+      <Marcavel nome="Berserk" marcada={false} aoAlternar={() => {}}>
+        <Text>Berserk</Text>
+      </Marcavel>
+    );
+    const caixa = screen.getByRole("checkbox", { name: "Berserk" });
+    const dentro = caixa.findAll((n) => n.props.pointerEvents === "none")[0];
+    expect(dentro).toBeTruthy();
+    expect(StyleSheet.flatten(dentro?.props.style)?.opacity).toBeUndefined();
+  });
+});
+
 describe("a barra de seleção", () => {
   const montar = (marcadas: number) => {
     const f = {
@@ -238,7 +366,7 @@ describe("a barra de seleção", () => {
     expect(f.aoArquivar).toHaveBeenCalledTimes(1);
   });
 
-  it("cada status leva um quadradinho na cor dele, e um divisor separa os status do resto", () => {
+  it("os status são só texto, e um divisor separa os status do resto", () => {
     montar(1);
     for (const nome of ORDEM_DOS_STATUS) {
       const rotulo = tokensDeStatus[nome].rotulo;
@@ -246,13 +374,8 @@ describe("a barra de seleção", () => {
       expect(StyleSheet.flatten(botao.props.style).minHeight).toBeGreaterThanOrEqual(
         ALVO_MINIMO.ios
       );
-      expect(StyleSheet.flatten(screen.getByTestId(`ponto-${rotulo}`).props.style)).toMatchObject({
-        width: 8,
-        height: 8,
-        backgroundColor: cores.claro[tokensDeStatus[nome].cor],
-      });
+      expect(screen.queryByTestId(`ponto-${rotulo}`)).toBeNull();
     }
-    expect(screen.queryByTestId("ponto-★")).toBeNull();
     expect(screen.getByTestId("divisor-da-selecao")).toBeTruthy();
   });
 
