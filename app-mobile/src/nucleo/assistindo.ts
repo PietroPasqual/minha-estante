@@ -140,6 +140,8 @@ const RE_T_E = [
   /\bS(\d+)\s*:?\s*E(\d+)\b/i,
   /\btemporada\s+(\d+)\D{0,12}?epis[oó]dio\s+(\d+)\b/i,
 ];
+// "T1", "S2", "Temporada 1", "Season 2": a temporada sozinha não é série.
+const RE_SO_TEMPORADA = /^(?:[TS]\s*\d{1,2}|(?:temporada|season)\s*\d{1,2})$/i;
 // "Episódio 11", "Ep. 4", "E11 - Título"
 const RE_SO_EPISODIO = /^(?:epis[oó]dio|ep\.?|e)\s*(\d+)(?:\s*[-–—:]\s*(.+))?$/i;
 
@@ -157,10 +159,13 @@ const RE_E_NUMERO = /(?:^|[\s:·|,–—-])E\d{1,4}\b/;
 // da marca do episódio, quando há uma, é o nome da série que o app juntou.
 function prefixoAntesDoEpisodio(texto: string): string | null {
   const t = texto.trim();
+  // A marca que vem primeiro decide. "T1:E14 Casanova escarlate" começa
+  // pela marca: não há série antes dela — o ":E14" de dentro não faz do
+  // "T1" uma série (medido na Netflix, dez/2026).
   let inicio = -1;
   for (const re of [...RE_T_E, RE_MARCA_DE_EPISODIO, RE_E_NUMERO]) {
     const m = re.exec(t);
-    if (m && m.index > 0 && (inicio < 0 || m.index < inicio)) inicio = m.index;
+    if (m && (inicio < 0 || m.index < inicio)) inicio = m.index;
   }
   if (inicio <= 0) return null;
   const antes = t
@@ -307,6 +312,7 @@ export function interpretar(s: SessaoBruta): Assistindo | null {
       t.length >= 2 &&
       t.length <= MAX_NOME_DE_SERIE &&
       t !== tituloDoEpisodio &&
+      !RE_SO_TEMPORADA.test(t) &&
       (streaming === "disney" || t !== tituloCru) &&
       !ehNomeDeApp(t) &&
       !TEXTO_DE_INTERFACE.test(t)

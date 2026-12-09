@@ -254,3 +254,74 @@ describe("Crunchyroll: o título, ou só o número quando ainda não traduziu", 
     });
   });
 });
+
+describe("Netflix: a notificação do player com uma série que não é série", () => {
+  // Medido no aparelho (dez/2026), O Mentalista com o E9 a E13 já marcados
+  // da Netflix: o E14 apareceu como da série "T1" e o E15 como da série
+  // "Casanova escarlate" (o título do E14, que a notificação ainda trazia),
+  // e os dois ficaram "Não está na sua estante".
+  const N = (nome: string) => `estanty.${nome}`;
+  const noE13 = { ...mentalista, chapter: 13 };
+  const noE14 = { ...mentalista, chapter: 14 };
+  const comE15 = [...catalogo, ...eps("5920", 1, [[15, "Febre Escarlate", 43]])];
+
+  const e14 = tocou("netflix", {
+    [T("DISPLAY_SUBTITLE")]: "T1:E14 - Casanova escarlate",
+    [T("TITLE")]: "Casanova escarlate",
+    [T("DURATION")]: 43 * 60_000 + 48_000,
+    [N("NOTIFICACAO_TEXTO")]: "T1:E14 Casanova escarlate",
+  });
+  const e15 = tocou("netflix", {
+    [T("DISPLAY_SUBTITLE")]: "T1:E15 - Veneno",
+    [T("TITLE")]: "Veneno",
+    [T("DURATION")]: 43 * 60_000 + 33_000,
+    [N("NOTIFICACAO_TITULO")]: "Casanova escarlate",
+  });
+
+  it('"T1:E14 Título" não faz do "T1" a série', () => {
+    expect(e14).toMatchObject({ serie: null, temporada: 1, episodio: 14 });
+  });
+
+  it("a temporada sozinha nunca é série", () => {
+    const so = tocou("netflix", {
+      [T("DISPLAY_SUBTITLE")]: "T1:E14 - Casanova escarlate",
+      [T("DURATION")]: 43 * 60_000,
+      [N("NOTIFICACAO_SUBTEXTO")]: "T1",
+    });
+    expect(so.serie).toBeNull();
+  });
+
+  it("o E14 cai no Mentalista e, com o E13 contado da Netflix, marca sozinho", () => {
+    const c = casarPorCatalogo(e14, [noE13], comE15);
+    expect(c).toMatchObject({
+      situacao: "casou",
+      obra: { id: "mentalista" },
+      avanco: { tipo: "episodio", de: 13, para: 14 },
+    });
+    if (c.situacao !== "casou") return;
+    expect(
+      continuaUmaSessao({ ...e14, contadoEm: AGORA }, c.obra.id, c.avanco, [
+        anterior("netflix", "mentalista", 1, 13),
+      ])
+    ).toBe(true);
+  });
+
+  it("o E15 com o título do episódio anterior como série também cai no Mentalista", () => {
+    expect(e15.serie).toBe("Casanova escarlate");
+    const c = casarPorCatalogo(e15, [noE14], comE15);
+    expect(c).toMatchObject({
+      situacao: "casou",
+      obra: { id: "mentalista" },
+      avanco: { tipo: "episodio", de: 14, para: 15 },
+    });
+  });
+
+  it("uma série de verdade que não está na estante continua fora dela", () => {
+    const outra = tocou("disney", {
+      [T("DISPLAY_SUBTITLE")]: "T2:E5 Um título qualquer",
+      [T("TITLE")]: "Uma Série Fora da Estante",
+      [T("DURATION")]: 50 * 60_000,
+    });
+    expect(casarPorCatalogo(outra, [noE13], comE15).situacao).toBe("fora-da-estante");
+  });
+});
