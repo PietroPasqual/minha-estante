@@ -228,3 +228,24 @@ filme já visto não oferecem nada.
 `assistindo-tela.test.tsx`: a capa da obra certa e fora do leitor de
 tela, a faixa, o rótulo em verde, as 3 linhas, o × com 40 e 8 de folga, e
 o "Ver todos" com 48.
+
+## Complemento: o vazio e o pedido de acesso (Fase 4, passo 5, 10/12)
+
+- **Sem nada tocando, a tela mostra a caixa tracejada da `CaixaVazia`**
+  (borda de 2 tracejada na tinta a 40%, canto grande), com a TV, "Nada
+  tocando agora" e, embaixo, os quatro streamings em selos fixos (borda
+  fina em `linha`, fundo `surface2`, canto pequeno). A frase ficou curta,
+  "Dê play num destes e o episódio aparece aqui.", porque os nomes já
+  estão nos selos. A caixa é um elemento só para o leitor de tela, com a
+  frase inteira e os quatro nomes. Em 320, o Crunchyroll desce para a
+  segunda linha.
+- **O pedido de acesso vira um `Cartao`** com a faixa vermelha de 4 à
+  esquerda e a TV vermelha de 22 ao lado da frase principal. A nota de
+  privacidade fica numa caixa `surface2` de canto pequeno, antes de "Abrir
+  os Ajustes". O texto não mudou.
+
+### Testes
+
+`assistindo-tela.test.tsx`: a caixa tracejada, os quatro selos e os nomes
+no rótulo do leitor de tela; a faixa vermelha, a nota em `surface2` e o
+botão dentro do cartão.

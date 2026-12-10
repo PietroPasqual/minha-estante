@@ -192,19 +192,50 @@ export default function AssistindoAgora() {
           com o módulo de sessões de mídia.
         </Text>
       ) : !acesso ? (
-        <View style={{ gap: espaco.padrao }}>
-          <Text style={forte}>
-            Para ver o que está passando na Netflix, no HBO Max, no Disney+ e no Crunchyroll, o
-            Android pede o acesso a notificações.
-          </Text>
-          <Text style={fraco}>
-            O Estanty não lê as suas notificações: o acesso é a porta que o Android usa para
-            entregar o que os players estão tocando. Dos quatro streamings, só o aviso do próprio
-            player é aberto (título e texto), para achar o nome da série; música, podcast, mensagens
-            e outros apps ficam de fora. Dá para tirar o acesso nos Ajustes a qualquer hora.
-          </Text>
-          <BotaoDeAcao rotulo="Abrir os Ajustes" aoTocar={abrirAjustesDeAcesso} />
-        </View>
+        <Cartao>
+          <View testID="cartao-do-acesso" style={{ flexDirection: "row" }}>
+            <View
+              testID="faixa-do-acesso"
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={{ width: 4, backgroundColor: cor.red }}
+            />
+            <View style={{ flex: 1, gap: espaco.padrao, padding: espaco.folgado }}>
+              <View
+                style={{ flexDirection: "row", alignItems: "flex-start", gap: espaco.apertado }}
+              >
+                <View
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  style={{ paddingTop: 1 }}
+                >
+                  <IconeTV tamanho={22} cor={cor.red} />
+                </View>
+                <Text style={[forte, { flex: 1 }]}>
+                  Para ver o que está passando na Netflix, no HBO Max, no Disney+ e no Crunchyroll,
+                  o Android pede o acesso a notificações.
+                </Text>
+              </View>
+              <View
+                testID="nota-de-privacidade"
+                style={{
+                  backgroundColor: cor.surface2,
+                  borderRadius: raio.pequeno,
+                  padding: espaco.padrao,
+                }}
+              >
+                <Text style={fraco}>
+                  O Estanty não lê as suas notificações: o acesso é a porta que o Android usa para
+                  entregar o que os players estão tocando. Dos quatro streamings, só o aviso do
+                  próprio player é aberto (título e texto), para achar o nome da série; música,
+                  podcast, mensagens e outros apps ficam de fora. Dá para tirar o acesso nos Ajustes
+                  a qualquer hora.
+                </Text>
+              </View>
+              <BotaoDeAcao rotulo="Abrir os Ajustes" aoTocar={abrirAjustesDeAcesso} />
+            </View>
+          </View>
+        </Cartao>
       ) : (
         <View style={{ gap: espaco.folgado }}>
           {aviso ? (
@@ -353,14 +384,24 @@ export default function AssistindoAgora() {
   );
 }
 
+const STREAMINGS = ["Netflix", "HBO Max", "Disney+", "Crunchyroll"] as const;
+
 function Vazio() {
   const { cor } = useTema();
   return (
     <View
+      testID="vazio-do-assistindo"
+      accessible
+      accessibilityLabel="Nada tocando agora. Dê play na Netflix, no HBO Max, no Disney+ ou no Crunchyroll e o episódio aparece aqui."
       style={{
         alignItems: "center",
         gap: espaco.apertado,
-        paddingVertical: espaco.bloco,
+        borderWidth: borda.padrao,
+        borderStyle: "dashed",
+        borderColor: tom(cor.ink, 0.4),
+        borderRadius: raio.grande,
+        paddingVertical: espaco.secao,
+        paddingHorizontal: espaco.folgado,
       }}
     >
       <IconeTV tamanho={32} cor={cor.muted} />
@@ -368,6 +409,7 @@ function Vazio() {
         style={{
           fontFamily: familias.corpoBold,
           fontSize: tipografia.corpo.tamanho,
+          lineHeight: tipografia.corpo.entrelinha,
           color: cor.ink,
         }}
       >
@@ -377,12 +419,41 @@ function Vazio() {
         style={{
           fontFamily: familias.corpo,
           fontSize: tipografia.meta.tamanho,
+          lineHeight: tipografia.meta.entrelinha,
           color: cor.muted,
           textAlign: "center",
         }}
       >
-        Dê play na Netflix, no HBO Max, no Disney+ ou no Crunchyroll e o episódio aparece aqui.
+        Dê play num destes e o episódio aparece aqui.
       </Text>
+      <View
+        style={{
+          flexDirection: "row",
+          flexWrap: "wrap",
+          justifyContent: "center",
+          gap: espaco.apertado,
+          marginTop: espaco.respiro,
+        }}
+      >
+        {STREAMINGS.map((nome) => (
+          <View
+            key={nome}
+            testID={`selo-do-streaming-${nome}`}
+            style={{
+              borderWidth: borda.fina,
+              borderColor: cor.linha,
+              borderRadius: raio.pequeno,
+              backgroundColor: cor.surface2,
+              paddingHorizontal: espaco.apertado,
+              paddingVertical: espaco.respiro,
+            }}
+          >
+            <Text style={{ fontFamily: familias.corpoSemibold, fontSize: 12, color: cor.ink }}>
+              {nome}
+            </Text>
+          </View>
+        ))}
+      </View>
     </View>
   );
 }

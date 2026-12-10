@@ -788,4 +788,48 @@ describe("ProvedorDeAssistindo, BannerAssistindo e fluxos de /assistindo", () =>
     });
     await waitFor(() => expect(screen.queryByText("Adicionar filme à estante?")).toBeNull());
   });
+
+  describe("o desenho do vazio e do pedido de acesso", () => {
+    const montarTela = () =>
+      render(
+        <ProvedorDeTema>
+          <ProvedorDeAssistindo userId="ana">
+            <AssistindoAgora />
+          </ProvedorDeAssistindo>
+        </ProvedorDeTema>
+      );
+
+    it("sem nada tocando, a caixa tracejada mostra os quatro streamings e diz os nomes ao leitor de tela", async () => {
+      montarTela();
+      const vazio = await screen.findByTestId("vazio-do-assistindo");
+      expect(StyleSheet.flatten(vazio.props.style)).toMatchObject({
+        borderStyle: "dashed",
+        borderWidth: 2,
+        borderRadius: 8,
+      });
+      for (const nome of ["Netflix", "HBO Max", "Disney+", "Crunchyroll"]) {
+        expect(screen.getByTestId(`selo-do-streaming-${nome}`)).toBeTruthy();
+        expect(vazio.props.accessibilityLabel).toContain(nome);
+      }
+      expect(screen.getByText("Dê play num destes e o episódio aparece aqui.")).toBeTruthy();
+    });
+
+    it("sem acesso, o pedido vira um cartão com a faixa vermelha e a nota de privacidade à parte", async () => {
+      mockAcesso = false;
+      montarTela();
+      expect(await screen.findByText("Abrir os Ajustes")).toBeTruthy();
+      expect(
+        StyleSheet.flatten(
+          screen.getByTestId("faixa-do-acesso", { includeHiddenElements: true }).props.style
+        )
+      ).toMatchObject({ width: 4, backgroundColor: cores.claro.red });
+      const nota = screen.getByTestId("nota-de-privacidade");
+      expect(StyleSheet.flatten(nota.props.style)).toMatchObject({
+        backgroundColor: cores.claro.surface2,
+        borderRadius: 4,
+      });
+      expect(nota).toHaveTextContent(/O Estanty não lê as suas notificações/);
+      expect(screen.getByTestId("cartao-do-acesso")).toHaveTextContent(/Abrir os Ajustes/);
+    });
+  });
 });

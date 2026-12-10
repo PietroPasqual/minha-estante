@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from "react-native";
 
+import { Cartao } from "@/componentes/Cartao";
 import { TituloDeSecao } from "@/componentes/Tela";
 import { useTema } from "@/design/tema";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
@@ -22,25 +23,35 @@ export function BotaoReler({ obra, aoReler }: { obra: Obra; aoReler: () => void 
       style={{
         minWidth: 72,
         minHeight: 44,
-        justifyContent: "center",
-        alignItems: "center",
-        paddingHorizontal: espaco.padrao,
         borderWidth: borda.padrao,
         borderColor: cor.ink,
         borderRadius: raio.medio,
-        backgroundColor: cor.surface,
+        overflow: "hidden",
       }}
     >
-      <Text
-        style={{
-          fontFamily: familias.corpoBold,
-          fontSize: 13,
-          letterSpacing: 0.5,
-          color: cor.ink,
-        }}
-      >
-        ↺ {t.reVerbo}
-      </Text>
+      {({ pressed }) => (
+        <View
+          testID="fundo-do-reler"
+          style={{
+            flex: 1,
+            justifyContent: "center",
+            alignItems: "center",
+            paddingHorizontal: espaco.padrao,
+            backgroundColor: pressed ? cor.surface2 : cor.surface,
+          }}
+        >
+          <Text
+            style={{
+              fontFamily: familias.corpoBold,
+              fontSize: 13,
+              letterSpacing: 0.5,
+              color: cor.ink,
+            }}
+          >
+            ↺ {t.reVerbo}
+          </Text>
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -67,35 +78,61 @@ export function VezesQueLeu({
   return (
     <View style={{ gap: espaco.apertado }}>
       <TituloDeSecao>{tipoDe(obra).reTitulo}</TituloDeSecao>
-      {linhasDeLeitura(obra, leituras).map((l) => (
-        <View
-          key={l.n}
-          accessible
-          style={{
-            flexDirection: "row",
-            gap: espaco.padrao,
-            paddingVertical: espaco.respiro,
-            borderBottomWidth: 1,
-            borderBottomColor: cor.surface2,
-          }}
-        >
-          <Text
-            style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink, minWidth: 92 }}
-          >
-            {l.rotulo}
-          </Text>
-          <Text
-            style={{ flex: 1, fontSize: tipografia.meta.tamanho, color: cor.muted, lineHeight: 18 }}
-          >
-            {!l.quando
-              ? "início não registrado"
-              : l.exato
-                ? `começou em ${dataCheia(l.quando)}`
-                : `começou antes de ${dataCheia(l.quando)}`}
-            {l.terminou ? ` · terminou em ${dataCheia(l.terminou)}` : ""}
-          </Text>
-        </View>
-      ))}
+      <Cartao discreto>
+        {linhasDeLeitura(obra, leituras).map((l, i) => {
+          const emAndamento = i === 0 && !l.terminou && obra.status === "lendo";
+          return (
+            <View
+              key={l.n}
+              testID={`linha-da-leitura-${l.n}`}
+              accessible
+              style={{
+                flexDirection: "row",
+                gap: espaco.padrao,
+                paddingHorizontal: espaco.padrao,
+                paddingVertical: espaco.apertado,
+                borderTopWidth: i > 0 ? borda.fina : 0,
+                borderTopColor: cor.linha,
+              }}
+            >
+              <View style={{ minWidth: 104, gap: 2 }}>
+                <Text style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}>
+                  {l.rotulo}
+                </Text>
+                {emAndamento ? (
+                  <Text
+                    style={{
+                      fontFamily: tipografia.rotulo.familia,
+                      fontSize: tipografia.rotulo.tamanho,
+                      lineHeight: tipografia.rotulo.entrelinha,
+                      letterSpacing: tipografia.rotulo.espacamento,
+                      textTransform: "uppercase",
+                      color: cor.red,
+                    }}
+                  >
+                    Em andamento
+                  </Text>
+                ) : null}
+              </View>
+              <Text
+                style={{
+                  flex: 1,
+                  fontSize: tipografia.meta.tamanho,
+                  color: cor.muted,
+                  lineHeight: 18,
+                }}
+              >
+                {!l.quando
+                  ? "início não registrado"
+                  : l.exato
+                    ? `começou em ${dataCheia(l.quando)}`
+                    : `começou antes de ${dataCheia(l.quando)}`}
+                {l.terminou ? ` · terminou em ${dataCheia(l.terminou)}` : ""}
+              </Text>
+            </View>
+          );
+        })}
+      </Cartao>
     </View>
   );
 }
