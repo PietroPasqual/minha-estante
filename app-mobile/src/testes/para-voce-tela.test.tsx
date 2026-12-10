@@ -465,3 +465,41 @@ describe("a estante que não pôde ser lida", () => {
     expect(mockRepo.todas).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("o desenho da espera e do convite", () => {
+  it("esperando a estante, a frase vem com dois esqueletos da sugestão, fora do leitor de tela", async () => {
+    mockRepo.todas.mockImplementationOnce(() => new Promise<Obra[]>(() => {}));
+    mockFontes = fontes({}).f;
+    montar();
+    expect(await screen.findByText("carregando as sugestões…")).toBeTruthy();
+    expect(screen.queryByTestId("esqueleto-da-sugestao-0")).toBeNull();
+    for (const i of [0, 1]) {
+      const esqueleto = screen.getByTestId(`esqueleto-da-sugestao-${i}`, {
+        includeHiddenElements: true,
+      });
+      expect(esqueleto.props.importantForAccessibility).toBe("no-hide-descendants");
+      const capa = esqueleto.findAll(
+        (n) =>
+          typeof n.type === "string" &&
+          StyleSheet.flatten(n.props.style as ViewStyle)?.width === 56 &&
+          StyleSheet.flatten(n.props.style as ViewStyle)?.height === 84
+      );
+      expect(capa.length).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  it("o convite fica num cartão discreto, com a frase e os gêneros dentro", async () => {
+    mockRepo.todas.mockResolvedValue([]);
+    mockFontes = fontes({}).f;
+    montar();
+    expect(await screen.findByText("O que você quer ver por aqui?")).toBeTruthy();
+    const convite = screen.getByTestId("convite-do-para-voce");
+    expect(within(convite).getByText(/Escolha até 2 gêneros/)).toBeTruthy();
+    expect(within(convite).getByLabelText("Terror")).toBeTruthy();
+    const cartao = convite.parent?.parent;
+    expect(StyleSheet.flatten(cartao?.props.style as ViewStyle)).toMatchObject({
+      borderWidth: 1,
+      borderColor: cores.claro.contorno,
+    });
+  });
+});

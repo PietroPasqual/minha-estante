@@ -128,3 +128,24 @@ borda. No aparelho esse contorno não existe.
   a espessura, e repassa os eventos; o aviso de erro e o de salvo.
 - `anotacao-tela.test.tsx`: os exemplos, o foco, o contador aos 80% e
   depois do limite, e o alvo de 44 com o fundo na peça de dentro.
+
+## Complemento: a categoria aberta e o aviso de pendências (Fase 3, passo 6, 10/12)
+
+- **As linhas entre os itens passam a 1**, nos grupos e dentro das
+  categorias. A linha entre o cabeçalho e os itens da categoria aberta
+  continua com 2.
+- **A categoria aberta se destaca:** borda de 2 na tinta e o cabeçalho
+  com um tom leve da tinta. As fechadas ficam discretas, com a borda fina
+  em `contorno`. O cinza continua sendo só do toque, para aberto não se
+  confundir com tocado.
+- **O toque do cabeçalho passa para uma `View` de dentro.** O `Pressable`
+  mantém a altura de 68, o nome, a dica e o `expanded`.
+- **O aviso de pendências tem a seta ›** à direita, fora do leitor de
+  tela, e fica levemente transparente sob o dedo. O nome acessível
+  ("… Abrir diagnóstico.") não muda.
+
+### Testes
+
+`conta-tela.test.tsx`: a borda da aberta e das fechadas, o tom do
+cabeçalho, as linhas finas no grupo e na categoria, e a seta no aviso de
+pendências.

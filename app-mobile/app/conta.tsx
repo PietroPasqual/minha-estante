@@ -1,7 +1,7 @@
 import * as Haptics from "expo-haptics";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, Text } from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 
 import { AbasDoPerfil } from "@/componentes/CartoesDoPerfil";
 import { Confirmacao } from "@/componentes/Confirmacao";
@@ -10,6 +10,7 @@ import {
   IconeBrilho,
   IconeCadeado,
   IconeCaixa,
+  IconeChevronDir,
   IconeCompartilhar,
   IconeGuia,
   IconeLapis,
@@ -102,13 +103,40 @@ export default function Conta() {
             borderColor: tom(cor.gold, 0.4),
             borderRadius: raio.medio,
             backgroundColor: tom(cor.gold, 0.1),
-            paddingVertical: espaco.padrao,
-            paddingHorizontal: 14,
+            overflow: "hidden",
           }}
         >
-          <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.ink, lineHeight: 20 }}>
-            {pendencia}
-          </Text>
+          {({ pressed }) => (
+            <View
+              testID="conteudo-da-pendencia"
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: espaco.apertado,
+                paddingVertical: espaco.padrao,
+                paddingHorizontal: 14,
+                opacity: pressed ? 0.8 : 1,
+              }}
+            >
+              <Text
+                style={{
+                  flex: 1,
+                  fontSize: tipografia.meta.tamanho,
+                  color: cor.ink,
+                  lineHeight: 20,
+                }}
+              >
+                {pendencia}
+              </Text>
+              <View
+                testID="seta-da-pendencia"
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+              >
+                <IconeChevronDir tamanho={18} cor={cor.ink} />
+              </View>
+            </View>
+          )}
         </Pressable>
       ) : null}
 

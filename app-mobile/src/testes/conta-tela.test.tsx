@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { StyleSheet, Text, type ViewStyle } from "react-native";
 
 import {
   IconeBaixar,
@@ -12,8 +13,10 @@ import {
   IconeLixeira,
   IconeOlho,
 } from "@/componentes/Icones";
+import { GrupoDeLinhas } from "@/componentes/Lista";
 import { ProvedorDeTema } from "@/design/tema";
-import { cores } from "@/design/tokens";
+import { tom } from "@/design/tom";
+import { borda, cores } from "@/design/tokens";
 
 // ---------- a Conta leva às telas da conta ----------
 // Até o 12c a Conta não tinha teste próprio: as telas que ela abre tinham.
@@ -42,8 +45,9 @@ jest.mock("@/recursos/auth/contexto", () => ({
   clienteDeAuth: jest.fn(),
   faxinaDeSaida: jest.fn(),
 }));
+let mockPendencia: string | null = null;
 jest.mock("@/recursos/auth/servico", () => ({
-  avisoDePendencias: () => null,
+  avisoDePendencias: () => mockPendencia,
   sair: jest.fn(),
 }));
 jest.mock("@/sync/contexto", () => ({
@@ -56,7 +60,10 @@ jest.mock("@/seguranca/logger", () => ({
 const Conta = (jest.requireActual("../../app/conta") as { default: () => React.ReactElement })
   .default;
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockPendencia = null;
+});
 
 // ---------- as categorias do site (Passo 16n, ADR 0068) ----------
 // Fechadas ao abrir; cada uma diz o que tem dentro e abre no lugar. O
@@ -196,4 +203,83 @@ it("se a saída falha de um jeito não previsto, a trava solta e dá para tentar
   await sairDoAlerta();
   await sairDoAlerta();
   expect(sair).toHaveBeenCalledTimes(2);
+});
+
+describe("o desenho das Configurações", () => {
+  const borda_ = (no: { props: Record<string, unknown> }) =>
+    StyleSheet.flatten(no.props.style as ViewStyle);
+  const cartaoDe = (categoria: string) => {
+    let no = screen.getByRole("button", { name: categoria }).parent;
+    while (no && borda_(no).borderWidth === undefined) no = no.parent;
+    return no!;
+  };
+
+  it("a categoria aberta tem a borda na tinta e o cabeçalho tingido; as fechadas são discretas", async () => {
+    render(
+      <ProvedorDeTema>
+        <Conta />
+      </ProvedorDeTema>
+    );
+    fireEvent.press(await screen.findByRole("button", { name: "Privacidade" }));
+    expect(borda_(cartaoDe("Privacidade"))).toMatchObject({
+      borderWidth: borda.padrao,
+      borderColor: cores.claro.ink,
+    });
+    expect(borda_(cartaoDe("Segurança"))).toMatchObject({
+      borderWidth: borda.fina,
+      borderColor: cores.claro.contorno,
+    });
+    expect(borda_(screen.getByTestId("cabecalho-de-Privacidade")).backgroundColor).toBe(
+      tom(cores.claro.ink, 0.04)
+    );
+    expect(borda_(screen.getByTestId("cabecalho-de-Segurança")).backgroundColor).toBe(
+      "transparent"
+    );
+    const cabeca = screen.getByRole("button", { name: "Privacidade" });
+    expect(StyleSheet.flatten(cabeca.props.style)).toMatchObject({ minHeight: 68 });
+    for (const divisor of screen.getAllByTestId("divisor-da-categoria")) {
+      expect(StyleSheet.flatten(divisor.props.style).height).toBe(borda.fina);
+    }
+  });
+
+  it("o aviso de pendências tem a seta e leva ao diagnóstico", async () => {
+    mockPendencia = "2 alterações ainda não subiram.";
+    render(
+      <ProvedorDeTema>
+        <Conta />
+      </ProvedorDeTema>
+    );
+    const aviso = await screen.findByRole("button", {
+      name: "2 alterações ainda não subiram. Abrir diagnóstico.",
+    });
+    const seta = screen.getByTestId("seta-da-pendencia", { includeHiddenElements: true });
+    expect(within(seta).UNSAFE_getAllByType(IconeChevronDir)).toHaveLength(1);
+    expect(seta.props.accessibilityElementsHidden).toBe(true);
+    expect(
+      StyleSheet.flatten(screen.getByTestId("conteudo-da-pendencia").props.style)
+    ).toMatchObject({ flexDirection: "row", opacity: 1 });
+    fireEvent.press(aviso);
+    expect(mockPush).toHaveBeenCalledWith("/sincronizacao");
+  });
+});
+
+it("as linhas de um grupo são separadas pela linha fina", () => {
+  render(
+    <ProvedorDeTema>
+      <GrupoDeLinhas>
+        <Text>Um</Text>
+        <Text>Dois</Text>
+        <Text>Três</Text>
+      </GrupoDeLinhas>
+    </ProvedorDeTema>
+  );
+  const divisores = screen.getAllByTestId("divisor-do-grupo");
+  expect(divisores).toHaveLength(2);
+  for (const d of divisores) {
+    expect(StyleSheet.flatten(d.props.style)).toMatchObject({
+      height: borda.fina,
+      backgroundColor: cores.claro.linha,
+      marginLeft: 68,
+    });
+  }
 });
