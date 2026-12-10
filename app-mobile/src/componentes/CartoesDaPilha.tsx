@@ -56,6 +56,9 @@ export function CartaoDaSessao({
     : resumo.relogio
       ? `Tempo de sessão: ${resumo.relogio}`
       : null;
+  const parado = Boolean(
+    (resumo.restante && resumo.pausado) || (!resumo.restante && !resumo.lendo)
+  );
 
   return (
     // ---------- a sessão aberta é o aviso do Steely (ADR 0062) ----------
@@ -79,50 +82,56 @@ export function CartaoDaSessao({
         ]
           .filter(Boolean)
           .join(". ")}
-        style={{
-          paddingVertical: 14,
-          paddingHorizontal: espaco.folgado,
-          flexDirection: "row",
-          alignItems: "center",
-          gap: espaco.padrao,
-        }}
       >
-        <QuadroDeIcone icone={IconeRelogio} cor={cor.red} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text
+        {({ pressed }) => (
+          <View
+            testID="conteudo-da-sessao"
             style={{
-              fontFamily: familias.corpoBold,
-              fontSize: tipografia.meta.tamanho,
-              color: cor.muted,
+              paddingVertical: 14,
+              paddingHorizontal: espaco.folgado,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: espaco.padrao,
+              opacity: pressed ? 0.82 : 1,
             }}
           >
-            {resumo.estado}
-          </Text>
-          <Text
-            numberOfLines={1}
-            style={{ fontFamily: familias.corpoBold, fontSize: 16, color: cor.ink }}
-          >
-            {obra ?? "Sessão só com o cronômetro"}
-          </Text>
-        </View>
-        {resumo.restante || resumo.relogio ? (
-          <Text
-            style={{
-              fontFamily: familias.contador,
-              fontSize: 24,
-              // O regressivo pausado e o relógio da sessão parada ficam
-              // apagados: os dois estão de pé, e não correndo.
-              color:
-                (resumo.restante && resumo.pausado) || (!resumo.restante && !resumo.lendo)
-                  ? cor.muted
-                  : cor.ink,
-              fontVariant: ["tabular-nums"],
-            }}
-          >
-            {resumo.restante ?? resumo.relogio}
-          </Text>
-        ) : null}
-        <IconeChevronDir tamanho={20} cor={cor.red} />
+            <View testID="quadro-da-sessao">
+              <QuadroDeIcone icone={IconeRelogio} cor={parado ? undefined : cor.red} />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text
+                style={{
+                  fontFamily: familias.corpoBold,
+                  fontSize: tipografia.meta.tamanho,
+                  color: cor.muted,
+                }}
+              >
+                {resumo.estado}
+              </Text>
+              <Text
+                numberOfLines={1}
+                style={{ fontFamily: familias.corpoBold, fontSize: 16, color: cor.ink }}
+              >
+                {obra ?? "Sessão só com o cronômetro"}
+              </Text>
+            </View>
+            {resumo.restante || resumo.relogio ? (
+              <Text
+                style={{
+                  fontFamily: familias.contador,
+                  fontSize: 24,
+                  // O regressivo pausado e o relógio da sessão parada ficam
+                  // apagados: os dois estão de pé, e não correndo.
+                  color: parado ? cor.muted : cor.ink,
+                  fontVariant: ["tabular-nums"],
+                }}
+              >
+                {resumo.restante ?? resumo.relogio}
+              </Text>
+            ) : null}
+            <IconeChevronDir tamanho={20} cor={cor.red} />
+          </View>
+        )}
       </Pressable>
     </Cartao>
   );

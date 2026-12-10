@@ -203,3 +203,27 @@ filme já visto não oferecem nada.
   - Para cada novo app, coletar as chaves reais via "Ver o que o app publicou" / `adb shell dumpsys media_session` em aparelho físico e incluir ao menos 2 fixtures reais (1 episódio + 1 filme) em `src/testes/assistindo.test.ts` antes de ativá-lo.
 - Revisão final da justificativa da permissão `BIND_NOTIFICATION_LISTENER_SERVICE` no console da Google Play Store antes do build de loja.
 
+
+## Complemento: o banner com a capa (Fase 3, passo 5, 10/12)
+
+- **O banner mostra a capa da obra**, em 44×64, à esquerda do texto. Ela
+  fica fora do leitor de tela, porque o nome já está na frase.
+- **Uma faixa verde de 4 à esquerda**, por dentro da borda verde: a mesma
+  linguagem da faixa do aviso do formulário.
+- **"STREAMING · ASSISTIDO" em verde**, no `rotulo` (11, negrito, caixa
+  alta). O contraste é de 4,84 no claro e 7,31 no escuro, sobre a
+  superfície. O texto continua "Crunchyroll · Assistido"; só o desenho
+  vira caixa alta.
+- **A frase vai até 3 linhas**, que cabem ao lado da capa. Em 320, um nome
+  muito longo ainda corta o episódio, como já cortava antes.
+- **O × e o "Ver todos" respondem ao toque**, com o fundo numa `View` de
+  dentro. O × continua com 40 e o `hitSlop` de 8, e os nomes acessíveis
+  não mudam.
+- **Sem o quadradinho verde da proposta:** o verde já está na borda, na
+  faixa e no rótulo.
+
+### Testes
+
+`assistindo-tela.test.tsx`: a capa da obra certa e fora do leitor de
+tela, a faixa, o rótulo em verde, as 3 linhas, o × com 40 e 8 de folga, e
+o "Ver todos" com 48.

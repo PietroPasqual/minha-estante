@@ -198,3 +198,20 @@ depois foram mandados ao dono antes de qualquer APK.
 
 Reverter o commit. A dependência sai com o `package.json` e o
 `package-lock.json`; não há banco, servidor ou dado envolvido.
+
+## Complemento: o quadro do relógio da sessão (Fase 3, passo 5, 10/12)
+
+- **O quadro do relógio diz se o tempo corre.** Vermelho quando corre;
+  neutro (`surface2` com o ícone na tinta) quando o regressivo está
+  pausado ou o relógio da sessão está parado. É a mesma regra que já
+  apagava o número, agora num nome só (`parado`).
+- **O cartão vai a 0,82 de opacidade sob o dedo**, numa `View` de dentro.
+  O `Pressable` mantém o nome acessível e o papel de botão.
+- **Sem o quadradinho de estado da proposta:** o próprio quadro já mostra
+  se a sessão corre.
+
+### Testes
+
+`pilha-tela.test.tsx`: o quadro vermelho com o cronômetro correndo,
+neutro com o regressivo pausado e com o relógio parado, e a opacidade na
+peça de dentro.

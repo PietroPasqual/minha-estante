@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { AvisoComDesfazer } from "@/componentes/AvisoComDesfazer";
+import { Capa } from "@/componentes/Capa";
 import { Cartao } from "@/componentes/Cartao";
 import { BotaoDeAcao } from "@/componentes/Formulario";
 import { useTema } from "@/design/tema";
@@ -76,85 +77,133 @@ export function BannerAssistindo() {
         />
       ) : null}
       <Cartao cor={cor.green}>
-        <View style={{ padding: espaco.padrao, gap: espaco.apertado }}>
-          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: espaco.apertado }}>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text
-                style={{
-                  fontFamily: familias.corpoBold,
-                  fontSize: tipografia.meta.tamanho,
-                  color: cor.muted,
-                }}
+        <View style={{ flexDirection: "row" }}>
+          <View
+            testID="faixa-do-banner-assistindo"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={{ width: 4, backgroundColor: cor.green }}
+          />
+          <View style={{ flex: 1, padding: espaco.padrao, gap: espaco.apertado }}>
+            <View style={{ flexDirection: "row", alignItems: "flex-start", gap: espaco.padrao }}>
+              <View
+                testID="capa-do-banner-assistindo"
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
               >
-                {`${NOME_DO_STREAMING[principal.v.streaming]} · Assistido`}
-              </Text>
-              <Text
-                numberOfLines={2}
-                style={{
-                  fontFamily: familias.corpoBold,
-                  fontSize: tipografia.corpo.tamanho,
-                  color: cor.ink,
-                }}
-              >
-                {`Você terminou ${resumo}`}
-              </Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Dispensar ${resumo}`}
-              onPress={() => void dispensar(principal.v.id)}
-              hitSlop={8}
-              style={{
-                minWidth: 40,
-                minHeight: 40,
-                borderRadius: raio.pequeno,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Text style={{ fontFamily: familias.corpoBold, fontSize: 18, color: cor.muted }}>
-                ×
-              </Text>
-            </Pressable>
-          </View>
-
-          <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.padrao }}>
-            <View style={{ flex: 1 }}>
-              <BotaoDeAcao
-                rotulo={principal.gravacao.rotulo}
-                ocupado={gravando}
-                aoTocar={() => {
-                  setMarcouDaqui(true);
-                  void marcar(principal.gravacao, {
-                    vistoId: principal.v.id,
-                    origem: principal.v,
-                  });
-                }}
-              />
-            </View>
-            {totalPendentes > 1 ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Ver todos os ${totalPendentes} episódios contados`}
-                onPress={() => router.push("/assistindo")}
-                style={{
-                  minHeight: 48,
-                  paddingHorizontal: espaco.apertado,
-                  justifyContent: "center",
-                }}
-              >
+                <Capa
+                  url={principal.obra.coverUrl}
+                  nome={principal.obra.name}
+                  largura={44}
+                  altura={64}
+                />
+              </View>
+              <View style={{ flex: 1, gap: espaco.respiro }}>
                 <Text
+                  testID="rotulo-do-banner-assistindo"
                   style={{
-                    fontFamily: familias.corpoBold,
-                    fontSize: tipografia.meta.tamanho,
-                    color: cor.ink,
-                    textDecorationLine: "underline",
+                    fontFamily: tipografia.rotulo.familia,
+                    fontSize: tipografia.rotulo.tamanho,
+                    lineHeight: tipografia.rotulo.entrelinha,
+                    letterSpacing: tipografia.rotulo.espacamento,
+                    textTransform: "uppercase",
+                    color: cor.green,
                   }}
                 >
-                  {`Ver todos (${totalPendentes})`}
+                  {`${NOME_DO_STREAMING[principal.v.streaming]} · Assistido`}
                 </Text>
+                <Text
+                  numberOfLines={3}
+                  style={{
+                    fontFamily: familias.corpoBold,
+                    fontSize: tipografia.corpo.tamanho,
+                    color: cor.ink,
+                  }}
+                >
+                  {`Você terminou ${resumo}`}
+                </Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Dispensar ${resumo}`}
+                onPress={() => void dispensar(principal.v.id)}
+                hitSlop={8}
+                style={{
+                  minWidth: 40,
+                  minHeight: 40,
+                  borderRadius: raio.pequeno,
+                  overflow: "hidden",
+                }}
+              >
+                {({ pressed }) => (
+                  <View
+                    testID="fundo-do-dispensar"
+                    style={{
+                      flex: 1,
+                      minWidth: 40,
+                      minHeight: 40,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      backgroundColor: pressed ? cor.surface2 : "transparent",
+                    }}
+                  >
+                    <Text
+                      style={{ fontFamily: familias.corpoBold, fontSize: 18, color: cor.muted }}
+                    >
+                      ×
+                    </Text>
+                  </View>
+                )}
               </Pressable>
-            ) : null}
+            </View>
+
+            <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.padrao }}>
+              <View style={{ flex: 1 }}>
+                <BotaoDeAcao
+                  rotulo={principal.gravacao.rotulo}
+                  ocupado={gravando}
+                  aoTocar={() => {
+                    setMarcouDaqui(true);
+                    void marcar(principal.gravacao, {
+                      vistoId: principal.v.id,
+                      origem: principal.v,
+                    });
+                  }}
+                />
+              </View>
+              {totalPendentes > 1 ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Ver todos os ${totalPendentes} episódios contados`}
+                  onPress={() => router.push("/assistindo")}
+                  style={{ minHeight: 48, borderRadius: raio.pequeno, overflow: "hidden" }}
+                >
+                  {({ pressed }) => (
+                    <View
+                      testID="fundo-do-ver-todos"
+                      style={{
+                        flex: 1,
+                        minHeight: 48,
+                        paddingHorizontal: espaco.apertado,
+                        justifyContent: "center",
+                        backgroundColor: pressed ? cor.surface2 : "transparent",
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontFamily: familias.corpoBold,
+                          fontSize: tipografia.meta.tamanho,
+                          color: cor.ink,
+                          textDecorationLine: "underline",
+                        }}
+                      >
+                        {`Ver todos (${totalPendentes})`}
+                      </Text>
+                    </View>
+                  )}
+                </Pressable>
+              ) : null}
+            </View>
           </View>
         </View>
       </Cartao>

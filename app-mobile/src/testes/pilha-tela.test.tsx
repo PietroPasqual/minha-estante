@@ -8,8 +8,9 @@ import {
   UltimosProgressos,
 } from "@/componentes/CartoesDaPilha";
 import { ProvedorDeTema } from "@/design/tema";
+import { tom } from "@/design/tom";
 import { cores } from "@/design/tokens";
-import { criarSessaoLeitura, criarTimer } from "@/nucleo/sessaoLeitura";
+import { criarSessaoLeitura, criarTimer, pausarTimer } from "@/nucleo/sessaoLeitura";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { relogioAnda, resumoDaSessao } from "@/recursos/sessao/resumo";
 
@@ -109,6 +110,60 @@ describe("o card da sessão", () => {
     );
     const relogio = screen.getByText("01:00");
     expect(StyleSheet.flatten(relogio.props.style).color).toBe(cores.claro.muted);
+  });
+});
+
+describe("o quadro do relógio diz se a sessão corre", () => {
+  const fundoDoQuadro = () => {
+    const quadro = screen.getByTestId("quadro-da-sessao");
+    const fundo = quadro.findAll(
+      (n) =>
+        typeof n.type === "string" && Boolean(StyleSheet.flatten(n.props.style)?.backgroundColor)
+    )[0];
+    return StyleSheet.flatten(fundo?.props.style).backgroundColor as string;
+  };
+
+  it("lendo com o cronômetro correndo, o quadro é vermelho", () => {
+    const sessao = { ...criarSessaoLeitura("o1", 0, "u1"), limiteLeitura: criarTimer(25, 0)! };
+    comTema(
+      <CartaoDaSessao obra="Berserk" resumo={resumoDaSessao(sessao, 60_000)} aoAbrir={() => {}} />
+    );
+    expect(fundoDoQuadro()).toBe(tom(cores.claro.red, 0.16));
+  });
+
+  it("com o regressivo pausado, o quadro fica neutro", () => {
+    const sessao = {
+      ...criarSessaoLeitura("o1", 0, "u1"),
+      limiteLeitura: pausarTimer(criarTimer(25, 0)!, 60_000),
+    };
+    const resumo = resumoDaSessao(sessao, 120_000);
+    expect(resumo.pausado).toBe(true);
+    comTema(<CartaoDaSessao obra="Berserk" resumo={resumo} aoAbrir={() => {}} />);
+    expect(fundoDoQuadro()).toBe(cores.claro.surface2);
+  });
+
+  it("com o relógio da sessão parado, o quadro fica neutro", () => {
+    const pausada = {
+      ...criarSessaoLeitura("o1", 0, "u1"),
+      estado: "pausado" as const,
+      pausadaSessaoEm: 60_000,
+    };
+    comTema(
+      <CartaoDaSessao obra="Berserk" resumo={resumoDaSessao(pausada, 600_000)} aoAbrir={() => {}} />
+    );
+    expect(fundoDoQuadro()).toBe(cores.claro.surface2);
+  });
+
+  it("o toque apaga a peça de dentro, e o botão guarda o nome", () => {
+    const sessao = criarSessaoLeitura("o1", 0, "u1");
+    comTema(
+      <CartaoDaSessao obra="Berserk" resumo={resumoDaSessao(sessao, 60_000)} aoAbrir={() => {}} />
+    );
+    const card = screen.getByRole("button");
+    expect(StyleSheet.flatten(card.props.style)?.opacity).toBeUndefined();
+    const conteudo = screen.getByTestId("conteudo-da-sessao");
+    expect(StyleSheet.flatten(conteudo.props.style).opacity).toBe(1);
+    expect(StyleSheet.flatten(conteudo.props.style).paddingHorizontal).toBe(16);
   });
 });
 
