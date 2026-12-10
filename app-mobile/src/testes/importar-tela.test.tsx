@@ -1,7 +1,9 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { StyleSheet, type ViewStyle } from "react-native";
 
 import { PrimeiroUso } from "@/componentes/CartoesDaPilha";
 import { ProvedorDeTema } from "@/design/tema";
+import { borda, cores } from "@/design/tokens";
 import type { Entrada } from "@/nucleo/importar";
 
 // ---------- a tela Importar lista (ADR 0035) ----------
@@ -185,6 +187,139 @@ describe("importar do AniList", () => {
     expect(await screen.findByText("1 de 2")).toBeTruthy();
     await act(async () => terminar({ criadas: 2, falhas: 0 }));
     expect(await screen.findByText("2 obras importadas.")).toBeTruthy();
+  });
+});
+
+describe("o desenho da importação", () => {
+  const estilo = (no: { props: Record<string, unknown> }) =>
+    StyleSheet.flatten(no.props.style as ViewStyle);
+  const etapa = () => screen.getByTestId("passos-da-importacao").props.accessibilityLabel as string;
+  const barras = () => [0, 1, 2].map((i) => estilo(screen.getByTestId(`barra-do-passo-${i}`)));
+
+  it("as etapas acompanham a tela, com a atual em vermelho", async () => {
+    mockLer.mockResolvedValue([entrada("A"), entrada("B")]);
+    let terminar: (r: { criadas: number; falhas: number }) => void = () => {};
+    mockRepo.importar.mockImplementation(
+      () =>
+        new Promise((r) => {
+          terminar = r;
+        })
+    );
+    montar();
+    expect(etapa()).toBe("Etapa 1 de 3: Usuário");
+    expect(barras().map((b) => b.backgroundColor)).toEqual([
+      cores.claro.red,
+      cores.claro.contorno,
+      cores.claro.contorno,
+    ]);
+    fireEvent.changeText(screen.getByLabelText("Seu usuário no AniList"), "fulano");
+    fireEvent.press(screen.getByText("Ver prévia"));
+    await screen.findByText("Importar 2");
+    expect(etapa()).toBe("Etapa 2 de 3: Prévia");
+    expect(barras().map((b) => b.backgroundColor)).toEqual([
+      cores.claro.ink,
+      cores.claro.red,
+      cores.claro.contorno,
+    ]);
+    fireEvent.press(screen.getByText("Importar 2"));
+    await screen.findByText("0 de 2");
+    expect(etapa()).toBe("Etapa 2 de 3: Prévia");
+    await act(async () => terminar({ criadas: 2, falhas: 0 }));
+    await screen.findByText("2 obras importadas.");
+    expect(etapa()).toBe("Etapa 3 de 3: Pronto");
+  });
+
+  it("o campo acende no foco sem mudar de espessura, e o erro vem no aviso", async () => {
+    mockLer.mockRejectedValue(new Error("Esse usuário não existe no AniList. Confira o @."));
+    montar();
+    const campo = () => screen.getByLabelText("Seu usuário no AniList");
+    expect(estilo(campo())).toMatchObject({
+      borderWidth: borda.padrao,
+      borderColor: cores.claro.ink,
+    });
+    fireEvent(campo(), "focus");
+    expect(estilo(campo())).toMatchObject({
+      borderWidth: borda.padrao,
+      borderColor: cores.claro.red,
+    });
+    fireEvent(campo(), "blur");
+    fireEvent.changeText(campo(), "ninguem");
+    fireEvent.press(screen.getByText("Ver prévia"));
+    const aviso = await screen.findByTestId("aviso-do-formulario");
+    expect(
+      within(aviso).getByText("Esse usuário não existe no AniList. Confira o @.").props
+        .accessibilityRole
+    ).toBe("alert");
+    expect(estilo(campo())).toMatchObject({
+      borderWidth: borda.padrao,
+      borderColor: cores.claro.red,
+    });
+  });
+
+  it("a prévia é um cartão discreto, com linha fina e a caixa de marcar da seleção", async () => {
+    mockLer.mockResolvedValue([entrada("A"), entrada("B")]);
+    await previa();
+    const primeira = await screen.findByLabelText("A, Lendo, 10/100 cap.");
+    const segunda = screen.getByLabelText("B, Lendo, 10/100 cap.");
+    expect(primeira.props.accessibilityRole).toBe("checkbox");
+    expect(estilo(primeira)).toMatchObject({ minHeight: 52, borderTopWidth: 0 });
+    expect(estilo(segunda)).toMatchObject({
+      minHeight: 52,
+      borderTopWidth: borda.fina,
+      borderTopColor: cores.claro.linha,
+    });
+    expect(
+      within(primeira).getAllByTestId("caixa-de-marcar", { includeHiddenElements: true })
+    ).toHaveLength(1);
+    expect(estilo(screen.getByTestId("linha-da-previa-0")).backgroundColor).toBe("transparent");
+    let cartao = primeira.parent;
+    while (cartao && estilo(cartao)?.borderWidth === undefined) cartao = cartao.parent;
+    expect(estilo(cartao!)).toMatchObject({
+      borderWidth: borda.fina,
+      borderColor: cores.claro.contorno,
+    });
+  });
+
+  it("gravando, a barra diz quanto já foi", async () => {
+    mockLer.mockResolvedValue([entrada("A"), entrada("B"), entrada("C"), entrada("D")]);
+    mockRepo.importar.mockImplementation(
+      (_u: string, _o: unknown[], aoAndar: (f: number, t: number) => void) =>
+        new Promise(() => {
+          aoAndar(1, 4);
+        })
+    );
+    await previa();
+    fireEvent.press(await screen.findByText("Importar 4"));
+    expect(await screen.findByText("1 de 4")).toBeTruthy();
+    const barra = screen.getByTestId("barra-da-importacao");
+    expect(barra.props.accessibilityRole).toBe("progressbar");
+    expect(barra.props.accessibilityValue).toEqual({ min: 0, max: 4, now: 1 });
+    expect(estilo(screen.getByTestId("preenchimento-da-importacao"))).toMatchObject({
+      width: "25%",
+      backgroundColor: cores.claro.red,
+    });
+  });
+
+  it.each([
+    [{ criadas: 2, falhas: 0 }, "2 obras importadas.", cores.claro.green],
+    [{ criadas: 1, falhas: 1 }, "1 obra importada · 1 falhou.", cores.claro.gold],
+    [{ criadas: 0, falhas: 2 }, "0 obras importadas · 2 falharam.", cores.claro.red],
+  ])("o resumo tem a faixa da cor do resultado (%o)", async (resultado, frase, corDaFaixa) => {
+    mockLer.mockResolvedValue([entrada("A"), entrada("B")]);
+    mockRepo.importar.mockResolvedValue(resultado);
+    await previa();
+    fireEvent.press(await screen.findByText("Importar 2"));
+    expect(await screen.findByText(frase)).toBeTruthy();
+    const faixa = screen.getByTestId("faixa-do-resumo", { includeHiddenElements: true });
+    expect(estilo(faixa)).toMatchObject({ width: 4, backgroundColor: corDaFaixa });
+  });
+
+  it("os botões guardam os 48 no próprio toque", async () => {
+    montar();
+    for (const nome of ["Cancelar", "Ver prévia"]) {
+      expect(estilo(screen.getByRole("button", { name: nome })).minHeight).toBe(48);
+    }
+    expect(estilo(screen.getByTestId("fundo-de-Cancelar")).backgroundColor).toBe("transparent");
   });
 });
 

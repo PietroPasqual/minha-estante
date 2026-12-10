@@ -119,3 +119,36 @@ vezes); as duas viraram caso no vetor e foram pegas na segunda.
 - Setecentas obras viram setecentos inserts na fila; a subida é a de
   sempre, uma a uma, e pode levar minutos — o aparelho já mostra tudo, e o
   diagnóstico da sincronização mostra o que falta subir.
+
+## Complemento: as etapas, a barra e o resumo (Fase 4, passo 1, 10/12)
+
+- **As etapas no alto da tela:** "1. Usuário", "2. Prévia" e "3. Pronto".
+  - A barra de 4 fica vermelha na etapa atual, na tinta nas feitas e em
+    `contorno` nas que faltam. A gravação ainda conta como a Prévia.
+  - O leitor de tela ouve uma frase só: "Etapa 2 de 3: Prévia".
+  - A proposta dizia "Conta"; ficou "Usuário", porque a etapa é o
+    usuário do AniList, e "Conta" lembrava a conta do Estanty. O verde
+    ficou reservado para o resumo que deu certo.
+- **O campo do usuário:** a borda fica sempre com 2 (com erro subia para 3
+  e o texto andava), vermelha no foco ou no erro. O erro passa para o
+  `AvisoDoFormulario`, com a faixa vermelha e o papel de alerta.
+- **A prévia é um cartão discreto**, com linha fina entre as obras e a
+  `CaixaDeMarcar` da seleção da Estante, de 28, no lugar da caixa antiga
+  de 24. A linha acende o fundo sob o dedo, numa `View` de dentro; o
+  papel, o estado e o nome acessível não mudam. O ✓ agora vem da
+  `CaixaDeMarcar`, e a contagem de símbolos do `movimento-e-escala`
+  perdeu a linha desta tela.
+- **Gravando:** um cartão com a frase, a barra de 10 (papel de barra de
+  progresso, com mínimo, máximo e valor) e o "12 de 45" embaixo.
+- **O resumo é um cartão com faixa de 4:** verde se tudo entrou, dourada
+  se algumas falharam, vermelha se nenhuma entrou. O dourado só preenche
+  a faixa.
+- **Os botões respondem ao toque** numa `View` de dentro; o `Pressable`
+  guarda os 48.
+
+### Testes
+
+`importar-tela.test.tsx`: as etapas em cada fase, o campo com o foco e o
+erro no aviso, a prévia no cartão com as linhas finas e a caixa de
+marcar, a barra com o valor, a faixa de cada resultado e os 48 dos
+botões.
