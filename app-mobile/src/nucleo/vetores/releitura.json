@@ -22,9 +22,7 @@
       "last_chapter": 327,
       "first_chapter": null,
       "releituras": [],
-      "finalizacoes": [
-        "2026-05-01T20:00:00.000Z"
-      ],
+      "finalizacoes": ["2026-05-01T20:00:00.000Z"],
       "created_at": "2026-01-02T10:00:00.000Z"
     },
     "aMao": {
@@ -56,12 +54,8 @@
       "chapter": 3,
       "last_chapter": 16,
       "first_chapter": null,
-      "releituras": [
-        "2026-03-01T21:00:00.000Z"
-      ],
-      "finalizacoes": [
-        "2026-02-20T22:00:00.000Z"
-      ],
+      "releituras": ["2026-03-01T21:00:00.000Z"],
+      "finalizacoes": ["2026-02-20T22:00:00.000Z"],
       "created_at": "2026-02-01T10:00:00.000Z"
     },
     "doCinco": {
@@ -88,13 +82,7 @@
       "status": "lendo",
       "chapter": 0,
       "last_chapter": 10,
-      "releituras": [
-        "",
-        3,
-        "2026-04-01T00:00:00.000Z",
-        null,
-        "  "
-      ],
+      "releituras": ["", 3, "2026-04-01T00:00:00.000Z", null, "  "],
       "finalizacoes": "não é lista",
       "created_at": "data ruim"
     },
@@ -318,9 +306,7 @@
       "chapter": 5,
       "last_chapter": null,
       "first_chapter": null,
-      "releituras": [
-        "2025-01-01T10:00:00.000Z"
-      ],
+      "releituras": ["2025-01-01T10:00:00.000Z"],
       "finalizacoes": [],
       "created_at": "2026-08-06T10:00:00.000Z"
     },
@@ -342,14 +328,8 @@
       "chapter": 2,
       "last_chapter": 20,
       "first_chapter": null,
-      "releituras": [
-        "2026-04-01T10:00:00.000Z",
-        "2026-06-01T10:00:00.000Z"
-      ],
-      "finalizacoes": [
-        "2026-03-20T10:00:00.000Z",
-        "2026-05-20T10:00:00.000Z"
-      ],
+      "releituras": ["2026-04-01T10:00:00.000Z", "2026-06-01T10:00:00.000Z"],
+      "finalizacoes": ["2026-03-20T10:00:00.000Z", "2026-05-20T10:00:00.000Z"],
       "created_at": "2026-03-01T10:00:00.000Z"
     },
     "saiuMais": {
@@ -360,9 +340,7 @@
       "last_chapter": 110,
       "first_chapter": null,
       "releituras": [],
-      "finalizacoes": [
-        "2026-07-07T10:00:00.000Z"
-      ],
+      "finalizacoes": ["2026-07-07T10:00:00.000Z"],
       "created_at": "2026-01-01T10:00:00.000Z"
     }
   },
@@ -380,9 +358,7 @@
       "reler": {
         "chapter": 0,
         "status": "lendo",
-        "releituras": [
-          "2026-10-01T15:00:00.000Z"
-        ]
+        "releituras": ["2026-10-01T15:00:00.000Z"]
       },
       "semCarimbo": {
         "status": "lendo",
@@ -392,9 +368,7 @@
     "noFim": {
       "datasDeReleitura": [],
       "vezesRelida": 0,
-      "datasDeFim": [
-        "2026-05-01T20:00:00.000Z"
-      ],
+      "datasDeFim": ["2026-05-01T20:00:00.000Z"],
       "leituraAtual": 1,
       "seloDeReleitura": null,
       "capTravado": true,
@@ -404,15 +378,11 @@
       "reler": {
         "chapter": 0,
         "status": "lendo",
-        "releituras": [
-          "2026-10-01T15:00:00.000Z"
-        ]
+        "releituras": ["2026-10-01T15:00:00.000Z"]
       },
       "semCarimbo": {
         "status": "lendo",
-        "finalizacoes": [
-          "2026-05-01T20:00:00.000Z"
-        ]
+        "finalizacoes": ["2026-05-01T20:00:00.000Z"]
       }
     },
     "aMao": {
@@ -428,9 +398,7 @@
       "reler": {
         "chapter": 0,
         "status": "lendo",
-        "releituras": [
-          "2026-10-01T15:00:00.000Z"
-        ]
+        "releituras": ["2026-10-01T15:00:00.000Z"]
       },
       "semCarimbo": {
         "status": "lendo",
@@ -450,9 +418,7 @@
       "reler": {
         "chapter": 0,
         "status": "lendo",
-        "releituras": [
-          "2026-10-01T15:00:00.000Z"
-        ]
+        "releituras": ["2026-10-01T15:00:00.000Z"]
       },
       "semCarimbo": {
         "status": "lendo",
@@ -460,13 +426,9 @@
       }
     },
     "dorama": {
-      "datasDeReleitura": [
-        "2026-03-01T21:00:00.000Z"
-      ],
+      "datasDeReleitura": ["2026-03-01T21:00:00.000Z"],
       "vezesRelida": 1,
-      "datasDeFim": [
-        "2026-02-20T22:00:00.000Z"
-      ],
+      "datasDeFim": ["2026-02-20T22:00:00.000Z"],
       "leituraAtual": 2,
       "seloDeReleitura": "2ª vez",
       "capTravado": false,
@@ -476,16 +438,11 @@
       "reler": {
         "chapter": 0,
         "status": "lendo",
-        "releituras": [
-          "2026-03-01T21:00:00.000Z",
-          "2026-10-01T15:00:00.000Z"
-        ]
+        "releituras": ["2026-03-01T21:00:00.000Z", "2026-10-01T15:00:00.000Z"]
       },
       "semCarimbo": {
         "status": "lendo",
-        "finalizacoes": [
-          "2026-02-20T22:00:00.000Z"
-        ]
+        "finalizacoes": ["2026-02-20T22:00:00.000Z"]
       }
     },
     "doCinco": {
@@ -501,9 +458,7 @@
       "reler": {
         "chapter": 4,
         "status": "lendo",
-        "releituras": [
-          "2026-10-01T15:00:00.000Z"
-        ]
+        "releituras": ["2026-10-01T15:00:00.000Z"]
       },
       "semCarimbo": {
         "status": "lendo",
@@ -523,9 +478,7 @@
       "reler": {
         "chapter": 0,
         "status": "lendo",
-        "releituras": [
-          "2026-10-01T15:00:00.000Z"
-        ]
+        "releituras": ["2026-10-01T15:00:00.000Z"]
       },
       "semCarimbo": {
         "status": "lendo",
@@ -533,9 +486,7 @@
       }
     },
     "lixo": {
-      "datasDeReleitura": [
-        "2026-04-01T00:00:00.000Z"
-      ],
+      "datasDeReleitura": ["2026-04-01T00:00:00.000Z"],
       "vezesRelida": 1,
       "datasDeFim": [],
       "leituraAtual": 2,
@@ -547,10 +498,7 @@
       "reler": {
         "chapter": 0,
         "status": "lendo",
-        "releituras": [
-          "2026-04-01T00:00:00.000Z",
-          "2026-10-01T15:00:00.000Z"
-        ]
+        "releituras": ["2026-04-01T00:00:00.000Z", "2026-10-01T15:00:00.000Z"]
       },
       "semCarimbo": {
         "status": "lendo",
@@ -982,9 +930,7 @@
       }
     },
     "restaurada": {
-      "datasDeReleitura": [
-        "2025-01-01T10:00:00.000Z"
-      ],
+      "datasDeReleitura": ["2025-01-01T10:00:00.000Z"],
       "vezesRelida": 1,
       "datasDeFim": [],
       "leituraAtual": 2,
@@ -996,10 +942,7 @@
       "reler": {
         "chapter": 0,
         "status": "lendo",
-        "releituras": [
-          "2025-01-01T10:00:00.000Z",
-          "2026-10-01T15:00:00.000Z"
-        ]
+        "releituras": ["2025-01-01T10:00:00.000Z", "2026-10-01T15:00:00.000Z"]
       },
       "semCarimbo": {
         "status": "lendo",
@@ -1019,9 +962,7 @@
       "reler": {
         "chapter": 0,
         "status": "lendo",
-        "releituras": [
-          "2026-10-01T15:00:00.000Z"
-        ]
+        "releituras": ["2026-10-01T15:00:00.000Z"]
       },
       "semCarimbo": {
         "status": "lendo",
@@ -1029,15 +970,9 @@
       }
     },
     "relidaDuas": {
-      "datasDeReleitura": [
-        "2026-04-01T10:00:00.000Z",
-        "2026-06-01T10:00:00.000Z"
-      ],
+      "datasDeReleitura": ["2026-04-01T10:00:00.000Z", "2026-06-01T10:00:00.000Z"],
       "vezesRelida": 2,
-      "datasDeFim": [
-        "2026-03-20T10:00:00.000Z",
-        "2026-05-20T10:00:00.000Z"
-      ],
+      "datasDeFim": ["2026-03-20T10:00:00.000Z", "2026-05-20T10:00:00.000Z"],
       "leituraAtual": 3,
       "seloDeReleitura": "3ª vez",
       "capTravado": false,
@@ -1055,18 +990,13 @@
       },
       "semCarimbo": {
         "status": "lendo",
-        "finalizacoes": [
-          "2026-03-20T10:00:00.000Z",
-          "2026-05-20T10:00:00.000Z"
-        ]
+        "finalizacoes": ["2026-03-20T10:00:00.000Z", "2026-05-20T10:00:00.000Z"]
       }
     },
     "saiuMais": {
       "datasDeReleitura": [],
       "vezesRelida": 0,
-      "datasDeFim": [
-        "2026-07-07T10:00:00.000Z"
-      ],
+      "datasDeFim": ["2026-07-07T10:00:00.000Z"],
       "leituraAtual": 1,
       "seloDeReleitura": null,
       "capTravado": true,
@@ -1076,15 +1006,11 @@
       "reler": {
         "chapter": 0,
         "status": "lendo",
-        "releituras": [
-          "2026-10-01T15:00:00.000Z"
-        ]
+        "releituras": ["2026-10-01T15:00:00.000Z"]
       },
       "semCarimbo": {
         "status": "lendo",
-        "finalizacoes": [
-          "2026-07-07T10:00:00.000Z"
-        ]
+        "finalizacoes": ["2026-07-07T10:00:00.000Z"]
       }
     }
   },
@@ -1233,9 +1159,7 @@
       },
       "saida": {
         "status": "finalizado",
-        "finalizacoes": [
-          "2026-10-01T15:00:00.000Z"
-        ]
+        "finalizacoes": ["2026-10-01T15:00:00.000Z"]
       }
     },
     {
@@ -1374,9 +1298,7 @@
       },
       "saida": {
         "status": "finalizado",
-        "finalizacoes": [
-          "2026-10-01T15:00:00.000Z"
-        ]
+        "finalizacoes": ["2026-10-01T15:00:00.000Z"]
       }
     },
     {
@@ -1388,9 +1310,7 @@
       "saida": {
         "status": "finalizado",
         "chapter": 375,
-        "finalizacoes": [
-          "2026-10-01T15:00:00.000Z"
-        ]
+        "finalizacoes": ["2026-10-01T15:00:00.000Z"]
       }
     },
     {
@@ -1475,9 +1395,7 @@
       "travado": false,
       "saida": {
         "status": "finalizado",
-        "finalizacoes": [
-          "2026-10-01T15:00:00.000Z"
-        ],
+        "finalizacoes": ["2026-10-01T15:00:00.000Z"],
         "chapter": 375
       }
     },
@@ -1503,9 +1421,7 @@
       "travado": false,
       "saida": {
         "status": "finalizado",
-        "finalizacoes": [
-          "2026-10-01T15:00:00.000Z"
-        ],
+        "finalizacoes": ["2026-10-01T15:00:00.000Z"],
         "chapter": 1
       }
     },

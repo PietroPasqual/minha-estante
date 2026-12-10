@@ -50,10 +50,25 @@
 //  deles; somar e decidir o que fazer com os especiais continua sendo do
 //  lib/trakt.js.
 //
+//  MODO EPISÓDIO (`modo: "episodio"`, `titulo`, e opcionais `temporada`
+//  e `episodio`)
+//  A busca reversa do "Assistindo": a Netflix e o Crunchyroll publicam o
+//  título do episódio sem o nome da série, e o TMDB não tem
+//  `/search/episode`. O Trakt tem. Só é chamado quando o índice global
+//  `midias_episodios` (buscar-tmdb, modo `reversa`) não conhece o
+//  episódio; o app confirma cada série sugerida na temporada oficial do
+//  TMDB antes de acreditar nela. Limite e cache próprios — não gasta a
+//  cota da importação.
+//
 //  O porteiro (método, tamanho, limite, cache) mora em
 //  _compartilhado/porteiro.ts, que é onde ele tem teste.
 // ============================================================
 
+import {
+  candidatosDoTrakt,
+  chaveDoPedidoDeEpisodio,
+  pedidoDeEpisodio,
+} from "../_compartilhado/episodios.ts";
 import {
   criarCache,
   criarLimite,
@@ -79,6 +94,11 @@ const permitir = criarLimite({ janelaMs: JANELA_MS, maximo: 6 });
 // e pedir de novo — e é curto o bastante para quem marcou um episódio no
 // Trakt e quer importar já com ele.
 const cache = criarCache<unknown>({ ttlMs: 5 * 60_000 });
+
+// Modo episódio: sai de um episódio terminado, não de digitação. Vinte
+// por minuto e seis horas de cache — título de episódio não muda de série.
+const permitirEpisodio = criarLimite({ janelaMs: JANELA_MS, maximo: 20 });
+const cacheEpisodio = criarCache<unknown>({ ttlMs: 6 * 60 * 60_000 });
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -191,32 +211,69 @@ const daListaOuNota = (item: any) => ({
   movie: item?.movie ? filme(item.movie) : null,
 });
 
+// ---------- a busca reversa de episódio ----------
+async function buscarEpisodio(chave: string, dados: Record<string, unknown>) {
+  const pedido = pedidoDeEpisodio(dados);
+  if ("invalido" in pedido) return json({ erro: "pedido inválido" }, 400);
+  if (pedido.tituloNorm.length < 2) return json({ candidatos: [] });
+
+  const chaveDoCache = chaveDoPedidoDeEpisodio(pedido);
+  const naMemoria = cacheEpisodio.ler(chaveDoCache);
+  if (naMemoria !== undefined) return json(naMemoria);
+
+  const r = await fetch(
+    `${API}/search/episode?query=${encodeURIComponent(pedido.titulo)}&extended=full&limit=10`,
+    { headers: CABECALHOS(chave) }
+  );
+  if (r.status === 429) return json({ limite: true }, 429);
+  if (!r.ok) return erroDaFonte(CORS);
+
+  const saida = { candidatos: candidatosDoTrakt(await r.json()) };
+  cacheEpisodio.gravar(chaveDoCache, saida);
+  return json(saida);
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
 
   const metodoRuim = recusarMetodo(req, ["GET", "POST", "OPTIONS"], CORS);
   if (metodoRuim) return metodoRuim;
 
-  if (!permitir(identificarChamador(req))) return recusarExcesso(CORS, JANELA_MS);
-
-  const chave = Deno.env.get("TRAKT_CLIENT_ID");
-  // Resposta explícita, e não erro: a tela precisa distinguir "esse @ não
-  // existe" de "esta fonte não está configurada" para não mandar a pessoa
-  // conferir um nome que está certo.
-  if (!chave) return json({ semChave: true });
+  const chamador = identificarChamador(req);
 
   try {
     // O app chama por POST; o GET existe para conferir com `curl`, pelo
     // mesmo porteiro e com a mesma chave do lado de cá.
-    let bruto: unknown;
+    let dados: Record<string, unknown>;
     if (req.method === "GET") {
-      bruto = new URL(req.url).searchParams.get("usuario");
+      const q = new URL(req.url).searchParams;
+      dados = {
+        usuario: q.get("usuario"),
+        modo: q.get("modo"),
+        titulo: q.get("titulo"),
+        temporada: q.get("temporada"),
+        episodio: q.get("episodio"),
+      };
     } else {
       const corpo = await lerCorpo(req);
       if ("excedeu" in corpo) return json({ erro: "pedido grande demais" }, 413);
-      bruto = corpo.dados.usuario;
+      dados = corpo.dados;
     }
 
+    const modoEpisodio = dados.modo === "episodio";
+    if (!(modoEpisodio ? permitirEpisodio : permitir)(chamador)) {
+      return recusarExcesso(CORS, JANELA_MS);
+    }
+
+    const chave = Deno.env.get("TRAKT_CLIENT_ID");
+    // Resposta explícita, e não erro: a tela precisa distinguir "esse @ não
+    // existe" de "esta fonte não está configurada" para não mandar a pessoa
+    // conferir um nome que está certo.
+    if (!chave) return json({ semChave: true });
+
+    if (modoEpisodio) return await buscarEpisodio(chave, dados);
+
+    const bruto = dados.usuario;
     const usuario = usuarioDoPedido(bruto);
     if (!usuario) return json({ erro: "usuário inválido" }, 400);
 

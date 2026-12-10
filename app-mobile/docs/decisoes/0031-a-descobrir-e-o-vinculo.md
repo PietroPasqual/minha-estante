@@ -135,3 +135,27 @@ estado do mesmo quadro — e saiu.
 - O vínculo depende da Edge Function e das fontes dela; quando falham, a
   obra salva sem vínculo e ninguém vê erro (de propósito, como na web). O
   app registra um aviso no log, sem dado da obra.
+
+## Complemento: o rodapé fixo, as notas e o carregamento (Fase 2, passo 4, 09/12)
+
+- **"Fechar" e o botão de adicionar ficam num rodapé fixo**, fora da
+  rolagem, com uma linha fina em cima. Antes eles rolavam junto com a
+  sinopse: depois do "Ler mais", a pessoa precisava rolar até o fim para
+  fechar ou adicionar. A folha continua com no máximo 85% da altura, e só
+  o miolo rola. O "Fechar" fica mais claro sob o dedo.
+- **Cada nota é um selo** no amarelo das notas (`badgeRatingBg` com
+  `badgeRatingInk`, um par que já passa AA nos dois temas), com o mesmo
+  texto que diz de onde a nota veio.
+- **O carregamento são três linhas de esqueleto** no lugar da sinopse, e
+  não mais "carregando detalhes…" escrito. A frase continua como nome
+  acessível do conjunto.
+- **A folha não ganhou a alça no topo**, que a proposta pedia. A alça
+  promete arrastar para fechar, e a folha não faz isso: fecha pelo
+  "Fechar", pelo voltar ou tocando fora.
+
+### Testes
+
+`descobrir-tela.test.tsx`: as notas com o fundo e a tinta do selo; três
+esqueletos com o nome "carregando detalhes…" (o teste que procurava a
+frase escrita passa a procurá-la pelo nome); o rodapé fora da rolagem,
+com "Fechar" e o botão de adicionar, mesmo com a sinopse inteira.

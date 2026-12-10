@@ -81,10 +81,7 @@
         {
           "tipo": "pasta",
           "serie": "Berserk",
-          "membros": [
-            "a",
-            "b"
-          ]
+          "membros": ["a", "b"]
         }
       ]
     },
@@ -124,10 +121,7 @@
         {
           "tipo": "pasta",
           "serie": "Monster",
-          "membros": [
-            "b",
-            "d"
-          ]
+          "membros": ["b", "d"]
         },
         {
           "tipo": "obra",
@@ -173,19 +167,12 @@
         {
           "tipo": "pasta",
           "serie": "Fate",
-          "membros": [
-            "a",
-            "c",
-            "e"
-          ]
+          "membros": ["a", "c", "e"]
         },
         {
           "tipo": "pasta",
           "serie": "Monster",
-          "membros": [
-            "b",
-            "d"
-          ]
+          "membros": ["b", "d"]
         }
       ]
     },
@@ -221,10 +208,7 @@
         {
           "tipo": "pasta",
           "serie": "Fate",
-          "membros": [
-            "a",
-            "d"
-          ]
+          "membros": ["a", "d"]
         },
         {
           "tipo": "obra",

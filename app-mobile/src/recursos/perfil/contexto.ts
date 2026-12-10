@@ -2,6 +2,7 @@ import { selecao } from "@/dados/esquema";
 import { obterCliente } from "@/dados/supabase";
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import type { LinhaLocal } from "@/recursos/leituras/repositorio";
+import type { ClienteDeFotos } from "@/recursos/perfil/fotos";
 import type { ClienteDaConta, RespostaDoBanco } from "@/recursos/perfil/conta";
 import type { FonteDoPerfil, Resposta } from "@/recursos/perfil/servico";
 import { registrar } from "@/seguranca/logger";
@@ -38,6 +39,17 @@ export function fusoDoAparelho(): string {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   } catch {
     return "UTC";
+  }
+}
+
+// Os metadados do login (nome e @nick escolhidos no cadastro).
+export async function metadadosDoLogin(): Promise<Record<string, unknown> | null> {
+  try {
+    const { data } = await obterCliente().auth.getSession();
+    return (data.session?.user.user_metadata as Record<string, unknown> | undefined) ?? null;
+  } catch (erro) {
+    registrar.aviso("não deu para ler os metadados da sessão", erro);
+    return null;
   }
 }
 
@@ -103,11 +115,12 @@ export function clienteDaConta(): ClienteDaConta {
         .select(colunas)
         .eq("user_id", userId)
         .maybeSingle()) as RespostaDoBanco,
+    // `upsert`, como o `salvarPerfil` da web: a linha nasce no primeiro salvar.
+    // Numa linha que já existe, só as colunas enviadas mudam.
     gravarConta: async (userId, campos, colunas) =>
       (await cliente
         .from("perfis")
-        .update(campos)
-        .eq("user_id", userId)
+        .upsert({ ...campos, user_id: userId }, { onConflict: "user_id" })
         .select(colunas)
         .maybeSingle()) as RespostaDoBanco,
     nickDisponivel: async (nick) => {
@@ -140,5 +153,48 @@ export async function cedidasDaConta(userId: string): Promise<string[]> {
   } catch (erro) {
     registrar.aviso("não deu para ler as molduras de presente", erro);
     return [];
+  }
+}
+
+// ---------- o cliente das fotos (Storage + a linha de `perfis`) ----------
+// `update` e não `upsert`: a linha já existe (`garantirPerfil`), e a foto não
+// pode criar perfil sem nome.
+export function clienteDeFotos(): ClienteDeFotos {
+  const cliente = obterCliente();
+  return {
+    lerBytes: async (uri) => (await fetch(uri)).arrayBuffer(),
+    enviar: async (balde, caminho, bytes, tipo) =>
+      cliente.storage
+        .from(balde)
+        .upload(caminho, bytes, { cacheControl: "3600", upsert: false, contentType: tipo }),
+    urlPublica: (balde, caminho) =>
+      cliente.storage.from(balde).getPublicUrl(caminho).data.publicUrl,
+    listar: async (balde, pasta) => {
+      const { data } = await cliente.storage.from(balde).list(pasta);
+      return (data ?? []).map((f) => f.name);
+    },
+    remover: (balde, caminhos) => cliente.storage.from(balde).remove(caminhos),
+    gravar: async (userId, campo, url) =>
+      (await cliente
+        .from("perfis")
+        .update({ [campo]: url })
+        .eq("user_id", userId)
+        .select("user_id")
+        .maybeSingle()) as { error: { code?: string } | null; data: unknown },
+  };
+}
+
+// O banner não faz parte do `PerfilDaTela`; a tela de personalizar o lê daqui.
+export async function lerBanner(userId: string): Promise<string | null> {
+  try {
+    const { data } = await obterCliente()
+      .from("perfis")
+      .select("banner_url")
+      .eq("user_id", userId)
+      .maybeSingle();
+    const u = (data as { banner_url?: unknown } | null)?.banner_url;
+    return typeof u === "string" && u.startsWith("https://") ? u : null;
+  } catch {
+    return null;
   }
 }

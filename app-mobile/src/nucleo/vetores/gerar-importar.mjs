@@ -65,8 +65,14 @@ const base = {
 };
 const entradas = [
   { nome: "completa", e: base },
-  { nome: "terminou lá sem contar episódio", e: { ...base, statusExterno: "COMPLETED", progresso: 0 } },
-  { nome: "terminou e o total é desconhecido", e: { ...base, statusExterno: "COMPLETED", progresso: 0, total: 0 } },
+  {
+    nome: "terminou lá sem contar episódio",
+    e: { ...base, statusExterno: "COMPLETED", progresso: 0 },
+  },
+  {
+    nome: "terminou e o total é desconhecido",
+    e: { ...base, statusExterno: "COMPLETED", progresso: 0, total: 0 },
+  },
   { nome: "progresso passa do total", e: { ...base, progresso: 412 } },
   { nome: "progresso e total quebrados", e: { ...base, progresso: "12.7", total: "abc" } },
   { nome: "negativo e nulo", e: { ...base, progresso: -3, total: null } },
@@ -80,12 +86,20 @@ const entradas = [
   { nome: "anotação só espaço", e: { ...base, notas: "   " } },
   { nome: "sem tipo", e: { ...base, tipo: undefined } },
   { nome: "abandonada", e: { ...base, statusExterno: "DROPPED", progresso: 0 } },
-  { nome: "gêneros repetidos e desconhecidos", e: { ...base, generos: ["Action", "Ação", "Dark Fantasy", ""] } },
+  {
+    nome: "gêneros repetidos e desconhecidos",
+    e: { ...base, generos: ["Action", "Ação", "Dark Fantasy", ""] },
+  },
   { nome: "sem gêneros", e: { ...base, generos: undefined } },
   { nome: "título com espaço", e: { ...base, titulo: "  Berserk  " } },
   { nome: "sem título", e: { ...base, titulo: "" } },
   { nome: "nada", e: null },
-].map(({ nome, e }) => ({ nome, entrada: e, obra: obraDeEntrada(e), chaves: e ? chavesDaEntrada(e) : [] }));
+].map(({ nome, e }) => ({
+  nome,
+  entrada: e,
+  obra: obraDeEntrada(e),
+  chaves: e ? chavesDaEntrada(e) : [],
+}));
 
 // ---------- a prévia ----------
 const estante = [

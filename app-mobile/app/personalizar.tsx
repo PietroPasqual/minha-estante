@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 
 import { Avatar } from "@/componentes/Avatar";
+import { BotoesDeImagem, SEM_PERMISSAO_DA_CAMERA } from "@/componentes/BotoesDeImagem";
 import { AvisoDoFormulario, BotaoDeAcao, Campo } from "@/componentes/Formulario";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
@@ -31,9 +32,13 @@ import {
   type ContextoDaMoldura,
 } from "@/recursos/molduras/catalogo";
 import { guardarAparencia } from "@/recursos/perfil/aparencia";
+import { tirarFoto, trocarFoto, type CampoDeFoto } from "@/recursos/perfil/fotos";
+import { escolherImagem, type Origem } from "@/recursos/perfil/seletor";
 import {
   cedidasDaConta,
+  clienteDeFotos,
   fonteDoPerfil,
+  lerBanner,
   leiturasDoPerfil,
   nomeDaSessao,
 } from "@/recursos/perfil/contexto";
@@ -51,9 +56,12 @@ import { registrar } from "@/seguranca/logger";
 // ---------- personalizar: a moldura, as cores e o status (Passo 16o, ADR 0069) ----------
 // Os cartões "Foto e moldura" e "Ao lado do seu nome" das Configurações
 // do site, numa tela. Cada toque grava na hora, como lá: a prévia no alto
-// é o que os outros veem. A foto e o banner continuam no site (subir
-// imagem pede o armazenamento, que o app ainda não usa).
-type Aviso = { texto: string; erro: boolean; onde: "moldura" | "cores" | "status" } | null;
+// é o que os outros veem. A foto e o banner sobem da galeria ou da câmera.
+type Aviso = {
+  texto: string;
+  erro: boolean;
+  onde: "moldura" | "cores" | "status" | "foto" | "banner";
+} | null;
 
 export default function Personalizar() {
   const { cor, nome: tema } = useTema();
@@ -65,6 +73,7 @@ export default function Personalizar() {
   const [cedidas, setCedidas] = useState<string[]>([]);
   const [recentes, setRecentes] = useState<LinhaLocal[]>([]);
   const [salvando, setSalvando] = useState(false);
+  const [banner, setBanner] = useState<string | null>(null);
   const [aviso, setAviso] = useState<Aviso>(null);
   const [emoji, setEmoji] = useState("");
   const [texto, setTexto] = useState("");
@@ -90,13 +99,14 @@ export default function Personalizar() {
         } else {
           setSemPerfil(
             r.origem === "servidor"
-              ? "O seu perfil ainda não existe no servidor: ele nasce na primeira vez que você o salva na web."
+              ? "O seu perfil ainda está sendo criado. Confira a internet e volte em instantes."
               : "Para personalizar, o app precisa falar com o servidor. Confira a internet e volte."
           );
         }
       });
       void cedidasDaConta(userId).then((c) => viva && setCedidas(c));
       void nomeDaSessao().then((n) => viva && setNomeDoLogin(n));
+      void lerBanner(userId).then((b) => viva && setBanner(b));
       void leiturasDoPerfil(userId).then((l) => viva && setRecentes(l));
       return () => {
         viva = false;
@@ -128,6 +138,63 @@ export default function Personalizar() {
       emCurso.current = false;
       setSalvando(false);
     }
+  };
+
+  // Escolhe no aparelho, sobe, e só então troca o que a tela mostra.
+  const trocarImagem = async (campo: CampoDeFoto, origem: Origem) => {
+    if (!userId || !perfil || emCurso.current) return;
+    const onde = campo === "avatar_url" ? "foto" : "banner";
+    emCurso.current = true;
+    setSalvando(true);
+    setAviso(null);
+    try {
+      const e = await escolherImagem(origem, campo === "avatar_url" ? [1, 1] : [3, 1]);
+      if (e.estado === "cancelada") return;
+      if (e.estado === "sem-permissao") {
+        setAviso({ texto: SEM_PERMISSAO_DA_CAMERA, erro: true, onde });
+        return;
+      }
+      const r = await trocarFoto(clienteDeFotos(), campo, userId, e.imagem);
+      if (r.estado === "erro") {
+        setAviso({ texto: r.mensagem, erro: true, onde });
+        return;
+      }
+      aplicarImagem(campo, r.url, onde === "foto" ? "Foto atualizada." : "Banner atualizado.");
+    } catch (e) {
+      registrar.aviso("não deu para trocar a imagem do perfil", e);
+      setAviso({ texto: "Não foi possível trocar a imagem. Tente de novo.", erro: true, onde });
+    } finally {
+      emCurso.current = false;
+      setSalvando(false);
+    }
+  };
+
+  const tirarImagem = async (campo: CampoDeFoto) => {
+    if (!userId || !perfil || emCurso.current) return;
+    const onde = campo === "avatar_url" ? "foto" : "banner";
+    emCurso.current = true;
+    setSalvando(true);
+    setAviso(null);
+    try {
+      const r = await tirarFoto(clienteDeFotos(), campo, userId);
+      if (r.estado === "erro") setAviso({ texto: r.mensagem, erro: true, onde });
+      else aplicarImagem(campo, null, onde === "foto" ? "Foto tirada." : "Banner tirado.");
+    } finally {
+      emCurso.current = false;
+      setSalvando(false);
+    }
+  };
+
+  const aplicarImagem = (campo: CampoDeFoto, url: string | null, texto: string) => {
+    if (!userId || !perfil) return;
+    if (campo === "banner_url") setBanner(url);
+    else {
+      const novo = { ...perfil, foto: url };
+      setPerfil(novo);
+      guardarAparencia(userId, { origem: "servidor", perfil: novo });
+    }
+    void Haptics.selectionAsync();
+    setAviso({ texto, erro: false, onde: campo === "avatar_url" ? "foto" : "banner" });
   };
 
   const fraco = { fontSize: tipografia.meta.tamanho, lineHeight: 20, color: cor.muted };
@@ -207,7 +274,7 @@ export default function Personalizar() {
         }}
       >
         <View style={{ margin: perfil.moldura ? 19 : 0 }}>
-          <Avatar tamanho={76} nome={nome} aparencia={perfil} animar espessura={borda.enfase} />
+          <Avatar tamanho={76} nome={nome} aparencia={perfil} espessura={borda.enfase} />
         </View>
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={{ fontFamily: familias.display, fontSize: 24, color: cor.ink }}>{nome}</Text>
@@ -221,6 +288,39 @@ export default function Personalizar() {
           <Text style={fraco}>Assim os outros veem você.</Text>
         </View>
       </View>
+
+      {/* ---------- a foto e o banner ---------- */}
+      <TituloDeSecao>Foto e banner</TituloDeSecao>
+      <Text style={fraco}>Da galeria ou na hora, com recorte. JPG, PNG ou WebP, até 5 MB.</Text>
+      <BotoesDeImagem
+        desligado={salvando}
+        rotuloDaGaleria="Trocar a foto"
+        aoEscolher={(o) => void trocarImagem("avatar_url", o)}
+      />
+      {perfil.foto ? (
+        <Opcao
+          rotulo="Tirar a foto"
+          ligada={false}
+          desligada={salvando}
+          aoTocar={() => void tirarImagem("avatar_url")}
+        />
+      ) : null}
+      {avisoEm("foto")}
+      <Text style={fraco}>{banner ? "Você tem um banner." : "Sem banner."}</Text>
+      <BotoesDeImagem
+        desligado={salvando}
+        rotuloDaGaleria="Trocar o banner"
+        aoEscolher={(o) => void trocarImagem("banner_url", o)}
+      />
+      {banner ? (
+        <Opcao
+          rotulo="Tirar o banner"
+          ligada={false}
+          desligada={salvando}
+          aoTocar={() => void tirarImagem("banner_url")}
+        />
+      ) : null}
+      {avisoEm("banner")}
 
       {/* ---------- a moldura ---------- */}
       <TituloDeSecao>Moldura</TituloDeSecao>
@@ -429,7 +529,7 @@ function Opcao({
       {/* Sem limite de linhas: o fim da dica é o progresso ("1792/2500"), e
           num celular de 360 o limite de 3 cortava justo ele (Passo 16t). */}
       {detalhe ? (
-        <Text style={{ fontSize: 12, lineHeight: 16, color: cor.muted }}>{detalhe}</Text>
+        <Text style={{ fontSize: 13, lineHeight: 18, color: cor.muted }}>{detalhe}</Text>
       ) : null}
     </Pressable>
   );

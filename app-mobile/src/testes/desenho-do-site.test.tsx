@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, within } from "@testing-library/react-native";
-import { Image, StyleSheet, Text, type TextStyle, type ViewStyle } from "react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { Dimensions, Image, StyleSheet, Text, type TextStyle, type ViewStyle } from "react-native";
 import type { ReactTestInstance } from "react-test-renderer";
 
 import { BotaoQueroComecar } from "@/componentes/BotaoQueroComecar";
@@ -215,11 +215,11 @@ describe("o cartão da obra", () => {
     expect(screen.getByText("Série/TV · T2")).toBeTruthy();
     // o selo leva o ícone do tipo, como o `.badge` do site (Passo 16d)
     expect(screen.UNSAFE_getAllByType(IconeTV)).toHaveLength(1);
-    expect(screen.getByText("T2 · EP.")).toBeTruthy();
+    expect(screen.getByText("T2 · ep.")).toBeTruthy();
     screen.unmount();
     cartao(obra());
     expect(screen.queryByText(/Mangá/)).toBeNull();
-    expect(screen.getByText("CAP.")).toBeTruthy();
+    expect(screen.getByText("cap.")).toBeTruthy();
   });
 
   it("o capítulo vem em número grande, com o total ao lado", () => {
@@ -254,6 +254,65 @@ describe("o cartão da obra", () => {
     expect(estilo.fontFamily).toBe(familias.marca);
     expect(estilo.textTransform).toBe("uppercase");
     expect(nome.props.numberOfLines).toBe(2);
+  });
+
+  it("a capa abre a obra no toque, e o leitor de tela só ouve um 'Abrir'", () => {
+    const aoAbrir = jest.fn();
+    comTema(
+      <CartaoDaObra
+        obra={obra()}
+        aoAbrir={aoAbrir}
+        aoAvancar={jest.fn()}
+        aoReler={jest.fn()}
+        aoFavoritar={jest.fn()}
+      />
+    );
+    expect(screen.queryByTestId("capa-do-cartao")).toBeNull();
+    fireEvent.press(screen.getByTestId("capa-do-cartao", { includeHiddenElements: true }));
+    expect(aoAbrir).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByRole("button", { name: /^Abrir Berserk/ })).toHaveLength(1);
+  });
+
+  it("a capa é 80x118, e 60x88 abaixo de 360 de largura", () => {
+    const tamanho = () => {
+      const { largura, altura } = screen.UNSAFE_getByType(Capa).props;
+      return [largura, altura];
+    };
+    const janela = Dimensions.get("window");
+    cartao(obra());
+    expect(tamanho()).toEqual([80, 118]);
+    screen.unmount();
+    act(() => Dimensions.set({ window: { ...janela, width: 320 } }));
+    try {
+      cartao(obra());
+      expect(tamanho()).toEqual([60, 88]);
+    } finally {
+      act(() => Dimensions.set({ window: janela }));
+    }
+  });
+
+  it("com o status na fileira, vão até dois selos; sem ele, até três", () => {
+    const serie = obra({ tipo: "serie", temporada: 2, lastChapter: 8, chapter: 3 });
+    const montar = (ocultarStatus: boolean) =>
+      comTema(
+        <CartaoDaObra
+          obra={serie}
+          novos={2}
+          aoAbrir={jest.fn()}
+          aoAvancar={jest.fn()}
+          aoReler={jest.fn()}
+          aoFavoritar={jest.fn()}
+          ocultarStatus={ocultarStatus}
+        />
+      );
+    montar(false);
+    expect(screen.getByText("Vendo")).toBeTruthy();
+    expect(screen.getByText("Faltam 5")).toBeTruthy();
+    expect(screen.queryByText("Série/TV · T2")).toBeNull();
+    screen.unmount();
+    montar(true);
+    expect(screen.queryByText("Vendo")).toBeNull();
+    expect(screen.getByText("Série/TV · T2")).toBeTruthy();
   });
 });
 
@@ -356,15 +415,14 @@ describe("as molduras da Descobrir", () => {
     expect(StyleSheet.flatten(caixa?.props.style as ViewStyle).borderStyle).toBe("dashed");
   });
 
-  // O `.empty` do site (ADR 0074): a borda na tinta a 40% e o título no
-  // `.big display`, Anton em caixa alta.
-  it("a caixa vazia é a do site: título em Anton e caixa alta, borda na tinta a 40%", () => {
+  // O `.empty` do site (ADR 0074): a borda na tinta a 40%. O título é de
+  // seção, no Space Grotesk e sem caixa alta (ADR 0083).
+  it("a caixa vazia é a do site: título de seção, borda na tinta a 40%", () => {
     comTema(<CaixaVazia titulo="Ainda sem nada" texto="Quando houver, aparece aqui." />);
     const titulo = screen.getByRole("header", { name: "Ainda sem nada" });
-    expect(StyleSheet.flatten(titulo.props.style as TextStyle)).toMatchObject({
-      fontFamily: familias.marca,
-      textTransform: "uppercase",
-    });
+    const estilo = StyleSheet.flatten(titulo.props.style as TextStyle);
+    expect(estilo.fontFamily).toBe(familias.display);
+    expect(estilo.textTransform).toBeUndefined();
     expect(
       StyleSheet.flatten(screen.getByTestId("caixa-vazia").props.style as ViewStyle).borderColor
     ).toBe(tom(cores.claro.ink, 0.4));
@@ -374,6 +432,27 @@ describe("as molduras da Descobrir", () => {
     comTema(<CaixaVazia titulo="Nada encontrado" texto="Tente outra busca." rosto="(・_・?)" />);
     expect(screen.getByText("(・_・?)", { includeHiddenElements: true })).toBeTruthy();
     expect(screen.queryByText("( ・_・)", { includeHiddenElements: true })).toBeNull();
+  });
+
+  it("o botão da caixa leva à próxima ação (ADR 0084)", () => {
+    const aoTocar = jest.fn();
+    comTema(
+      <CaixaVazia
+        titulo="Estante vazia"
+        texto="Adicione."
+        acao={{ rotulo: "Adicionar obra", aoTocar }}
+      />
+    );
+    fireEvent.press(screen.getByRole("button", { name: "Adicionar obra" }));
+    expect(aoTocar).toHaveBeenCalledTimes(1);
+  });
+
+  it("a caixa compacta não tem o rostinho e ocupa menos altura", () => {
+    comTema(<CaixaVazia compacta titulo="Ainda sem nada" texto="Aparece aqui." />);
+    expect(screen.queryByText("( ・_・)", { includeHiddenElements: true })).toBeNull();
+    const caixa = StyleSheet.flatten(screen.getByTestId("caixa-vazia").props.style as ViewStyle);
+    expect(caixa.paddingVertical).toBeLessThan(24);
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });
 
@@ -408,6 +487,19 @@ describe("o cartão chapado (ADR 0062)", () => {
     expect(caixa()).toMatchObject({
       backgroundColor: cores.claro.surface2,
       borderColor: cores.claro.red,
+    });
+  });
+
+  it("o discreto, para o que só informa, tem a borda de 1 no contorno (ADR 0078)", () => {
+    comTema(
+      <Cartao discreto>
+        <Text>Dentro</Text>
+      </Cartao>
+    );
+    expect(caixa()).toMatchObject({
+      backgroundColor: cores.claro.surface,
+      borderWidth: 1,
+      borderColor: cores.claro.contorno,
     });
   });
 });
@@ -483,5 +575,31 @@ describe("o chip escolhido", () => {
       flexGrow: 1,
       justifyContent: "center",
     });
+  });
+});
+
+describe("uma fonte para cada papel (ADR 0083)", () => {
+  it("os números grandes são o Archivo, como o resto do texto", () => {
+    expect(familias.contador).toBe(familias.corpoExtrabold);
+  });
+
+  it("o rótulo do capítulo no cartão é texto de apoio: 13, sem caixa alta", () => {
+    cartao(obra());
+    const estilo = StyleSheet.flatten(screen.getByText("cap.").props.style as TextStyle);
+    expect(estilo.fontSize).toBeGreaterThanOrEqual(13);
+    expect(estilo.textTransform).toBeUndefined();
+  });
+
+  it("a inicial da capa e o nome da lombada são Archivo", () => {
+    comTema(<Capa url={null} nome="Gigantes de Aço" largura={58} altura={84} />);
+    const inicial = screen.getByText("G", { includeHiddenElements: true });
+    expect(StyleSheet.flatten(inicial.props.style as TextStyle).fontFamily).toBe(
+      familias.corpoExtrabold
+    );
+    screen.unmount();
+    comTema(<Lombada obra={obra({ name: "Eleceed" })} aoAbrir={jest.fn()} />);
+    expect(
+      StyleSheet.flatten(screen.getByText("Eleceed").props.style as TextStyle).fontFamily
+    ).toBe(familias.corpoBold);
   });
 });

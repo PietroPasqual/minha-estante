@@ -24,7 +24,12 @@ const listas = {
   semPasta: [obra("a", null), obra("b", "")],
   sozinhaNaPasta: [obra("a", "Berserk"), obra("b", null)],
   duasJuntas: [obra("a", "Berserk"), obra("b", "Berserk")],
-  aPilhaEntraNaPrimeira: [obra("a", null), obra("b", "Monster"), obra("c", null), obra("d", "Monster")],
+  aPilhaEntraNaPrimeira: [
+    obra("a", null),
+    obra("b", "Monster"),
+    obra("c", null),
+    obra("d", "Monster"),
+  ],
   duasPastas: [
     obra("a", "Fate"),
     obra("b", "Monster"),
@@ -32,12 +37,7 @@ const listas = {
     obra("d", "Monster"),
     obra("e", "Fate"),
   ],
-  igualdadeExata: [
-    obra("a", "Fate"),
-    obra("b", "fate"),
-    obra("c", "Fate "),
-    obra("d", "Fate"),
-  ],
+  igualdadeExata: [obra("a", "Fate"), obra("b", "fate"), obra("c", "Fate "), obra("d", "Fate")],
   // Uma pasta chamada "constructor" (ou qualquer chave de Object.prototype)
   // NÃO entra aqui: a web estoura com ela — `porSerie` é um objeto literal,
   // e `porSerie["constructor"].push` não é função. O app usa um Map; o caso
@@ -70,7 +70,10 @@ const totais = [
     { tipo: "serie", chapter: 8 },
     { tipo: "filme", chapter: 120 },
   ],
-  [{ tipo: "desconhecido", chapter: 3 }, { tipo: null, chapter: "4" }],
+  [
+    { tipo: "desconhecido", chapter: 3 },
+    { tipo: null, chapter: "4" },
+  ],
 ].map((obras) => ({ obras, texto: totalLido(obras) }));
 
 const saida = {

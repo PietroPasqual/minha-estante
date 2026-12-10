@@ -4,6 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 
 import { Capa } from "@/componentes/Capa";
+import { BotoesDeImagem, SEM_PERMISSAO_DA_CAMERA } from "@/componentes/BotoesDeImagem";
+import { EscolherCapa } from "@/componentes/EscolherCapa";
+import { clienteDeFotos } from "@/recursos/perfil/contexto";
+import { enviarCapaDaObra } from "@/recursos/perfil/fotos";
+import { escolherImagem, type Origem } from "@/recursos/perfil/seletor";
 import { Chip } from "@/componentes/FiltrosDaEstante";
 import { IconeBusca, IconeTipo } from "@/componentes/Icones";
 import { Cartao } from "@/componentes/Cartao";
@@ -19,9 +24,10 @@ import {
   numeroDoCampo,
   type Formulario,
 } from "@/nucleo/edicao";
-import { aOferecer } from "@/nucleo/generos";
+import { aOferecer, chaveDeGenero } from "@/nucleo/generos";
 import type { Recusa } from "@/nucleo/limites";
-import { PUB } from "@/nucleo/publicacao";
+import { acrescentarTag, pastasDaEstante, tagsDaEstante } from "@/nucleo/novaObra";
+import { ehPublicacao, PUB } from "@/nucleo/publicacao";
 import { capTravado } from "@/nucleo/releitura";
 import { NOMES_DE_TIPO, TIPOS, tipoDe, type NomeDeTipo } from "@/nucleo/tipos";
 import {
@@ -59,6 +65,7 @@ export default function EditarObra() {
   const router = useRouter();
   const { cor } = useTema();
   const [obra, setObra] = useState<Obra | null>(null);
+  const [daEstante, setDaEstante] = useState<Obra[]>([]);
   const [f, setF] = useState<Formulario | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [recusa, setRecusa] = useState<Recusa | null>(null);
@@ -67,6 +74,8 @@ export default function EditarObra() {
   const [buscando, setBuscando] = useState<"total" | "volumes" | "sugestoes" | null>(null);
   const [sugestoes, setSugestoes] = useState<SugestaoComNota[] | null>(null);
   const [generos, setGeneros] = useState<string[]>([]);
+  const [enviandoCapa, setEnviandoCapa] = useState(false);
+  const [avisoDaCapa, setAvisoDaCapa] = useState<string | null>(null);
   // Qual pergunta ao catálogo está valendo: a resposta de uma busca
   // anterior (ou de antes de trocar o tipo) não escreve na tela de agora.
   const vez = useRef(0);
@@ -76,10 +85,15 @@ export default function EditarObra() {
     void (async () => {
       try {
         if (!userId || !id) return;
-        const achada = await (await obterRepositorio()).porId(userId, id);
+        const repo = await obterRepositorio();
+        const achada = await repo.porId(userId, id);
         if (!viva) return;
         setObra(achada);
         setF(achada ? formularioDe(achada) : null);
+        if (typeof repo.todas === "function") {
+          const lista = await repo.todas(userId).catch(() => []);
+          if (viva && Array.isArray(lista)) setDaEstante(lista);
+        }
       } catch (erro) {
         registrar.erro("não foi possível abrir a obra para editar", erro);
       } finally {
@@ -117,6 +131,31 @@ export default function EditarObra() {
     generos,
     f.tags.split(",").map((t) => t.trim())
   );
+  const chavesDoCatalogo = new Set(oferecidos.map(chaveDeGenero));
+  const suasTags = tagsDaEstante(
+    daEstante.filter((o) => o.id !== obra.id),
+    f.tags
+  ).filter((t) => !chavesDoCatalogo.has(chaveDeGenero(t)));
+  const tagsPrevia = [
+    ...new Set(
+      f.tags
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean)
+    ),
+  ];
+  const lidoAtual = lerFormulario(obra, f);
+  const alterado = "recusa" in lidoAtual || Object.keys(lidoAtual.campos).length > 0;
+  const desfazerAlteracoes = () => {
+    void Haptics.selectionAsync();
+    vez.current += 1;
+    setF(formularioDe(obra));
+    setRecusa(null);
+    setDica(null);
+    setSugestoes(null);
+    setGeneros([]);
+    setAvisoDaCapa(null);
+  };
   const erroDe = (campo: Recusa["campo"]) => (recusa?.campo === campo ? recusa.motivo : null);
 
   // ---------- trocar o tipo não carrega o campo do tipo anterior ----------
@@ -166,6 +205,31 @@ export default function EditarObra() {
         setDica("Não consegui vincular agora. A obra salva do mesmo jeito.");
       }
     });
+  };
+
+  // ---------- a capa do aparelho ----------
+  // Sobe para o balde `capas` e põe a URL no campo, como se tivesse sido
+  // colada: ela só vale quando a pessoa salva a obra.
+  const trocarCapa = async (origem: Origem) => {
+    if (!userId || enviandoCapa) return;
+    setAvisoDaCapa(null);
+    setEnviandoCapa(true);
+    try {
+      const e = await escolherImagem(origem, [2, 3]);
+      if (e.estado === "cancelada") return;
+      if (e.estado === "sem-permissao") {
+        setAvisoDaCapa(SEM_PERMISSAO_DA_CAMERA);
+        return;
+      }
+      const r = await enviarCapaDaObra(clienteDeFotos(), userId, e.imagem);
+      if (r.estado === "erro") setAvisoDaCapa(r.mensagem);
+      else mudar({ capa: r.url ?? "" });
+    } catch (erro) {
+      registrar.aviso("não deu para enviar a capa", erro);
+      setAvisoDaCapa("Não foi possível enviar a capa. Tente de novo.");
+    } finally {
+      setEnviandoCapa(false);
+    }
   };
 
   // ---------- buscar total e capa ----------
@@ -338,6 +402,13 @@ export default function EditarObra() {
           </>
         }
       >
+        <BotaoDeApoio
+          jeito="mais"
+          rotulo="Desfazer alterações"
+          desligado={!alterado || salvando}
+          aoTocar={desfazerAlteracoes}
+        />
+
         <TituloDeSecao>Tipo de mídia</TituloDeSecao>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.apertado }}>
           {NOMES_DE_TIPO.map((t) => (
@@ -439,12 +510,21 @@ export default function EditarObra() {
         </View>
 
         {tipo.temporadas ? (
-          <Numero
-            rotulo="Temporada (se esta entrada é uma só)"
-            valor={f.temporada}
-            aoMudar={(temporada) => mudar({ temporada })}
-            erro={erroDe("temporada")}
-          />
+          <View style={{ gap: espaco.respiro }}>
+            <Numero
+              rotulo="Temporada (se esta entrada é uma só)"
+              valor={f.temporada}
+              aoMudar={(temporada) => mudar({ temporada })}
+              erro={erroDe("temporada")}
+            />
+            <Text style={textoMenor}>Deixe vazio para acompanhar todas as temporadas juntas.</Text>
+            {mapa.length > 1 && f.temporada.trim() ? (
+              <Text accessibilityRole="alert" style={{ ...textoMenor, color: cor.red }}>
+                Esta obra tem mapa de {mapa.length} temporadas. Deixe vazio para acompanhar todas
+                juntas.
+              </Text>
+            ) : null}
+          </View>
         ) : null}
 
         {familia ? (
@@ -520,6 +600,22 @@ export default function EditarObra() {
               erro={erroDe("capa")}
               semMaiuscula
             />
+            <BotoesDeImagem
+              desligado={enviandoCapa}
+              rotuloDaGaleria={enviandoCapa ? "Enviando…" : "Escolher da galeria"}
+              aoEscolher={(o) => void trocarCapa(o)}
+            />
+            <EscolherCapa
+              nome={f.nome}
+              tipo={f.tipo}
+              atual={f.capa.trim()}
+              aoEscolher={(url) => mudar({ capa: url })}
+            />
+            {avisoDaCapa ? (
+              <Text style={{ fontSize: 13, color: cor.red }} accessibilityRole="alert">
+                {avisoDaCapa}
+              </Text>
+            ) : null}
             {f.capa ? (
               <BotaoDeApoio
                 jeito="limpar"
@@ -556,6 +652,44 @@ export default function EditarObra() {
             ))}
           </View>
         ) : null}
+        {suasTags.length > 0 ? (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.apertado }}>
+            <Text style={[textoMenor, { alignSelf: "center" }]}>Suas tags:</Text>
+            {suasTags.map((t) => (
+              <Chip
+                key={t}
+                rotulo={`+ ${t}`}
+                rotuloAcessivel={`Acrescentar a tag ${t}`}
+                ativo={false}
+                aoTocar={() => {
+                  void Haptics.selectionAsync();
+                  mudar({ tags: acrescentarTag(f.tags, t) });
+                }}
+              />
+            ))}
+          </View>
+        ) : null}
+        {tagsPrevia.length > 0 ? (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+            {tagsPrevia.map((tag) => (
+              <Text
+                key={tag}
+                style={{
+                  fontFamily: familias.corpoBold,
+                  fontSize: 12,
+                  color: cor.ink,
+                  backgroundColor: cor.surface2,
+                  borderRadius: raio.pequeno,
+                  paddingHorizontal: 10,
+                  paddingVertical: 4,
+                  overflow: "hidden",
+                }}
+              >
+                #{tag}
+              </Text>
+            ))}
+          </View>
+        ) : null}
         <Campo
           rotulo="Pasta ou coleção"
           valor={f.pasta}
@@ -563,6 +697,24 @@ export default function EditarObra() {
           dica="Fate, Universo Marvel…"
           erro={erroDe("pasta")}
         />
+        {(() => {
+          const pastasOferecidas = pastasDaEstante(daEstante, f.pasta);
+          if (pastasOferecidas.length === 0) return null;
+          return (
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.apertado }}>
+              <Text style={[textoMenor, { alignSelf: "center" }]}>Suas pastas:</Text>
+              {pastasOferecidas.map((p) => (
+                <Chip
+                  key={p}
+                  rotulo={p}
+                  rotuloAcessivel={`Escolher pasta ${p}`}
+                  ativo={false}
+                  aoTocar={() => mudar({ pasta: p })}
+                />
+              ))}
+            </View>
+          );
+        })()}
       </Tela>
     </>
   );
@@ -779,36 +931,52 @@ function Sugestoes({
           Do catálogo — toque para vincular (nada mais muda):
         </Text>
       )}
-      {lista.map((s) => (
-        <Cartao key={s.id}>
-          <Pressable
-            onPress={() => aoEscolher(s)}
-            accessibilityRole="button"
-            accessibilityLabel={`Vincular a ${s.titulo}${s.ano ? `, de ${s.ano}` : ""}`}
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: espaco.padrao,
-              padding: espaco.apertado,
-            }}
-          >
-            <Capa url={s.capa} nome={s.titulo} largura={40} altura={56} />
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text
-                numberOfLines={2}
-                style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}
-              >
-                {s.titulo}
-              </Text>
-              <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
-                {[s.ano, s.total > 0 ? `${s.total} ${TIPOS[tipo].unidade}` : null]
-                  .filter(Boolean)
-                  .join(" · ") || "sem detalhes"}
-              </Text>
-            </View>
-          </Pressable>
-        </Cartao>
-      ))}
+      {lista.map((s) => {
+        const meta = [
+          s.ano,
+          s.total > 0 ? `${s.total} ${TIPOS[tipo].unidade}` : null,
+          s.pub && ehPublicacao(s.pub) ? PUB[s.pub].label : null,
+          ...(Array.isArray(s.generos) ? s.generos.slice(0, 2) : []),
+        ]
+          .filter(Boolean)
+          .join(" · ");
+        return (
+          <Cartao key={s.id}>
+            <Pressable
+              onPress={() => aoEscolher(s)}
+              accessibilityRole="button"
+              accessibilityLabel={`Vincular a ${s.titulo}${s.ano ? `, de ${s.ano}` : ""}`}
+              style={{
+                flexDirection: "row",
+                alignItems: "flex-start",
+                gap: espaco.padrao,
+                padding: espaco.apertado,
+              }}
+            >
+              <Capa url={s.capa} nome={s.titulo} largura={40} altura={56} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text
+                  numberOfLines={2}
+                  style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}
+                >
+                  {s.titulo}
+                </Text>
+                <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
+                  {meta || "sem detalhes"}
+                </Text>
+                {s.sinopse ? (
+                  <Text
+                    numberOfLines={2}
+                    style={{ fontSize: 13, lineHeight: 18, color: cor.muted }}
+                  >
+                    {s.sinopse}
+                  </Text>
+                ) : null}
+              </View>
+            </Pressable>
+          </Cartao>
+        );
+      })}
       <BotaoDeApoio jeito="mais" rotulo="Fechar sugestões" aoTocar={aoFechar} />
     </View>
   );

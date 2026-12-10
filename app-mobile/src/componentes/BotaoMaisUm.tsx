@@ -45,7 +45,7 @@ export function BotaoMaisUm({
           <Text
             maxFontSizeMultiplier={ESCALA_MAXIMA_DO_SIMBOLO}
             style={{
-              fontFamily: familias.display,
+              fontFamily: familias.corpoExtrabold,
               fontSize: 16,
               color: cor.ink,
               paddingHorizontal: espaco.padrao,

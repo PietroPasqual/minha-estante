@@ -1,16 +1,18 @@
-import { Stack } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { Conquistas } from "@/componentes/Conquistas";
+import { Esqueleto } from "@/componentes/Esqueleto";
 import { Chip } from "@/componentes/FiltrosDaEstante";
 import { GraficoDeBarras, MapaDeCalor } from "@/componentes/Graficos";
 import { Cartao } from "@/componentes/Cartao";
+import { paramsParaEstante, tagsDoGenero } from "@/nucleo/irParaEstante";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { local } from "@/dados/local";
 import { useUserId } from "@/dados/useUserId";
 import { useTema } from "@/design/tema";
-import { espaco, familias, tipografia } from "@/design/tokens";
+import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import { MINIMO_ANOS, fraseDoAno, porAno, semDataDeFim } from "@/nucleo/anos";
 import { estadoDasConquistas } from "@/nucleo/conquistas";
 import { diaLocal } from "@/nucleo/datas";
@@ -105,7 +107,19 @@ export default function Estatisticas() {
     return (
       <Tela titulo="Estatísticas">
         <Stack.Screen options={{ title: "Estatísticas" }} />
-        <ActivityIndicator color={cor.ink} accessibilityLabel="Carregando" />
+        <View accessible accessibilityLabel="Carregando" style={{ gap: espaco.padrao }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.apertado }}>
+            {[0, 1, 2, 3].map((i) => (
+              <View key={i} style={{ flexBasis: "47%", flexGrow: 1 }}>
+                <Esqueleto altura={78} />
+              </View>
+            ))}
+          </View>
+          <Esqueleto largura="55%" altura={22} arredondamento={raio.pequeno} />
+          <Esqueleto altura={148} />
+          <Esqueleto largura="40%" altura={22} arredondamento={raio.pequeno} />
+          <Esqueleto altura={120} />
+        </View>
       </Tela>
     );
   }
@@ -198,7 +212,7 @@ function Quadro({ numero, rotulo }: { numero: string; rotulo: string }) {
   const varias = partes.length > 1;
   return (
     <View style={{ flexBasis: "47%", flexGrow: 1 }}>
-      <Cartao style={{ flexGrow: 1 }}>
+      <Cartao discreto style={{ flexGrow: 1 }}>
         <View
           accessible
           accessibilityLabel={`${rotulo}: ${numero}`}
@@ -210,7 +224,7 @@ function Quadro({ numero, rotulo }: { numero: string; rotulo: string }) {
               numberOfLines={1}
               adjustsFontSizeToFit
               style={{
-                fontFamily: familias.display,
+                fontFamily: familias.corpoExtrabold,
                 fontSize: varias ? 21 : 26,
                 lineHeight: varias ? 25 : 31,
                 color: cor.ink,
@@ -222,9 +236,7 @@ function Quadro({ numero, rotulo }: { numero: string; rotulo: string }) {
           <Text
             style={{
               fontFamily: familias.corpoBold,
-              fontSize: tipografia.rotulo.tamanho,
-              letterSpacing: 1.1,
-              textTransform: "uppercase",
+              fontSize: tipografia.meta.tamanho,
               color: cor.muted,
             }}
           >
@@ -266,7 +278,15 @@ function Bloco({ titulo, children }: { titulo: string; children: ReactNode }) {
   );
 }
 
+// Tocar numa barra ou num gênero fecha as Estatísticas e abre a Estante filtrada.
+function useIrParaEstante() {
+  const router = useRouter();
+  return (pedido: Parameters<typeof paramsParaEstante>[0]) =>
+    router.dismissTo({ pathname: "/estante", params: paramsParaEstante(pedido) });
+}
+
 function Notas({ obras, fraco, forte }: { obras: Obra[]; fraco: Estilo; forte: Estilo }) {
+  const irParaEstante = useIrParaEstante();
   const { barras, total } = histogramaDeNotas(obras);
   const resumo = mediaEDesvio(obras);
   const frase = fraseDeNotas(resumo);
@@ -283,6 +303,8 @@ function Notas({ obras, fraco, forte }: { obras: Obra[]; fraco: Estilo; forte: E
     <Bloco titulo="Como você dá nota">
       <GraficoDeBarras
         titulo="Quantas obras em cada nota, de 1 a 10"
+        dicaDoToque="Abre a estante com obras dessa nota para cima"
+        aoEscolher={(b) => irParaEstante({ notaMin: Number(b.chave) })}
         barras={barras.map((b) => ({
           chave: b.nota,
           rotulo: String(b.nota),
@@ -305,6 +327,7 @@ function Notas({ obras, fraco, forte }: { obras: Obra[]; fraco: Estilo; forte: E
 
 function Generos({ obras, fraco }: { obras: Obra[]; fraco: Estilo }) {
   const { cor } = useTema();
+  const irParaEstante = useIrParaEstante();
   const maisLidos = generosMaisLidos(obras);
   const melhores = generosMelhorAvaliados(obras);
   const orfas = semGenero(obras);
@@ -318,33 +341,83 @@ function Generos({ obras, fraco }: { obras: Obra[]; fraco: Estilo }) {
       </Bloco>
     );
   }
-  const lista = (linhas: { genero: string; valor: string }[]) =>
-    linhas.map((g, i) => (
-      <View
-        key={g.genero}
-        accessible
-        accessibilityLabel={`${i + 1}º: ${g.genero}, ${g.valor}`}
-        style={{ flexDirection: "row", gap: espaco.apertado }}
-      >
-        <Text style={{ flex: 1, fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}>
-          {i + 1}. {g.genero}
-        </Text>
-        <Text style={{ fontFamily: familias.corpo, fontSize: 14, color: cor.muted }}>
-          {g.valor}
-        </Text>
-      </View>
-    ));
+  const lista = (linhas: { genero: string; valor: string; numero: number }[], teto: number) => (
+    <View>
+      {linhas.map((g, i) => (
+        <Pressable
+          key={g.genero}
+          onPress={() => irParaEstante({ tags: tagsDoGenero(obras, g.genero) })}
+          accessibilityRole="button"
+          accessibilityLabel={`${i + 1}º: ${g.genero}, ${g.valor}`}
+          accessibilityHint="Abre a estante só com esse gênero"
+          style={{
+            minHeight: 44,
+            marginHorizontal: -espaco.apertado,
+            borderTopWidth: i > 0 ? borda.fina : 0,
+            borderTopColor: cor.linha,
+          }}
+        >
+          {({ pressed }) => (
+            <View
+              style={{
+                flex: 1,
+                justifyContent: "center",
+                gap: 6,
+                paddingHorizontal: espaco.apertado,
+                paddingVertical: espaco.apertado,
+                backgroundColor: pressed ? cor.surface2 : "transparent",
+              }}
+            >
+              <View style={{ flexDirection: "row", gap: espaco.apertado, alignItems: "center" }}>
+                <Text
+                  style={{ flex: 1, fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}
+                >
+                  {i + 1}. {g.genero}
+                </Text>
+                <Text style={{ fontFamily: familias.corpo, fontSize: 14, color: cor.muted }}>
+                  {g.valor}
+                </Text>
+              </View>
+              <View
+                style={{
+                  height: 4,
+                  borderRadius: 2,
+                  backgroundColor: cor.surface2,
+                  overflow: "hidden",
+                }}
+              >
+                <View
+                  testID={`barra-do-genero-${g.genero}`}
+                  style={{
+                    width: `${Math.max(4, Math.min(100, Math.round((g.numero / teto) * 100)))}%`,
+                    height: "100%",
+                    backgroundColor: i === 0 ? cor.red : cor.ink,
+                  }}
+                />
+              </View>
+            </View>
+          )}
+        </Pressable>
+      ))}
+    </View>
+  );
   return (
     <Bloco titulo="Seus gêneros">
       <Text style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}>
         Mais lidos
       </Text>
-      {lista(maisLidos.map((g) => ({ genero: g.genero, valor: String(g.n) })))}
+      {lista(
+        maisLidos.map((g) => ({ genero: g.genero, valor: String(g.n), numero: g.n })),
+        Math.max(1, ...maisLidos.map((g) => g.n))
+      )}
       <Text style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}>
         Melhor avaliados
       </Text>
       {melhores.length ? (
-        lista(melhores.map((g) => ({ genero: g.genero, valor: String(g.media) })))
+        lista(
+          melhores.map((g) => ({ genero: g.genero, valor: String(g.media), numero: g.media ?? 0 })),
+          10
+        )
       ) : (
         <Text style={fraco}>
           Preciso de {MINIMO_POR_GENERO} obras avaliadas num mesmo gênero para essa lista significar

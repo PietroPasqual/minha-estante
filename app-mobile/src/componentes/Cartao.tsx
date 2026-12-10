@@ -10,6 +10,7 @@ type Props = {
   // A borda de destaque — o que antes era a cor da sombra.
   cor?: string;
   pressionado?: boolean;
+  discreto?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -26,6 +27,7 @@ export function Cartao({
   arredondamento = raio.medio,
   cor,
   pressionado = false,
+  discreto = false,
   style,
 }: Props) {
   const { cor: paleta } = useTema();
@@ -33,8 +35,8 @@ export function Cartao({
     <View
       style={[
         {
-          borderWidth: borda.padrao,
-          borderColor: cor ?? paleta.ink,
+          borderWidth: discreto ? borda.fina : borda.padrao,
+          borderColor: cor ?? (discreto ? paleta.contorno : paleta.ink),
           borderRadius: arredondamento,
           backgroundColor: pressionado ? paleta.surface2 : paleta.surface,
           overflow: "hidden",

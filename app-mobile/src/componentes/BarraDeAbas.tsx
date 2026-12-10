@@ -1,6 +1,8 @@
 import * as Haptics from "expo-haptics";
 import { Tabs, useRouter } from "expo-router";
+import { useEffect } from "react";
 import { Pressable, Text, View } from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Carimbo, DESLOCAMENTO_DO_CARIMBO } from "@/componentes/Carimbo";
@@ -12,7 +14,7 @@ import {
   IconeMais,
   IconePessoas,
 } from "@/componentes/Icones";
-import { ESCALA_MAXIMA_DO_SIMBOLO } from "@/design/acessibilidade";
+import { ESCALA_MAXIMA_DO_SIMBOLO, useMovimentoReduzido } from "@/design/acessibilidade";
 import { useTema } from "@/design/tema";
 import {
   DESTINOS_DA_FASE_1,
@@ -20,6 +22,7 @@ import {
   destinos,
   espaco,
   familias,
+  movimento,
   raio,
   type Destino,
 } from "@/design/tokens";
@@ -96,6 +99,38 @@ function Rotulo({ texto, cor }: { texto: string; cor: string }) {
 // uma marca só, que não se confunde com o "+" vermelho do meio.
 const MARCA_DA_ABA = { largura: 28, altura: 4 } as const;
 
+function MarcaDaAba({ corFundo }: { corFundo: string }) {
+  const reduzido = useMovimentoReduzido();
+  const entrada = useSharedValue(reduzido ? 1 : 0);
+
+  useEffect(() => {
+    entrada.value = reduzido ? 1 : withTiming(1, { duration: movimento.curta });
+  }, [reduzido, entrada]);
+
+  const estilo = useAnimatedStyle(() => ({
+    opacity: entrada.value,
+    transform: [{ scaleX: 0.5 + entrada.value * 0.5 }],
+  }));
+
+  return (
+    <Animated.View
+      testID="marca-da-aba"
+      style={[
+        {
+          position: "absolute",
+          top: -espaco.apertado,
+          width: MARCA_DA_ABA.largura,
+          height: MARCA_DA_ABA.altura,
+          borderBottomLeftRadius: 3,
+          borderBottomRightRadius: 3,
+          backgroundColor: corFundo,
+        },
+        estilo,
+      ]}
+    />
+  );
+}
+
 export function BarraDeAbas({ state, navigation }: PropsDaBarra) {
   const { cor } = useTema();
   const router = useRouter();
@@ -133,22 +168,7 @@ export function BarraDeAbas({ state, navigation }: PropsDaBarra) {
         accessibilityState={{ selected: ativo }}
         style={{ flex: 1, alignItems: "center", gap: 2, minHeight: 56, paddingTop: 2 }}
       >
-        {ativo ? (
-          // Colada na borda: a barra tem `apertado` de folga em cima, e a
-          // marca sobe esse tanto para fora da aba.
-          <View
-            testID="marca-da-aba"
-            style={{
-              position: "absolute",
-              top: -espaco.apertado,
-              width: MARCA_DA_ABA.largura,
-              height: MARCA_DA_ABA.altura,
-              borderBottomLeftRadius: 3,
-              borderBottomRightRadius: 3,
-              backgroundColor: cor.red,
-            }}
-          />
-        ) : null}
+        {ativo ? <MarcaDaAba corFundo={cor.red} /> : null}
         <View
           style={{
             width: 52,

@@ -157,6 +157,32 @@
     background: none; color: var(--muted);
   }
   .tag-sug:hover { border-style: solid; color: var(--ink); background: rgba(var(--ink-rgb), 0.06); }
+  .tags-previa {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 6px;
+  }
+  .tag-previa {
+    font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px;
+    background: rgba(var(--ink-rgb), 0.08); color: var(--ink);
+  }
+  .form-aviso-duplicada {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-top: 8px; padding: 8px 10px; border-radius: 8px;
+    border: 2px solid var(--acento); background: rgba(var(--acento-rgb), 0.07);
+    font-size: 12px; font-weight: 700; color: var(--ink);
+  }
+  .btn-abrir-duplicada {
+    flex-shrink: 0; min-height: 32px; padding: 4px 10px; border-radius: 6px;
+    border: 1.5px solid var(--acento); background: none; color: var(--acento);
+    font-size: 12px; font-weight: 800; cursor: pointer;
+  }
+  .btn-abrir-duplicada:hover { background: var(--acento); color: var(--paper); }
+  .form-rascunho-aviso {
+    margin: 0 0 8px; font-size: 12px; font-weight: 700; color: var(--muted);
+  }
+  .form-sinopse-catalogo {
+    margin: 4px 0 0; font-size: 12px; line-height: 1.4; color: var(--muted);
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
   /* O menu "⋯" mudou de casa: as regras dele foram para o index.css
      quando o social ganhou o próprio (ver components/MenuAcoes.jsx).
      Duas features usam a mesma caixa, então ela é do app — e o teste de

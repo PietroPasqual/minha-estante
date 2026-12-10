@@ -27,6 +27,7 @@ import {
   CartaoDoPerfil,
 } from "@/componentes/CartoesDoPerfil";
 import { Avatar } from "@/componentes/Avatar";
+import { Esqueleto } from "@/componentes/Esqueleto";
 import { Chip } from "@/componentes/FiltrosDaEstante";
 import { BotaoDeAcao } from "@/componentes/Formulario";
 import { IconeDaConquista } from "@/componentes/IconesConquista";
@@ -169,7 +170,29 @@ function CorpoDoPerfil({ userId }: { userId: string | null }) {
   }
 
   if (!stats || !perfil || !obras || !todas) {
-    return <ActivityIndicator color={cor.ink} accessibilityLabel="Carregando" />;
+    return (
+      <View accessible accessibilityLabel="Carregando" style={{ gap: espaco.padrao }}>
+        <View
+          style={{
+            flexDirection: "row",
+            gap: espaco.padrao,
+            padding: espaco.padrao,
+            borderWidth: borda.fina,
+            borderColor: cor.linha,
+            borderRadius: raio.medio,
+          }}
+        >
+          <Esqueleto largura={76} altura={76} arredondamento={raio.pequeno} />
+          <View style={{ flex: 1, gap: espaco.apertado, justifyContent: "center" }}>
+            <Esqueleto largura="75%" altura={28} arredondamento={raio.pequeno} />
+            <Esqueleto largura="45%" altura={14} arredondamento={raio.pequeno} />
+            <Esqueleto largura="60%" altura={20} arredondamento={raio.pequeno} />
+          </View>
+        </View>
+        <Esqueleto altura={132} />
+        <Esqueleto altura={116} />
+      </View>
+    );
   }
 
   const linha = perfil.origem === "nenhuma" ? null : perfil.perfil;
@@ -265,7 +288,7 @@ function CorpoDoPerfil({ userId }: { userId: string | null }) {
               logo ao lado. A moldura passa 25% da foto para cada lado, e a
               margem guarda esse espaço dentro do cartão. */}
           <View style={{ margin: linha?.moldura ? 19 : 0 }}>
-            <Avatar tamanho={76} nome={nome} aparencia={linha} animar espessura={borda.enfase} />
+            <Avatar tamanho={76} nome={nome} aparencia={linha} espessura={borda.enfase} />
           </View>
           <View style={{ flex: 1, gap: 6 }}>
             <Text
@@ -287,12 +310,25 @@ function CorpoDoPerfil({ userId }: { userId: string | null }) {
             {/* O status do site ao lado do nome (Passo 16o, ADR 0069): só
                 enquanto vale; o vencido some sem precisar de servidor. */}
             {statusDoPerfil ? (
-              <Text
-                accessibilityLabel={`Status: ${statusDoPerfil}`}
-                style={{ fontFamily: familias.corpo, fontSize: 14, color: cor.ink }}
+              <View
+                testID="status-do-perfil"
+                style={{
+                  alignSelf: "flex-start",
+                  borderLeftWidth: borda.enfase,
+                  borderLeftColor: cor.red,
+                  borderRadius: raio.pequeno,
+                  backgroundColor: cor.surface2,
+                  paddingHorizontal: espaco.apertado,
+                  paddingVertical: espaco.respiro,
+                }}
               >
-                {statusDoPerfil}
-              </Text>
+                <Text
+                  accessibilityLabel={`Status: ${statusDoPerfil}`}
+                  style={{ fontFamily: familias.corpo, fontSize: 14, color: cor.ink }}
+                >
+                  {statusDoPerfil}
+                </Text>
+              </View>
             ) : null}
             {linha?.titulo || escolhas.insignias.length > 0 ? (
               <View
@@ -624,7 +660,7 @@ function SeloDeMembro({ desde }: { desde: string }) {
           Leitor
         </Text>
         <Text
-          style={{ flexShrink: 1, fontFamily: familias.corpoBold, fontSize: 11, color: cor.muted }}
+          style={{ flexShrink: 1, fontFamily: familias.corpoBold, fontSize: 13, color: cor.muted }}
         >
           desde {desde}
         </Text>
@@ -702,8 +738,6 @@ function Nivel({
         }}
         style={{
           height: 10,
-          borderWidth: borda.padrao,
-          borderColor: cor.ink,
           borderRadius: raio.pequeno,
           backgroundColor: cor.surface2,
           overflow: "hidden",
@@ -750,7 +784,7 @@ function BotaoPequeno({
     >
       <Text
         maxFontSizeMultiplier={ESCALA_MAXIMA_DO_SIMBOLO}
-        style={{ fontFamily: familias.display, fontSize: 18, color: cor.ink }}
+        style={{ fontFamily: familias.corpoBold, fontSize: 18, color: cor.ink }}
       >
         {rotulo}
       </Text>
@@ -811,7 +845,7 @@ function FolhaDoTitulo({
               accessibilityRole="header"
               style={{ fontFamily: familias.display, fontSize: 22, color: cor.ink }}
             >
-              TÍTULO DA CONTA
+              Título da conta
             </Text>
             <View accessibilityRole="radiogroup" style={{ gap: espaco.apertado }}>
               {titulos.map((t) => {

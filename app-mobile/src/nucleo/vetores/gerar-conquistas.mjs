@@ -101,7 +101,10 @@ for (const c of CONQUISTAS) {
 for (const campo of ["temNota10", "metaBatida", "fezBackup", "coruja"]) {
   sinteticos.push({ nome: `${campo} ligado`, stats: { ...ZERO, [campo]: true } });
 }
-sinteticos.push({ nome: "campo negativo e quebrado", stats: { ...ZERO, totalObras: -3, favoritos: "abc" } });
+sinteticos.push({
+  nome: "campo negativo e quebrado",
+  stats: { ...ZERO, totalObras: -3, favoritos: "abc" },
+});
 const regras = sinteticos.map(({ nome, stats }) => ({
   nome,
   stats,
@@ -129,8 +132,27 @@ const obra = (campos) => ({
   ...campos,
 });
 const estante = [
-  obra({ chapter: 120, status: "finalizado", favorite: true, rating: 10, tags: ["Ação", "reler"], cover_url: "https://c/1.jpg", notes: "li no ônibus", link: "https://l", serie: "Saga", created_at: "2025-09-15T12:00:00Z" }),
-  obra({ tipo: "anime", chapter: 24, rating: 9.5, tags: ["Ação"], serie: "Saga", temporada: 2, compartilhada_de: "amigo-1" }),
+  obra({
+    chapter: 120,
+    status: "finalizado",
+    favorite: true,
+    rating: 10,
+    tags: ["Ação", "reler"],
+    cover_url: "https://c/1.jpg",
+    notes: "li no ônibus",
+    link: "https://l",
+    serie: "Saga",
+    created_at: "2025-09-15T12:00:00Z",
+  }),
+  obra({
+    tipo: "anime",
+    chapter: 24,
+    rating: 9.5,
+    tags: ["Ação"],
+    serie: "Saga",
+    temporada: 2,
+    compartilhada_de: "amigo-1",
+  }),
   obra({ tipo: "filme", chapter: 130, status: "finalizado", rating: 0, notes: "   ", link: "  " }),
   obra({ tipo: "livro", chapter: 320, status: "comecar", tags: ["Drama", "Romance"], serie: "" }),
   obra({ tipo: null, chapter: "abc", status: "em_pausa", rating: "8", created_at: "não é data" }),
@@ -155,7 +177,10 @@ const contextos = [
     nome: "meta de outra semana não conta",
     obras: estante.slice(0, 2),
     ctx: {},
-    marcas: { "meta:alvo": "10", "meta:progresso": JSON.stringify({ semana: "2026-09-21", lidos: 40 }) },
+    marcas: {
+      "meta:alvo": "10",
+      "meta:progresso": JSON.stringify({ semana: "2026-09-21", lidos: 40 }),
+    },
   },
   {
     nome: "meta zero nunca é batida",
@@ -222,4 +247,6 @@ const saida = {
 };
 
 writeFileSync(new URL("./conquistas.json", import.meta.url), JSON.stringify(saida, null, 2) + "\n");
-console.log(`conquistas.json: ${lista.length} conquistas, ${regras.length} regras, ${contextos.length} estantes`);
+console.log(
+  `conquistas.json: ${lista.length} conquistas, ${regras.length} regras, ${contextos.length} estantes`
+);

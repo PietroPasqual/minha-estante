@@ -3,7 +3,13 @@ import { useCampos } from "../../store/useCampos";
 import { useStore } from "../../store/useStore";
 import { nomesDasPastas } from "../../lib/pastas";
 import { guardaDeConta } from "../../lib/conta";
-import { TIPOS, STATUS, statusLabel, tipoDe } from "../../lib/helpers";
+import {
+  TIPOS,
+  STATUS,
+  statusLabel,
+  tipoDe,
+  normalizar as normalizarTexto,
+} from "../../lib/helpers";
 import { PUB, pubDe } from "../../lib/publicacao";
 import {
   deTexto,
@@ -19,8 +25,8 @@ import {
 import { resumo } from "../../lib/sinopse";
 import { emPortugues, aOferecer } from "../../lib/generos";
 import { TAG_ARQUIVO, tagsVisiveis, estaArquivada } from "../../lib/arquivo";
-import { grafiaDaEstante, tagsParaGravar } from "../../lib/tags";
-import { statusTravado, avisoDeStatusTravado } from "../../lib/releitura";
+import { agruparTags, chaveTag, grafiaDaEstante, tagsParaGravar } from "../../lib/tags";
+import { capTravado, statusTravado, avisoDeStatusTravado } from "../../lib/releitura";
 import { IconeTipo, IconBusca, IconEnviar, IconChevronDir } from "../../components/Icons";
 import { buscarCapitulos, buscarVolumes } from "../../services/capitulosService";
 import { useSugestoes } from "../../hooks/useSugestoes";
@@ -56,6 +62,7 @@ const FONTE_TMDB = ["serie", "dorama", "filme"];
 export default function ObraForm() {
   const {
     formAberto,
+    abrirForm,
     fecharForm,
     salvarObra,
     mostrarToast,
@@ -66,6 +73,7 @@ export default function ObraForm() {
     carregarPastas,
   } = useCampos(
     "formAberto",
+    "abrirForm",
     "fecharForm",
     "salvarObra",
     "mostrarToast",
@@ -267,10 +275,66 @@ export default function ObraForm() {
   // Gêneros que a obra escolhida tem. Ficam guardados até virarem tag ou
   // o formulário fechar — não são gravados em lugar nenhum enquanto isso.
   const [generosDoCatalogo, setGenerosDoCatalogo] = useState([]);
+  const [sinopseCatalogo, setSinopseCatalogo] = useState("");
   const generosOferecidos = aOferecer(
     generosDoCatalogo,
     tags.split(",").map((s) => s.trim())
   );
+
+  // Aviso antes de duplicar obra já existente na estante (mesmo nome + tipo).
+  const repetida = useMemo(() => {
+    if (edit) return null;
+    const alvo = normalizarTexto(nome);
+    if (!alvo) return null;
+    return (
+      (obras || []).find((o) => (o.tipo || "manga") === tipo && normalizarTexto(o.name) === alvo) ||
+      null
+    );
+  }, [edit, nome, obras, tipo]);
+
+  const capituloPreso = capTravado(edit);
+
+  // Tags já usadas nas outras obras da estante, filtradas pelo fragmento atual.
+  const suasTags = useMemo(() => {
+    const pedacos = tags.split(",").map((s) => s.trim());
+    const fragmento = chaveTag(pedacos[pedacos.length - 1] || "");
+    const jaTem = new Set(pedacos.slice(0, -1).map(chaveTag).filter(Boolean));
+    const doCatalogo = new Set(generosOferecidos.map(chaveTag));
+    const outras = (obras || []).filter((o) => o.id !== edit?.id).map((o) => tagsVisiveis(o));
+    return agruparTags(outras)
+      .filter(({ tag }) => {
+        const k = chaveTag(tag);
+        if (!k || jaTem.has(k) || k === fragmento || doCatalogo.has(k)) return false;
+        return !fragmento || k.includes(fragmento);
+      })
+      .sort((a, b) => b.n - a.n || a.tag.localeCompare(b.tag, "pt-BR"))
+      .slice(0, 12)
+      .map(({ tag }) => tag);
+  }, [obras, edit?.id, tags, generosOferecidos]);
+
+  const tagsPrevia = useMemo(
+    () => [
+      ...new Set(
+        tags
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean)
+          .filter((s) => s !== TAG_ARQUIVO)
+      ),
+    ],
+    [tags]
+  );
+
+  const detalhesPreenchidos = [
+    capa.trim(),
+    nota !== "" && Number(nota) > 0,
+    tags.trim(),
+    String(primeiro).trim(),
+    String(ultimo).trim(),
+    volumes.trim(),
+    t.temporadas && String(temporada).trim(),
+    notas.trim(),
+  ].filter(Boolean).length;
 
   const tagsDigitadas = () => {
     const escritas = tags
@@ -292,6 +356,17 @@ export default function ObraForm() {
     setTags((atual) => {
       const limpo = atual.trim().replace(/,\s*$/, "");
       return limpo ? `${limpo}, ${g}` : g;
+    });
+  };
+
+  const acrescentarTagExistente = (g) => {
+    setTags((atual) => {
+      const prontas = atual
+        .split(",")
+        .map((s) => s.trim())
+        .slice(0, -1)
+        .filter(Boolean);
+      return `${[...prontas, g].join(", ")}, `;
     });
   };
 
@@ -421,6 +496,7 @@ export default function ObraForm() {
     setErro("");
     setDica("");
     setGenerosDoCatalogo([]);
+    setSinopseCatalogo("");
     setVinculando(false);
     // Com o nome da abertura, e não vazio: na descoberta o campo volta a
     // ser exatamente o título que veio do catálogo, e sem avisar o hook a
@@ -456,6 +532,7 @@ export default function ObraForm() {
     if (k === tipo) return;
     const agora = tipoDe({ tipo: k });
     setTipo(k);
+    setSinopseCatalogo("");
     // Campo que o tipo novo nem desenha: sem isto ele salva escondido.
     if (!agora.temporadas) setTemporada("");
     // O mapa só sobrevive dentro da mesma família (ver `familiaDoMapa`):
@@ -618,6 +695,7 @@ export default function ObraForm() {
     }
     if (sug.capa) setCapa(sug.capa);
     if (sug.pub) setPub(sug.pub);
+    setSinopseCatalogo(sug.sinopse ? resumo(sug.sinopse, 180) : "");
 
     // ---------- "sem contagem" em obra que está no capítulo 618 ----------
     // O MangaDex deixa `lastChapter` NULO enquanto a obra está saindo —
@@ -913,6 +991,11 @@ export default function ObraForm() {
           Desligado enquanto a tela está como abriu: sem isso ele fica
           prometendo uma limpeza que não tem o que limpar. */}
       <div className="form-limpar campo-largo">
+        {rascunhoInicial && alterado && (
+          <p className="form-rascunho-aviso" role="status">
+            Voltei o que você tinha começado.
+          </p>
+        )}
         <button type="button" className="btn-limpar" onClick={limparTudo} disabled={!alterado}>
           {edit ? "Desfazer alterações" : "Limpar tudo"}
         </button>
@@ -1105,6 +1188,24 @@ export default function ObraForm() {
             </button>
           </div>
           {dica && <div className="fetch-hint">{dica}</div>}
+          {sinopseCatalogo && <p className="form-sinopse-catalogo">{sinopseCatalogo}</p>}
+          {repetida && (
+            <div className="form-aviso-duplicada" role="alert">
+              <span>Essa obra já está na sua estante: “{repetida.name}”.</span>
+              {abrirForm && (
+                <button
+                  type="button"
+                  className="btn-abrir-duplicada"
+                  onClick={() => {
+                    limparRascunhoObra(chaveRascunho);
+                    abrirForm(repetida);
+                  }}
+                >
+                  Abrir
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
@@ -1127,7 +1228,13 @@ export default function ObraForm() {
           min="0"
           value={chap}
           onChange={(e) => setChap(e.target.value)}
+          disabled={capituloPreso}
         />
+        {capituloPreso && (
+          <span className="label-hint">
+            Obra finalizada: para voltar a {t.infinitivo}, use o {t.reVerbo} no cartão.
+          </span>
+        )}
       </div>
 
       <div className="field campo-largo">
@@ -1178,7 +1285,11 @@ export default function ObraForm() {
       />
 
       <button type="button" className="btn-more" onClick={() => setMais(!mais)}>
-        {mais ? "▴" : "▾"} Mais detalhes (capa, nota, tags…)
+        {mais ? "▴" : "▾"} Mais detalhes (
+        {detalhesPreenchidos > 0
+          ? `${detalhesPreenchidos} preenchido${detalhesPreenchidos === 1 ? "" : "s"}`
+          : "capa, nota, tags…"}
+        )
       </button>
 
       {/* ---------- a gaveta deixou de ser um `if` ----------
@@ -1260,6 +1371,30 @@ export default function ObraForm() {
               ))}
             </div>
           )}
+          {suasTags.length > 0 && (
+            <div className="tags-sugeridas">
+              <span className="label-hint">Suas tags:</span>
+              {suasTags.map((g) => (
+                <button
+                  type="button"
+                  className="tag-sug"
+                  key={g}
+                  onClick={() => acrescentarTagExistente(g)}
+                >
+                  + {g}
+                </button>
+              ))}
+            </div>
+          )}
+          {tagsPrevia.length > 0 && (
+            <div className="tags-previa">
+              {tagsPrevia.map((tag) => (
+                <span className="tag-previa" key={tag}>
+                  #{tag}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
         <div className="field">
           <label htmlFor="f-first">
@@ -1331,20 +1466,22 @@ export default function ObraForm() {
                 </p>
                 {/* o atalho que motivou o mapa: terminei um volume, o
                         app põe o capítulo no fim dele */}
-                <div className="vol-atalhos">
-                  <span className="vol-atalhos-rotulo">Terminei {rotuloVol.oUm}:</span>
-                  {mapaVolumes.map((f) => (
-                    <button
-                      type="button"
-                      className="vol-btn"
-                      key={f.v}
-                      onClick={() => setChap(String(faixaDe(mapaVolumes, f.v).ate))}
-                      title={`Marca o ${t.unidadeLonga.toLowerCase()} ${f.ate}`}
-                    >
-                      {f.v}
-                    </button>
-                  ))}
-                </div>
+                {!capituloPreso && (
+                  <div className="vol-atalhos">
+                    <span className="vol-atalhos-rotulo">Terminei {rotuloVol.oUm}:</span>
+                    {mapaVolumes.map((f) => (
+                      <button
+                        type="button"
+                        className="vol-btn"
+                        key={f.v}
+                        onClick={() => setChap(String(faixaDe(mapaVolumes, f.v).ate))}
+                        title={`Marca o ${t.unidadeLonga.toLowerCase()} ${f.ate}`}
+                      >
+                        {f.v}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </>
             )}
           </div>
@@ -1378,6 +1515,15 @@ export default function ObraForm() {
               value={temporada}
               onChange={(e) => setTemporada(e.target.value)}
             />
+            <span className="label-hint">
+              Só se esta entrada for 1 temporada — deixe vazio para acompanhar todas juntas.
+            </span>
+            {mapaVolumes.length > 1 && String(temporada).trim() && (
+              <div className="form-aviso-duplicada" role="alert">
+                Esta obra já tem mapa de {mapaVolumes.length} temporadas. Deixe vazio para
+                acompanhar todas juntas.
+              </div>
+            )}
           </div>
         )}
         <div className="field campo-largo">
@@ -1431,7 +1577,13 @@ export default function ObraForm() {
           onClick={enviar}
           disabled={salvando || criandoPasta}
         >
-          {salvando ? "Salvando…" : edit ? "Salvar alterações" : "Adicionar"}
+          {salvando
+            ? "Salvando…"
+            : edit
+              ? "Salvar alterações"
+              : repetida
+                ? "Adicionar mesmo assim"
+                : "Adicionar"}
         </button>
       </div>
     </Modal>

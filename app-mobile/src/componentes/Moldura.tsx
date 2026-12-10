@@ -1,5 +1,6 @@
 import { Text, View, type ViewStyle } from "react-native";
 
+import { Botao } from "@/componentes/Cronometro";
 import { useTema } from "@/design/tema";
 import { tom } from "@/design/tom";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
@@ -50,12 +51,21 @@ export function CaixaVazia({
   titulo,
   texto,
   rosto = "( ・_・)",
+  acao,
+  outraAcao,
+  compacta = false,
 }: {
   titulo: string;
   texto: string;
   rosto?: string;
+  acao?: { rotulo: string; aoTocar: () => void; principal?: boolean };
+  // O segundo caminho, ao lado do primeiro (a estante vazia: adicionar à
+  // mão OU escolher entre as populares).
+  outraAcao?: { rotulo: string; aoTocar: () => void };
+  compacta?: boolean;
 }) {
   const { cor } = useTema();
+  const letraDoTitulo = compacta ? tipografia.titulo : tipografia.secao;
   return (
     <View
       testID="caixa-vazia"
@@ -66,25 +76,25 @@ export function CaixaVazia({
         borderStyle: "dashed",
         borderColor: tom(cor.ink, 0.4),
         borderRadius: raio.grande,
-        paddingVertical: espaco.bloco,
-        paddingHorizontal: espaco.secao,
+        paddingVertical: compacta ? espaco.folgado : espaco.bloco,
+        paddingHorizontal: compacta ? espaco.folgado : espaco.secao,
       }}
     >
-      <Text
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={{ fontFamily: familias.corpoBold, fontSize: 26, color: tom(cor.ink, 0.65) }}
-      >
-        {rosto}
-      </Text>
+      {compacta ? null : (
+        <Text
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{ fontFamily: familias.corpoBold, fontSize: 26, color: tom(cor.ink, 0.65) }}
+        >
+          {rosto}
+        </Text>
+      )}
       <Text
         accessibilityRole="header"
         style={{
-          fontFamily: familias.marca,
-          fontSize: 22,
-          lineHeight: 28,
-          letterSpacing: 0.5,
-          textTransform: "uppercase",
+          fontFamily: letraDoTitulo.familia,
+          fontSize: letraDoTitulo.tamanho,
+          lineHeight: letraDoTitulo.entrelinha,
           textAlign: "center",
           color: cor.ink,
         }}
@@ -96,14 +106,30 @@ export function CaixaVazia({
       <Text
         style={{
           fontFamily: tipografia.corpo.familia,
-          fontSize: tipografia.corpo.tamanho,
-          lineHeight: tipografia.corpo.entrelinha,
+          fontSize: compacta ? 14 : tipografia.corpo.tamanho,
+          lineHeight: compacta ? 20 : tipografia.corpo.entrelinha,
           textAlign: "center",
           color: cor.muted,
         }}
       >
         {texto}
       </Text>
+      {acao || outraAcao ? (
+        <View
+          style={{
+            marginTop: espaco.apertado,
+            flexDirection: "row",
+            flexWrap: "wrap",
+            justifyContent: "center",
+            gap: espaco.apertado,
+          }}
+        >
+          {acao ? (
+            <Botao rotulo={acao.rotulo} principal={acao.principal} aoTocar={acao.aoTocar} />
+          ) : null}
+          {outraAcao ? <Botao rotulo={outraAcao.rotulo} aoTocar={outraAcao.aoTocar} /> : null}
+        </View>
+      ) : null}
     </View>
   );
 }

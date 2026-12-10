@@ -51,6 +51,22 @@ jest.mock("@/recursos/perfil/contexto", () => ({
   cedidasDaConta: async () => mockCedidas,
   nomeDaSessao: async () => "Ana Clara",
   leiturasDoPerfil: async () => [],
+  lerBanner: async () => null,
+  clienteDeFotos: () => mockFotos,
+}));
+const mockFotos = {
+  lerBytes: jest.fn(async () => new ArrayBuffer(10)),
+  enviar: jest.fn(async (..._a: unknown[]) => ({ error: null })),
+  urlPublica: jest.fn(
+    (b: string, c: string) => `https://x.supabase.co/storage/v1/object/public/${b}/${c}`
+  ),
+  listar: jest.fn(async () => []),
+  remover: jest.fn(async () => ({})),
+  gravar: jest.fn(async () => ({ error: null, data: { user_id: "ana" } })),
+};
+let mockEscolha: unknown = { estado: "cancelada" };
+jest.mock("@/recursos/perfil/seletor", () => ({
+  escolherImagem: async () => mockEscolha,
 }));
 const mockGuardarAparencia = jest.fn();
 jest.mock("@/recursos/perfil/aparencia", () => ({
@@ -216,15 +232,67 @@ describe("o status", () => {
 });
 
 describe("sem perfil", () => {
-  it("sem linha no servidor, explica onde ela nasce", async () => {
+  it("sem linha no servidor, diz que o perfil está sendo criado", async () => {
     mockLinha = null;
     await montar();
-    expect(screen.getByText(/ainda não existe no servidor/)).toBeTruthy();
+    expect(screen.getByText(/ainda está sendo criado/)).toBeTruthy();
   });
 
   it("sem rede, pede a internet", async () => {
     mockSemRede = true;
     await montar();
     expect(screen.getByText(/precisa falar com o servidor/)).toBeTruthy();
+  });
+});
+
+describe("foto e banner", () => {
+  beforeEach(() => {
+    mockEscolha = {
+      estado: "escolhida",
+      imagem: { uri: "file:///f.jpg", tipo: "image/jpeg", tamanho: 1000 },
+    };
+  });
+
+  it("troca a foto pela galeria: sobe, grava a URL e avisa o topo", async () => {
+    await montar();
+    await act(async () => {
+      fireEvent.press(screen.getByRole("button", { name: "Trocar a foto" }));
+    });
+    expect(mockFotos.enviar).toHaveBeenCalledWith(
+      "avatars",
+      expect.stringMatching(/^ana\/\d+-\w+\.jpg$/),
+      expect.any(ArrayBuffer),
+      "image/jpeg"
+    );
+    expect(mockFotos.gravar).toHaveBeenCalledWith(
+      "ana",
+      "avatar_url",
+      expect.stringContaining("/avatars/ana/")
+    );
+    expect(screen.getByText("Foto atualizada.")).toBeTruthy();
+    expect(mockGuardarAparencia).toHaveBeenCalled();
+  });
+
+  it("cancelar o seletor não faz nada; a câmera sem permissão explica", async () => {
+    await montar();
+    mockEscolha = { estado: "cancelada" };
+    await act(async () => {
+      fireEvent.press(screen.getByRole("button", { name: "Trocar a foto" }));
+    });
+    expect(mockFotos.enviar).not.toHaveBeenCalled();
+    mockEscolha = { estado: "sem-permissao" };
+    await act(async () => {
+      fireEvent.press(screen.getAllByRole("button", { name: "Tirar foto" })[0]!);
+    });
+    expect(screen.getByText(/Sem acesso à câmera/)).toBeTruthy();
+  });
+
+  it("o banner sobe para o balde dos banners", async () => {
+    await montar();
+    await act(async () => {
+      fireEvent.press(screen.getByRole("button", { name: "Trocar o banner" }));
+    });
+    expect(mockFotos.enviar.mock.calls.at(-1)?.[0]).toBe("banners");
+    expect(screen.getByText("Banner atualizado.")).toBeTruthy();
   });
 });

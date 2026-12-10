@@ -140,7 +140,7 @@ const ROTULO = { lendo: "Lendo", pausado: "Pausado", intervalo: "Pausa" };
  * @param {CanvasRenderingContext2D} ctx
  * @param {{nome:string, unidade:string|null, capitulo:string|null, total:string|null,
  *          estado:string, tempo:string|null, termina:string|null,
- *          progresso:number|null}} estado
+ *          progresso:number|null, relogio?:string|null, meta?:string|null}} estado
  */
 export function desenharQuadro(ctx, estado) {
   const util = LARGURA - MARGEM * 2;
@@ -206,9 +206,11 @@ export function desenharQuadro(ctx, estado) {
   // informação). Em fonte de máquina, como todo número do app — e ela é
   // também a única que não faz o relógio pular de largura a cada
   // segundo.
+  // Sem cronômetro, o número de uma sessão sem obra é o relógio da
+  // própria sessão (quanto tempo já foi), que só anda enquanto se lê.
   const grande = estado.capitulo
     ? `${estado.unidade} ${estado.capitulo}${estado.total ? ` / ${estado.total}` : ""}`
-    : estado.tempo || "sem cronômetro";
+    : estado.tempo || estado.relogio || "sem cronômetro";
   ctx.fillStyle = PAPEL;
   ctx.font = `800 ${corpoQueCabe(ctx, grande, util)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
   ctx.fillText(grande, meio, 116);
@@ -221,11 +223,21 @@ export function desenharQuadro(ctx, estado) {
   // a linha do tempo: a contagem e o horário em que ela acaba. O horário
   // existe porque aba escondida tem os temporizadores freados — uma
   // contagem congelada mente, um horário não.
+  //
+  // Sem cronômetro, a linha não fica muda: mostra o relógio da sessão
+  // ("18:42 de sessão"), que antes não existia em lugar nenhum. E a meta
+  // rápida, quando há uma, vem no fim ("meta 2/5").
+  //
+  // Com obra, o tempo é esta linha; sem obra ele já está lá em cima, e
+  // aqui fica só o horário do fim — ou, quando o número grande é o
+  // relógio da sessão, o rótulo que diz que ele é isso.
+  let tempo = null;
+  if (estado.capitulo) tempo = estado.tempo || (estado.relogio && `${estado.relogio} de sessão`);
+  else if (!estado.tempo && estado.relogio) tempo = "de sessão";
   const partes = [
-    // com obra, o tempo é esta linha; sem obra ele já está lá em cima, e
-    // aqui fica só o horário do fim
-    estado.capitulo ? estado.tempo : null,
+    tempo,
     estado.termina ? `termina ${estado.termina}` : null,
+    estado.meta || null,
   ].filter(Boolean);
   const linha = partes.join("   ·   ") || (estado.capitulo ? "sem cronômetro" : "");
   if (linha) {
@@ -234,8 +246,9 @@ export function desenharQuadro(ctx, estado) {
     ctx.fillText(cortar(ctx, linha, util), meio, 224);
   }
 
-  // o único gesto que a janelinha tem, dito com todas as letras, preso
-  // ao rodapé
+  // o gesto que a janelinha sempre tem, dito com todas as letras, preso
+  // ao rodapé (o "+1" da Media Session é melhoria, e não aparece em todo
+  // navegador — por isso ele não é anunciado aqui)
   ctx.fillStyle = APAGADO;
   ctx.font = "600 14px system-ui, sans-serif";
   ctx.fillText("toque para voltar ao Estanty", meio, ALTURA - 44);
@@ -252,13 +265,43 @@ export function desenharQuadro(ctx, estado) {
 
 let atual = null;
 
+// ---------- o "+1" que a janelinha consegue ter ----------
+// Vídeo não tem HTML dentro, mas o navegador desenha na janelinha os
+// botões da Media Session que a página registrar. O "próxima faixa" é o
+// único que tem cara de "mais um", e é ele que vira +1 capítulo.
+//
+// É melhoria e não promessa: navegador que não desenha o botão (ou que
+// recusa a ação) continua com a janelinha de sempre, e nada na tela
+// anuncia um botão que pode não existir.
+function registrarMaisUm(maisUm, redesenhar) {
+  const sessaoDeMidia = typeof navigator !== "undefined" ? navigator.mediaSession : null;
+  if (typeof maisUm !== "function" || !sessaoDeMidia?.setActionHandler) return () => {};
+  try {
+    sessaoDeMidia.setActionHandler("nexttrack", () => {
+      maisUm();
+      redesenhar();
+    });
+  } catch {
+    return () => {};
+  }
+  return () => {
+    try {
+      sessaoDeMidia.setActionHandler("nexttrack", null);
+    } catch {
+      // quem não aceitou registrar também não precisa desregistrar
+    }
+  };
+}
+
 /**
  * Abre a janelinha. PRECISA ser chamada dentro de um gesto (o clique do
  * botão): o navegador recusa PiP pedido fora de um.
  * @param {() => object} lerEstado devolve o que desenhar, a cada quadro
+ * @param {{maisUm?: () => void}} [opcoes] `maisUm` marca +1 pelo botão
+ *        de "próxima" que o navegador desenha na janelinha, se desenhar
  * @returns {Promise<boolean>} abriu?
  */
-export async function abrirJanelinha(lerEstado) {
+export async function abrirJanelinha(lerEstado, opcoes = {}) {
   if (!janelinhaDisponivel()) return false;
   fecharJanelinha();
 
@@ -267,6 +310,18 @@ export async function abrirJanelinha(lerEstado) {
   canvas.height = ALTURA;
   const ctx = canvas.getContext("2d");
   desenharQuadro(ctx, lerEstado());
+  // Sem sessão (ela acabou com a janelinha aberta), o quadro anterior
+  // fica: desenhar "nada" seria pior que congelar o último.
+  const redesenhar = () => {
+    try {
+      const estado = lerEstado();
+      if (estado) desenharQuadro(ctx, estado);
+    } catch {
+      // Um erro ao desenhar não pode derrubar a janelinha nem a página:
+      // o quadro anterior continua no ar, que é melhor que fechar tudo.
+    }
+  };
+  const tirarMaisUm = registrarMaisUm(opcoes.maisUm, redesenhar);
 
   const video = document.createElement("video");
   video.muted = true;
@@ -277,17 +332,11 @@ export async function abrirJanelinha(lerEstado) {
   video.srcObject = canvas.captureStream(1);
   document.body.appendChild(video);
 
-  const timer = setInterval(() => {
-    try {
-      desenharQuadro(ctx, lerEstado());
-    } catch {
-      // Um erro ao desenhar não pode derrubar a janelinha nem a página:
-      // o quadro anterior continua no ar, que é melhor que fechar tudo.
-    }
-  }, 1000);
+  const timer = setInterval(redesenhar, 1000);
 
   const desmontar = () => {
     clearInterval(timer);
+    tirarMaisUm();
     video.srcObject?.getTracks?.().forEach((faixa) => faixa.stop());
     video.remove();
     if (atual && atual.video === video) atual = null;

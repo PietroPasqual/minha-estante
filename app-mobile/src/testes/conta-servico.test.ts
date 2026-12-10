@@ -1,5 +1,6 @@
 import {
   AVISO_PARCIAL,
+  garantirPerfil,
   lerDadosDaConta,
   limparNick,
   sairDosOutrosAparelhos,
@@ -231,5 +232,65 @@ describe("sair dos outros aparelhos", () => {
       }),
     });
     expect(await sairDosOutrosAparelhos(lanca)).toBeTruthy();
+  });
+});
+
+describe("garantirPerfil", () => {
+  const semLinha = (sobre = {}) =>
+    cliente({
+      lerConta: jest.fn(async () => ({ data: null, error: null })),
+      ...sobre,
+    });
+
+  it("perfil que já existe não é tocado", async () => {
+    const c = cliente();
+    expect(await garantirPerfil(c, "u", { username: "ana" })).toBe("existia");
+    expect(c.gravarConta).not.toHaveBeenCalled();
+  });
+
+  it("sem perfil, nasce com o nome e o @nick do cadastro", async () => {
+    const c = semLinha();
+    expect(await garantirPerfil(c, "u", { username: "Ána_1", display_name: " Ana " })).toBe(
+      "criado"
+    );
+    expect(c.gravarConta.mock.calls[0]?.[1]).toEqual({ display_name: "Ana", username: "ana_1" });
+  });
+
+  it("@nick tomado, reservado ou sem metadado: o perfil nasce sem @nick", async () => {
+    const tomado = semLinha({ nickDisponivel: jest.fn(async () => false) });
+    await garantirPerfil(tomado, "u", { username: "ana", display_name: "Ana" });
+    expect(tomado.gravarConta.mock.calls[0]?.[1]).toEqual({ display_name: "Ana" });
+
+    const reservado = semLinha();
+    await garantirPerfil(reservado, "u", { username: "admin" });
+    expect(reservado.gravarConta.mock.calls[0]?.[1]).toEqual({ display_name: "Leitor" });
+    expect(reservado.nickDisponivel).not.toHaveBeenCalled();
+
+    const sem = semLinha();
+    await garantirPerfil(sem, "u", null);
+    expect(sem.gravarConta.mock.calls[0]?.[1]).toEqual({ display_name: "Leitor" });
+  });
+
+  it("perde a corrida no índice único: tenta de novo sem o @nick", async () => {
+    const gravarConta = jest
+      .fn()
+      .mockResolvedValueOnce({ data: null, error: { code: "23505" } })
+      .mockResolvedValueOnce({ data: { user_id: "u" }, error: null });
+    const c = semLinha({ gravarConta });
+    expect(await garantirPerfil(c, "u", { username: "ana", display_name: "Ana" })).toBe("criado");
+    expect(gravarConta.mock.calls[1]?.[1]).toEqual({ display_name: "Ana" });
+  });
+
+  it("falha de leitura ou de rede nunca lança", async () => {
+    const leitura = cliente({
+      lerConta: jest.fn(async () => ({ data: null, error: { code: "x" } })),
+    });
+    expect(await garantirPerfil(leitura, "u", {})).toBe("nao-deu");
+    const rede = semLinha({
+      gravarConta: jest.fn(async () => {
+        throw new Error("rede");
+      }),
+    });
+    expect(await garantirPerfil(rede, "u", {})).toBe("nao-deu");
   });
 });

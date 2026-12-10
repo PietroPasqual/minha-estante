@@ -1,6 +1,6 @@
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { useState } from "react";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
-import { ESCALA_MAXIMA_DO_SIMBOLO } from "@/design/acessibilidade";
 import { useTema } from "@/design/tema";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import { ORDEM_DOS_STATUS, STATUS, type NomeDeStatus } from "@/nucleo/tipos";
@@ -32,23 +32,32 @@ function Acao({
       accessibilityState={{ disabled: desligada }}
       style={{
         minHeight: 44,
-        justifyContent: "center",
-        paddingHorizontal: espaco.padrao,
         borderWidth: borda.padrao,
         borderColor: cor.ink,
         borderRadius: raio.pequeno,
-        backgroundColor: desligada ? cor.disabledBg : cor.surface,
+        overflow: "hidden",
       }}
     >
-      <Text
-        style={{
-          fontFamily: familias.corpoBold,
-          fontSize: 13,
-          color: desligada ? cor.muted : cor.ink,
-        }}
-      >
-        {rotulo}
-      </Text>
+      {({ pressed }) => (
+        <View
+          style={{
+            flex: 1,
+            justifyContent: "center",
+            paddingHorizontal: espaco.padrao,
+            backgroundColor: desligada ? cor.disabledBg : pressed ? cor.surface2 : cor.surface,
+          }}
+        >
+          <Text
+            style={{
+              fontFamily: familias.corpoBold,
+              fontSize: 13,
+              color: desligada ? cor.muted : cor.ink,
+            }}
+          >
+            {rotulo}
+          </Text>
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -58,16 +67,37 @@ export function BarraDeSelecao({
   aoMudarStatus,
   aoFavoritar,
   aoArquivar,
+  aoOrganizar,
+  pastas = [],
   aoCancelar,
 }: {
   marcadas: number;
   aoMudarStatus: (status: NomeDeStatus) => void;
   aoFavoritar: () => void;
   aoArquivar: () => void;
+  // Pasta e #tag (LoteOrganizar da web): devolve a frase de recusa, ou null
+  // quando aplicou (e a barra fecha o formulário).
+  aoOrganizar?: (modo: "pasta" | "tag", valor: string) => string | null;
+  pastas?: readonly string[];
   aoCancelar: () => void;
 }) {
   const { cor } = useTema();
   const nada = marcadas === 0;
+  const [organizando, setOrganizando] = useState<"pasta" | "tag" | null>(null);
+  const [valor, setValor] = useState("");
+  const [recusa, setRecusa] = useState<string | null>(null);
+  const abrir = (modo: "pasta" | "tag") => {
+    setOrganizando(modo);
+    setValor("");
+    setRecusa(null);
+  };
+  const aplicar = () => {
+    if (!organizando || !aoOrganizar) return;
+    const r = aoOrganizar(organizando, valor);
+    if (r) setRecusa(r);
+    else setOrganizando(null);
+  };
+  const sugestoes = organizando === "pasta" ? pastas.filter((p) => p !== valor).slice(0, 8) : [];
   return (
     <View
       style={{
@@ -107,23 +137,124 @@ export function BarraDeSelecao({
           aoTocar={aoCancelar}
         />
       </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: espaco.folgado, gap: espaco.respiro }}
-      >
-        {ORDEM_DOS_STATUS.map((status) => (
-          <Acao
-            key={status}
-            rotulo={STATUS[status].label}
-            rotuloAcessivel={`Mover para ${STATUS[status].label}`}
-            desligada={nada}
-            aoTocar={() => aoMudarStatus(status)}
+      {organizando ? (
+        <View style={{ paddingHorizontal: espaco.folgado, gap: espaco.apertado }}>
+          <TextInput
+            value={valor}
+            onChangeText={(v) => {
+              setValor(v);
+              setRecusa(null);
+            }}
+            autoFocus
+            autoCapitalize={organizando === "tag" ? "none" : "sentences"}
+            autoCorrect={false}
+            returnKeyType="done"
+            onSubmitEditing={aplicar}
+            placeholder={organizando === "pasta" ? "Nome da pasta (vazio tira da pasta)" : "#tag"}
+            placeholderTextColor={cor.muted}
+            accessibilityLabel={
+              organizando === "pasta"
+                ? "Pasta para as obras marcadas"
+                : "Tag para as obras marcadas"
+            }
+            style={{
+              minHeight: 44,
+              paddingHorizontal: espaco.padrao,
+              borderWidth: borda.padrao,
+              borderColor: recusa ? cor.red : cor.ink,
+              borderRadius: raio.pequeno,
+              backgroundColor: cor.paper,
+              color: cor.ink,
+              fontFamily: familias.corpo,
+              fontSize: tipografia.corpo.tamanho,
+            }}
           />
-        ))}
-        <Acao rotulo="★" rotuloAcessivel="Favoritar" desligada={nada} aoTocar={aoFavoritar} />
-        <Acao rotulo="Arquivar" rotuloAcessivel="Arquivar" desligada={nada} aoTocar={aoArquivar} />
-      </ScrollView>
+          {sugestoes.length > 0 ? (
+            <ScrollView
+              horizontal
+              keyboardShouldPersistTaps="handled"
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: espaco.respiro }}
+            >
+              {sugestoes.map((p) => (
+                <Acao
+                  key={p}
+                  rotulo={p}
+                  rotuloAcessivel={`Usar a pasta ${p}`}
+                  desligada={false}
+                  aoTocar={() => {
+                    setValor(p);
+                    setRecusa(null);
+                  }}
+                />
+              ))}
+            </ScrollView>
+          ) : null}
+          {recusa ? (
+            <Text accessibilityRole="alert" style={{ color: cor.red, fontSize: 13 }}>
+              {recusa}
+            </Text>
+          ) : null}
+          <View style={{ flexDirection: "row", gap: espaco.respiro }}>
+            <Acao rotulo="Aplicar" rotuloAcessivel="Aplicar" desligada={nada} aoTocar={aplicar} />
+            <Acao
+              rotulo="Voltar"
+              rotuloAcessivel="Voltar para as ações"
+              desligada={false}
+              aoTocar={() => setOrganizando(null)}
+            />
+          </View>
+        </View>
+      ) : (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ paddingHorizontal: espaco.folgado, gap: espaco.respiro }}
+        >
+          {ORDEM_DOS_STATUS.map((status) => (
+            <Acao
+              key={status}
+              rotulo={STATUS[status].label}
+              rotuloAcessivel={`Mover para ${STATUS[status].label}`}
+              desligada={nada}
+              aoTocar={() => aoMudarStatus(status)}
+            />
+          ))}
+          <View
+            testID="divisor-da-selecao"
+            style={{
+              width: borda.fina,
+              alignSelf: "stretch",
+              marginVertical: espaco.apertado,
+              marginHorizontal: espaco.respiro,
+              backgroundColor: cor.linha,
+            }}
+          />
+          <Acao rotulo="★" rotuloAcessivel="Favoritar" desligada={nada} aoTocar={aoFavoritar} />
+          {aoOrganizar ? (
+            <>
+              <Acao
+                rotulo="Pasta"
+                rotuloAcessivel="Pôr numa pasta"
+                desligada={nada}
+                aoTocar={() => abrir("pasta")}
+              />
+              <Acao
+                rotulo="#Tag"
+                rotuloAcessivel="Aplicar uma tag"
+                desligada={nada}
+                aoTocar={() => abrir("tag")}
+              />
+            </>
+          ) : null}
+          <Acao
+            rotulo="Arquivar"
+            rotuloAcessivel="Arquivar"
+            desligada={nada}
+            aoTocar={aoArquivar}
+          />
+        </ScrollView>
+      )}
     </View>
   );
 }
@@ -144,7 +275,6 @@ export function Marcavel({
   aoAlternar: () => void;
   children: React.ReactNode;
 }) {
-  const { cor } = useTema();
   return (
     <Pressable
       onPress={aoAlternar}
@@ -156,49 +286,8 @@ export function Marcavel({
         pointerEvents="none"
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        style={{ opacity: marcada ? 1 : 0.75 }}
       >
         {children}
-      </View>
-      {marcada ? (
-        <View
-          pointerEvents="none"
-          style={{
-            position: "absolute",
-            top: -3,
-            left: -3,
-            right: -3,
-            bottom: -3,
-            borderWidth: 3,
-            borderColor: cor.red,
-            borderRadius: raio.medio,
-          }}
-        />
-      ) : null}
-      <View
-        pointerEvents="none"
-        style={{
-          position: "absolute",
-          top: 4,
-          left: 4,
-          width: 22,
-          height: 22,
-          borderRadius: raio.pequeno,
-          borderWidth: borda.padrao,
-          borderColor: cor.ink,
-          backgroundColor: marcada ? cor.red : cor.surface,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        {marcada ? (
-          <Text
-            maxFontSizeMultiplier={ESCALA_MAXIMA_DO_SIMBOLO}
-            style={{ fontFamily: familias.corpoBold, fontSize: 12, color: cor.sobreRed }}
-          >
-            ✓
-          </Text>
-        ) : null}
       </View>
     </Pressable>
   );

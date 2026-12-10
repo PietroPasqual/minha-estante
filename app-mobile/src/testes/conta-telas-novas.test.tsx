@@ -49,6 +49,7 @@ let mockNome: unknown = "Ana Clara";
 jest.mock("@/recursos/perfil/contexto", () => ({
   clienteDaConta: () => mockCliente,
   nomeDaSessao: async () => mockNome,
+  metadadosDoLogin: async () => ({ username: "ana", display_name: "Ana Clara" }),
 }));
 
 const EditarConta = (
@@ -121,11 +122,31 @@ describe("Sua conta", () => {
     expect(screen.getByRole("alert").props.children).toMatch(/^Atenção: o nome da conta/);
   });
 
-  it("a conta sem linha e a leitura que falha dizem por quê", async () => {
-    mockCliente.lerConta.mockResolvedValueOnce({ data: null, error: null });
+  it("a conta sem linha nasce na hora, com o @nick do cadastro", async () => {
+    mockCliente.lerConta
+      .mockResolvedValueOnce({ data: null, error: null }) // garantirPerfil: confere
+      .mockResolvedValueOnce({ data: null, error: null }) // 1ª leitura da tela
+      .mockResolvedValue({
+        data: { display_name: "Ana Clara", username: "ana", bio: "" },
+        error: null,
+      });
+    mockCliente.gravarConta.mockResolvedValueOnce({ data: { user_id: "ana" }, error: null });
+    desenhar(EditarConta);
+    expect(await screen.findByLabelText("@nick")).toBeTruthy();
+    expect(mockCliente.gravarConta).toHaveBeenCalledWith(
+      "ana",
+      { display_name: "Ana Clara", username: "ana" },
+      "user_id"
+    );
+  });
+
+  it("sem linha e sem conseguir criar, e a leitura que falha, dizem por quê", async () => {
+    mockCliente.lerConta.mockResolvedValue({ data: null, error: null });
+    mockCliente.gravarConta.mockResolvedValue({ data: null, error: { code: "500" } });
     const { unmount } = desenhar(EditarConta);
-    expect(await screen.findByText(/ainda não existe no servidor/)).toBeTruthy();
+    expect(await screen.findByText(/Não deu para criar o seu perfil/)).toBeTruthy();
     unmount();
+    mockCliente.lerConta.mockReset();
     mockCliente.lerConta.mockRejectedValueOnce(new Error("rede"));
     desenhar(EditarConta);
     expect(await screen.findByText(/Não deu para ler a sua conta/)).toBeTruthy();

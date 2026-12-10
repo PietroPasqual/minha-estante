@@ -54,7 +54,7 @@ export type SessaoBruta = {
   metadata: Record<string, string | number>;
 };
 
-export type Estado = "tocando" | "pausado" | "parado" | "carregando" | "outro";
+export type Estado = "tocando" | "buscando" | "pausado" | "parado" | "carregando" | "outro";
 
 export type Tipo = "episodio" | "filme";
 
@@ -75,6 +75,9 @@ export type Assistindo = {
   fracao: number | null;
   // o id do episódio no streaming (MEDIA_ID), quando publicado.
   idNoStreaming: string | null;
+  velocidade: number;
+  agoraMs: number;
+  arteUri: string | null;
 };
 
 const CHAVE = (nome: string) => `android.media.metadata.${nome}`;
@@ -86,11 +89,28 @@ const CHAVE = (nome: string) => `android.media.metadata.${nome}`;
 // Netflix, no HBO Max e no Crunchyroll — tomá-lo por série lá seria casar
 // "Gerente Oji e as coisas fofinhas" com uma obra que não existe.
 const COMUNS = ["ALBUM", "ALBUM_ARTIST", "ARTIST"];
+
+// O que o módulo nativo junta à metadata, com o prefixo "estanty.": o que a
+// sessão publica fora dela (título da fila, o item que toca na fila, extras
+// com nome de série) e a notificação do player do próprio streaming. Vêm
+// DEPOIS das chaves medidas: só valem quando a metadata não disse a série —
+// o caso da Netflix e do Crunchyroll, que a deixam de fora dela.
+export const PREFIXO_EXTRA = "estanty.";
+const EXTRA = (nome: string) => `${PREFIXO_EXTRA}${nome}`;
+const FONTES_EXTRAS = [
+  "FILA_TITULO",
+  "FILA_ITEM_SUBTITULO",
+  "NOTIFICACAO_TITULO",
+  "NOTIFICACAO_SUBTEXTO",
+  "NOTIFICACAO_TEXTO",
+].map(EXTRA);
+const PREFIXO_EXTRAS_DA_SESSAO = EXTRA("EXTRA.");
+
 const ORDEM_DA_SERIE: Record<Streaming, string[]> = {
-  netflix: COMUNS.map(CHAVE),
-  max: [...COMUNS, "DISPLAY_SUBTITLE"].map(CHAVE),
-  disney: [...COMUNS, "TITLE", "DISPLAY_TITLE"].map(CHAVE),
-  crunchyroll: COMUNS.map(CHAVE),
+  netflix: [...COMUNS.map(CHAVE), ...FONTES_EXTRAS],
+  max: [...[...COMUNS, "DISPLAY_SUBTITLE"].map(CHAVE), ...FONTES_EXTRAS],
+  disney: [...[...COMUNS, "TITLE", "DISPLAY_TITLE"].map(CHAVE), ...FONTES_EXTRAS],
+  crunchyroll: [...COMUNS.map(CHAVE), ...FONTES_EXTRAS],
 };
 
 const NOMES_DE_APP = new Set([
@@ -102,6 +122,15 @@ const NOMES_DE_APP = new Set([
   "crunchyroll",
 ]);
 
+// Textos de interface que uma notificação de player pode trazer no lugar do
+// conteúdo ("Toque para voltar", "Reproduzindo", "Transmitindo para a TV").
+// Nenhum é nome de série.
+const TEXTO_DE_INTERFACE =
+  /^(?:toque|tap|clique|click|deslize|swipe|abra|abrir|open|voltar|reproduzindo|em reprodu[cç][aã]o|tocando|playing|now playing|pausad[oa]|paused|em pausa|transmitindo|casting|conectad[oa]|connected|baixando|downloading|assistindo|watching|carregando|loading)(?:\s|$|[.:,!…])/i;
+
+// Um nome de série cabe numa linha e não é longo como uma sinopse.
+const MAX_NOME_DE_SERIE = 80;
+
 // "T1:E3 - Título" (Netflix)
 // "T1:E2 Invoque o Traje" (Disney+, sem o hífen)
 const RE_T_E_TITULO = /^T(\d+)\s*:\s*E(\d+)(?:\s*[-–—:]\s*|\s+)(.+)$/i;
@@ -111,6 +140,8 @@ const RE_T_E = [
   /\bS(\d+)\s*:?\s*E(\d+)\b/i,
   /\btemporada\s+(\d+)\D{0,12}?epis[oó]dio\s+(\d+)\b/i,
 ];
+// "T1", "S2", "Temporada 1", "Season 2": a temporada sozinha não é série.
+const RE_SO_TEMPORADA = /^(?:[TS]\s*\d{1,2}|(?:temporada|season)\s*\d{1,2})$/i;
 // "Episódio 11", "Ep. 4", "E11 - Título"
 const RE_SO_EPISODIO = /^(?:epis[oó]dio|ep\.?|e)\s*(\d+)(?:\s*[-–—:]\s*(.+))?$/i;
 
@@ -120,6 +151,29 @@ type Partes = {
   titulo: string | null;
   usado: boolean;
 };
+
+const RE_MARCA_DE_EPISODIO = /(?:^|[\s:·|,–—-])(?:epis[oó]dio|ep\.?)\s*\d+/i;
+const RE_E_NUMERO = /(?:^|[\s:·|,–—-])E\d{1,4}\b/;
+
+// "Stranger Things: T1:E3 Título", "One Piece - E1071": o texto que vem ANTES
+// da marca do episódio, quando há uma, é o nome da série que o app juntou.
+function prefixoAntesDoEpisodio(texto: string): string | null {
+  const t = texto.trim();
+  // A marca que vem primeiro decide. "T1:E14 Casanova escarlate" começa
+  // pela marca: não há série antes dela — o ":E14" de dentro não faz do
+  // "T1" uma série (medido na Netflix, dez/2026).
+  let inicio = -1;
+  for (const re of [...RE_T_E, RE_MARCA_DE_EPISODIO, RE_E_NUMERO]) {
+    const m = re.exec(t);
+    if (m && (inicio < 0 || m.index < inicio)) inicio = m.index;
+  }
+  if (inicio <= 0) return null;
+  const antes = t
+    .slice(0, inicio)
+    .replace(/[\s:·|,–—-]+$/u, "")
+    .trim();
+  return antes.length >= 2 ? antes : null;
+}
 
 function partesDoEpisodio(texto: string): Partes {
   const t = texto.trim();
@@ -145,9 +199,10 @@ function partesDoEpisodio(texto: string): Partes {
 function estadoDe(codigo: number): Estado {
   switch (codigo) {
     case 3: // PLAYING
+      return "tocando";
     case 4: // FAST_FORWARDING
     case 5: // REWINDING
-      return "tocando";
+      return "buscando";
     case 2: // PAUSED
       return "pausado";
     case 0: // NONE
@@ -161,6 +216,26 @@ function estadoDe(codigo: number): Estado {
   }
 }
 
+function velocidadeDe(velocidade: number): number {
+  return Number.isFinite(velocidade) && velocidade > 0 ? velocidade : 1;
+}
+
+function arteHttpsDe(md: Record<string, string | number>): string | null {
+  for (const nome of ["ART_URI", "ALBUM_ART_URI", "DISPLAY_ICON_URI"]) {
+    const v = md[CHAVE(nome)];
+    if (typeof v !== "string") continue;
+    const limpo = v.trim();
+    if (!limpo.startsWith("https://")) continue;
+    try {
+      const url = new URL(limpo);
+      if (url.protocol === "https:" && url.hostname) return limpo;
+    } catch {
+      // ignora URI malformada
+    }
+  }
+  return null;
+}
+
 // A posição publicada vale para o instante "atualizadoEm"; tocando, ela
 // anda na velocidade publicada desde então. A Netflix só publica em cada
 // evento (play, pausa, seek), então a conta é obrigatória, e não um
@@ -169,7 +244,7 @@ export function posicaoAgora(s: SessaoBruta, duracaoMs: number | null): number |
   if (!Number.isFinite(s.posicaoMs) || s.posicaoMs < 0) return null;
   let pos = s.posicaoMs;
   if (estadoDe(s.estado) === "tocando" && s.atualizadoEm > 0 && s.agora >= s.atualizadoEm) {
-    pos += (s.agora - s.atualizadoEm) * (Number.isFinite(s.velocidade) ? s.velocidade : 1);
+    pos += (s.agora - s.atualizadoEm) * velocidadeDe(s.velocidade);
   }
   if (duracaoMs !== null) pos = Math.min(pos, duracaoMs);
   return Math.max(0, Math.round(pos));
@@ -223,15 +298,50 @@ export function interpretar(s: SessaoBruta): Assistindo | null {
   const filme = tipo === "filme" ? (textoDe("TITLE") ?? textoDe("DISPLAY_TITLE")) : null;
 
   // A série é o primeiro texto, na ordem, que não diz episódio, não é o
-  // título do episódio e não é o nome do app.
+  // título do episódio e não é o nome do app. Nas fontes extras (fila,
+  // notificação), também não pode ser o TITLE quando ele é o episódio, nem
+  // texto de interface; e um texto como "Série: T1:E3 Título" dá a série
+  // pelo que vem antes da marca do episódio.
+  const tituloCru = textoDe("TITLE");
+  const ehNomeDeApp = (v: string) => NOMES_DE_APP.has(v.trim().toLowerCase());
   const ehCandidato = (chave: string, v: string) =>
-    !queDizemEpisodio.has(chave) &&
-    v.trim() !== tituloDoEpisodio &&
-    !NOMES_DE_APP.has(v.trim().toLowerCase());
+    !queDizemEpisodio.has(chave) && v.trim() !== tituloDoEpisodio && !ehNomeDeApp(v);
+  const ehCandidatoExtra = (v: string) => {
+    const t = v.trim();
+    return (
+      t.length >= 2 &&
+      t.length <= MAX_NOME_DE_SERIE &&
+      t !== tituloDoEpisodio &&
+      !RE_SO_TEMPORADA.test(t) &&
+      (streaming === "disney" || t !== tituloCru) &&
+      !ehNomeDeApp(t) &&
+      !TEXTO_DE_INTERFACE.test(t)
+    );
+  };
+  const extrasDaSessao = Object.keys(md)
+    .filter((k) => k.startsWith(PREFIXO_EXTRAS_DA_SESSAO))
+    .sort();
   let serie: string | null = null;
-  for (const chave of filme === null ? ORDEM_DA_SERIE[streaming] : []) {
+  for (const chave of filme === null ? [...ORDEM_DA_SERIE[streaming], ...extrasDaSessao] : []) {
     const v = md[chave];
-    if (typeof v === "string" && v.trim() !== "" && ehCandidato(chave, v)) {
+    if (typeof v !== "string" || v.trim() === "") continue;
+    if (!chave.startsWith(PREFIXO_EXTRA)) {
+      if (ehCandidato(chave, v)) {
+        serie = v.trim();
+        break;
+      }
+      continue;
+    }
+    const prefixo = prefixoAntesDoEpisodio(v);
+    if (prefixo !== null) {
+      if (ehCandidatoExtra(prefixo)) {
+        serie = prefixo;
+        break;
+      }
+      continue;
+    }
+    if (queDizemEpisodio.has(chave)) continue;
+    if (ehCandidatoExtra(v)) {
       serie = v.trim();
       break;
     }
@@ -261,6 +371,9 @@ export function interpretar(s: SessaoBruta): Assistindo | null {
   const duracaoMs = typeof duracaoBruta === "number" && duracaoBruta > 0 ? duracaoBruta : null;
   const posicaoMs = posicaoAgora(s, duracaoMs);
   const fracao = posicaoMs !== null && duracaoMs !== null ? posicaoMs / duracaoMs : null;
+  const velocidade = velocidadeDe(s.velocidade);
+  const agoraMs = Number.isFinite(s.agora) && s.agora >= 0 ? Math.round(s.agora) : 0;
+  const arteUri = arteHttpsDe(md);
 
   return {
     streaming,
@@ -275,6 +388,36 @@ export function interpretar(s: SessaoBruta): Assistindo | null {
     duracaoMs,
     fracao,
     idNoStreaming,
+    velocidade,
+    agoraMs,
+    arteUri,
+  };
+}
+
+// Mantém um relógio monotônico consistente com o `s.agora` (elapsedRealtime
+// do Android), mesmo quando a lista de sessões fica vazia ao fechar o player.
+export function criarRelogioMonotonico(lerJs: () => number = () => performance.now()) {
+  let ancora: { nativo: number; js: number } | null = null;
+  let ultimo = 0;
+  return {
+    agora(sessoes: readonly Pick<SessaoBruta, "agora">[]): number {
+      const jsAgora = lerJs();
+      let maiorNativo = -1;
+      for (const s of sessoes) {
+        if (Number.isFinite(s.agora) && s.agora > maiorNativo) maiorNativo = s.agora;
+      }
+      let instante: number;
+      if (maiorNativo >= 0) {
+        ancora = { nativo: maiorNativo, js: jsAgora };
+        instante = Math.round(maiorNativo);
+      } else if (ancora) {
+        instante = Math.round(ancora.nativo + Math.max(0, jsAgora - ancora.js));
+      } else {
+        instante = Math.max(0, Math.round(jsAgora));
+      }
+      ultimo = Math.max(ultimo, instante);
+      return ultimo;
+    },
   };
 }
 

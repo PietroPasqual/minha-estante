@@ -44,13 +44,60 @@ pedido, uma por vez).
 
 | função | o que faz |
 |---|---|
-| `buscar-tmdb` | busca de séries, filmes, animes e doramas no TMDB |
+| `buscar-tmdb` | busca de séries, filmes, animes e doramas no TMDB; temporadas do "Assistindo" (alimentam `midias_episodios`) e busca reversa por título de episódio (modo `reversa`) |
 | `buscar-mangadex` | busca de mangás no MangaDex |
 | `buscar-mangaupdates` | busca e contagem de capítulos no MangaUpdates |
-| `buscar-trakt` | lê a lista pública de alguém no Trakt (importação) |
+| `buscar-trakt` | lê a lista pública de alguém no Trakt (importação); busca de episódio pelo título (modo `episodio`, fallback da busca reversa) |
 | `catalogo-verificado` | grava no catálogo `midias` só o que a fonte respondeu |
 | `avisar-capitulos` | o aviso de capítulo novo (chamado pelo `pg_cron`) |
+| `semear-episodios` | enche `midias_episodios` com as séries populares dos quatro streamings no Brasil (chamada pelo `pg_cron`, ver abaixo) |
 | `apagar-conta` | a exclusão de conta, de ponta a ponta |
+
+### Semear o índice de episódios
+
+A busca reversa do "Assistindo" só acha a série de um episódio que já
+está em `midias_episodios`. A `semear-episodios` põe lá, antes de
+alguém assistir, as 200 séries mais populares de cada streaming (Netflix,
+HBO Max, Disney+ e Crunchyroll) no Brasil. Cada chamada faz uma fatia
+(um streaming, uma página de 20 séries); sem corpo, a fatia sai da hora,
+então um agendamento de hora em hora dá a volta inteira em ~40 horas e
+depois só renova a temporada que está saindo.
+
+1. Rode `midias-episodios.sql` e `midias-episodios-aproximada.sql`.
+2. No painel → Edge Functions → Secrets: `TMDB_KEY` e `CRON_SECRET` (o
+   mesmo da `avisar-capitulos`, se já houver).
+3. Publique: Actions → "Publicar Edge Function" → `semear-episodios`.
+4. Primeira carga, sem esperar o relógio: Actions → "Semear índice de
+   episódios" → Run workflow (precisa dos segredos do repositório
+   `SUPABASE_PROJECT_REF`, `VITE_SUPABASE_ANON_KEY` e `CRON_SECRET`).
+5. A rotina, no `pg_cron` (extensões `pg_cron` e `pg_net` ligadas; o
+   segredo vem do Vault, como no README-push.md):
+
+```sql
+select vault.create_secret('COLE-O-CRON-SECRET-AQUI', 'cron_secret_semear_episodios');
+
+select cron.schedule(
+  'semear-episodios-hora',
+  '17 * * * *',
+  $$
+  select net.http_post(
+    url     := 'https://SEU-PROJETO.supabase.co/functions/v1/semear-episodios',
+    headers := jsonb_build_object(
+      'Content-Type',  'application/json',
+      'Authorization', 'Bearer SUA-CHAVE-ANON',
+      'x-cron-secret', (select decrypted_secret
+                          from vault.decrypted_secrets
+                         where name = 'cron_secret_semear_episodios')
+    ),
+    body    := '{}'::jsonb,
+    timeout_milliseconds := 150000
+  )
+  $$
+);
+```
+
+Cada chamada responde um relatório (`series`, `temporadasGravadas`,
+`adiadas`, e `semChave`/`semBanco`/`limiteDoTmdb` quando falta algo).
 
 ## Os `.sql`, por assunto
 
@@ -100,6 +147,8 @@ pedido, uma por vez).
 | `midias.sql` | o catálogo canônico, compartilhado entre contas |
 | `midias-tmdb.sql` | o catálogo passa a conhecer TMDB e IMDb |
 | `busca-cache.sql` | cache de busca compartilhado |
+| `midias-episodios.sql` | índice reverso global de episódios (título → série), só a `buscar-tmdb` e a `semear-episodios` escrevem |
+| `midias-episodios-aproximada.sql` | a busca reversa por título PARECIDO (`pg_trgm`), só com temporada e episódio |
 | `catalogo-verificado.sql` | só o servidor grava em `midias` |
 | `catalogo-com-fronteira.sql` | uma conta sozinha não decide o que todas veem |
 | `catalogo-corte.sql` | o último passo: as RPCs antigas saem do navegador |

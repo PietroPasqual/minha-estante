@@ -38,10 +38,16 @@ const insolucionaveis = [...SO_O_SERVIDOR_CONSERTA].sort();
 // da web, e sem ele o vetor só cobriria metade da função.
 SO_O_SERVIDOR_CONSERTA.add("passo_de_teste");
 const comInsoluvel = [
-  { faltou: ["passo_de_teste"], repetir: repetirResolve(["passo_de_teste"]),
-    mensagem: mensagemDoQueFaltou(["passo_de_teste"]) },
-  { faltou: ["storage", "passo_de_teste"], repetir: repetirResolve(["storage", "passo_de_teste"]),
-    mensagem: mensagemDoQueFaltou(["storage", "passo_de_teste"]) },
+  {
+    faltou: ["passo_de_teste"],
+    repetir: repetirResolve(["passo_de_teste"]),
+    mensagem: mensagemDoQueFaltou(["passo_de_teste"]),
+  },
+  {
+    faltou: ["storage", "passo_de_teste"],
+    repetir: repetirResolve(["storage", "passo_de_teste"]),
+    mensagem: mensagemDoQueFaltou(["storage", "passo_de_teste"]),
+  },
 ];
 SO_O_SERVIDOR_CONSERTA.delete("passo_de_teste");
 

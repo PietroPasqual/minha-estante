@@ -5,8 +5,12 @@ import {
   cancelarTimer,
   criarSessaoLeitura,
   criarTimer,
+  descontarAusencia,
   lerPainelSessao,
+  metaSessaoValida,
+  mudarEstadoDaSessao,
   pausarTimer,
+  pendurarObra,
   persistirPainelSessao,
   persistirSessaoLeitura,
   reconciliarTimer,
@@ -96,7 +100,7 @@ export const criarSessaoLeituraSlice = (set, get) => ({
   definirObraDaSessao: (obra) => {
     const sessao = get().sessaoLeitura;
     if (!sessao || !obra?.id) return;
-    gravarSessao(set, { ...sessao, obraId: obra.id }, { escolhaFocoAberta: false });
+    gravarSessao(set, pendurarObra(sessao, obra), { escolhaFocoAberta: false });
   },
 
   // ---------- uma sessão por vez, e a troca é uma pergunta ----------
@@ -114,7 +118,8 @@ export const criarSessaoLeituraSlice = (set, get) => ({
       set({ trocaSessaoPendente: obra });
       return false;
     }
-    const sessao = atual || criarSessaoLeitura(obra.id, Date.now(), get().user?.id);
+    const sessao =
+      atual || pendurarObra(criarSessaoLeitura(obra.id, Date.now(), get().user?.id), obra);
     gravarSessao(set, sessao, {
       modoFocoAberto: true,
       sessaoLeituraAntiga: false,
@@ -126,7 +131,7 @@ export const criarSessaoLeituraSlice = (set, get) => ({
   confirmarTrocaSessao: () => {
     const obra = get().trocaSessaoPendente;
     if (!obra?.id) return;
-    gravarSessao(set, criarSessaoLeitura(obra.id, Date.now(), get().user?.id), {
+    gravarSessao(set, pendurarObra(criarSessaoLeitura(obra.id, Date.now(), get().user?.id), obra), {
       modoFocoAberto: true,
       trocaSessaoPendente: null,
       sessaoLeituraAntiga: false,
@@ -147,29 +152,38 @@ export const criarSessaoLeituraSlice = (set, get) => ({
       perguntaFimDoTempo: false,
     }),
 
+  // "Retomar" a sessão de ontem continua de onde ela parou: o tempo em
+  // que ninguém mexeu nela não entra no relógio (ver `descontarAusencia`).
   aceitarSessaoAntiga: () => {
     const sessao = get().sessaoLeitura;
-    if (sessao) gravarSessao(set, sessao, { sessaoLeituraAntiga: false });
+    if (sessao) {
+      gravarSessao(set, descontarAusencia(sessao, Date.now()), { sessaoLeituraAntiga: false });
+    }
   },
 
+  // ---------- toda troca de estado passa por `mudarEstadoDaSessao` ----------
+  // É ela que abre e fecha a pausa do relógio da sessão (ver
+  // `decorridoDaSessao`). Escrever `estado:` à mão numa ação nova deixaria
+  // o relógio correndo com a sessão pausada, ou parado com ela lendo.
   alternarPausaSessao: () => {
     const sessao = get().sessaoLeitura;
     if (!sessao || sessao.estado === "intervalo") return;
     const pausando = sessao.estado === "lendo";
+    const agora = Date.now();
     gravarSessao(set, {
-      ...sessao,
-      estado: pausando ? "pausado" : "lendo",
+      ...mudarEstadoDaSessao(sessao, pausando ? "pausado" : "lendo", agora),
       limiteLeitura: pausando
-        ? pausarTimer(sessao.limiteLeitura)
-        : retomarTimer(sessao.limiteLeitura),
+        ? pausarTimer(sessao.limiteLeitura, agora)
+        : retomarTimer(sessao.limiteLeitura, agora),
     });
   },
 
   iniciarLimiteLeitura: (minutos) => {
     const sessao = get().sessaoLeitura;
-    const timer = criarTimer(minutos);
+    const agora = Date.now();
+    const timer = criarTimer(minutos, agora);
     if (!sessao || !timer) return false;
-    gravarSessao(set, { ...sessao, estado: "lendo", limiteLeitura: timer });
+    gravarSessao(set, { ...mudarEstadoDaSessao(sessao, "lendo", agora), limiteLeitura: timer });
     return true;
   },
   pausarLimiteLeitura: () => {
@@ -197,12 +211,12 @@ export const criarSessaoLeituraSlice = (set, get) => ({
 
   iniciarCronometroPausa: (minutos) => {
     const sessao = get().sessaoLeitura;
-    const timer = criarTimer(minutos);
+    const agora = Date.now();
+    const timer = criarTimer(minutos, agora);
     if (!sessao || !timer) return false;
     gravarSessao(set, {
-      ...sessao,
-      estado: "intervalo",
-      limiteLeitura: pausarTimer(sessao.limiteLeitura),
+      ...mudarEstadoDaSessao(sessao, "intervalo", agora),
+      limiteLeitura: pausarTimer(sessao.limiteLeitura, agora),
       cronometroPausa: timer,
     });
     return true;
@@ -223,8 +237,7 @@ export const criarSessaoLeituraSlice = (set, get) => ({
     const sessao = get().sessaoLeitura;
     if (sessao) {
       gravarSessao(set, {
-        ...sessao,
-        estado: "pausado",
+        ...mudarEstadoDaSessao(sessao, "pausado", Date.now()),
         cronometroPausa: cancelarTimer(sessao.cronometroPausa),
       });
     }
@@ -241,10 +254,10 @@ export const criarSessaoLeituraSlice = (set, get) => ({
   voltarParaLeitura: () => {
     const sessao = get().sessaoLeitura;
     if (!sessao) return;
+    const agora = Date.now();
     gravarSessao(set, {
-      ...sessao,
-      estado: "lendo",
-      limiteLeitura: retomarTimer(sessao.limiteLeitura),
+      ...mudarEstadoDaSessao(sessao, "lendo", agora),
+      limiteLeitura: retomarTimer(sessao.limiteLeitura, agora),
       cronometroPausa:
         sessao.cronometroPausa.estado === "em_andamento" ||
         sessao.cronometroPausa.estado === "pausado"
@@ -267,8 +280,7 @@ export const criarSessaoLeituraSlice = (set, get) => ({
     gravarSessao(
       set,
       {
-        ...sessao,
-        estado: pausaTerminou ? "pausado" : sessao.estado,
+        ...mudarEstadoDaSessao(sessao, pausaTerminou ? "pausado" : sessao.estado, agora),
         limiteLeitura: limite,
         cronometroPausa: pausa,
       },
@@ -284,6 +296,20 @@ export const criarSessaoLeituraSlice = (set, get) => ({
     );
   },
   limparEventoSessao: () => set({ eventoSessaoFinalizado: null }),
+
+  // ---------- a meta rápida da sessão ----------
+  // "+5 nesta sessão": um alvo pequeno, só desta sessão e só deste
+  // aparelho — ele mora na sessão, e não no banco, de propósito. É um
+  // empurrão para o agora, e não um compromisso que mereça sincronizar.
+  // `null` tira a meta; um valor que não é meta (zero, negativo, texto)
+  // não muda nada e devolve `false`.
+  definirMetaSessao: (meta) => {
+    const sessao = get().sessaoLeitura;
+    const valor = metaSessaoValida(meta);
+    if (!sessao || (meta !== null && valor === null)) return false;
+    gravarSessao(set, { ...sessao, metaSessao: valor });
+    return true;
+  },
   fecharPerguntaFimDoTempo: () => set({ perguntaFimDoTempo: false }),
 
   atualizarPainelSessao: (mudanca) => {

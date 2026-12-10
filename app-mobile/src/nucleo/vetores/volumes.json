@@ -1,10 +1,7 @@
 {
   "gerado_de": "app-react/src/lib/volumes.js",
   "gerado_em": "2026-10-01",
-  "rotulos_conhecidos": [
-    "temporada",
-    "volume"
-  ],
+  "rotulos_conhecidos": ["temporada", "volume"],
   "normalizados": [
     {
       "nome": "vazio",
@@ -2659,9 +2656,7 @@
       ],
       "total": 2,
       "ultimo": 5,
-      "problemas": [
-        "Volumes 6 e 7 se sobrepõem no capítulo 1."
-      ],
+      "problemas": ["Volumes 6 e 7 se sobrepõem no capítulo 1."],
       "faixas": [
         {
           "volume": 1,
@@ -2763,9 +2758,7 @@
       ],
       "total": 4,
       "ultimo": 12,
-      "problemas": [
-        "Volume 1, 3 aparece mais de uma vez."
-      ],
+      "problemas": ["Volume 1, 3 aparece mais de uma vez."],
       "faixas": [
         {
           "volume": 1,
@@ -2822,9 +2815,7 @@
       ],
       "total": 3,
       "ultimo": 12,
-      "problemas": [
-        "Volumes 1 e 2 se sobrepõem no capítulo 5."
-      ],
+      "problemas": ["Volumes 1 e 2 se sobrepõem no capítulo 5."],
       "faixas": [
         {
           "volume": 1,

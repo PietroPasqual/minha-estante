@@ -21,17 +21,8 @@
       "tags": [],
       "favorite": false,
       "rating": 10,
-      "releituras": [
-        "2026-08-10T12:00:00.000Z",
-        "",
-        null,
-        "2026-09-05T12:00:00.000Z"
-      ],
-      "finalizacoes": [
-        "2026-08-01T02:00:00.000Z",
-        "2026-08-20T12:00:00.000Z",
-        7
-      ],
+      "releituras": ["2026-08-10T12:00:00.000Z", "", null, "2026-09-05T12:00:00.000Z"],
+      "finalizacoes": ["2026-08-01T02:00:00.000Z", "2026-08-20T12:00:00.000Z", 7],
       "id": "m2",
       "name": "Vagabond",
       "tipo": "manga",
@@ -103,10 +94,7 @@
       "updated_at": "2026-09-04T12:00:00.000Z"
     },
     {
-      "tags": [
-        "seinen",
-        "_arquivada"
-      ],
+      "tags": ["seinen", "_arquivada"],
       "favorite": true,
       "rating": 7.5,
       "releituras": [],
@@ -155,9 +143,7 @@
       "favorite": true,
       "rating": 10,
       "releituras": [],
-      "finalizacoes": [
-        "2026-07-30T12:00:00.000Z"
-      ],
+      "finalizacoes": ["2026-07-30T12:00:00.000Z"],
       "id": "a1",
       "name": "Frieren",
       "tipo": "anime",
@@ -202,9 +188,7 @@
       "tags": [],
       "favorite": false,
       "rating": null,
-      "releituras": [
-        "2026-08-17T12:00:00.000Z"
-      ],
+      "releituras": ["2026-08-17T12:00:00.000Z"],
       "finalizacoes": [],
       "id": "s2",
       "name": "Lanternas",
@@ -217,9 +201,7 @@
       "updated_at": "2026-08-17T12:00:00.000Z"
     },
     {
-      "tags": [
-        "_arquivada"
-      ],
+      "tags": ["_arquivada"],
       "favorite": false,
       "rating": null,
       "releituras": [],
@@ -239,9 +221,7 @@
       "favorite": false,
       "rating": 6,
       "releituras": [],
-      "finalizacoes": [
-        "2026-07-14T14:00:00.000Z"
-      ],
+      "finalizacoes": ["2026-07-14T14:00:00.000Z"],
       "id": "f1",
       "name": "Gigantes de Aço",
       "tipo": "filme",
@@ -256,9 +236,7 @@
       "favorite": false,
       "rating": null,
       "releituras": [],
-      "finalizacoes": [
-        "2026-07-14T14:00:00.000Z"
-      ],
+      "finalizacoes": ["2026-07-14T14:00:00.000Z"],
       "id": "f2",
       "name": "Amélie",
       "tipo": "filme",
@@ -960,10 +938,7 @@
       "resumo": "1 começo"
     }
   ],
-  "meses_limite_2": [
-    "2026-09",
-    "2026-08"
-  ],
+  "meses_limite_2": ["2026-09", "2026-08"],
   "titulos": {
     "todos": "O que você andou lendo e vendo",
     "so_ler": "O que você andou lendo",

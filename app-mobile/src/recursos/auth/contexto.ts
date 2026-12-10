@@ -1,4 +1,6 @@
 import { local } from "@/dados/local";
+import { chaveDoConvite } from "@/recursos/assistindo/convite";
+import { chaveDaMetaPendente } from "@/recursos/leituras/meta";
 import { cofre, CHAVE_DA_SESSAO, obterCliente } from "@/dados/supabase";
 import { chaveDoAvisoDoLinkAntigo } from "@/nucleo/compartilhar";
 import { chaveDaCoruja, chaveDasContagens, chaveDoBackup } from "@/recursos/conquistas/contagens";
@@ -11,12 +13,23 @@ import type {
   FaxinaDaConta,
 } from "@/recursos/auth/servico";
 import { obterRepositorio } from "@/recursos/estante/contexto";
+import { chaveDoRascunho } from "@/nucleo/rascunhoObra";
+import { chaveDoModo } from "@/recursos/estante/modo";
 import { chaveDoDia } from "@/recursos/novidades/conferir";
 import { chaveDoNivel, chaveDoPerfil } from "@/recursos/perfil/servico";
 import { obterFila } from "@/sync/contexto";
 import { registrar } from "@/seguranca/logger";
 
 export const clienteDeAuth = (): ClienteDeAuth => obterCliente().auth as unknown as ClienteDeAuth;
+
+// A conferência do @nick ainda sem conta (`nick_disponivel`, aberta ao visitante
+// por supabase/nick-no-cadastro.sql). Se a função ainda não foi aberta, o erro
+// sobe e o `cadastrar` segue sem a conferência.
+export const nickLivre = async (nick: string): Promise<boolean> => {
+  const { data, error } = await obterCliente().rpc("nick_disponivel", { nick });
+  if (error) throw new Error(error.message);
+  return data !== false;
+};
 
 export const clienteDeExclusao = (): ClienteDeExclusao => ({
   async invocar(nome, corpo) {
@@ -67,7 +80,8 @@ export const faxinaDaConta = (): FaxinaDaConta => ({
     // Descobrir (Passo 9g), o dia da última conferida (Passo 9f), o aviso
     // do link antigo já dispensado (Passo 9j), das conquistas (Passo 12b)
     // as contagens guardadas e a marca da Coruja e, do perfil (Passo 12c),
-    // a última linha e os totais do nível.
+    // a última linha e os totais do nível, o convite do Visto Automático já
+    // dispensado e a meta escolhida sem rede, que nunca vai subir.
     for (const chave of [
       chaveDasPreferencias(userId),
       chaveDoDia(userId),
@@ -77,6 +91,10 @@ export const faxinaDaConta = (): FaxinaDaConta => ({
       chaveDoBackup(userId),
       chaveDoPerfil(userId),
       chaveDoNivel(userId),
+      chaveDoModo(userId),
+      chaveDoRascunho(userId),
+      chaveDoConvite(userId),
+      chaveDaMetaPendente(userId),
     ]) {
       try {
         await local.apagar(chave);

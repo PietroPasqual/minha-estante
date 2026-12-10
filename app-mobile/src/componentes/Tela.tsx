@@ -5,6 +5,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AvatarDoTopo } from "@/componentes/AvatarDoTopo";
 import { IconeCasa, IconeVoltar } from "@/componentes/Icones";
 import { Marca } from "@/componentes/Marca";
+import {
+  ControleDeAtualizar,
+  PUXAR_LIGADO,
+  usePuxarParaAtualizar,
+} from "@/componentes/PuxarParaAtualizar";
 import { useTema } from "@/design/tema";
 import { ALVO_MINIMO, borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 
@@ -12,9 +17,12 @@ type Props = {
   titulo?: string;
   naAba?: boolean;
   comMarca?: boolean;
+  ativa?: boolean;
   rodape?: React.ReactNode;
   children?: React.ReactNode;
   contentContainerStyle?: ViewStyle;
+  // Com ela, a tela ganha o "puxar para atualizar".
+  aoAtualizar?: () => Promise<void>;
 };
 
 // ---------- o topo muda com o lugar da tela (Passo 16a, ADR 0056) ----------
@@ -28,7 +36,7 @@ type Props = {
 //
 // ---------- o topo é o próprio papel (ADR 0062) ----------
 // Como no Steely: nada de faixa escura com textura. A aba abre com o título
-// grande à esquerda (a Pilha, que é o início, com a marca) e o avatar à
+// grande à esquerda (a Pilha, que é início, com a marca) e o avatar à
 // direita; a tela de cima, com os dois botões quadrados e o título no meio.
 //
 // ---------- com a borda vermelha do site embaixo (Passo 16y, ADR 0074) ----------
@@ -44,10 +52,12 @@ export function Masthead({
   titulo,
   naAba = false,
   comMarca = false,
+  ativa = true,
 }: {
   titulo?: string;
   naAba?: boolean;
   comMarca?: boolean;
+  ativa?: boolean;
 }) {
   const { cor } = useTema();
   const router = useRouter();
@@ -114,7 +124,7 @@ export function Masthead({
           {({ pressed }) => (
             // A foto quadrada da conta, com a moldura do site (ADR 0067).
             <View style={{ opacity: pressed ? 0.7 : 1 }}>
-              <AvatarDoTopo tamanho={40} />
+              <AvatarDoTopo tamanho={40} ativa={ativa} />
             </View>
           )}
         </Pressable>
@@ -216,28 +226,36 @@ function BotaoDoTopo({
 // "Salvar" moravam no fim da rolagem, e quem preenchia o nome e o status
 // tinha de descer a tela inteira para achá-los. O rodapé fica fixo, acima
 // da barra do sistema, com a linha fina em cima.
+const semAcao = async () => {};
+
 export function Tela({
   titulo,
   naAba = false,
   comMarca = false,
+  ativa = true,
   rodape,
   children,
   contentContainerStyle,
+  aoAtualizar,
 }: Props) {
   const { cor } = useTema();
+  const puxar = usePuxarParaAtualizar(aoAtualizar ?? semAcao);
   const inserções = useSafeAreaInsets();
   const { paddingBottom: pedida, ...resto } = contentContainerStyle ?? {};
   const folga = typeof pedida === "number" ? pedida : espaco.secao;
 
   return (
     <View style={{ flex: 1, backgroundColor: cor.paper }}>
-      <Masthead titulo={titulo} naAba={naAba} comMarca={comMarca} />
+      <Masthead titulo={titulo} naAba={naAba} comMarca={comMarca} ativa={ativa} />
       <ScrollView
         keyboardShouldPersistTaps="handled"
+        refreshControl={
+          PUXAR_LIGADO && aoAtualizar ? <ControleDeAtualizar {...puxar} /> : undefined
+        }
         contentContainerStyle={{
           paddingHorizontal: espaco.margem,
           paddingTop: espaco.apertado,
-          gap: espaco.folgado,
+          gap: espaco.padrao,
           ...resto,
           paddingBottom: folga + (naAba || rodape ? 0 : inserções.bottom),
         }}
@@ -284,7 +302,7 @@ export function TituloDeSecao({
         flexDirection: "row",
         alignItems: "center",
         gap: espaco.padrao,
-        marginTop: espaco.apertado,
+        marginTop: espaco.padrao,
       }}
     >
       <Text

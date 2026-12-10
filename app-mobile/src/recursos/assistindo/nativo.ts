@@ -3,6 +3,12 @@ import { Platform } from "react-native";
 
 import { PACOTES, type SessaoBruta } from "@/nucleo/assistindo";
 
+export type EpisodioVistoBruto = {
+  sessao: SessaoBruta;
+  assistidoMs: number;
+  contadoEm: number;
+};
+
 // ---------- a porta do módulo nativo de sessões de mídia (ADR 0076) ----------
 // Só existe no Android (no iOS nenhuma API pública lê o que outro app está
 // tocando). Opcional de propósito: num build sem o módulo, nos testes e no
@@ -13,6 +19,9 @@ declare class ModuloSessoesDeMidia extends NativeModule<{ aoMudar: () => void }>
   ler(pacotes: string[]): SessaoBruta[];
   observar(pacotes: string[]): void;
   pararDeObservar(): void;
+  segundoPlanoAtivo?(): boolean;
+  configurarSegundoPlano?(ativado: boolean, pacotes: string[]): void;
+  drenarVistosEmSegundoPlano?(): EpisodioVistoBruto[];
 }
 
 const modulo =
@@ -45,4 +54,16 @@ export function observarSessoes(aoMudar: () => void): () => void {
     assinatura.remove();
     modulo.pararDeObservar();
   };
+}
+
+export function segundoPlanoAtivo(): boolean {
+  return modulo?.segundoPlanoAtivo?.() ?? false;
+}
+
+export function configurarSegundoPlano(ativado: boolean): void {
+  modulo?.configurarSegundoPlano?.(ativado, [...PACOTES]);
+}
+
+export function drenarVistosEmSegundoPlano(): EpisodioVistoBruto[] {
+  return modulo?.drenarVistosEmSegundoPlano?.() ?? [];
 }

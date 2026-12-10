@@ -146,3 +146,57 @@ Na segunda rodada, os onze (com a variante irmã do desvio) foram pegos.
 - As oito semanas e os seis meses dependem dos 182 dias que a descida traz
   (ADR 0023). Quem acabou de instalar e ainda não sincronizou vê só o que fez
   neste aparelho.
+
+## Complemento: o acabamento dos gráficos (Fase 2, passo 1, 09/12)
+
+- **As barras pousam numa linha de base.** Uma linha fina (`borda.fina`)
+  na tinta embaixo das colunas. Antes, a semana sem leitura era um buraco
+  sem chão, e o gráfico parecia flutuar. Com a base, a coluna vazia já se
+  lê como zero, então ela continua sem barra e sem número. O risquinho no
+  zero, que a proposta pedia, ficou de fora porque repetia a base.
+- **O número da barra em destaque vem em vermelho e negrito**, junto com
+  a barra. Vermelho sobre o papel passa AA nos dois temas (4,52 e 6,00).
+- **A barra que se toca responde ao dedo.** A opacidade cai para 0,6 em
+  quem está sob o dedo. O estado mora numa `View` de dentro, e o
+  `Pressable` segue com o mesmo estilo de antes.
+- **O mapa ganhou os meses.** Cada mês aparece uma vez, sobre a coluna da
+  sua primeira semana (a que começa entre os dias 1 e 7). Assim dois
+  rótulos ficam sempre a 4 colunas ou mais um do outro e não se encavalam
+  em 320. O último mês, quando tem menos de 4 colunas, encosta na borda
+  direita em vez de ser cortado.
+- **O quadrado de hoje tem a borda na tinta.** A cor do nível fica numa
+  `View` de dentro, porque a opacidade do verde apagaria a borda.
+
+### Testes
+
+`graficos.test.tsx`: a base fina na tinta e o número do destaque em
+vermelho, nos dois temas; os meses uma vez cada, em ordem, na primeira
+semana e a 4 colunas ou mais (três datas); só o quadrado de hoje com a
+borda na tinta.
+
+## Complemento: carregamento, gêneros e conquistas (Fase 2, passo 3, 09/12)
+
+- **O carregamento é um esqueleto da tela**: os quatro quadros, um título,
+  o gráfico, outro título e mais um bloco. Antes era o indicador de giro
+  do sistema. O conjunto continua com o nome acessível "Carregando".
+- **Os gêneros ganharam uma barra proporcional.** Cada linha leva uma barra
+  de 4 sob o nome, do tamanho do valor: nos mais lidos, contra o maior; nos
+  melhor avaliados, contra 10. A do 1º lugar é vermelha e as outras na
+  tinta, com piso de 4% para nenhuma sumir. Uma linha fina separa os
+  gêneros, e cada linha tem 44 de altura e muda o fundo sob o dedo. Não há
+  cartão em volta: as linhas se tocam, e o cartão discreto é de quem só
+  informa (ADR 0078).
+- **Conquistas: sai a opacidade de 0,72 das trancadas.** Ela apagava
+  também a barra dourada do progresso. Agora a feita tem uma faixa dourada
+  de 4 à esquerda. A trancada guarda o mesmo espaço vazio, para o conteúdo
+  das duas ficar alinhado, e leva o nome em `muted` e o cadeado. A faixa é
+  um preenchimento que marca o estado, como a faixa de status do cartão da
+  obra, e não um contorno que concorra com a borda fina do cartão (ADR
+  0078).
+
+### Testes
+
+`estatisticas-tela.test.tsx`: o esqueleto com o nome "Carregando"; a
+largura e a cor das barras dos gêneros (100% e vermelho no 1º, 25% na
+tinta, 80% para a média 8) e a linha só a partir do 2º; a faixa dourada na
+feita, a transparente na trancada e a trancada sem opacidade.

@@ -327,6 +327,19 @@ rls-uma-vez-por-consulta.sql
 # Não depende de nada acima além do `auth.users`, que o Supabase já traz.
 push-nativo.sql
 
+# ---------- 11. o índice global de episódios ----------
+# A busca reversa do "Assistindo" (título do episódio -> série). Tabela
+# compartilhada, só com dado do TMDB: a `buscar-tmdb` grava com a
+# service_role e `authenticated` só lê, pela política e pela RPC
+# `buscar_episodio_reverso` (security invoker). Não depende de nada
+# acima, e a política não usa `auth.uid()`, então o passo 9 não teria o
+# que reescrever nela.
+midias-episodios.sql
+# A busca APROXIMADA no mesmo índice (pg_trgm), para o título que a
+# tradução do streaming e a do TMDB escrevem diferente. Depende da tabela
+# acima.
+midias-episodios-aproximada.sql
+
 # ---------- 9. o que o tempo real entrega ----------
 # Por último: só adiciona tabelas a uma publicação, e as tabelas já
 # existem. Sem isto o Realtime confirma o canal e nunca entrega nada.

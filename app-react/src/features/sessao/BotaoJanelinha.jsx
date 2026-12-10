@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
 import { useStore } from "../../store/useStore";
 import { abrirJanelinha, fecharJanelinha, janelinhaDisponivel } from "../../lib/janelinha";
-import { formatarDuracao, restanteDoTimer } from "../../lib/sessaoLeitura";
-import { tipoDe } from "../../lib/helpers";
+import { capTravado } from "../../lib/releitura";
+import { progressoDaMeta, relogioDaSessao } from "../../lib/ritmoDaSessao";
+import { decorridoDaSessao, formatarDuracao, restanteDoTimer } from "../../lib/sessaoLeitura";
+import { fmtChap, tipoDe } from "../../lib/helpers";
+import { avancoDaSessao } from "./derivados";
 import "./sessao.css";
 
 // ---------- o botão que solta a sessão da aba ----------
@@ -31,6 +34,10 @@ export function estadoDaJanelinha(loja, agora = Date.now()) {
   const restante = restanteDoTimer(timer, agora);
   const correndo = timer.estado === "em_andamento" || timer.estado === "pausado";
   const total = obra && obra.last_chapter != null ? String(obra.last_chapter) : null;
+  // A meta rápida, na forma curta que cabe na linha do tempo ("meta
+  // 2/5"). O mesmo número do Modo Foco: os dois leem `avancoDaSessao`.
+  const avanco = avancoDaSessao(sessao, obra);
+  const meta = avanco === null ? null : progressoDaMeta(Math.max(0, avanco), sessao.metaSessao);
 
   return {
     nome: obra ? obra.name : "Sessão de leitura",
@@ -46,7 +53,23 @@ export function estadoDaJanelinha(loja, agora = Date.now()) {
         ? HORA.format(new Date(agora + restante))
         : null,
     progresso: total ? (Number(obra.chapter) || 0) / Number(total) : null,
+    // O relógio da SESSÃO, que a janelinha mostra quando não há
+    // cronômetro correndo — antes ela dizia só "sem cronômetro".
+    relogio: relogioDaSessao(decorridoDaSessao(sessao, agora)),
+    meta: meta
+      ? `meta ${fmtChap(meta.feito)}/${fmtChap(meta.meta)}${meta.batida ? " ✓" : ""}`
+      : null,
   };
+}
+
+// O "+1" que o botão de "próxima" da janelinha dispara (ver
+// `registrarMaisUm`). Lido do store na hora do toque, como o desenho:
+// a obra pode ter mudado, ou acabado, desde que a janelinha abriu.
+function maisUm() {
+  const loja = useStore.getState();
+  const sessao = loja.sessaoLeitura;
+  const obra = sessao?.obraId ? loja.obras.find((o) => o.id === sessao.obraId) : null;
+  if (obra && !capTravado(obra)) loja.mudarCap(obra.id, 1);
 }
 
 export default function BotaoJanelinha({ compacto = false }) {
@@ -61,7 +84,7 @@ export default function BotaoJanelinha({ compacto = false }) {
   if (!disponivel) return null;
 
   const abrir = async () => {
-    const ok = await abrirJanelinha(() => estadoDaJanelinha(useStore.getState()));
+    const ok = await abrirJanelinha(() => estadoDaJanelinha(useStore.getState()), { maisUm });
     if (!ok) mostrarToast("Este navegador não deixou abrir a janelinha agora.");
   };
 

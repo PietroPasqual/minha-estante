@@ -1,6 +1,7 @@
 import { conciliar, type ObraDoServidor } from "@/nucleo/conciliar";
 import { alternarArquivo, estaArquivada, filtrarObras, type Criterios } from "@/nucleo/filtros";
 import { ehUuid, PREFIXO_TEMPORARIO } from "@/nucleo/ids";
+import { somarTag } from "@/nucleo/organizarEmLote";
 import { recusaDaResenha } from "@/nucleo/resenha";
 import {
   conferirCapa,
@@ -36,6 +37,7 @@ import {
   type NomeDeTipo,
 } from "@/nucleo/tipos";
 import { faixasDoMapa, normalizar as normalizarMapa, type Faixa } from "@/nucleo/volumes";
+import { marcarEstanteAlterada } from "@/recursos/estante/avisos";
 import { criarLeituras } from "@/recursos/leituras/repositorio";
 import type { BancoLocal, Fila } from "@/sync/fila";
 
@@ -456,6 +458,7 @@ export function criarRepositorio(
         },
       });
     });
+    marcarEstanteAlterada(userId);
 
     return obra;
   }
@@ -756,6 +759,7 @@ export function criarRepositorio(
       id,
     ]);
     await fila.enfileirar(userId, { tipo: "update", id, campos: plano.paraBanco });
+    marcarEstanteAlterada(userId);
   }
 
   async function mudarCampos(
@@ -852,6 +856,54 @@ export function criarRepositorio(
       for (const { id, plano } of planos) await gravar(userId, id, plano);
     });
     return { arquivadas: planos.length, semEspaco };
+  }
+
+  // ---------- organizar as marcadas: pasta e #tag ----------
+  // `aplicarEmLote({ serie })` e `etiquetarEmLote` da web. Uma transação só
+  // (ou todas gravam, na tabela e na fila, ou nenhuma); obra que sumiu entre
+  // marcar e aplicar é ignorada. A tag SOMA à lista de cada obra, que é
+  // diferente em cada uma; a que já tem não grava nada, e a que já está nas 30
+  // do teto ficaria recusada pelo banco (23514) e morreria na quarentena: fica
+  // de fora e é contada.
+  async function pastaEmLote(
+    userId: string,
+    ids: readonly string[],
+    pasta: string | null
+  ): Promise<{ mudadas: number }> {
+    const momento = agora();
+    const planos: { id: string; plano: Plano }[] = [];
+    for (const id of new Set(ids)) {
+      const obra = await porId(userId, id);
+      if (!obra || (obra.serie?.trim() || null) === pasta) continue;
+      planos.push({ id, plano: planejar(obra, { serie: pasta }, momento) });
+    }
+    await comFila(async () => {
+      for (const { id, plano } of planos) await gravar(userId, id, plano);
+    });
+    return { mudadas: planos.length };
+  }
+
+  async function etiquetarEmLote(
+    userId: string,
+    ids: readonly string[],
+    tag: string
+  ): Promise<{ etiquetadas: number; jaTinham: number; cheias: number }> {
+    const momento = agora();
+    const planos: { id: string; plano: Plano }[] = [];
+    let jaTinham = 0;
+    let cheias = 0;
+    for (const id of new Set(ids)) {
+      const obra = await porId(userId, id);
+      if (!obra) continue;
+      const soma = somarTag(obra.tags, tag);
+      if ("ja" in soma) jaTinham += 1;
+      else if ("cheia" in soma) cheias += 1;
+      else planos.push({ id, plano: planejar(obra, { tags: soma.tags }, momento) });
+    }
+    await comFila(async () => {
+      for (const { id, plano } of planos) await gravar(userId, id, plano);
+    });
+    return { etiquetadas: planos.length, jaTinham, cheias };
   }
 
   // ---------- a anotação privada (Passo 9c, ADR 0029) ----------
@@ -973,6 +1025,7 @@ export function criarRepositorio(
       );
       await fila.enfileirar(userId, { tipo: "update", id, campos: { ...mudanca } });
     });
+    marcarEstanteAlterada(userId);
     const volta: Volta = {
       status: obra.status,
       chapter: obra.chapter,
@@ -1135,6 +1188,7 @@ export function criarRepositorio(
         });
       }
     });
+    marcarEstanteAlterada(userId);
 
     return fim
       ? { capitulo: novo, mudou: true, fim: { volta: semCarimbo(obra, obra.status) } }
@@ -1246,6 +1300,7 @@ export function criarRepositorio(
       await leituras.apagarDaObra(userId, id);
       await fila.enfileirar(userId, { tipo: "delete", id });
     });
+    marcarEstanteAlterada(userId);
   }
 
   // ---------- trocar de conta não apaga a estante da outra ----------
@@ -1255,6 +1310,7 @@ export function criarRepositorio(
     await banco.executar("delete from obras where user_id = ?", [userId]);
     await banco.executar("delete from conferidas where user_id = ?", [userId]);
     await leituras.limparConta(userId);
+    marcarEstanteAlterada(userId);
   }
 
   // Depois que o insert passa, o id temporário vira o real também aqui —
@@ -1272,6 +1328,7 @@ export function criarRepositorio(
       de,
     ]);
     await leituras.remapear(userId, de, para);
+    marcarEstanteAlterada(userId);
   }
 
   // ---------- o que desceu do servidor entra aqui, numa transação só ----------
@@ -1383,6 +1440,8 @@ export function criarRepositorio(
     mudarCampos,
     mudarEmLote,
     arquivarEmLote,
+    pastaEmLote,
+    etiquetarEmLote,
     alvoDaConferida,
     registrarConferida,
     novidades,

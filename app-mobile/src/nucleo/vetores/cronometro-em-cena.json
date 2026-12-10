@@ -1,0 +1,442 @@
+{
+  "gerado_em": "2026-12-09",
+  "fonte": "app-react/src/features/sessao/derivados.js (timerEmCena)",
+  "casos": [
+    {
+      "nome": "nada ligado",
+      "sessao": {
+        "estado": "lendo",
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        }
+      },
+      "cena": null
+    },
+    {
+      "nome": "foco correndo",
+      "sessao": {
+        "estado": "lendo",
+        "limiteLeitura": {
+          "estado": "em_andamento",
+          "duracaoMs": 1500000,
+          "startedAt": 300000,
+          "pausedAt": null,
+          "endsAt": 1800000,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        }
+      },
+      "cena": {
+        "modo": "foco",
+        "terminou": false
+      }
+    },
+    {
+      "nome": "foco parado com a sessão pausada",
+      "sessao": {
+        "estado": "pausado",
+        "limiteLeitura": {
+          "estado": "pausado",
+          "duracaoMs": 1500000,
+          "startedAt": 300000,
+          "pausedAt": 1200000,
+          "endsAt": null,
+          "restantePausadoMs": 600000
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        }
+      },
+      "cena": {
+        "modo": "foco",
+        "terminou": false
+      }
+    },
+    {
+      "nome": "no intervalo, a pausa que corre vence o foco parado",
+      "sessao": {
+        "estado": "intervalo",
+        "limiteLeitura": {
+          "estado": "pausado",
+          "duracaoMs": 1500000,
+          "startedAt": 300000,
+          "pausedAt": 1200000,
+          "endsAt": null,
+          "restantePausadoMs": 600000
+        },
+        "cronometroPausa": {
+          "estado": "em_andamento",
+          "duracaoMs": 1500000,
+          "startedAt": 900000,
+          "pausedAt": null,
+          "endsAt": 2400000,
+          "restantePausadoMs": null
+        }
+      },
+      "cena": {
+        "modo": "pausa",
+        "terminou": false
+      }
+    },
+    {
+      "nome": "no intervalo, a pausa parada também",
+      "sessao": {
+        "estado": "intervalo",
+        "limiteLeitura": {
+          "estado": "pausado",
+          "duracaoMs": 1500000,
+          "startedAt": 300000,
+          "pausedAt": 1200000,
+          "endsAt": null,
+          "restantePausadoMs": 600000
+        },
+        "cronometroPausa": {
+          "estado": "pausado",
+          "duracaoMs": 1500000,
+          "startedAt": 900000,
+          "pausedAt": 1800000,
+          "endsAt": null,
+          "restantePausadoMs": 600000
+        }
+      },
+      "cena": {
+        "modo": "pausa",
+        "terminou": false
+      }
+    },
+    {
+      "nome": "fora do intervalo, o foco que corre vence a pausa",
+      "sessao": {
+        "estado": "lendo",
+        "limiteLeitura": {
+          "estado": "em_andamento",
+          "duracaoMs": 1500000,
+          "startedAt": 300000,
+          "pausedAt": null,
+          "endsAt": 1800000,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "em_andamento",
+          "duracaoMs": 1500000,
+          "startedAt": 900000,
+          "pausedAt": null,
+          "endsAt": 2400000,
+          "restantePausadoMs": null
+        }
+      },
+      "cena": {
+        "modo": "foco",
+        "terminou": false
+      }
+    },
+    {
+      "nome": "pausa correndo sem intervalo",
+      "sessao": {
+        "estado": "lendo",
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "em_andamento",
+          "duracaoMs": 1500000,
+          "startedAt": 900000,
+          "pausedAt": null,
+          "endsAt": 2400000,
+          "restantePausadoMs": null
+        }
+      },
+      "cena": {
+        "modo": "pausa",
+        "terminou": false
+      }
+    },
+    {
+      "nome": "no intervalo sem pausa, o foco parado",
+      "sessao": {
+        "estado": "intervalo",
+        "limiteLeitura": {
+          "estado": "pausado",
+          "duracaoMs": 1500000,
+          "startedAt": 300000,
+          "pausedAt": 1200000,
+          "endsAt": null,
+          "restantePausadoMs": 600000
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        }
+      },
+      "cena": {
+        "modo": "foco",
+        "terminou": false
+      }
+    },
+    {
+      "nome": "foco terminado",
+      "sessao": {
+        "estado": "lendo",
+        "limiteLeitura": {
+          "estado": "finalizado",
+          "duracaoMs": 1500000,
+          "startedAt": 300000,
+          "pausedAt": null,
+          "endsAt": 1800000,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        }
+      },
+      "cena": {
+        "modo": "foco",
+        "terminou": true
+      }
+    },
+    {
+      "nome": "pausa terminada",
+      "sessao": {
+        "estado": "pausado",
+        "limiteLeitura": {
+          "estado": "inativo",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "finalizado",
+          "duracaoMs": 1500000,
+          "startedAt": 900000,
+          "pausedAt": null,
+          "endsAt": 2400000,
+          "restantePausadoMs": null
+        }
+      },
+      "cena": {
+        "modo": "pausa",
+        "terminou": true
+      }
+    },
+    {
+      "nome": "os dois terminados: a pausa acabou depois",
+      "sessao": {
+        "estado": "pausado",
+        "limiteLeitura": {
+          "estado": "finalizado",
+          "duracaoMs": 1500000,
+          "startedAt": 300000,
+          "pausedAt": null,
+          "endsAt": 1800000,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "finalizado",
+          "duracaoMs": 1500000,
+          "startedAt": 900000,
+          "pausedAt": null,
+          "endsAt": 2400000,
+          "restantePausadoMs": null
+        }
+      },
+      "cena": {
+        "modo": "pausa",
+        "terminou": true
+      }
+    },
+    {
+      "nome": "os dois terminados: o foco acabou depois",
+      "sessao": {
+        "estado": "lendo",
+        "limiteLeitura": {
+          "estado": "finalizado",
+          "duracaoMs": 1500000,
+          "startedAt": 1500000,
+          "pausedAt": null,
+          "endsAt": 3000000,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "finalizado",
+          "duracaoMs": 1500000,
+          "startedAt": 900000,
+          "pausedAt": null,
+          "endsAt": 2400000,
+          "restantePausadoMs": null
+        }
+      },
+      "cena": {
+        "modo": "foco",
+        "terminou": true
+      }
+    },
+    {
+      "nome": "os dois terminados na mesma hora: o foco",
+      "sessao": {
+        "estado": "lendo",
+        "limiteLeitura": {
+          "estado": "finalizado",
+          "duracaoMs": 1500000,
+          "startedAt": 300000,
+          "pausedAt": null,
+          "endsAt": 1800000,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "finalizado",
+          "duracaoMs": 1500000,
+          "startedAt": 300000,
+          "pausedAt": null,
+          "endsAt": 1800000,
+          "restantePausadoMs": null
+        }
+      },
+      "cena": {
+        "modo": "foco",
+        "terminou": true
+      }
+    },
+    {
+      "nome": "os dois terminados sem fim gravado: o foco",
+      "sessao": {
+        "estado": "lendo",
+        "limiteLeitura": {
+          "estado": "finalizado",
+          "duracaoMs": 1500000,
+          "startedAt": -1500000,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "finalizado",
+          "duracaoMs": 1500000,
+          "startedAt": -1500000,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        }
+      },
+      "cena": {
+        "modo": "foco",
+        "terminou": true
+      }
+    },
+    {
+      "nome": "terminado e outro correndo: o que corre",
+      "sessao": {
+        "estado": "intervalo",
+        "limiteLeitura": {
+          "estado": "finalizado",
+          "duracaoMs": 1500000,
+          "startedAt": 300000,
+          "pausedAt": null,
+          "endsAt": 1800000,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "em_andamento",
+          "duracaoMs": 1500000,
+          "startedAt": 900000,
+          "pausedAt": null,
+          "endsAt": 2400000,
+          "restantePausadoMs": null
+        }
+      },
+      "cena": {
+        "modo": "pausa",
+        "terminou": false
+      }
+    },
+    {
+      "nome": "cancelado não entra em cena",
+      "sessao": {
+        "estado": "lendo",
+        "limiteLeitura": {
+          "estado": "cancelado",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "cancelado",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        }
+      },
+      "cena": null
+    },
+    {
+      "nome": "cancelado e terminado: o terminado",
+      "sessao": {
+        "estado": "lendo",
+        "limiteLeitura": {
+          "estado": "cancelado",
+          "duracaoMs": 0,
+          "startedAt": null,
+          "pausedAt": null,
+          "endsAt": null,
+          "restantePausadoMs": null
+        },
+        "cronometroPausa": {
+          "estado": "finalizado",
+          "duracaoMs": 1500000,
+          "startedAt": 900000,
+          "pausedAt": null,
+          "endsAt": 2400000,
+          "restantePausadoMs": null
+        }
+      },
+      "cena": {
+        "modo": "pausa",
+        "terminou": true
+      }
+    }
+  ]
+}

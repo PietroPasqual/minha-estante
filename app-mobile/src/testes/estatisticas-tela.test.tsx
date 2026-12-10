@@ -1,16 +1,26 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { StyleSheet, type ViewStyle } from "react-native";
+import type { ReactTestInstance } from "react-test-renderer";
 
+import { Cartao } from "@/componentes/Cartao";
 import { ProvedorDeTema } from "@/design/tema";
-import { cores } from "@/design/tokens";
+import { borda, cores } from "@/design/tokens";
+import { Esqueleto } from "@/componentes/Esqueleto";
 import type { Leitura } from "@/nucleo/streak";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { sumiu } from "@/testes/esperar";
 
+const cartaoDe = (no: ReactTestInstance) => {
+  let atual: ReactTestInstance | null = no;
+  while (atual && atual.type !== Cartao) atual = atual.parent;
+  return atual;
+};
+
 // ---------- a tela de Estatísticas (ADR 0037) ----------
 // O foco da tela vira um efeito comum: abrir é focar.
+const mockDismissTo = jest.fn();
 jest.mock("expo-router", () => ({
-  useRouter: () => ({ back: jest.fn(), push: jest.fn() }),
+  useRouter: () => ({ back: jest.fn(), push: jest.fn(), dismissTo: mockDismissTo }),
   useFocusEffect: (efeito: () => void | (() => void)) =>
     jest.requireActual<typeof import("react")>("react").useEffect(efeito, [efeito]),
   Stack: { Screen: () => null },
@@ -163,6 +173,19 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
+describe("o carregamento", () => {
+  it("é o desenho da tela em esqueleto, com o nome Carregando", async () => {
+    render(
+      <ProvedorDeTema>
+        <Estatisticas />
+      </ProvedorDeTema>
+    );
+    expect(screen.getByLabelText("Carregando")).toBeTruthy();
+    expect(screen.UNSAFE_getAllByType(Esqueleto).length).toBeGreaterThanOrEqual(4);
+    await waitFor(() => sumiu(screen.queryByLabelText("Carregando")));
+  });
+});
+
 describe("os números do topo", () => {
   it("contam só as ativas: obras, lidos por unidade, finalizadas e nota média", async () => {
     mockObras = [
@@ -180,6 +203,14 @@ describe("os números do topo", () => {
     expect(screen.getByText("24 ep.", { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getByLabelText("Finalizadas: 1")).toBeTruthy();
     expect(screen.getByLabelText("Nota média: 8.5")).toBeTruthy();
+  });
+
+  it("os quadros só informam: borda fina (ADR 0078)", async () => {
+    mockObras = [obra()];
+    await montar();
+    for (const rotulo of ["Obras: 1", "Finalizadas: 0"]) {
+      expect(cartaoDe(screen.getByLabelText(rotulo))?.props.discreto).toBe(true);
+    }
   });
 
   it("estante vazia: zeros e o traço da nota", async () => {
@@ -336,7 +367,21 @@ describe("como você dá nota", () => {
     mockObras = [obra({ id: "a", rating: 8 }), obra({ id: "b", rating: 6 })];
     await montar();
     expect(screen.getByText(/Média 7 em 2 notas\. Avalie mais 3/)).toBeTruthy();
-    expect(screen.getByLabelText(/^Quantas obras em cada nota, de 1 a 10\. 1: 0;/)).toBeTruthy();
+    // O gráfico é tocável: cada nota com obras é um botão, e a vazia não.
+    expect(screen.getByLabelText("Quantas obras em cada nota, de 1 a 10")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "8: 1" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "9: 0" })).toBeNull();
+  });
+
+  it("tocar numa nota abre a estante com aquela nota para cima", async () => {
+    mockDismissTo.mockClear();
+    mockObras = [obra({ id: "a", rating: 8 }), obra({ id: "b", rating: 6 })];
+    await montar();
+    fireEvent.press(screen.getByRole("button", { name: "8: 1" }));
+    expect(mockDismissTo).toHaveBeenCalledWith({
+      pathname: "/estante",
+      params: expect.objectContaining({ filtroNota: "8", vez: expect.any(String) }),
+    });
   });
 
   it("uma nota só fala no singular", async () => {
@@ -376,6 +421,38 @@ describe("os gêneros", () => {
     // Ação tem três avaliadas, Drama uma: só Ação entra
     expect(screen.getAllByLabelText(/^1º: Ação/)).toHaveLength(2);
     expect(screen.getByText(/1 obra sua não tem gênero e ficou de fora/)).toBeTruthy();
+  });
+
+  it("tocar num gênero abre a estante com todas as grafias dele", async () => {
+    mockDismissTo.mockClear();
+    mockObras = [obra({ id: "a", tags: ["Ação"] }), obra({ id: "b", tags: ["acao", "Drama"] })];
+    await montar();
+    fireEvent.press(screen.getByLabelText("1º: Ação, 2"));
+    const params = (mockDismissTo.mock.calls[0]?.[0] as { params: { filtroTags: string } }).params;
+    expect(JSON.parse(params.filtroTags)).toEqual(["Ação", "acao"]);
+  });
+
+  it("cada gênero tem uma barra do tamanho dele, a do 1º em vermelho, e uma linha entre eles", async () => {
+    mockObras = [
+      obra({ id: "a", tags: ["Ação"], rating: 8 }),
+      obra({ id: "b", tags: ["Ação"], rating: 10 }),
+      obra({ id: "c", tags: ["Ação", "Drama"], rating: 6 }),
+      obra({ id: "d", tags: ["Ação"] }),
+    ];
+    await montar();
+    const barra = (genero: string) =>
+      StyleSheet.flatten(
+        screen.getAllByTestId(`barra-do-genero-${genero}`)[0]!.props.style as ViewStyle
+      );
+    expect(barra("Ação")).toMatchObject({ width: "100%", backgroundColor: cores.claro.red });
+    expect(barra("Drama")).toMatchObject({ width: "25%", backgroundColor: cores.claro.ink });
+    expect(screen.getAllByTestId("barra-do-genero-Ação")[1]!.props.style).toMatchObject({
+      width: "80%",
+    });
+    const estilo = (rotulo: string) =>
+      StyleSheet.flatten(screen.getByLabelText(rotulo).props.style as ViewStyle);
+    expect(estilo("1º: Ação, 4").borderTopWidth).toBe(0);
+    expect(estilo("2º: Drama, 1")).toMatchObject({ borderTopWidth: borda.fina, minHeight: 44 });
   });
 
   it("sem três avaliadas num gênero, a lista de melhores explica o porquê", async () => {
@@ -488,6 +565,28 @@ describe("o ano a ano", () => {
 
 describe("as conquistas", () => {
   const rotulo = (texto: RegExp) => screen.getByLabelText(texto);
+
+  it("cada conquista só informa: borda fina, e a barra sem contorno (ADR 0078)", async () => {
+    mockObras = [obra()];
+    await montar();
+    await waitFor(() => expect(screen.getByText(/^Conquistas · /)).toBeTruthy());
+    expect(cartaoDe(rotulo(/^Colecionador\./))?.props.discreto).toBe(true);
+    const trilha = screen.getByTestId("progresso-colecionador").parent as ReactTestInstance;
+    expect(StyleSheet.flatten(trilha.props.style as ViewStyle).borderWidth).toBeUndefined();
+  });
+
+  it("a feita tem a faixa dourada; a trancada não, e não fica apagada", async () => {
+    mockObras = [obra()];
+    await montar();
+    await waitFor(() => expect(screen.getByText(/^Conquistas · /)).toBeTruthy());
+    const faixa = (id: string) =>
+      StyleSheet.flatten(screen.getByTestId(`faixa-${id}`).props.style as ViewStyle);
+    expect(faixa("primeira-pagina")).toMatchObject({ width: 4, backgroundColor: cores.claro.gold });
+    expect(faixa("colecionador")).toMatchObject({ width: 4, backgroundColor: "transparent" });
+    expect(
+      StyleSheet.flatten(rotulo(/^Colecionador\./).props.style as ViewStyle).opacity
+    ).toBeUndefined();
+  });
 
   it("o placar, a feita e a trancada com o quanto falta", async () => {
     mockObras = [obra()];

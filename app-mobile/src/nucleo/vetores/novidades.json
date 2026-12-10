@@ -278,9 +278,7 @@
       "buscado": "Solo Leveling",
       "linha": {
         "titulo": "Na Honjaman Level Up",
-        "titulo_alt": [
-          "Solo Leveling"
-        ]
+        "titulo_alt": ["Solo Leveling"]
       },
       "confere": true
     },
@@ -288,10 +286,7 @@
       "buscado": "Solo Leveling",
       "linha": {
         "titulo": "Outra",
-        "titulo_alt": [
-          "Mais outra",
-          3
-        ]
+        "titulo_alt": ["Mais outra", 3]
       },
       "confere": false
     },
@@ -316,11 +311,7 @@
         "total": 375,
         "pub": "pausada",
         "capa_url": "https://c",
-        "generos": [
-          "Action",
-          null,
-          ""
-        ]
+        "generos": ["Action", null, ""]
       },
       "resultado": {
         "titulo": "Berserk",
@@ -328,9 +319,7 @@
         "aprox": false,
         "pub": "pausada",
         "capa": "https://c",
-        "generos": [
-          "Action"
-        ],
+        "generos": ["Action"],
         "doCatalogo": true
       }
     },

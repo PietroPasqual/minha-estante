@@ -13,7 +13,7 @@
 //   tentativa é o Crunchyroll, que publica o filme igual a um episódio: o
 //   título é conferido contra os filmes e animes da estante.
 
-import type { Assistindo } from "@/nucleo/assistindo";
+import type { Assistindo, Streaming } from "@/nucleo/assistindo";
 import { normalizar, type NomeDeTipo } from "@/nucleo/tipos";
 import type { Faixa } from "@/nucleo/volumes";
 
@@ -26,6 +26,9 @@ export type ObraParaCasar = {
   lastChapter: number | null;
   temporada: number | null;
   volumes: Faixa[];
+  midiaId?: string | null;
+  tmdbId?: string | null;
+  aliases?: readonly string[];
 };
 
 // O que o casamento lê: o que toca agora (Assistindo) ou o que já contou
@@ -33,37 +36,136 @@ export type ObraParaCasar = {
 export type OQueTocou = Pick<
   Assistindo,
   "streaming" | "tipo" | "filme" | "serie" | "temporada" | "episodio" | "tituloDoEpisodio"
->;
+> & {
+  idNoStreaming?: string | null;
+  duracaoMs?: number | null;
+};
+
+export type VinculoDeStreaming = {
+  streaming: Streaming;
+  chaveRemota: string;
+  obraId: string;
+  temporada: number | null;
+  episodio?: number | null;
+  atualizadoEm: number;
+};
+
+export type ContextoDeCasamento = {
+  vinculos?: readonly VinculoDeStreaming[];
+  agora?: number;
+};
+
+export const JANELA_SESSAO_ANTERIOR_MS = 60 * 60_000;
 
 const DE_EPISODIO: NomeDeTipo[] = ["serie", "anime", "dorama"];
+
+export type CertezaDoCasamento =
+  | "nome"
+  | "titulo-do-crunchyroll"
+  | "vinculo"
+  | "vinculo-salvo"
+  | "sessao-anterior"
+  | "catalogo-exato"
+  | "catalogo-provavel";
 
 export type Avanco =
   // vai para este episódio (contado do jeito que a obra conta)
   | { tipo: "episodio"; de: number; para: number }
   // a obra já está neste episódio ou depois: nada muda
   | { tipo: "ja-esta"; em: number }
+  // a obra está finalizada (travada): só muda se a pessoa clicar em Rever
+  | { tipo: "travada"; em: number }
   // o filme fica como visto
   | { tipo: "filme"; jaVisto: boolean }
   // não dá para dizer o número na obra (sem número, ou sem o mapa da
   // temporada)
-  | { tipo: "sem-numero"; motivo: string };
+  | { tipo: "sem-numero"; motivo: string; razao?: "sem-episodio" | "temporada-fixa" | "sem-mapa" };
 
 export type Casamento<O extends ObraParaCasar = ObraParaCasar> =
-  | { situacao: "casou"; obra: O; certeza: "nome" | "titulo-do-crunchyroll"; avanco: Avanco }
+  | {
+      situacao: "casou";
+      obra: O;
+      certeza: CertezaDoCasamento;
+      avanco: Avanco;
+      motivoCatalogo?: string;
+    }
   | { situacao: "varias"; obras: O[] }
   | { situacao: "fora-da-estante"; nome: string; tipos: NomeDeTipo[] }
   | { situacao: "sem-nome"; motivo: string };
 
+const SUFIXOS_DE_CATALOGO = new Set([
+  "dublado",
+  "legendado",
+  "versao estendida",
+  "director s cut",
+  "directors cut",
+  "4k",
+  "hd",
+]);
+
+// Remove sufixos comuns de catálogo entre parênteses ou colchetes no final
+// antes de normalizar ("Duna (Versão Estendida)" -> "duna").
+export function normalizarTituloStreaming(nome: string): string {
+  let atual = nome.trim();
+  for (;;) {
+    const m = /^(.*?)\s*(?:\(([^()]*)\)|\[([^\][]*)\])\s*$/.exec(atual);
+    if (!m) break;
+    const sufixo = normalizar(m[2] ?? m[3] ?? "");
+    if (!SUFIXOS_DE_CATALOGO.has(sufixo)) break;
+    atual = m[1]!.trim();
+  }
+  return normalizar(atual);
+}
+
+export function chaveDeSequencia(temporada: number, episodio: number): string {
+  return `seq:T${temporada}:E${episodio}`;
+}
+
+// Chave remota estável para lembrar um vínculo manual ou aprendido.
+export function chaveRemotaDe(a: OQueTocou): string | null {
+  if (a.idNoStreaming) return `id:${a.idNoStreaming}`;
+  if (a.filme) {
+    const n = normalizarTituloStreaming(a.filme);
+    return n ? `filme:${n}` : null;
+  }
+  if (a.serie) {
+    const n = normalizarTituloStreaming(a.serie);
+    return n ? `serie:${n}` : null;
+  }
+  if (a.tituloDoEpisodio) {
+    const n = normalizarTituloStreaming(a.tituloDoEpisodio);
+    if (!n) return null;
+    return a.temporada !== null && a.episodio !== null
+      ? `ep:T${a.temporada}:E${a.episodio}:${n}`
+      : `titulo:${n}`;
+  }
+  if (a.temporada !== null && a.episodio !== null) {
+    return `te:T${a.temporada}:E${a.episodio}`;
+  }
+  return null;
+}
+
+// Temporada fixa da obra: quando o mapa `volumes` já tem 2+ temporadas, a
+// entrada modela a série inteira em episódios corridos — ignoramos `obra.temporada`
+// caso tenha sido preenchida por engano como "temporada atual".
+export function temporadaFixaDe(obra: Pick<ObraParaCasar, "temporada" | "volumes">): number | null {
+  if (obra.temporada === null || !Number.isInteger(obra.temporada) || obra.temporada < 1) {
+    return null;
+  }
+  return obra.volumes.length > 1 ? null : obra.temporada;
+}
+
 // O número do episódio do jeito que a obra conta. Uma obra com `temporada`
-// É aquela temporada, e conta de 1. Sem ela, conta corrido, e o mapa de
-// temporadas (volumes) diz onde cada uma começa.
+// fixa É aquela temporada, e conta de 1. Sem ela (ou com mapa multi-temporada),
+// conta corrido, e o mapa de temporadas (volumes) diz onde cada uma começa.
 export function episodioNaObra(
   obra: Pick<ObraParaCasar, "temporada" | "volumes">,
   temporada: number | null,
   episodio: number
 ): number | null {
-  if (obra.temporada !== null) {
-    return temporada === null || temporada === obra.temporada ? episodio : null;
+  const fixa = temporadaFixaDe(obra);
+  if (fixa !== null) {
+    return temporada === null || temporada === fixa ? episodio : null;
   }
   if (temporada === null || temporada === 1) {
     const primeira = obra.volumes.find((f) => f.v === 1);
@@ -73,40 +175,98 @@ export function episodioNaObra(
   return faixa ? faixa.de + episodio - 1 : null;
 }
 
-function avancoDe(a: OQueTocou, obra: ObraParaCasar): Avanco {
-  if (a.tipo === "filme") return { tipo: "filme", jaVisto: obra.status === "finalizado" };
+export function avancoDe(a: OQueTocou, obra: ObraParaCasar): Avanco {
+  if (a.tipo === "filme" || obra.tipo === "filme") {
+    return { tipo: "filme", jaVisto: obra.status === "finalizado" };
+  }
+  if (obra.status === "finalizado") {
+    return { tipo: "travada", em: obra.chapter };
+  }
   if (a.episodio === null) {
-    return { tipo: "sem-numero", motivo: "o app não diz o número do episódio" };
+    return {
+      tipo: "sem-numero",
+      motivo: "o app não diz o número do episódio",
+      razao: "sem-episodio",
+    };
   }
   const numero = episodioNaObra(obra, a.temporada, a.episodio);
   if (numero === null) {
-    return {
-      tipo: "sem-numero",
-      motivo:
-        obra.temporada !== null
-          ? `a obra da estante é a temporada ${obra.temporada}`
-          : `a obra não tem o mapa da temporada ${a.temporada}`,
-    };
+    const fixa = temporadaFixaDe(obra);
+    return fixa !== null
+      ? {
+          tipo: "sem-numero",
+          motivo: `a obra da estante é a temporada ${fixa}`,
+          razao: "temporada-fixa",
+        }
+      : {
+          tipo: "sem-numero",
+          motivo: `a obra não tem o mapa da temporada ${a.temporada}`,
+          razao: "sem-mapa",
+        };
   }
   return numero <= obra.chapter
     ? { tipo: "ja-esta", em: obra.chapter }
     : { tipo: "episodio", de: obra.chapter, para: numero };
 }
 
-function procurar<O extends ObraParaCasar>(
+export function procurarPorNome<O extends ObraParaCasar>(
   obras: readonly O[],
   nome: string,
   tipos: NomeDeTipo[]
 ): O[] {
-  const alvo = normalizar(nome);
+  const alvo = normalizarTituloStreaming(nome);
   if (!alvo) return [];
-  return obras.filter((o) => tipos.includes(o.tipo) && normalizar(o.name) === alvo);
+  return obras.filter(
+    (o) =>
+      tipos.includes(o.tipo) &&
+      (normalizarTituloStreaming(o.name) === alvo ||
+        Boolean(o.aliases?.some((al) => normalizarTituloStreaming(al) === alvo)))
+  );
+}
+
+function resolverPorVinculo<O extends ObraParaCasar>(
+  a: OQueTocou,
+  obras: readonly O[],
+  contexto?: ContextoDeCasamento
+): Casamento<O> | null {
+  const vinculos = contexto?.vinculos;
+  if (!vinculos || vinculos.length === 0) return null;
+  const chave = chaveRemotaDe(a);
+  if (chave) {
+    const direto = vinculos.find((v) => v.streaming === a.streaming && v.chaveRemota === chave);
+    if (direto) {
+      const obra = obras.find((o) => o.id === direto.obraId);
+      if (obra) return { situacao: "casou", obra, certeza: "vinculo", avanco: avancoDe(a, obra) };
+    }
+  }
+  if (a.temporada !== null && a.episodio !== null && a.episodio > 1) {
+    const agora = contexto?.agora ?? Date.now();
+    const chaveAnterior = chaveDeSequencia(a.temporada, a.episodio - 1);
+    const sequencia = vinculos.find(
+      (v) =>
+        v.streaming === a.streaming &&
+        v.chaveRemota === chaveAnterior &&
+        v.temporada === a.temporada &&
+        agora - v.atualizadoEm <= JANELA_SESSAO_ANTERIOR_MS
+    );
+    if (sequencia) {
+      const obra = obras.find((o) => o.id === sequencia.obraId);
+      if (obra) {
+        return { situacao: "casou", obra, certeza: "sessao-anterior", avanco: avancoDe(a, obra) };
+      }
+    }
+  }
+  return null;
 }
 
 export function casarComEstante<O extends ObraParaCasar>(
   a: OQueTocou,
-  obras: readonly O[]
+  obras: readonly O[],
+  contexto?: ContextoDeCasamento
 ): Casamento<O> {
+  const vinculado = resolverPorVinculo(a, obras, contexto);
+  if (vinculado) return vinculado;
+
   let nome: string | null;
   let tipos: NomeDeTipo[];
   let certeza: "nome" | "titulo-do-crunchyroll" = "nome";
@@ -131,7 +291,7 @@ export function casarComEstante<O extends ObraParaCasar>(
     };
   }
 
-  const achadas = procurar(obras, nome, tipos);
+  const achadas = procurarPorNome(obras, nome, tipos);
   if (achadas.length === 0) {
     // O título de episódio do Crunchyroll que não casou não é "fora da
     // estante": é só um episódio cujo anime o app não nomeou.
@@ -157,21 +317,34 @@ export function casarComEstante<O extends ObraParaCasar>(
 // O casamento diz onde a obra está; isto diz o que o toque em "Marcar" faz.
 // Só grava quando há o que andar: o episódio vai pelo mesmo `avancar` do +
 // (com as regras de fim e a leitura da semana), e o filme vai para
-// "Finalizado". "Já está", "sem número" e o filme já visto não gravam nada.
+// "Finalizado". "Já está", "travada", "sem número" e o filme já visto não gravam nada.
 export type Gravacao =
-  | { tipo: "avancar"; obraId: string; quanto: number; para: number; rotulo: string }
+  | {
+      tipo: "avancar";
+      obraId: string;
+      quanto: number;
+      para: number;
+      rotulo: string;
+      promoverParaLendo?: boolean;
+    }
   | { tipo: "finalizar"; obraId: string; rotulo: string };
 
 export function gravacaoDe(casamento: Casamento): Gravacao | null {
   if (casamento.situacao !== "casou") return null;
   const { obra, avanco } = casamento;
   if (avanco.tipo === "episodio") {
+    const quanto = avanco.para - avanco.de;
+    const promover = obra.status === "comecar" || obra.status === "em_pausa";
     return {
       tipo: "avancar",
       obraId: obra.id,
-      quanto: avanco.para - avanco.de,
+      quanto,
       para: avanco.para,
-      rotulo: `Marcar o ep. ${avanco.para}`,
+      rotulo:
+        quanto > 1
+          ? `Avançar para o ep. ${avanco.para} (+${quanto})`
+          : `Marcar o ep. ${avanco.para}`,
+      ...(promover ? { promoverParaLendo: true } : {}),
     };
   }
   if (avanco.tipo === "filme" && !avanco.jaVisto) {

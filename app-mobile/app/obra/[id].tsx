@@ -1,7 +1,7 @@
 import * as Haptics from "expo-haptics";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { Linking, Pressable, Text, TextInput, View } from "react-native";
+import { Linking, Pressable, Text, TextInput, View, useWindowDimensions } from "react-native";
 
 import { EditarAnotacao, EditarResenha } from "@/componentes/AnotacaoEResenha";
 import { AvisoComDesfazer } from "@/componentes/AvisoComDesfazer";
@@ -9,10 +9,13 @@ import { BotaoFavorito } from "@/componentes/BotaoFavorito";
 import { BotaoMaisUm } from "@/componentes/BotaoMaisUm";
 import { Estrelas } from "@/componentes/Estrelas";
 import { BotaoReler, VezesQueLeu } from "@/componentes/FimDaLeitura";
+import { Chip } from "@/componentes/FiltrosDaEstante";
 import { Capa } from "@/componentes/Capa";
 import { IconeLapis, IconePasta, IconeTipo } from "@/componentes/Icones";
 import { Cartao } from "@/componentes/Cartao";
 import { Confirmacao } from "@/componentes/Confirmacao";
+import { Botao } from "@/componentes/Cronometro";
+import { Esqueleto } from "@/componentes/Esqueleto";
 import { BotaoDoCartao } from "@/componentes/CartoesDoPerfil";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
@@ -37,14 +40,9 @@ import {
   type LeituraComData,
 } from "@/nucleo/releitura";
 import { agruparPorDia, interpretarTotal, porExtenso, type DiaDeLeitura } from "@/nucleo/historico";
-import {
-  ORDEM_DOS_STATUS,
-  fmtChap,
-  rotuloDoStatus,
-  tipoDe,
-  type NomeDeStatus,
-} from "@/nucleo/tipos";
-import { seloDoVolume } from "@/nucleo/volumes";
+import { ehPublicacao, PUB } from "@/nucleo/publicacao";
+import { ORDEM_DOS_STATUS, STATUS, fmtChap, tipoDe, type NomeDeStatus } from "@/nucleo/tipos";
+import { normalizar as normalizarMapa, rotuloDe, seloDoVolume } from "@/nucleo/volumes";
 import { obterRepositorio } from "@/recursos/estante/contexto";
 import {
   avisoDoAvanco,
@@ -53,6 +51,9 @@ import {
   type Aviso,
 } from "@/recursos/estante/avisoDoAvanco";
 import type { Obra } from "@/recursos/estante/repositorio";
+import { avisosDoSistema } from "@/recursos/sessao/avisosDoSistema";
+import { obterRepositorioDaSessao } from "@/recursos/sessao/contexto";
+import { lerAgora, trocarParaAObra } from "@/recursos/sessao/lerAgora";
 import { registrar } from "@/seguranca/logger";
 
 export default function DetalheDaObra() {
@@ -71,6 +72,7 @@ export default function DetalheDaObra() {
   const [falhou, setFalhou] = useState(false);
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const [confirmandoApagar, setConfirmandoApagar] = useState(false);
+  const [confirmandoTroca, setConfirmandoTroca] = useState(false);
 
   const recarregar = useCallback(async () => {
     if (!userId || !id) {
@@ -117,6 +119,37 @@ export default function DetalheDaObra() {
       const motivo = erro instanceof Error && "campo" in erro && erro.message ? erro.message : null;
       setAviso({ texto: motivo ?? "Não foi possível salvar a alteração. Tente de novo." });
     }
+  };
+
+  const naSessao = async (
+    tarefa: (portas: Parameters<typeof lerAgora>[0]) => Promise<void>
+  ): Promise<void> => {
+    if (!obra || !userId) return;
+    try {
+      await tarefa({
+        repo: await obterRepositorioDaSessao(),
+        avisos: avisosDoSistema,
+        usuarioId: userId,
+        obra: { id: obra.id, name: obra.name },
+      });
+    } catch (erro) {
+      registrar.erro("não foi possível começar a leitura pela obra", erro);
+      setAviso({ texto: "Não foi possível começar a leitura. Tente de novo." });
+    }
+  };
+
+  const lerAgoraNaObra = () =>
+    void naSessao(async (portas) => {
+      if ((await lerAgora(portas)) === "trocar") setConfirmandoTroca(true);
+      else router.push("/ler");
+    });
+
+  const trocarDeVez = () => {
+    setConfirmandoTroca(false);
+    void naSessao(async (portas) => {
+      await trocarParaAObra(portas);
+      router.push("/ler");
+    });
   };
 
   const favoritar = () => {
@@ -185,7 +218,22 @@ export default function DetalheDaObra() {
     }).then(() => router.back());
   };
 
-  if (carregando) return <Tela titulo="Obra" />;
+  if (carregando) {
+    return (
+      <Tela titulo="Obra">
+        <View style={{ flexDirection: "row", gap: espaco.padrao }}>
+          <Esqueleto largura={76} altura={108} arredondamento={raio.pequeno} />
+          <View style={{ flex: 1, gap: espaco.apertado, justifyContent: "center" }}>
+            <Esqueleto largura="85%" altura={24} />
+            <Esqueleto largura="55%" altura={18} />
+            <Esqueleto largura="40%" altura={24} />
+          </View>
+        </View>
+        <Esqueleto altura={76} arredondamento={raio.grande} />
+        <Esqueleto altura={120} arredondamento={raio.grande} />
+      </Tela>
+    );
+  }
 
   if (falhou && !obra) {
     return (
@@ -248,6 +296,10 @@ export default function DetalheDaObra() {
         <Cartao>
           <View style={{ padding: espaco.padrao, gap: espaco.padrao }}>
             <Contador obra={obra} aoMover={mover} aoReler={reler} />
+            <BarraDeProgressoDaObra obra={obra} />
+            {capTravado(obra) ? null : (
+              <Botao rotulo="Ler agora" principal aoTocar={lerAgoraNaObra} />
+            )}
             <CapituloFinal
               obra={obra}
               aoMudar={(n) =>
@@ -256,6 +308,7 @@ export default function DetalheDaObra() {
                 })
               }
             />
+            <AtalhosDeVolumes obra={obra} aoMover={mover} />
           </View>
         </Cartao>
 
@@ -265,7 +318,7 @@ export default function DetalheDaObra() {
             <ChipDeStatus
               key={nome}
               nome={nome}
-              rotulo={rotuloDoStatus(obra, nome)}
+              rotulo={nome === "lendo" ? tipo.verbo : STATUS[nome].label}
               ativo={obra.status === nome}
               travado={statusTravado(obra)}
               aoTocar={() => mudarStatus(nome)}
@@ -326,65 +379,43 @@ export default function DetalheDaObra() {
           accessibilityHint="Tipo, nome, link, capa, capítulos, volumes, tags e pasta"
           style={{
             minHeight: 48,
-            flexDirection: "row",
-            justifyContent: "center",
-            alignItems: "center",
-            gap: 8,
             borderWidth: borda.padrao,
             borderColor: cor.ink,
             borderRadius: raio.pequeno,
-            backgroundColor: cor.surface,
+            overflow: "hidden",
           }}
         >
-          {/* O lápis do site (o "Editar" do cartão da web), e não o ✎. */}
-          <IconeLapis tamanho={16} />
-          <Text style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}>
-            Editar a obra
-          </Text>
+          {({ pressed }) => (
+            <View
+              style={{
+                flex: 1,
+                minHeight: 48 - borda.padrao * 2,
+                flexDirection: "row",
+                justifyContent: "center",
+                alignItems: "center",
+                gap: 8,
+                backgroundColor: pressed ? cor.surface2 : cor.surface,
+              }}
+            >
+              {/* O lápis do site (o "Editar" do cartão da web), e não o ✎. */}
+              <IconeLapis tamanho={16} />
+              <Text style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}>
+                Editar a obra
+              </Text>
+            </View>
+          )}
         </Pressable>
 
-        <Pressable
-          onPress={arquivar}
-          accessibilityRole="button"
-          accessibilityHint={
-            estaArquivada(obra)
-              ? "Volta para a estante, a Home e o Ler"
-              : "Sai da estante, da Home e do Ler, e continua guardada"
-          }
-          style={{
-            marginTop: espaco.padrao,
-            borderWidth: borda.padrao,
-            borderColor: cor.ink,
-            borderRadius: raio.pequeno,
-            minHeight: ALTURA_DO_CONTROLE,
-            paddingVertical: espaco.padrao,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <Text style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}>
-            {estaArquivada(obra) ? "Desarquivar obra" : "Arquivar obra"}
-          </Text>
-        </Pressable>
+        <ArquivarEApagar arquivada={estaArquivada(obra)} aoArquivar={arquivar} aoApagar={apagar} />
 
-        <Pressable
-          onPress={apagar}
-          accessibilityRole="button"
-          style={{
-            marginTop: espaco.padrao,
-            borderWidth: borda.padrao,
-            borderColor: cor.red,
-            borderRadius: raio.pequeno,
-            minHeight: ALTURA_DO_CONTROLE,
-            paddingVertical: espaco.padrao,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <Text style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.red }}>
-            Apagar obra
-          </Text>
-        </Pressable>
+        <Confirmacao
+          visivel={confirmandoTroca}
+          titulo={`Trocar a leitura para ${obra.name}?`}
+          texto="Já há uma sessão aberta com outra obra. O cronômetro continua, e a sessão passa a contar para esta."
+          rotuloDaAcao="Trocar"
+          aoConfirmar={trocarDeVez}
+          aoCancelar={() => setConfirmandoTroca(false)}
+        />
 
         <Confirmacao
           visivel={confirmandoApagar}
@@ -423,9 +454,11 @@ function Cabecalho({
       <View style={{ flex: 1, gap: espaco.respiro }}>
         <Text
           style={{
-            fontFamily: familias.display,
-            fontSize: 24,
-            lineHeight: 27,
+            fontFamily: familias.marca,
+            fontSize: 26,
+            lineHeight: 32,
+            letterSpacing: 0.5,
+            textTransform: "uppercase",
             color: cor.ink,
           }}
         >
@@ -439,6 +472,9 @@ function Cabecalho({
             {tipo.label}
             {tipo.temporadas && obra.temporada ? ` · T${obra.temporada}` : ""}
             {seloDoVolume(obra) ? ` · ${seloDoVolume(obra)}` : ""}
+            {obra.pubStatus && ehPublicacao(obra.pubStatus)
+              ? ` · ${PUB[obra.pubStatus].label}`
+              : ""}
             {seloDeReleitura(obra) ? ` · ${seloDeReleitura(obra)}` : ""}
           </Text>
         </View>
@@ -451,9 +487,24 @@ function Cabecalho({
           </View>
         ) : null}
         {tags.length > 0 ? (
-          <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
-            {tags.join(" · ")}
-          </Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.respiro }}>
+            {tags.map((tag) => (
+              <View
+                key={tag}
+                style={{
+                  minHeight: 24,
+                  justifyContent: "center",
+                  paddingHorizontal: 9,
+                  borderRadius: raio.pequeno,
+                  backgroundColor: cor.surface2,
+                }}
+              >
+                <Text style={{ fontFamily: familias.corpoSemibold, fontSize: 12, color: cor.ink }}>
+                  {tag}
+                </Text>
+              </View>
+            ))}
+          </View>
         ) : null}
         {url ? (
           <Pressable
@@ -463,10 +514,19 @@ function Cabecalho({
             hitSlop={8}
             style={{ alignSelf: "flex-start", minHeight: 32, justifyContent: "center" }}
           >
-            <Text style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}>
-              {tipo.verbo === "Lendo" ? "Ler" : "Ver"} ↗{" "}
-              <Text style={{ fontFamily: familias.corpo, color: cor.muted }}>{hostDe(url)}</Text>
-            </Text>
+            {({ pressed }) => (
+              <Text
+                style={{
+                  fontFamily: familias.corpoBold,
+                  fontSize: 14,
+                  color: cor.ink,
+                  opacity: pressed ? 0.6 : 1,
+                }}
+              >
+                {tipo.verbo === "Lendo" ? "Ler" : "Ver"} ↗{" "}
+                <Text style={{ fontFamily: familias.corpo, color: cor.muted }}>{hostDe(url)}</Text>
+              </Text>
+            )}
           </Pressable>
         ) : obra.link ? (
           <Text numberOfLines={1} style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
@@ -525,7 +585,9 @@ function Contador({
     return (
       <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.padrao }}>
         <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: familias.contador, fontSize: 30, color: cor.ink }}>
+          <Text
+            style={{ fontFamily: familias.marca, fontSize: 34, lineHeight: 40, color: cor.ink }}
+          >
             {fmtChap(obra.chapter)}
           </Text>
           <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
@@ -552,25 +614,35 @@ function Contador({
           borderWidth: borda.padrao,
           borderColor: obra.chapter <= 0 ? cor.linha : cor.ink,
           borderRadius: raio.medio,
-          backgroundColor: obra.chapter <= 0 ? cor.disabledBg : cor.surface,
-          justifyContent: "center",
-          alignItems: "center",
+          overflow: "hidden",
         }}
       >
-        <Text
-          maxFontSizeMultiplier={ESCALA_MAXIMA_DO_SIMBOLO}
-          style={{
-            fontFamily: familias.display,
-            fontSize: 20,
-            color: obra.chapter <= 0 ? cor.muted : cor.ink,
-          }}
-        >
-          −
-        </Text>
+        {({ pressed }) => (
+          <View
+            style={{
+              flex: 1,
+              justifyContent: "center",
+              alignItems: "center",
+              backgroundColor:
+                obra.chapter <= 0 ? cor.disabledBg : pressed ? cor.surface2 : cor.surface,
+            }}
+          >
+            <Text
+              maxFontSizeMultiplier={ESCALA_MAXIMA_DO_SIMBOLO}
+              style={{
+                fontFamily: familias.corpoBold,
+                fontSize: 20,
+                color: obra.chapter <= 0 ? cor.muted : cor.ink,
+              }}
+            >
+              −
+            </Text>
+          </View>
+        )}
       </Pressable>
 
       <View style={{ flex: 1, alignItems: "center" }}>
-        <Text style={{ fontFamily: familias.contador, fontSize: 30, color: cor.ink }}>
+        <Text style={{ fontFamily: familias.marca, fontSize: 34, lineHeight: 40, color: cor.ink }}>
           {fmtChap(obra.chapter)}
         </Text>
         <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
@@ -622,6 +694,47 @@ function CapituloFinal({ obra, aoMudar }: { obra: Obra; aoMudar: (n: number | nu
           color: cor.ink,
         }}
       />
+    </View>
+  );
+}
+
+function AtalhosDeVolumes({ obra, aoMover }: { obra: Obra; aoMover: (n: number) => void }) {
+  const { cor } = useTema();
+  if (capTravado(obra)) return null;
+  const mapa = normalizarMapa(obra.volumes);
+  if (mapa.length === 0) return null;
+  const tipo = tipoDe(obra);
+  const rotulo = rotuloDe(obra.tipo);
+
+  return (
+    <View
+      style={{
+        gap: espaco.respiro,
+        borderTopWidth: borda.padrao,
+        borderColor: cor.linha,
+        paddingTop: espaco.apertado,
+      }}
+    >
+      <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
+        Terminei {rotulo.oUm}:
+      </Text>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.apertado }}>
+        {mapa.map((faixa) => {
+          const concluida = obra.chapter >= faixa.ate;
+          const delta = faixa.ate - obra.chapter;
+          return (
+            <Chip
+              key={`${faixa.v}-${faixa.de}`}
+              rotulo={String(faixa.v)}
+              rotuloAcessivel={`Terminei ${rotulo.oUm} ${faixa.v}: ${tipo.unidadeLonga.toLowerCase()} ${faixa.ate}`}
+              ativo={concluida}
+              aoTocar={() => {
+                if (delta !== 0) aoMover(delta);
+              }}
+            />
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -684,11 +797,19 @@ function Historico({ dias, unidade }: { dias: DiaDeLeitura[]; unidade: string })
   }
 
   return (
-    <View style={{ gap: espaco.apertado }}>
-      {dias.map((d) => (
+    <Cartao discreto>
+      {dias.map((d, i) => (
         <View
           key={d.dia}
-          style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: espaco.apertado,
+            paddingHorizontal: espaco.padrao,
+            paddingVertical: espaco.apertado,
+            borderTopWidth: i > 0 ? borda.fina : 0,
+            borderTopColor: cor.linha,
+          }}
         >
           <Text style={{ flex: 1, fontSize: tipografia.meta.tamanho, color: cor.muted }}>
             {porExtenso(d.dia)}
@@ -698,6 +819,122 @@ function Historico({ dias, unidade }: { dias: DiaDeLeitura[]; unidade: string })
           </Text>
         </View>
       ))}
+    </Cartao>
+  );
+}
+
+function BarraDeProgressoDaObra({ obra }: { obra: Obra }) {
+  const { cor } = useTema();
+  if (!obra.lastChapter || obra.lastChapter <= 0) return null;
+  const pct = Math.round(Math.max(0, Math.min(1, obra.chapter / obra.lastChapter)) * 100);
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel="Progresso da obra"
+      accessibilityValue={{ min: 0, max: 100, now: pct, text: `${pct}%` }}
+      style={{
+        height: 8,
+        borderRadius: raio.pequeno,
+        borderWidth: borda.fina,
+        borderColor: cor.linha,
+        backgroundColor: cor.surface2,
+        overflow: "hidden",
+      }}
+    >
+      <View
+        testID="progresso-da-obra"
+        style={{
+          width: `${pct}%`,
+          height: "100%",
+          backgroundColor: cor[tokensDeStatus[obra.status].cor],
+        }}
+      />
+    </View>
+  );
+}
+
+function ArquivarEApagar({
+  arquivada,
+  aoArquivar,
+  aoApagar,
+}: {
+  arquivada: boolean;
+  aoArquivar: () => void;
+  aoApagar: () => void;
+}) {
+  const { cor } = useTema();
+  const { fontScale } = useWindowDimensions();
+  const empilhar = fontScale >= 1.3;
+  const botao = (
+    rotulo: string,
+    tinta: string,
+    fundoApertado: string,
+    aoTocar: () => void,
+    dica?: string
+  ) => (
+    <Pressable
+      onPress={aoTocar}
+      accessibilityRole="button"
+      accessibilityHint={dica}
+      style={{
+        flexGrow: 1,
+        flexBasis: empilhar ? "auto" : 0,
+        minHeight: ALTURA_DO_CONTROLE,
+        borderWidth: borda.padrao,
+        borderColor: tinta,
+        borderRadius: raio.pequeno,
+        overflow: "hidden",
+      }}
+    >
+      {({ pressed }) => (
+        <View
+          style={{
+            flex: 1,
+            minHeight: ALTURA_DO_CONTROLE - borda.padrao * 2,
+            paddingHorizontal: espaco.apertado,
+            paddingVertical: espaco.apertado,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: pressed ? fundoApertado : "transparent",
+          }}
+        >
+          <Text
+            style={{
+              textAlign: "center",
+              fontFamily: familias.corpoBold,
+              fontSize: 14,
+              color: tinta,
+            }}
+          >
+            {rotulo}
+          </Text>
+        </View>
+      )}
+    </Pressable>
+  );
+  return (
+    <View
+      testID="arquivar-e-apagar"
+      style={{
+        marginTop: espaco.apertado,
+        paddingTop: espaco.padrao,
+        borderTopWidth: borda.fina,
+        borderTopColor: cor.linha,
+        flexDirection: empilhar ? "column" : "row",
+        gap: espaco.apertado,
+      }}
+    >
+      {botao(
+        arquivada ? "Desarquivar obra" : "Arquivar obra",
+        cor.ink,
+        cor.surface2,
+        aoArquivar,
+        arquivada
+          ? "Volta para a estante, a Home e o Ler"
+          : "Sai da estante, da Home e do Ler, e continua guardada"
+      )}
+      {botao("Apagar obra", cor.red, cor.msgMineBg, aoApagar)}
     </View>
   );
 }

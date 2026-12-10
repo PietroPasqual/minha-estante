@@ -9,6 +9,15 @@ import { registrar } from "@/seguranca/logger";
 type Ouvinte = (userId: string) => void;
 
 const ouvintes = new Set<Ouvinte>();
+const versoes = new Map<string, number>();
+
+export function versaoDaEstante(userId: string): number {
+  return versoes.get(userId) ?? 0;
+}
+
+export function marcarEstanteAlterada(userId: string): void {
+  versoes.set(userId, (versoes.get(userId) ?? 0) + 1);
+}
 
 export function ouvirEstante(ouvinte: Ouvinte): () => void {
   ouvintes.add(ouvinte);
@@ -21,6 +30,7 @@ export function ouvirEstante(ouvinte: Ouvinte): () => void {
 // para quem avisou: quem avisa é o sincronizador, e um erro de tela lá
 // dentro viraria "erro do sincronizador" no diagnóstico.
 export function avisarEstante(userId: string): void {
+  marcarEstanteAlterada(userId);
   for (const ouvinte of [...ouvintes]) {
     try {
       ouvinte(userId);

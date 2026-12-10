@@ -476,3 +476,50 @@ describe("os botões de apoio", () => {
     expect(letra("✕ Tirar a capa").color).toBe(cores.claro.red);
   });
 });
+
+describe("paridade da edição com Nova obra e web", () => {
+  it("Desfazer alterações restaura o nome salvo e desabilita o botão novamente", async () => {
+    await abrir();
+    const desfazer = screen.getByRole("button", { name: "Desfazer alterações" });
+    expect(desfazer.props.accessibilityState).toEqual({ disabled: true });
+
+    fireEvent.changeText(screen.getByLabelText("Nome da obra"), "Dark (Editado)");
+    expect(
+      screen.getByRole("button", { name: "Desfazer alterações" }).props.accessibilityState
+    ).toEqual({
+      disabled: false,
+    });
+
+    fireEvent.press(screen.getByText("Desfazer alterações"));
+    expect(screen.getByLabelText("Nome da obra").props.value).toBe("Dark");
+    expect(
+      screen.getByRole("button", { name: "Desfazer alterações" }).props.accessibilityState
+    ).toEqual({
+      disabled: true,
+    });
+  });
+
+  it("mostra prévia #tag das tags digitadas e detalhes extras na sugestão de vínculo", async () => {
+    mockBuscar.mockResolvedValue([
+      {
+        id: "tmdb:70523",
+        titulo: "Dark (2017)",
+        ano: 2017,
+        capa: null,
+        total: 26,
+        pub: "finalizada",
+        generos: ["Mistério", "Ficção"],
+        sinopse: "Viagem no tempo em Winden.",
+        ids: { tmdb: "70523" },
+      },
+    ]);
+    await abrir();
+    fireEvent.changeText(screen.getByLabelText("Tags, separadas por vírgula"), "mistério, top");
+    expect(screen.getByText("#mistério")).toBeTruthy();
+    expect(screen.getByText("#top")).toBeTruthy();
+
+    fireEvent.press(screen.getByText("Vincular ao catálogo"));
+    expect(await screen.findByText("Viagem no tempo em Winden.")).toBeTruthy();
+    expect(screen.getByText("2017 · 26 ep. · Finalizada · Mistério · Ficção")).toBeTruthy();
+  });
+});

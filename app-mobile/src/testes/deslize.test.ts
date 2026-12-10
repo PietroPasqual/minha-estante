@@ -31,9 +31,9 @@ describe("o limiar", () => {
 
 describe("quando o cartão pega o gesto", () => {
   it("o dedo parado ainda é toque: abrir e segurar continuam valendo", () => {
-    expect(pegaODeslize(12, 0, OS_DOIS)).toBe(false);
-    expect(pegaODeslize(13, 0, OS_DOIS)).toBe(true);
-    expect(pegaODeslize(-13, 0, OS_DOIS)).toBe(true);
+    expect(pegaODeslize(8, 0, OS_DOIS)).toBe(false);
+    expect(pegaODeslize(9, 0, OS_DOIS)).toBe(true);
+    expect(pegaODeslize(-9, 0, OS_DOIS)).toBe(true);
   });
 
   // A rolagem da lista nunca é reta: sem a folga, toda passada de dedo

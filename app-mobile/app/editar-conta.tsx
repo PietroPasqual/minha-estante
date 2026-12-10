@@ -11,12 +11,13 @@ import {
   LIMITE_BIO,
   LIMITE_NICK,
   LIMITE_NOME,
+  garantirPerfil,
   lerDadosDaConta,
   limparNick,
   salvarDadosDaConta,
   type DadosDaConta,
 } from "@/recursos/perfil/conta";
-import { clienteDaConta, nomeDaSessao } from "@/recursos/perfil/contexto";
+import { clienteDaConta, metadadosDoLogin, nomeDaSessao } from "@/recursos/perfil/contexto";
 import { registrar } from "@/seguranca/logger";
 
 // ---------- "Editar nome, @nick e bio" (Passo 16n, ADR 0068) ----------
@@ -42,16 +43,16 @@ export default function EditarConta() {
     void (async () => {
       try {
         const doLogin = await nomeDaSessao();
-        const dados = await lerDadosDaConta(
-          clienteDaConta(),
-          userId,
-          typeof doLogin === "string" ? doLogin : null
-        );
+        const nomeLogin = typeof doLogin === "string" ? doLogin : null;
+        let dados = await lerDadosDaConta(clienteDaConta(), userId, nomeLogin);
+        if (!dados) {
+          // Conta sem perfil: ele nasce aqui, com o que o cadastro guardou.
+          await garantirPerfil(clienteDaConta(), userId, await metadadosDoLogin());
+          dados = await lerDadosDaConta(clienteDaConta(), userId, nomeLogin);
+        }
         if (!viva) return;
         if (!dados) {
-          setFalhaDeLeitura(
-            "O seu perfil ainda não existe no servidor: ele nasce na primeira vez que você o salva na web."
-          );
+          setFalhaDeLeitura("Não deu para criar o seu perfil agora. Confira a internet e volte.");
           return;
         }
         setAntes(dados);

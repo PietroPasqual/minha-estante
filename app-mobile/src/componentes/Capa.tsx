@@ -1,5 +1,6 @@
+import { Image } from "expo-image";
 import { useState } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 import { useTema } from "@/design/tema";
 import { borda, familias, raio } from "@/design/tokens";
@@ -31,7 +32,8 @@ export function Capa({
   altura: number;
 }) {
   const { cor } = useTema();
-  const [falhou, setFalhou] = useState(false);
+  const [urlQueFalhou, setUrlQueFalhou] = useState<string | null>(null);
+  const falhou = url !== null && urlQueFalhou === url;
 
   return (
     <View
@@ -51,7 +53,7 @@ export function Capa({
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         style={{
-          fontFamily: familias.display,
+          fontFamily: familias.corpoExtrabold,
           fontSize: Math.min(largura, altura) * 0.42,
           color: cor.muted,
         }}
@@ -61,10 +63,13 @@ export function Capa({
       {url && !falhou ? (
         <Image
           source={{ uri: url }}
-          onError={() => setFalhou(true)}
+          contentFit="cover"
+          cachePolicy="memory-disk"
+          recyclingKey={url}
+          transition={0}
+          onError={() => setUrlQueFalhou(url)}
           accessibilityIgnoresInvertColors
           style={StyleSheet.absoluteFill}
-          resizeMode="cover"
         />
       ) : null}
     </View>

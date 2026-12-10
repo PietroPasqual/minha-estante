@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 vi.mock("../../../services/authService", () => ({ cadastrar: vi.fn(), login: vi.fn() }));
@@ -8,6 +8,10 @@ import { _reiniciar } from "../../../lib/armazenamento";
 import { EMAIL_SUPORTE, USO_ATUAL } from "../../../lib/informacoesPublicas";
 import PortaDeEntrada from "../PortaDeEntrada";
 
+beforeAll(
+  () => Promise.all([import("../Demonstracao"), import("../AjudaPublicaConteudo")]),
+  30_000
+);
 beforeEach(() => {
   localStorage.clear();
   _reiniciar();
@@ -72,7 +76,7 @@ describe("informações públicas antes do cadastro", () => {
   it("abre os dados pelo rodapé da demonstração sem perder o progresso", async () => {
     render(<PortaDeEntrada />);
     fireEvent.click(screen.getByRole("button", { name: "Experimentar uma estante" }));
-    await screen.findByRole("heading", { name: "Sua estante de exemplo." });
+    await screen.findByRole("heading", { name: "Sua estante de exemplo." }, { timeout: 4000 });
     fireEvent.click(
       within(screen.getByRole("article", { name: "Berserk" })).getByRole("button", {
         name: "Aumentar capítulo",

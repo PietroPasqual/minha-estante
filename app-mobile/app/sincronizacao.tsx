@@ -90,7 +90,7 @@ export default function Sincronizacao() {
       <View style={{ flexDirection: "row", alignItems: "baseline", gap: espaco.apertado }}>
         <Text
           style={{
-            fontFamily: familias.display,
+            fontFamily: familias.corpoExtrabold,
             fontSize: 26,
             color: valor > 0 ? cor.ink : cor.muted,
             minWidth: 44,
@@ -116,7 +116,7 @@ export default function Sincronizacao() {
       <Tela titulo="Sincronização">
         <TituloDeSecao>O que ainda não subiu</TituloDeSecao>
 
-        <Cartao>
+        <Cartao discreto>
           <View style={{ padding: espaco.folgado, gap: espaco.folgado }}>
             {linha(
               "esperando a vez",

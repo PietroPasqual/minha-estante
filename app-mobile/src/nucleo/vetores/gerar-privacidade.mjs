@@ -63,5 +63,8 @@ const saida = {
   quemVe,
 };
 
-writeFileSync(new URL("./privacidade.json", import.meta.url), JSON.stringify(saida, null, 2) + "\n");
+writeFileSync(
+  new URL("./privacidade.json", import.meta.url),
+  JSON.stringify(saida, null, 2) + "\n"
+);
 console.log(`privacidade.json: ${lidos.length} leituras, ${quemVe.length} relações × valores`);

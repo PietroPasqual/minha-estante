@@ -1,12 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
+import Capa from "../../components/Capa";
+import { IconChama } from "../../components/Icons";
 import Modal from "../../components/Modal";
 import { useStore } from "../../store/useStore";
 import { avisarConclusao } from "./avisos";
 import ConteudoSessao from "./ConteudoSessao";
 import PainelFlutuante from "./PainelFlutuante";
+import { avancoDaSessao } from "./derivados";
 import { fmtChap, tipoDe } from "../../lib/helpers";
+import { nivelDe } from "../../lib/marcos";
+import { modoDaMeta, xpDaSemana } from "../../lib/metaXp";
 import { capTravado } from "../../lib/releitura";
-import { ritmoDaSessao } from "../../lib/ritmoDaSessao";
+import { ritmoCurto, ritmoDaSessao, tempoDaSessao } from "../../lib/ritmoDaSessao";
+import { decorridoDaSessao } from "../../lib/sessaoLeitura";
 import "./sessao.css";
 
 // ---------- A sessão de leitura, e quem manda na tela ----------
@@ -132,6 +138,12 @@ export default function SessaoLeituraGlobal() {
   }, [evento, comSom, limparEvento]);
 
   if (!sessao) return null;
+  // ---------- os minutos são os da SESSÃO ----------
+  // Eram os do relógio da parede desde a criação (`agora - criadaEm`): a
+  // hora do almoço com a sessão pausada entrava na conta, e o ritmo do
+  // fim saía com metade da velocidade. O relógio da sessão só anda
+  // enquanto se lê (ver `decorridoDaSessao`).
+  const minutos = Math.max(0, Math.round(decorridoDaSessao(sessao, agora) / 60000));
 
   return (
     <>
@@ -180,7 +192,7 @@ export default function SessaoLeituraGlobal() {
         <EncerrarSessao
           fimDoTempo
           obra={obra}
-          minutos={Math.max(0, Math.round((agora - (sessao.criadaEm || agora)) / 60000))}
+          minutos={minutos}
           onContinuar={fecharFimDoTempo}
           onEncerrar={() => {
             fecharFimDoTempo();
@@ -189,14 +201,26 @@ export default function SessaoLeituraGlobal() {
         />
       )}
 
-      {confirmarEncerrar && (
-        <EncerrarSessao
-          obra={obra}
-          minutos={Math.max(0, Math.round((agora - (sessao.criadaEm || agora)) / 60000))}
-          onContinuar={cancelarEncerrar}
-          onEncerrar={encerrar}
-        />
-      )}
+      {/* ---------- com avanço, o fim é um recibo; sem ele, a pergunta ----------
+          Quem marcou capítulos durante a sessão já disse onde parou: o
+          que falta é ver o que a sessão rendeu. Quem não marcou nada
+          (ou a sessão é só de cronômetro) recebe a pergunta de sempre. */}
+      {confirmarEncerrar &&
+        (obra && avancoDaSessao(sessao, obra) > 0 ? (
+          <ReciboSessao
+            sessao={sessao}
+            obra={obra}
+            onContinuar={cancelarEncerrar}
+            onConcluir={encerrar}
+          />
+        ) : (
+          <EncerrarSessao
+            obra={obra}
+            minutos={minutos}
+            onContinuar={cancelarEncerrar}
+            onEncerrar={encerrar}
+          />
+        ))}
 
       {/* Só depois de a estante ter respondido: ver o comentário do
           `carregando` lá em cima.
@@ -328,6 +352,125 @@ function EncerrarSessao({ obra, minutos, onContinuar, onEncerrar, fimDoTempo = f
           </button>
         </div>
       )}
+    </Modal>
+  );
+}
+
+// ---------- o recibo da sessão ----------
+// "Encerrar" com capítulos marcados não precisa perguntar nada: a sessão
+// já sabe de onde partiu (`capituloInicial`) e onde está. O que faltava
+// era mostrar o que ela rendeu, no momento em que isso ainda importa —
+// três números grandes, a semana e a sequência, e a porta para a próxima
+// coisa (avaliar, se a obra acabou).
+//
+// O tempo é congelado no instante em que o recibo abre: recibo é de um
+// momento, e um número que continua andando enquanto se lê deixa de ser
+// recibo. A borda é a de tinta, de 2px, como as notas do app impresso.
+function ReciboSessao({ sessao, obra, onContinuar, onConcluir }) {
+  const metaGuardada = useStore((s) => s.meta);
+  const streak = useStore((s) => s.streak);
+  const leituras = useStore((s) => s.leituras);
+  const obras = useStore((s) => s.obras);
+  const abrirConclusao = useStore((s) => s.abrirConclusao);
+  const [instante] = useState(() => Date.now());
+  const t = tipoDe(obra);
+  const avanco = avancoDaSessao(sessao, obra);
+  const decorrido = decorridoDaSessao(sessao, instante);
+  const ritmo = ritmoCurto(Math.floor(decorrido / 60000), avanco, t.unidade);
+  const terminou = capTravado(obra);
+
+  // A meta da semana no MESMO modo da barra da estante: quem conta em XP
+  // lá não pode ver capítulos aqui.
+  const emXp = modoDaMeta() === "xp";
+  const lidos = emXp ? xpDaSemana(leituras, obras) : Number(metaGuardada?.lidos) || 0;
+  const alvo = Number(metaGuardada?.alvo) || 0;
+  const dias = Number(streak?.atual) || 0;
+
+  return (
+    <Modal onClose={onContinuar} className="pequeno sessao-recibo-modal" rotulo="Recibo da sessão">
+      <div className="sessao-recibo">
+        <header className="sessao-recibo-topo">
+          <Capa
+            url={obra.cover_url}
+            nome={obra.name}
+            baseClass="sessao-recibo-capa"
+            placeholderClassName="sessao-recibo-capa sessao-foco-placeholder display"
+          />
+          <div className="sessao-recibo-obra">
+            <span className="sessao-recibo-selo mono">Recibo da sessão</span>
+            <h2>{obra.name}</h2>
+            <p className="sessao-recibo-avanco mono">
+              {t.unidade} {fmtChap(sessao.capituloInicial)} → {t.unidade}{" "}
+              {fmtChap(obra.chapter || 0)}
+            </p>
+          </div>
+        </header>
+
+        <dl className="sessao-recibo-numeros">
+          <div>
+            <dt>Avanço</dt>
+            <dd className="mono">
+              +{fmtChap(avanco)} {t.unidade}
+            </dd>
+          </div>
+          <div>
+            <dt>Tempo</dt>
+            <dd className="mono">{tempoDaSessao(decorrido)}</dd>
+          </div>
+          <div>
+            <dt>Ritmo</dt>
+            <dd className="mono">{ritmo || "—"}</dd>
+          </div>
+        </dl>
+
+        {(alvo > 0 || dias > 0) && (
+          <div className="sessao-recibo-semana">
+            {alvo > 0 && (
+              <div className="sessao-recibo-meta">
+                <span>Meta da semana</span>
+                <span className="mono">
+                  {lidos} / {alvo}
+                  {emXp ? " XP" : ""}
+                </span>
+                <div className="sessao-recibo-barra" aria-hidden="true">
+                  <span style={{ transform: `scaleX(${Math.min(1, lidos / alvo)})` }} />
+                </div>
+              </div>
+            )}
+            {dias > 0 && (
+              <p className="sessao-recibo-chama com-chama" data-nivel={nivelDe(dias)}>
+                <span className={`chama ${streak?.hojeLido ? "aceso" : ""}`} aria-hidden="true">
+                  <IconChama />
+                </span>
+                <span>
+                  <strong className="mono">{dias}</strong>{" "}
+                  {dias === 1 ? "dia seguido" : "dias seguidos"}
+                </span>
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+      <div className="modal-actions sessao-recibo-acoes">
+        {terminou && (
+          <button
+            type="button"
+            className="btn-ghost"
+            onClick={() => {
+              onConcluir();
+              abrirConclusao(obra);
+            }}
+          >
+            Avaliar / Resenhar
+          </button>
+        )}
+        <button type="button" className="btn-ghost" onClick={onContinuar}>
+          Continuar lendo
+        </button>
+        <button type="button" className="btn-primary" onClick={onConcluir}>
+          Concluir sessão
+        </button>
+      </div>
     </Modal>
   );
 }

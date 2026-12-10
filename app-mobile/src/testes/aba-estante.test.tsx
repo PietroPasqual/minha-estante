@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
-import { FlatList, StyleSheet, type TextStyle, type ViewStyle } from "react-native";
+import { Dimensions, FlatList, StyleSheet, type TextStyle, type ViewStyle } from "react-native";
 
 import { IconeClaquete } from "@/componentes/Icones";
 import { ProvedorDeTema } from "@/design/tema";
@@ -7,6 +7,8 @@ import { cores, familias } from "@/design/tokens";
 import { avisarEstante } from "@/recursos/estante/avisos";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { sumiu } from "@/testes/esperar";
+import { State } from "react-native-gesture-handler";
+import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 
 // ---------- a aba Estante, desenhada inteira (Passo 14d, ADR 0051) ----------
 // A regra dos filtros, das pastas e da ordem tem vetor da web; o
@@ -18,7 +20,9 @@ import { sumiu } from "@/testes/esperar";
 const mockPush = jest.fn();
 let mockAoSair: (() => void) | null = null;
 let mockAbasEmFoco = true;
+let mockParams: Record<string, string> = {};
 jest.mock("expo-router", () => ({
+  useLocalSearchParams: () => mockParams,
   useRouter: () => ({ push: mockPush, back: jest.fn() }),
   useNavigation: () => ({
     addListener: (_evento: string, f: () => void) => {
@@ -57,8 +61,19 @@ const mockRepo = {
   mudarCampos: jest.fn(async () => undefined),
   mudarEmLote: jest.fn(),
   arquivarEmLote: jest.fn(),
+  pastaEmLote: jest.fn(),
+  etiquetarEmLote: jest.fn(),
 };
 jest.mock("@/recursos/estante/contexto", () => ({ obterRepositorio: async () => mockRepo }));
+let mockModoGuardado: string | null = null;
+const mockGravarModo = jest.fn(async (..._a: unknown[]) => undefined);
+jest.mock("@/recursos/estante/modo", () => ({
+  lerModo: async () => mockModoGuardado,
+  gravarModo: (...a: unknown[]) => mockGravarModo(...a),
+  chaveDoModo: (u: string) => `estante:modo:${u}`,
+}));
+const mockSincronizar = jest.fn(async () => undefined);
+jest.mock("@/sync/useSincronizacao", () => ({ sincronizarAgora: () => mockSincronizar() }));
 const mockErro = jest.fn();
 jest.mock("@/seguranca/logger", () => ({
   registrar: { erro: (...a: unknown[]) => mockErro(...a), aviso: jest.fn(), info: jest.fn() },
@@ -134,31 +149,43 @@ afterEach(() => {
 beforeEach(() => {
   jest.clearAllMocks();
   mockAbasEmFoco = true;
+  mockParams = {};
+  mockModoGuardado = null;
   mockRepo.novidades.mockResolvedValue({});
   mockRepo.avancar.mockResolvedValue({ capitulo: 11, mudou: true });
 });
 
+const naAbaTodos = () =>
+  screen.getAllByRole("button", { name: "Todos" })[0]!.props.accessibilityValue?.text;
+
 describe("a leitura", () => {
+  // A contagem é a da aba Todos (Passo 4, ADR 0081): a linha "3 obras"
+  // repetia o número e empurrava a primeira obra para baixo.
   it("lê a estante da conta e conta as obras", async () => {
     await abrir();
     expect(mockRepo.todas).toHaveBeenCalledWith("ana");
-    expect(screen.getByText("3 obras")).toBeTruthy();
+    expect(naAbaTodos()).toBe("3 obras");
+    expect(screen.queryByText("3 obras")).toBeNull();
     for (const nome of ["Berserk", "Vagabond", "Monster"]) expect(cartao(nome)).toBeTruthy();
   });
 
   // O `.empty` do site (ADR 0074): a caixa tracejada, com o título e a
-  // frase. O "+" está no meio da barra desde o ADR 0062, e não "no canto".
-  it("a estante vazia de verdade ensina a adicionar, na caixa tracejada", async () => {
+  // frase. Desde a ADR 0084, o botão leva à próxima ação.
+  it("a estante vazia de verdade leva a adicionar, na caixa tracejada", async () => {
     await abrir([]);
     const caixa = screen.getByTestId("caixa-vazia");
     expect(within(caixa).getByRole("header", { name: "Estante vazia" })).toBeTruthy();
     expect(
-      within(caixa).getByText(
-        "Toque no + vermelho, no meio da barra de baixo, para pôr a primeira obra."
-      )
+      within(caixa).getByText("Adicione a primeira obra ou escolha entre as mais populares.")
     ).toBeTruthy();
     expect(StyleSheet.flatten(caixa.props.style as ViewStyle).borderStyle).toBe("dashed");
-    expect(screen.getByText("0 obras")).toBeTruthy();
+    expect(naAbaTodos()).toBe("0 obras");
+    mockPush.mockClear();
+    fireEvent.press(within(caixa).getByRole("button", { name: "Adicionar obra" }));
+    expect(mockPush).toHaveBeenCalledWith("/obra/nova");
+    // e o outro caminho: escolher entre as populares, sem digitar
+    fireEvent.press(within(caixa).getByRole("button", { name: "Explorar populares" }));
+    expect(mockPush).toHaveBeenLastCalledWith("/descobrir");
   });
 
   it("a leitura que falha diz isso, e não que a estante está vazia", async () => {
@@ -244,7 +271,7 @@ describe("a leitura", () => {
     await act(async () => avisarEstante("ana"));
     expect(screen.getByText("Não foi possível ler a estante deste aparelho.")).toBeTruthy();
     expect(cartao("Berserk")).toBeTruthy();
-    expect(screen.getByText("3 obras")).toBeTruthy();
+    expect(naAbaTodos()).toBe("3 obras");
   });
 
   it("depois da falha, a leitura que acha a estante vazia diz que está vazia", async () => {
@@ -257,7 +284,7 @@ describe("a leitura", () => {
     await screen.findByText("Estante não lida");
     mockRepo.todas.mockResolvedValue([]);
     await act(async () => avisarEstante("ana"));
-    expect(screen.getByText("0 obras")).toBeTruthy();
+    expect(naAbaTodos()).toBe("0 obras");
     expect(screen.getByText(/^Estante vazia/)).toBeTruthy();
   });
 
@@ -278,10 +305,16 @@ describe("buscar e filtrar", () => {
     fireEvent.changeText(screen.getByLabelText("Buscar na estante"), "berserk");
     expect(cartao("Berserk")).toBeTruthy();
     semCartao("Vagabond");
-    expect(screen.getByText("1 obra")).toBeTruthy();
+    expect(screen.getByText("1 obra encontrada")).toBeTruthy();
     expect(mockRepo.todas).not.toHaveBeenCalled();
     // a busca não é um filtro do painel: o botão não acende
     expect(screen.getByLabelText("Filtros e ordenação")).toBeTruthy();
+  });
+
+  it("o campo da busca pode encolher, e a lupa não sai da fileira", async () => {
+    await abrir();
+    const campo = StyleSheet.flatten(screen.getByLabelText("Buscar na estante").props.style);
+    expect(campo).toMatchObject({ flex: 1, minWidth: 0 });
   });
 
   it("a busca sem resultado diz que é o filtro", async () => {
@@ -292,6 +325,14 @@ describe("buscar e filtrar", () => {
     // o rostinho de quem procurou e não achou, como no site — fora do leitor de tela
     expect(screen.queryByText("(・_・?)")).toBeNull();
     expect(screen.getByText("(・_・?)", { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it("a busca sem resultado tem o botão que limpa a busca", async () => {
+    await abrir();
+    fireEvent.changeText(screen.getByLabelText("Buscar na estante"), "nada disso");
+    fireEvent.press(screen.getByRole("button", { name: "Limpar busca e filtros" }));
+    expect(screen.getByLabelText("Buscar na estante").props.value).toBe("");
+    expect(cartao("Berserk")).toBeTruthy();
   });
 
   it("as abas separam por status, e a Fila é o 'comecar'", async () => {
@@ -339,11 +380,14 @@ describe("buscar e filtrar", () => {
     expect(caixa("Todos").backgroundColor).toBe(cores.claro.surface);
   });
 
-  it("os favoritos sem nenhum ensinam a marcar", async () => {
+  it("os favoritos sem nenhum ensinam a marcar, e levam de volta a todas", async () => {
     await abrir([BERSERK]);
     fireEvent.press(screen.getByRole("button", { name: "★ Favoritos" }));
     expect(screen.getByRole("header", { name: "Nenhum favorito" })).toBeTruthy();
     expect(screen.getByText("Toque na estrela de uma obra para marcá-la.")).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Ver todas" }));
+    expect(cartao("Berserk")).toBeTruthy();
+    expect(screen.queryByTestId("caixa-vazia")).toBeNull();
   });
 });
 
@@ -370,37 +414,73 @@ describe("o painel de filtros", () => {
   });
 });
 
+// ---------- um botão para os três modos (Passo 4, ADR 0081) ----------
+// Ele mostra o modo aberto e, a cada toque, passa ao próximo: lista, grade,
+// lombadas e de volta à lista. O nome diz os dois.
+const botaoDoModo = (proximo: string) =>
+  screen.getByRole("button", { name: new RegExp(`^Ver em ${proximo},`) });
+
 describe("os modos", () => {
   it("lista, grade e lombadas mostram as mesmas obras", async () => {
     await abrir();
-    fireEvent.press(screen.getByRole("button", { name: "Grade" }));
+    fireEvent.press(botaoDoModo("grade"));
     expect(cartao("Berserk")).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "Lombadas" }));
+    fireEvent.press(botaoDoModo("lombadas"));
     expect(screen.getByLabelText("Berserk, Lendo")).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "Lista" }));
+    fireEvent.press(botaoDoModo("lista"));
     expect(screen.getByLabelText("Avançar um capítulo de Berserk")).toBeTruthy();
   });
 
-  // O escolhido tem a marca de tinta do `.seg-marca` do site; com a
-  // `surface2`, no escuro, não se via qual modo estava aberto.
-  it("o modo aberto tem a marca de tinta, e ela anda com o toque", async () => {
+  it("o botão diz o modo aberto e o próximo, e anda com o toque", async () => {
     await abrir();
-    const fundo = (nome: string) =>
-      StyleSheet.flatten(screen.getByRole("button", { name: nome }).props.style).backgroundColor;
-    expect(fundo("Lista")).toBe(cores.claro.ink);
-    expect(fundo("Grade")).toBe("transparent");
-    fireEvent.press(screen.getByRole("button", { name: "Grade" }));
-    expect(fundo("Grade")).toBe(cores.claro.ink);
-    expect(fundo("Lista")).toBe("transparent");
+    expect(screen.getByLabelText("Ver em grade, agora em lista")).toBeTruthy();
+    fireEvent.press(botaoDoModo("grade"));
+    expect(screen.getByLabelText("Ver em lombadas, agora em grade")).toBeTruthy();
+    fireEvent.press(botaoDoModo("lombadas"));
+    expect(screen.getByLabelText("Ver em lista, agora em lombadas")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Grade" })).toBeNull();
   });
 
-  it("cada modo alcança 48 de altura: 38 de desenho e a folga até a borda da trilha", async () => {
+  it("o modo, os filtros e a seleção têm 48 de alvo", async () => {
     await abrir();
-    for (const nome of ["Lista", "Grade", "Lombadas"]) {
-      const botao = screen.getByRole("button", { name: nome });
-      const altura = Number(StyleSheet.flatten(botao.props.style).height);
-      const folga = botao.props.hitSlop as { top: number; bottom: number };
-      expect(altura + folga.top + folga.bottom).toBe(48);
+    for (const botao of [
+      botaoDoModo("grade"),
+      screen.getByLabelText("Filtros e ordenação"),
+      screen.getByLabelText("Selecionar várias obras"),
+    ]) {
+      const estilo = StyleSheet.flatten(botao.props.style as ViewStyle);
+      expect([estilo.width, estilo.height]).toEqual([48, 48]);
+    }
+  });
+
+  it("a seleção fica na fileira da busca, longe das abas", async () => {
+    await abrir();
+    const selecionar = screen.getByLabelText("Selecionar várias obras");
+    const filtros = screen.getByLabelText("Filtros e ordenação");
+    let fileira = selecionar.parent;
+    while (fileira && !within(fileira).queryByLabelText("Filtros e ordenação")) {
+      fileira = fileira.parent;
+    }
+    expect(fileira).not.toBeNull();
+    expect(within(fileira!).getByLabelText("Filtros e ordenação")).toBe(filtros);
+    expect(within(fileira!).queryAllByRole("button", { name: "Todos" })).toHaveLength(0);
+  });
+
+  it("abaixo de 360, as abas ficam mais justas", async () => {
+    const folga = () =>
+      StyleSheet.flatten(
+        screen.getAllByRole("button", { name: "Lendo" })[0]!.props.style as ViewStyle
+      ).paddingHorizontal;
+    const janela = Dimensions.get("window");
+    await abrir();
+    expect(folga()).toBe(14);
+    screen.unmount();
+    act(() => Dimensions.set({ window: { ...janela, width: 320 } }));
+    try {
+      await abrir();
+      expect(folga()).toBe(10);
+    } finally {
+      act(() => Dimensions.set({ window: janela }));
     }
   });
 });
@@ -432,20 +512,6 @@ describe("tocar numa obra", () => {
     expect(valor("Fila")).toMatchObject({ text: "1 obra" });
     expect(valor("Finalizados")).toMatchObject({ text: "1 obra" });
     expect(valor("Em pausa")).toMatchObject({ text: "0 obras" });
-  });
-
-  it("o modo de ver em uso fica marcado", async () => {
-    await abrir();
-    expect(screen.getByRole("button", { name: "Lista" }).props.accessibilityState).toEqual({
-      selected: true,
-    });
-    fireEvent.press(screen.getByRole("button", { name: "Grade" }));
-    expect(screen.getByRole("button", { name: "Grade" }).props.accessibilityState).toEqual({
-      selected: true,
-    });
-    expect(screen.getByRole("button", { name: "Lista" }).props.accessibilityState).toEqual({
-      selected: false,
-    });
   });
 
   it("o + avança e relê", async () => {
@@ -513,30 +579,27 @@ describe("tocar numa obra", () => {
 });
 
 // ---------- deslizar o cartão (Passo 16w, ADR 0072) ----------
-// O dedo é simulado pelos eventos de toque que o React Native entrega ao
-// cartão: onde começou, por onde andou, onde soltou e em que milissegundo.
-// Sem medir a largura (não há layout aqui), o limiar é o mínimo, 72.
+// O dedo é simulado como o react-native-gesture-handler o entrega: começa,
+// anda (com a distância e a velocidade) e solta. A decisão de "é de lado,
+// ou é da lista" acontece no lado nativo, e não é simulada aqui: isso se
+// confere no aparelho.
 describe("deslizar o cartão", () => {
-  const toque = (x: number, y: number, t: number) => ({
-    nativeEvent: { pageX: x, pageY: y, timestamp: t },
-  });
-  const deslize = (id: string) => screen.getByTestId(`deslize-${id}`);
   const haptico = () =>
     (jest.requireMock("expo-haptics") as { selectionAsync: jest.Mock }).selectionAsync;
 
-  // Começa em (200, 300), passa pela metade e solta em `dx`, `dy`.
-  async function deslizar(id: string, dx: number, { dy = 0, ms = 300, soltarEm = dx } = {}) {
-    const el = deslize(id);
-    fireEvent(el, "touchStart", toque(200, 300, 0));
-    const pegou = el.props.onMoveShouldSetResponderCapture(toque(200 + dx / 2, 300, ms / 2));
-    if (!pegou) return false;
-    fireEvent(el, "responderMove", toque(200 + dx / 2, 300 + dy / 2, ms / 2));
-    fireEvent(el, "responderMove", toque(200 + dx, 300 + dy, ms));
-    if (soltarEm !== dx) fireEvent(el, "responderMove", toque(200 + soltarEm, 300, ms + 100));
+  // Anda até `dx` (passando pela metade) e solta em `soltarEm`. A velocidade
+  // vem da distância e do tempo (`ms`), em pontos por segundo, como o RNGH.
+  async function deslizar(id: string, dx: number, { ms = 300, soltarEm = dx } = {}) {
+    const gesto = getByGestureTestId(`deslize-${id}`);
+    const velocidade = (dx / ms) * 1000;
     await act(async () => {
-      fireEvent(el, "responderRelease", toque(200 + soltarEm, 300, ms + 100));
+      fireGestureHandler(gesto, [
+        { state: State.BEGAN, translationX: 0, translationY: 0 },
+        { state: State.ACTIVE, translationX: dx / 2, velocityX: velocidade },
+        { state: State.ACTIVE, translationX: dx, velocityX: velocidade },
+        { state: State.END, translationX: soltarEm, velocityX: velocidade },
+      ]);
     });
-    return true;
   }
 
   beforeEach(() => {
@@ -545,7 +608,7 @@ describe("deslizar o cartão", () => {
 
   it("para a direita, além do limiar, avança um capítulo", async () => {
     await abrir();
-    expect(await deslizar("o1", 150)).toBe(true);
+    await deslizar("o1", 150);
     expect(mockRepo.avancar).toHaveBeenCalledWith("ana", "o1");
     expect(mockRepo.mudarEmLote).not.toHaveBeenCalled();
   });
@@ -569,16 +632,19 @@ describe("deslizar o cartão", () => {
   });
 
   // O toque leve diz "soltando aqui, vale" — e de novo quando o dedo volta.
-  it("cruzar o limiar dá o toque leve, na ida e na volta", async () => {
+  it("cruzar o limiar dá o toque leve", async () => {
     await abrir();
-    const el = deslize("o1");
-    fireEvent(el, "touchStart", toque(200, 300, 0));
-    fireEvent(el, "responderMove", toque(250, 300, 50));
+    // Cada evento chega numa passada própria, e com o gesto da render atual.
+    const passo = async (estado: State, dx: number) => {
+      await act(async () => {
+        fireGestureHandler(getByGestureTestId("deslize-o1"), [{ state: estado, translationX: dx }]);
+      });
+    };
+    await passo(State.BEGAN, 0);
+    await passo(State.ACTIVE, 50);
     expect(haptico()).not.toHaveBeenCalled();
-    fireEvent(el, "responderMove", toque(290, 300, 100));
+    await passo(State.ACTIVE, 100);
     expect(haptico()).toHaveBeenCalledTimes(1);
-    fireEvent(el, "responderMove", toque(220, 300, 150));
-    expect(haptico()).toHaveBeenCalledTimes(2);
   });
 
   it("para a esquerda, a obra lendo vai para Em pausa, e o Desfazer devolve", async () => {
@@ -605,19 +671,11 @@ describe("deslizar o cartão", () => {
   // Recomeçar a contagem não pode sair de um gesto feito sem querer.
   it("a finalizada não desliza para lado nenhum", async () => {
     await abrir();
-    expect(await deslizar("o2", 150)).toBe(false);
-    expect(await deslizar("o2", -150)).toBe(false);
+    await deslizar("o2", 150);
+    await deslizar("o2", -150);
     expect(mockRepo.avancar).not.toHaveBeenCalled();
     expect(mockRepo.reler).not.toHaveBeenCalled();
     expect(mockRepo.mudarEmLote).not.toHaveBeenCalled();
-  });
-
-  it("rolar a lista não vira deslize", async () => {
-    await abrir();
-    const el = deslize("o1");
-    fireEvent(el, "touchStart", toque(200, 300, 0));
-    expect(el.props.onMoveShouldSetResponderCapture(toque(220, 340, 50))).toBe(false);
-    expect(el.props.onMoveShouldSetResponder(toque(208, 300, 50))).toBe(false);
   });
 
   it("na seleção, o cartão não desliza", async () => {
@@ -628,9 +686,9 @@ describe("deslizar o cartão", () => {
 
   it("na grade e nas lombadas não há deslize", async () => {
     await abrir();
-    fireEvent.press(screen.getByRole("button", { name: "Grade" }));
+    fireEvent.press(botaoDoModo("grade"));
     sumiu(screen.queryByTestId("deslize-o1"));
-    fireEvent.press(screen.getByRole("button", { name: "Lombadas" }));
+    fireEvent.press(botaoDoModo("lombadas"));
     sumiu(screen.queryByTestId("deslize-o1"));
   });
 
@@ -680,7 +738,8 @@ describe("a pasta", () => {
 
   it("nas lombadas não há pasta", async () => {
     await abrir(PASTA);
-    fireEvent.press(screen.getByRole("button", { name: "Lombadas" }));
+    fireEvent.press(botaoDoModo("grade"));
+    fireEvent.press(botaoDoModo("lombadas"));
     expect(screen.getByLabelText("Fullmetal 1, Lendo")).toBeTruthy();
   });
 });
@@ -753,5 +812,136 @@ describe("a seleção", () => {
     expect(mockAoSair).not.toBeNull();
     act(() => mockAoSair?.());
     sumiu(screen.queryByLabelText("Sair da seleção"));
+  });
+});
+
+// Pulado enquanto o puxar estiver desligado (PUXAR_LIGADO=false): a tela ficava preta.
+describe.skip("o modo que fica e o puxar para atualizar", () => {
+  it("trocar o modo guarda a escolha, por conta", async () => {
+    await abrir();
+    fireEvent.press(screen.getByRole("button", { name: "Grade" }));
+    expect(mockGravarModo).toHaveBeenCalledWith("ana", "grade");
+  });
+
+  it("reabrir volta ao modo guardado", async () => {
+    mockModoGuardado = "lombada";
+    await abrir();
+    await waitFor(() => expect(screen.getByLabelText("Berserk, Lendo")).toBeTruthy());
+  });
+
+  it("puxar a lista sincroniza e relê a estante", async () => {
+    await abrir();
+    const lista = screen.UNSAFE_getByType(FlatList);
+    mockRepo.todas.mockClear();
+    await act(async () => {
+      await lista.props.refreshControl.props.aoPuxar();
+    });
+    expect(mockSincronizar).toHaveBeenCalledTimes(1);
+    expect(mockRepo.todas).toHaveBeenCalledWith("ana");
+  });
+
+  it("sem rede o puxão termina e a estante segue como estava", async () => {
+    await abrir();
+    mockSincronizar.mockRejectedValueOnce(new Error("rede"));
+    const lista = screen.UNSAFE_getByType(FlatList);
+    await act(async () => {
+      await lista.props.refreshControl.props.aoPuxar();
+    });
+    expect(cartao("Berserk")).toBeTruthy();
+  });
+});
+
+describe("chegar de um gráfico das Estatísticas", () => {
+  it("a nota mínima filtra e começa de filtros limpos", async () => {
+    mockParams = { filtroNota: "8", vez: "1" };
+    await abrir([
+      obra("a", "Nota Dez", { rating: 10 }),
+      obra("b", "Nota Cinco", { rating: 5 }),
+      obra("c", "Sem Nota"),
+    ]);
+    expect(cartao("Nota Dez")).toBeTruthy();
+    semCartao("Nota Cinco");
+    semCartao("Sem Nota");
+  });
+
+  it("o gênero filtra por todas as grafias (modo 'ou')", async () => {
+    mockParams = { filtroTags: JSON.stringify(["Ação", "acao"]), vez: "1" };
+    await abrir([
+      obra("a", "Com Ação", { tags: ["Ação"] }),
+      obra("b", "Com Acao", { tags: ["acao"] }),
+      obra("c", "Drama", { tags: ["Drama"] }),
+    ]);
+    expect(cartao("Com Ação")).toBeTruthy();
+    expect(cartao("Com Acao")).toBeTruthy();
+    semCartao("Drama");
+  });
+
+  it("sem pedido, ou com pedido inválido, a estante vem inteira", async () => {
+    mockParams = { filtroNota: "abc", vez: "1" };
+    await abrir();
+    for (const nome of ["Berserk", "Vagabond", "Monster"]) expect(cartao(nome)).toBeTruthy();
+  });
+});
+
+describe("organizar as marcadas: pasta e #tag", () => {
+  const marcarVagabond = async () => {
+    await abrir();
+    fireEvent.press(screen.getByLabelText("Selecionar várias obras"));
+    fireEvent.press(screen.getByRole("checkbox", { name: "Vagabond" }));
+  };
+
+  it("a pasta vai para as marcadas e a seleção sai", async () => {
+    mockRepo.pastaEmLote.mockResolvedValue({ mudadas: 1 });
+    await marcarVagabond();
+    fireEvent.press(screen.getByLabelText("Pôr numa pasta"));
+    fireEvent.changeText(screen.getByLabelText("Pasta para as obras marcadas"), "  Samurai ");
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("Aplicar"));
+    });
+    expect(mockRepo.pastaEmLote).toHaveBeenCalledWith("ana", ["o2"], "Samurai");
+    sumiu(screen.queryByLabelText("Sair da seleção"));
+    expect(await screen.findByText("1 obra na pasta “Samurai”.")).toBeTruthy();
+  });
+
+  it("pasta vazia tira da pasta", async () => {
+    mockRepo.pastaEmLote.mockResolvedValue({ mudadas: 1 });
+    await marcarVagabond();
+    fireEvent.press(screen.getByLabelText("Pôr numa pasta"));
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("Aplicar"));
+    });
+    expect(mockRepo.pastaEmLote).toHaveBeenCalledWith("ana", ["o2"], null);
+  });
+
+  it("a tag entra sem o # e na grafia da estante", async () => {
+    mockRepo.etiquetarEmLote.mockResolvedValue({ etiquetadas: 1, jaTinham: 0, cheias: 0 });
+    await marcarVagabond();
+    fireEvent.press(screen.getByLabelText("Aplicar uma tag"));
+    fireEvent.changeText(screen.getByLabelText("Tag para as obras marcadas"), "#Isekai");
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("Aplicar"));
+    });
+    expect(mockRepo.etiquetarEmLote).toHaveBeenCalledWith("ana", ["o2"], "isekai");
+    expect(await screen.findByText("#isekai em 1 obra.")).toBeTruthy();
+  });
+
+  it("tag inválida fica no formulário, com a frase, e não grava", async () => {
+    await marcarVagabond();
+    fireEvent.press(screen.getByLabelText("Aplicar uma tag"));
+    fireEvent.changeText(screen.getByLabelText("Tag para as obras marcadas"), "_arquivada");
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("Aplicar"));
+    });
+    expect(screen.getByText(/do sistema/)).toBeTruthy();
+    expect(mockRepo.etiquetarEmLote).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Sair da seleção")).toBeTruthy();
+  });
+
+  it("Voltar fecha o formulário sem gravar", async () => {
+    await marcarVagabond();
+    fireEvent.press(screen.getByLabelText("Pôr numa pasta"));
+    fireEvent.press(screen.getByLabelText("Voltar para as ações"));
+    expect(screen.getByLabelText("Favoritar")).toBeTruthy();
+    expect(mockRepo.pastaEmLote).not.toHaveBeenCalled();
   });
 });

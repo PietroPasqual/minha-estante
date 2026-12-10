@@ -4,7 +4,7 @@ import { IconeDaConquista } from "@/componentes/IconesConquista";
 import { Cartao } from "@/componentes/Cartao";
 import { TituloDeSecao } from "@/componentes/Tela";
 import { useTema } from "@/design/tema";
-import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
+import { espaco, familias, raio, tipografia } from "@/design/tokens";
 import type { EstadoDaConquista } from "@/nucleo/conquistas";
 
 // ---------- as conquistas, no fim das Estatísticas (Passo 12b, ADR 0038) ----------
@@ -57,62 +57,74 @@ export function Conquistas({
             .filter(Boolean)
             .join(". ");
           return (
-            <Cartao key={conquista.id}>
-              <View
-                accessible
-                accessibilityLabel={falado}
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: espaco.padrao,
-                  padding: espaco.padrao,
-                  opacity: feita ? 1 : 0.72,
-                }}
-              >
-                <IconeDaConquista
-                  nome={conquista.nome}
-                  trancada={!feita}
-                  cor={feita ? cor.ink : cor.muted}
+            <Cartao key={conquista.id} discreto>
+              <View style={{ flexDirection: "row" }}>
+                <View
+                  testID={`faixa-${conquista.id}`}
+                  style={{ width: 4, backgroundColor: feita ? cor.gold : "transparent" }}
                 />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={{ fontFamily: familias.corpoBold, fontSize: 15, color: cor.ink }}>
-                    {conquista.nome}
-                  </Text>
-                  <Text style={fraco}>{conquista.desc}</Text>
-                  {progresso ? (
-                    <View
-                      style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}
+                <View
+                  accessible
+                  accessibilityLabel={falado}
+                  style={{
+                    flex: 1,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: espaco.padrao,
+                    padding: espaco.padrao,
+                  }}
+                >
+                  <IconeDaConquista
+                    nome={conquista.nome}
+                    trancada={!feita}
+                    cor={feita ? cor.ink : cor.muted}
+                  />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text
+                      style={{
+                        fontFamily: familias.corpoBold,
+                        fontSize: 15,
+                        color: feita ? cor.ink : cor.muted,
+                      }}
                     >
+                      {conquista.nome}
+                    </Text>
+                    <Text style={fraco}>{conquista.desc}</Text>
+                    {progresso ? (
                       <View
-                        style={{
-                          flex: 1,
-                          height: 6,
-                          borderWidth: borda.padrao,
-                          borderColor: cor.ink,
-                          borderRadius: raio.pequeno,
-                          backgroundColor: cor.surface2,
-                          overflow: "hidden",
-                        }}
+                        style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}
                       >
                         <View
-                          testID={`progresso-${conquista.id}`}
                           style={{
-                            width: `${progresso.pct}%`,
-                            height: "100%",
-                            backgroundColor: cor.gold,
+                            flex: 1,
+                            height: 6,
+                            borderRadius: raio.pequeno,
+                            backgroundColor: cor.surface2,
+                            overflow: "hidden",
                           }}
-                        />
+                        >
+                          <View
+                            testID={`progresso-${conquista.id}`}
+                            style={{
+                              width: `${progresso.pct}%`,
+                              height: "100%",
+                              backgroundColor: cor.gold,
+                            }}
+                          />
+                        </View>
+                        <Text
+                          style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.muted }}
+                        >
+                          {progresso.atual}/{progresso.alvo}
+                        </Text>
                       </View>
-                      <Text style={{ fontFamily: familias.corpo, fontSize: 11, color: cor.muted }}>
-                        {progresso.atual}/{progresso.alvo}
+                    ) : null}
+                    {estado === "conferir" || estado === "web" ? (
+                      <Text style={{ ...fraco, fontStyle: "italic" }}>
+                        {estado === "web" ? "Exporte a estante para abrir" : "Falta conferir"}
                       </Text>
-                    </View>
-                  ) : null}
-                  {estado === "conferir" || estado === "web" ? (
-                    <Text style={{ ...fraco, fontStyle: "italic" }}>
-                      {estado === "web" ? "Exporte a estante para abrir" : "Falta conferir"}
-                    </Text>
-                  ) : null}
+                    ) : null}
+                  </View>
                 </View>
               </View>
             </Cartao>

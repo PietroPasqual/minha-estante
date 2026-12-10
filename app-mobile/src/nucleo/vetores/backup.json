@@ -89,10 +89,7 @@
         "favorite": true,
         "rating": 10,
         "cover_url": "https://exemplo.invalid/capa.jpg",
-        "tags": [
-          "seinen",
-          "fantasia"
-        ],
+        "tags": ["seinen", "fantasia"],
         "last_chapter": 374,
         "first_chapter": 1,
         "serie": "Clássicos",
@@ -111,13 +108,8 @@
             "ate": 20
           }
         ],
-        "releituras": [
-          "2025-01-02"
-        ],
-        "finalizacoes": [
-          "2024-12-30",
-          "2025-06-01"
-        ],
+        "releituras": ["2025-01-02"],
+        "finalizacoes": ["2024-12-30", "2025-06-01"],
         "resenha": "Uma obra-prima.",
         "resenha_spoiler": true,
         "midia_id": "22222222-2222-4222-8222-222222222222",
@@ -135,10 +127,7 @@
         "favorite": true,
         "rating": 10,
         "cover_url": "https://exemplo.invalid/capa.jpg",
-        "tags": [
-          "seinen",
-          "fantasia"
-        ],
+        "tags": ["seinen", "fantasia"],
         "last_chapter": 374,
         "first_chapter": 1,
         "serie": "Clássicos",
@@ -157,13 +146,8 @@
             "ate": 20
           }
         ],
-        "releituras": [
-          "2025-01-02"
-        ],
-        "finalizacoes": [
-          "2024-12-30",
-          "2025-06-01"
-        ],
+        "releituras": ["2025-01-02"],
+        "finalizacoes": ["2024-12-30", "2025-06-01"],
         "resenha": "Uma obra-prima.",
         "resenha_spoiler": true,
         "notes": "lida no ônibus"
@@ -180,9 +164,7 @@
         "favorite": false,
         "rating": null,
         "cover_url": null,
-        "tags": [
-          "_arquivada"
-        ],
+        "tags": ["_arquivada"],
         "last_chapter": null,
         "first_chapter": null,
         "serie": null,
@@ -209,9 +191,7 @@
         "favorite": false,
         "rating": null,
         "cover_url": null,
-        "tags": [
-          "_arquivada"
-        ],
+        "tags": ["_arquivada"],
         "last_chapter": null,
         "first_chapter": null,
         "serie": null,
@@ -737,9 +717,7 @@
         },
         {
           "name": "Pluto",
-          "tags": [
-            "a"
-          ]
+          "tags": ["a"]
         }
       ],
       "atuais": [
@@ -771,9 +749,7 @@
             "linha": 8,
             "obra": {
               "name": "Pluto",
-              "tags": [
-                "a"
-              ]
+              "tags": ["a"]
             }
           }
         ],

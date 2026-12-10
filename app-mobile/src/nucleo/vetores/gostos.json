@@ -1,14 +1,7 @@
 {
   "gerado_de": "app-react/src/lib/gostos.js + lib/estatisticas.js (gêneros) + lib/generos.js (AniList e TMDB)",
   "gerado_em": "2026-10-01",
-  "tipos_recomendaveis": [
-    "manga",
-    "anime",
-    "livro",
-    "serie",
-    "dorama",
-    "filme"
-  ],
+  "tipos_recomendaveis": ["manga", "anime", "livro", "serie", "dorama", "filme"],
   "estantes": [
     {
       "nome": "vazia",
@@ -69,10 +62,7 @@
           "name": "Berserk",
           "tipo": "manga",
           "rating": 9,
-          "tags": [
-            "Fantasia",
-            "Ação"
-          ],
+          "tags": ["Fantasia", "Ação"],
           "midia_id": "m1"
         },
         {
@@ -80,10 +70,7 @@
           "name": "Frieren",
           "tipo": "manga",
           "rating": 10,
-          "tags": [
-            "fantasy",
-            "Aventura"
-          ],
+          "tags": ["fantasy", "Aventura"],
           "midia_id": "m2"
         },
         {
@@ -91,10 +78,7 @@
           "name": "Mushoku Tensei",
           "tipo": "anime",
           "rating": 8,
-          "tags": [
-            "Fantasia",
-            "Isekai"
-          ],
+          "tags": ["Fantasia", "Isekai"],
           "midia_id": null
         },
         {
@@ -102,11 +86,7 @@
           "name": "Vinland Saga",
           "tipo": "manga",
           "rating": 9,
-          "tags": [
-            "Ação",
-            "Histórico",
-            "Drama"
-          ],
+          "tags": ["Ação", "Histórico", "Drama"],
           "midia_id": "m4"
         },
         {
@@ -114,10 +94,7 @@
           "name": "Solo Leveling",
           "tipo": "manga",
           "rating": 6,
-          "tags": [
-            "Ação",
-            "Fantasia"
-          ],
+          "tags": ["Ação", "Fantasia"],
           "midia_id": null
         },
         {
@@ -125,10 +102,7 @@
           "name": "Kingdom",
           "tipo": "manga",
           "rating": 5,
-          "tags": [
-            "Ação",
-            "Histórico"
-          ],
+          "tags": ["Ação", "Histórico"],
           "midia_id": null
         },
         {
@@ -136,10 +110,7 @@
           "name": "Yotsuba",
           "tipo": "manga",
           "rating": null,
-          "tags": [
-            "Cotidiano",
-            "Comédia"
-          ],
+          "tags": ["Cotidiano", "Comédia"],
           "midia_id": null
         },
         {
@@ -147,10 +118,7 @@
           "name": "Barakamon",
           "tipo": "manga",
           "rating": 0,
-          "tags": [
-            "cotidiano",
-            "reler depois"
-          ],
+          "tags": ["cotidiano", "reler depois"],
           "midia_id": null
         }
       ],
@@ -378,13 +346,8 @@
           }
         ]
       },
-      "tipos": [
-        "manga",
-        "anime"
-      ],
-      "umTipo": [
-        "manga"
-      ],
+      "tipos": ["manga", "anime"],
+      "umTipo": ["manga"],
       "sementes": [
         {
           "rodada": 0,
@@ -501,11 +464,7 @@
           "name": "Mob Psycho 100",
           "tipo": "anime",
           "rating": null,
-          "tags": [
-            "Sobrenatural",
-            "Comédia",
-            "Ação"
-          ],
+          "tags": ["Sobrenatural", "Comédia", "Ação"],
           "midia_id": null
         },
         {
@@ -513,10 +472,7 @@
           "name": "Jujutsu Kaisen",
           "tipo": "manga",
           "rating": null,
-          "tags": [
-            "sobrenatural",
-            "Ação"
-          ],
+          "tags": ["sobrenatural", "Ação"],
           "midia_id": null
         },
         {
@@ -524,11 +480,7 @@
           "name": "Monster",
           "tipo": "manga",
           "rating": null,
-          "tags": [
-            "Psicológico",
-            "Mistério",
-            "Suspense"
-          ],
+          "tags": ["Psicológico", "Mistério", "Suspense"],
           "midia_id": null
         },
         {
@@ -536,11 +488,7 @@
           "name": "Death Note",
           "tipo": "anime",
           "rating": null,
-          "tags": [
-            "psicologico",
-            "Sobrenatural",
-            "Suspense"
-          ],
+          "tags": ["psicologico", "Sobrenatural", "Suspense"],
           "midia_id": null
         },
         {
@@ -548,10 +496,7 @@
           "name": "Nana",
           "tipo": "manga",
           "rating": null,
-          "tags": [
-            "Drama",
-            "Romance"
-          ],
+          "tags": ["Drama", "Romance"],
           "midia_id": null
         },
         {
@@ -559,11 +504,7 @@
           "name": "Clannad",
           "tipo": "anime",
           "rating": null,
-          "tags": [
-            "Drama",
-            "Romance",
-            "Cotidiano"
-          ],
+          "tags": ["Drama", "Romance", "Cotidiano"],
           "midia_id": null
         },
         {
@@ -571,11 +512,7 @@
           "name": "Bocchi the Rock",
           "tipo": "anime",
           "rating": null,
-          "tags": [
-            "Comédia",
-            "Música",
-            "Cotidiano"
-          ],
+          "tags": ["Comédia", "Música", "Cotidiano"],
           "midia_id": null
         },
         {
@@ -583,10 +520,7 @@
           "name": "K-On",
           "tipo": "anime",
           "rating": null,
-          "tags": [
-            "Música",
-            "Comédia"
-          ],
+          "tags": ["Música", "Comédia"],
           "midia_id": null
         },
         {
@@ -594,10 +528,7 @@
           "name": "Só rótulos",
           "tipo": "serie",
           "rating": null,
-          "tags": [
-            "_arquivada",
-            "reler depois"
-          ],
+          "tags": ["_arquivada", "reler depois"],
           "midia_id": null
         }
       ],
@@ -872,14 +803,8 @@
           }
         ]
       },
-      "tipos": [
-        "anime",
-        "manga",
-        "serie"
-      ],
-      "umTipo": [
-        "anime"
-      ],
+      "tipos": ["anime", "manga", "serie"],
+      "umTipo": ["anime"],
       "sementes": [
         {
           "rodada": 0,
@@ -919,9 +844,7 @@
           "name": "Um",
           "tipo": "manga",
           "rating": 6,
-          "tags": [
-            "Ação"
-          ],
+          "tags": ["Ação"],
           "midia_id": null
         },
         {
@@ -929,9 +852,7 @@
           "name": "Dois",
           "tipo": "manga",
           "rating": 5,
-          "tags": [
-            "Ação"
-          ],
+          "tags": ["Ação"],
           "midia_id": null
         },
         {
@@ -939,10 +860,7 @@
           "name": "Três",
           "tipo": "manga",
           "rating": 7,
-          "tags": [
-            "Ação",
-            "Drama"
-          ],
+          "tags": ["Ação", "Drama"],
           "midia_id": null
         },
         {
@@ -950,9 +868,7 @@
           "name": "Quatro",
           "tipo": "manga",
           "rating": null,
-          "tags": [
-            "Drama"
-          ],
+          "tags": ["Drama"],
           "midia_id": null
         },
         {
@@ -960,10 +876,7 @@
           "name": "Cinco",
           "tipo": "anime",
           "rating": null,
-          "tags": [
-            "Drama",
-            "Romance"
-          ],
+          "tags": ["Drama", "Romance"],
           "midia_id": null
         },
         {
@@ -971,9 +884,7 @@
           "name": "Seis",
           "tipo": "anime",
           "rating": null,
-          "tags": [
-            "Romance"
-          ],
+          "tags": ["Romance"],
           "midia_id": null
         }
       ],
@@ -1141,13 +1052,8 @@
           }
         ]
       },
-      "tipos": [
-        "manga",
-        "anime"
-      ],
-      "umTipo": [
-        "manga"
-      ],
+      "tipos": ["manga", "anime"],
+      "umTipo": ["manga"],
       "sementes": [
         {
           "rodada": 0,
@@ -1187,10 +1093,7 @@
           "name": "Nana",
           "tipo": "manga",
           "rating": 9,
-          "tags": [
-            "Drama",
-            "Romance"
-          ],
+          "tags": ["Drama", "Romance"],
           "midia_id": null
         },
         {
@@ -1198,10 +1101,7 @@
           "name": "Kimi ni Todoke",
           "tipo": "manga",
           "rating": 9,
-          "tags": [
-            "Romance",
-            "Drama"
-          ],
+          "tags": ["Romance", "Drama"],
           "midia_id": null
         },
         {
@@ -1209,11 +1109,7 @@
           "name": "Horimiya",
           "tipo": "manga",
           "rating": 9,
-          "tags": [
-            "Romance",
-            "Drama",
-            "Comédia"
-          ],
+          "tags": ["Romance", "Drama", "Comédia"],
           "midia_id": null
         },
         {
@@ -1221,10 +1117,7 @@
           "name": "Uzumaki",
           "tipo": "manga",
           "rating": 12,
-          "tags": [
-            "Terror",
-            "Mistério"
-          ],
+          "tags": ["Terror", "Mistério"],
           "midia_id": null
         },
         {
@@ -1232,9 +1125,7 @@
           "name": "Gyo",
           "tipo": "manga",
           "rating": 10,
-          "tags": [
-            "horror"
-          ],
+          "tags": ["horror"],
           "midia_id": null
         },
         {
@@ -1242,10 +1133,7 @@
           "name": "Shiki",
           "tipo": "anime",
           "rating": 7,
-          "tags": [
-            "Terror",
-            "Mistério"
-          ],
+          "tags": ["Terror", "Mistério"],
           "midia_id": null
         },
         {
@@ -1253,9 +1141,7 @@
           "name": "Another",
           "tipo": "anime",
           "rating": 8,
-          "tags": [
-            "Mistério"
-          ],
+          "tags": ["Mistério"],
           "midia_id": null
         }
       ],
@@ -1515,13 +1401,8 @@
           }
         ]
       },
-      "tipos": [
-        "manga",
-        "anime"
-      ],
-      "umTipo": [
-        "manga"
-      ],
+      "tipos": ["manga", "anime"],
+      "umTipo": ["manga"],
       "sementes": [
         {
           "rodada": 0,
@@ -1676,15 +1557,8 @@
         "dorama": [],
         "filme": []
       },
-      "tipos": [
-        "manga",
-        "serie",
-        "anime",
-        "filme"
-      ],
-      "umTipo": [
-        "manga"
-      ],
+      "tipos": ["manga", "serie", "anime", "filme"],
+      "umTipo": ["manga"],
       "sementes": [
         {
           "rodada": 0,
@@ -1724,9 +1598,7 @@
           "name": "Haikyu",
           "tipo": "manga",
           "rating": 8,
-          "tags": [
-            "Esportes"
-          ],
+          "tags": ["Esportes"],
           "midia_id": null
         },
         {
@@ -1734,9 +1606,7 @@
           "name": "Slam Dunk",
           "tipo": "manga",
           "rating": 8,
-          "tags": [
-            "Esportes"
-          ],
+          "tags": ["Esportes"],
           "midia_id": null
         },
         {
@@ -1744,9 +1614,7 @@
           "name": "Blue Lock",
           "tipo": "manga",
           "rating": 8,
-          "tags": [
-            "Esportes"
-          ],
+          "tags": ["Esportes"],
           "midia_id": null
         }
       ],
@@ -1830,12 +1698,8 @@
         "dorama": [],
         "filme": []
       },
-      "tipos": [
-        "manga"
-      ],
-      "umTipo": [
-        "manga"
-      ],
+      "tipos": ["manga"],
+      "umTipo": ["manga"],
       "sementes": [
         {
           "rodada": 0,
@@ -1875,9 +1739,7 @@
           "name": "Nana",
           "tipo": "anime",
           "rating": null,
-          "tags": [
-            "Drama"
-          ],
+          "tags": ["Drama"],
           "midia_id": null
         },
         {
@@ -1885,9 +1747,7 @@
           "name": "Clannad",
           "tipo": "anime",
           "rating": null,
-          "tags": [
-            "Drama"
-          ],
+          "tags": ["Drama"],
           "midia_id": null
         },
         {
@@ -1895,9 +1755,7 @@
           "name": "Evangelion",
           "tipo": "anime",
           "rating": null,
-          "tags": [
-            "Mecha"
-          ],
+          "tags": ["Mecha"],
           "midia_id": null
         }
       ],
@@ -2003,12 +1861,8 @@
           }
         ]
       },
-      "tipos": [
-        "anime"
-      ],
-      "umTipo": [
-        "anime"
-      ],
+      "tipos": ["anime"],
+      "umTipo": ["anime"],
       "sementes": [
         {
           "rodada": 0,
@@ -2091,13 +1945,8 @@
         "dorama": [],
         "filme": []
       },
-      "tipos": [
-        "manga",
-        "serie"
-      ],
-      "umTipo": [
-        "manga"
-      ],
+      "tipos": ["manga", "serie"],
+      "umTipo": ["manga"],
       "sementes": [
         {
           "rodada": 0,
@@ -2212,14 +2061,8 @@
         "dorama": [],
         "filme": []
       },
-      "tipos": [
-        "manga",
-        "anime",
-        "serie"
-      ],
-      "umTipo": [
-        "manga"
-      ],
+      "tipos": ["manga", "anime", "serie"],
+      "umTipo": ["manga"],
       "sementes": [
         {
           "rodada": 0,
@@ -2331,13 +2174,7 @@
   ],
   "escolhas": [
     {
-      "escolhidos": [
-        "Terror",
-        "",
-        null,
-        "Romance",
-        "Drama"
-      ],
+      "escolhidos": ["Terror", "", null, "Romance", "Drama"],
       "quantos": 2,
       "generos": [
         {
@@ -2353,13 +2190,7 @@
       ]
     },
     {
-      "escolhidos": [
-        "Terror",
-        "",
-        null,
-        "Romance",
-        "Drama"
-      ],
+      "escolhidos": ["Terror", "", null, "Romance", "Drama"],
       "quantos": 8,
       "generos": [
         {
@@ -3619,12 +3450,7 @@
           }
         ]
       ],
-      "saida": [
-        "Fate/stay night#0",
-        "Vinland Saga#0",
-        "Berserk#1",
-        "Monster#1"
-      ]
+      "saida": ["Fate/stay night#0", "Vinland Saga#0", "Berserk#1", "Monster#1"]
     },
     {
       "nome": "o teto corta no meio da rodada",
@@ -3661,10 +3487,7 @@
         ]
       ],
       "teto": 2,
-      "saida": [
-        "Fate/stay night#0",
-        "Vinland Saga#0"
-      ]
+      "saida": ["Fate/stay night#0", "Vinland Saga#0"]
     },
     {
       "nome": "sem separador, o título inteiro é a franquia",
@@ -3690,12 +3513,7 @@
           }
         ]
       ],
-      "saida": [
-        "O Hobbit#0",
-        "Re:Zero#0",
-        "O Iluminado#1",
-        "Re:Monster#1"
-      ]
+      "saida": ["O Hobbit#0", "Re:Zero#0", "O Iluminado#1", "Re:Monster#1"]
     },
     {
       "nome": "prefixo separado de quatro letras",
@@ -3713,9 +3531,7 @@
           }
         ]
       ],
-      "saida": [
-        "JoJo: Stone Ocean#0"
-      ]
+      "saida": ["JoJo: Stone Ocean#0"]
     },
     {
       "nome": "prefixo de três letras não é franquia",
@@ -3733,10 +3549,7 @@
           }
         ]
       ],
-      "saida": [
-        "One: Punch#0",
-        "One: Outra#0"
-      ]
+      "saida": ["One: Punch#0", "One: Outra#0"]
     },
     {
       "nome": "o teto vale no meio das listas",
@@ -3761,10 +3574,7 @@
         ]
       ],
       "teto": 2,
-      "saida": [
-        "A#0",
-        "B#0"
-      ]
+      "saida": ["A#0", "B#0"]
     },
     {
       "nome": "título que não sobra nada não corta nada",
@@ -3780,10 +3590,7 @@
           }
         ]
       ],
-      "saida": [
-        "!!!#0",
-        "???#1"
-      ]
+      "saida": ["!!!#0", "???#1"]
     },
     {
       "nome": "listas de tamanhos diferentes",
@@ -3814,13 +3621,7 @@
           }
         ]
       ],
-      "saida": [
-        "A1#0",
-        "C1#0",
-        "A2#1",
-        "A3#2",
-        "A4#3"
-      ]
+      "saida": ["A1#0", "C1#0", "A2#1", "A3#2", "A4#3"]
     },
     {
       "nome": "nada",
@@ -3875,16 +3676,7 @@
           }
         ]
       ],
-      "saida": [
-        "L1#0",
-        "M1#0",
-        "L2#1",
-        "M2#1",
-        "L3#2",
-        "M3#2",
-        "L4#3",
-        "M4#3"
-      ]
+      "saida": ["L1#0", "M1#0", "L2#1", "M2#1", "L3#2", "M3#2", "L4#3", "M4#3"]
     }
   ],
   "embrulhado": {
@@ -3918,40 +3710,20 @@
         }
       ]
     ],
-    "saida": [
-      "1",
-      "2",
-      "4"
-    ]
+    "saida": ["1", "2", "4"]
   },
   "daObra": [
     {
-      "tags": [
-        "ação",
-        "Ação",
-        " AÇÃO ",
-        "Drama"
-      ],
-      "generos": [
-        "Ação",
-        "Drama"
-      ]
+      "tags": ["ação", "Ação", " AÇÃO ", "Drama"],
+      "generos": ["Ação", "Drama"]
     },
     {
-      "tags": [
-        "reler depois",
-        "_arquivada"
-      ],
+      "tags": ["reler depois", "_arquivada"],
       "generos": []
     },
     {
-      "tags": [
-        "Slice of Life",
-        "cotidiano"
-      ],
-      "generos": [
-        "Cotidiano"
-      ]
+      "tags": ["Slice of Life", "cotidiano"],
+      "generos": ["Cotidiano"]
     },
     {
       "tags": [],
@@ -3967,14 +3739,8 @@
       "conta": "u1",
       "texto": "{\"dispensadas\":[\"1\",\"\",null,\"2\"],\"generos\":[\"Terror\",null,\"Drama\"]}",
       "preferencias": {
-        "dispensadas": [
-          "1",
-          "2"
-        ],
-        "generos": [
-          "Terror",
-          "Drama"
-        ]
+        "dispensadas": ["1", "2"],
+        "generos": ["Terror", "Drama"]
       }
     },
     {
@@ -4021,9 +3787,7 @@
       "conta": "u7",
       "texto": "{\"dispensadas\":[\"9\"]}",
       "preferencias": {
-        "dispensadas": [
-          "9"
-        ],
+        "dispensadas": ["9"],
         "generos": []
       }
     },
@@ -4301,11 +4065,7 @@
           "249",
           "250"
         ],
-        "generos": [
-          "Ação",
-          "Drama",
-          "Terror"
-        ]
+        "generos": ["Ação", "Drama", "Terror"]
       },
       "limpo": {
         "dispensadas": [
@@ -4510,10 +4270,7 @@
           "249",
           "250"
         ],
-        "generos": [
-          "Ação",
-          "Drama"
-        ]
+        "generos": ["Ação", "Drama"]
       },
       "guardado": "{\"dispensadas\":[\"51\",\"52\",\"53\",\"54\",\"55\",\"56\",\"57\",\"58\",\"59\",\"60\",\"61\",\"62\",\"63\",\"64\",\"65\",\"66\",\"67\",\"68\",\"69\",\"70\",\"71\",\"72\",\"73\",\"74\",\"75\",\"76\",\"77\",\"78\",\"79\",\"80\",\"81\",\"82\",\"83\",\"84\",\"85\",\"86\",\"87\",\"88\",\"89\",\"90\",\"91\",\"92\",\"93\",\"94\",\"95\",\"96\",\"97\",\"98\",\"99\",\"100\",\"101\",\"102\",\"103\",\"104\",\"105\",\"106\",\"107\",\"108\",\"109\",\"110\",\"111\",\"112\",\"113\",\"114\",\"115\",\"116\",\"117\",\"118\",\"119\",\"120\",\"121\",\"122\",\"123\",\"124\",\"125\",\"126\",\"127\",\"128\",\"129\",\"130\",\"131\",\"132\",\"133\",\"134\",\"135\",\"136\",\"137\",\"138\",\"139\",\"140\",\"141\",\"142\",\"143\",\"144\",\"145\",\"146\",\"147\",\"148\",\"149\",\"150\",\"151\",\"152\",\"153\",\"154\",\"155\",\"156\",\"157\",\"158\",\"159\",\"160\",\"161\",\"162\",\"163\",\"164\",\"165\",\"166\",\"167\",\"168\",\"169\",\"170\",\"171\",\"172\",\"173\",\"174\",\"175\",\"176\",\"177\",\"178\",\"179\",\"180\",\"181\",\"182\",\"183\",\"184\",\"185\",\"186\",\"187\",\"188\",\"189\",\"190\",\"191\",\"192\",\"193\",\"194\",\"195\",\"196\",\"197\",\"198\",\"199\",\"200\",\"201\",\"202\",\"203\",\"204\",\"205\",\"206\",\"207\",\"208\",\"209\",\"210\",\"211\",\"212\",\"213\",\"214\",\"215\",\"216\",\"217\",\"218\",\"219\",\"220\",\"221\",\"222\",\"223\",\"224\",\"225\",\"226\",\"227\",\"228\",\"229\",\"230\",\"231\",\"232\",\"233\",\"234\",\"235\",\"236\",\"237\",\"238\",\"239\",\"240\",\"241\",\"242\",\"243\",\"244\",\"245\",\"246\",\"247\",\"248\",\"249\",\"250\"],\"generos\":[\"Ação\",\"Drama\"]}"
     },
@@ -4527,15 +4284,11 @@
     },
     {
       "preferencias": {
-        "dispensadas": [
-          "7"
-        ],
+        "dispensadas": ["7"],
         "generos": []
       },
       "limpo": {
-        "dispensadas": [
-          "7"
-        ],
+        "dispensadas": ["7"],
         "generos": []
       },
       "guardado": "{\"dispensadas\":[\"7\"],\"generos\":[]}"

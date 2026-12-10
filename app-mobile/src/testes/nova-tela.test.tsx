@@ -11,7 +11,10 @@ import { uuidDeTeste } from "@/testes/uuid-de-teste";
 // LIGAÇÃO dela na tela: escolher dispara o vínculo, salvar usa o que já
 // chegou, e trocar o tipo o descarta.
 const mockVoltar = jest.fn();
-jest.mock("expo-router", () => ({ useRouter: () => ({ back: mockVoltar, push: jest.fn() }) }));
+jest.mock("expo-router", () => ({
+  useLocalSearchParams: () => ({}),
+  useRouter: () => ({ back: mockVoltar, push: jest.fn() }),
+}));
 jest.mock("expo-haptics", () => ({
   selectionAsync: jest.fn(),
   notificationAsync: jest.fn(),
@@ -44,7 +47,14 @@ jest.mock("@/recursos/catalogo/buscar", () => ({
     falhou: mockFalhou,
   }),
 }));
-jest.mock("@/recursos/catalogo/contexto", () => ({ ambienteDoCatalogo: async () => ({}) }));
+const mockCompletar = jest.fn();
+jest.mock("@/recursos/catalogo/completar", () => ({
+  completarObra: (...args: unknown[]) => mockCompletar(...args),
+}));
+jest.mock("@/recursos/catalogo/contexto", () => ({
+  ambienteDoCatalogo: async () => ({}),
+  ambienteDaContagem: () => ({}),
+}));
 jest.mock("@/recursos/descobrir/contexto", () => ({ fonteDaDescoberta: () => ({}) }));
 const mockVincular = jest.fn();
 jest.mock("@/recursos/descobrir/servico", () => ({
@@ -80,6 +90,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockFalhou = false;
   mockBuscar.mockResolvedValue([sugestao]);
+  mockCompletar.mockResolvedValue({ estado: "nao_achou" });
   mockRepo.adicionar.mockResolvedValue({});
   mockRepo.todas.mockResolvedValue([]);
 });
@@ -350,7 +361,7 @@ describe("as sugestões ao digitar", () => {
     await esperar(1);
     expect(mockBuscar).toHaveBeenCalledWith("Cavaleiro da Lua", "serie", {});
     fireEvent.press(await screen.findByLabelText("Usar Cavaleiro da Lua"));
-    expect(screen.getByText("Capa da obra.")).toBeTruthy();
+    expect(screen.getByLabelText("Tirar a capa")).toBeTruthy();
     // o título escolhido entrou no campo e não pergunta de novo
     await esperar(600);
     expect(mockBuscar).toHaveBeenCalledTimes(1);
@@ -537,5 +548,94 @@ describe("as sugestões ao digitar", () => {
     });
     await esperar(600);
     expect(mockBuscar).toHaveBeenCalledTimes(1);
+  });
+
+  it("série do TMDB completa episódios, temporadas, situação, sinopse e gêneros do catálogo", async () => {
+    mockBuscar.mockResolvedValue([
+      {
+        id: "tmdb:5920",
+        titulo: "O Mentalista",
+        ano: 2008,
+        capa: CAPA,
+        total: 0,
+        generos: [],
+        sinopse: "Patrick Jane ajuda a polícia da Califórnia.",
+        ids: { tmdb: "5920" },
+      } as unknown as SugestaoComNota,
+    ]);
+    mockCompletar.mockResolvedValue({
+      estado: "achou",
+      valor: {
+        titulo: "O Mentalista",
+        total: 151,
+        aprox: false,
+        pub: "finalizada",
+        capa: CAPA,
+        temporadas: [
+          { v: 1, de: 1, ate: 23 },
+          { v: 2, de: 24, ate: 46 },
+        ],
+        generos: ["Crime", "Mistério"],
+      },
+    });
+
+    abrir();
+    fireEvent.press(screen.getByText("Série/TV"));
+    digitar("O Mentalista");
+    await esperar(600);
+    await act(async () => {
+      fireEvent.press(await screen.findByLabelText("Usar O Mentalista, de 2008"));
+    });
+
+    expect(mockCompletar).toHaveBeenCalledWith("O Mentalista", "serie", {});
+    expect(screen.getByLabelText("Episódio final").props.value).toBe("151");
+    expect(screen.getByText("2008 · 151 ep. · 2 temporadas · Finalizada")).toBeTruthy();
+    expect(screen.getByText("Patrick Jane ajuda a polícia da Califórnia.")).toBeTruthy();
+    expect(screen.getByText("Do catálogo")).toBeTruthy();
+
+    fireEvent.press(screen.getByText("+ Crime"));
+    await act(async () => {
+      fireEvent.press(screen.getByText("Adicionar à estante"));
+    });
+
+    expect(mockRepo.adicionar).toHaveBeenCalledWith(
+      "ana",
+      expect.objectContaining({
+        name: "O Mentalista",
+        tipo: "serie",
+        lastChapter: 151,
+        tags: ["Crime"],
+      })
+    );
+    expect(mockRepo.mudarCampos).toHaveBeenCalledWith(
+      "ana",
+      "tmp_1",
+      expect.objectContaining({
+        pubStatus: "finalizada",
+        volumes: [
+          { v: 1, de: 1, ate: 23 },
+          { v: 2, de: 24, ate: 46 },
+        ],
+      })
+    );
+  });
+
+  it("adapta status para Vendo em série, salta para o total ao marcar Finalizado e oferece Suas pastas", async () => {
+    mockRepo.todas.mockResolvedValue([
+      { id: "o1", name: "Batman", tipo: "serie", tags: [], serie: "Universo DC" },
+    ]);
+    abrir();
+    fireEvent.press(screen.getByText("Série/TV"));
+    expect(screen.getByText("Vendo")).toBeTruthy();
+
+    fireEvent.changeText(screen.getByLabelText("Episódio final"), "24");
+    fireEvent.press(screen.getByText("Finalizado"));
+    expect(screen.getByLabelText("Episódio atual").props.value).toBe("24");
+
+    fireEvent.press(screen.getByLabelText("Mais detalhes"));
+    expect(await screen.findByText("Suas pastas")).toBeTruthy();
+    fireEvent.press(screen.getByText("Universo DC"));
+    expect(screen.getByLabelText("Pasta").props.value).toBe("Universo DC");
+    expect(screen.getByText("Situação da obra")).toBeTruthy();
   });
 });

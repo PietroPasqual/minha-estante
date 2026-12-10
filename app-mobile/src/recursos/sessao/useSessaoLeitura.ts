@@ -10,6 +10,7 @@ import { avisosDoSistema } from "@/recursos/sessao/avisosDoSistema";
 import { obterRepositorioDaSessao } from "@/recursos/sessao/contexto";
 import { criarControleDaSessao, type ControleDaSessao } from "@/recursos/sessao/controle";
 import { PREFERENCIAS_PADRAO, type Preferencias } from "@/recursos/sessao/repositorio";
+import { relogioAnda } from "@/recursos/sessao/resumo";
 import { registrar } from "@/seguranca/logger";
 import { valorDaChave, type DaChave } from "@/nucleo/daSessao";
 
@@ -62,6 +63,7 @@ export function useSessaoLeitura(userId: string | null) {
 
   const absorver = useCallback((passo: Passo) => {
     setMaquina(passo.maquina);
+    setAgora(Date.now());
     setPermissao(controle.current?.permissao() ?? null);
     if (passo.aviso) {
       setAviso(passo.aviso);
@@ -112,17 +114,30 @@ export function useSessaoLeitura(userId: string | null) {
         if (vivo) absorver(passo);
       })().catch((erro) => registrar.erro("não foi possível abrir a sessão de leitura", erro));
 
-      const tique = setInterval(() => {
-        setAgora(Date.now());
-        void despachar({ tipo: "reconciliarCronometrosSessao" });
-      }, 1000);
       return () => {
         vivo = false;
         setEmFoco(false);
-        clearInterval(tique);
       };
-    }, [userId, absorver, despachar])
+    }, [userId, absorver])
   );
+
+  // ---------- o tique: em foco, e só com algo andando ----------
+  // Sem sessão, com ela pausada e sem cronômetro correndo, nenhum número
+  // da tela muda: o tique ficaria redesenhando a aba inteira (a mesa com
+  // até 12 capas) a cada segundo por nada. Ao voltar a andar, o `agora` é
+  // acertado na hora, para o relógio não mostrar o instante de quando
+  // parou até o primeiro tique: quem acerta é o `absorver`, a cada passo
+  // (a volta à tela, o retomar, o pausar). Pausar congela o relógio no
+  // instante certo, e não no do último tique.
+  const anda = emFoco && relogioAnda(maquina.sessao);
+  useEffect(() => {
+    if (!anda) return undefined;
+    const tique = setInterval(() => {
+      setAgora(Date.now());
+      void despachar({ tipo: "reconciliarCronometrosSessao" });
+    }, 1000);
+    return () => clearInterval(tique);
+  }, [anda, despachar]);
 
   // Trocar de conta é outra sessão: o controle é recriado.
   useEffect(() => {

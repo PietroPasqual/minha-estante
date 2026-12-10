@@ -22,7 +22,7 @@ export function Campo({
           {rotulo}
         </Text>
         {contador ? (
-          <Text style={{ fontFamily: familias.corpo, fontSize: 12, color: cor.muted }}>
+          <Text style={{ fontFamily: familias.corpo, fontSize: 13, color: cor.muted }}>
             {contador}
           </Text>
         ) : null}

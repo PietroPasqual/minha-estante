@@ -870,9 +870,7 @@
   "titulos": [
     {
       "stats": "nula",
-      "disponiveis": [
-        "Leitor"
-      ],
+      "disponiveis": ["Leitor"],
       "pedidos": [
         {
           "titulo": null,
@@ -945,9 +943,7 @@
     },
     {
       "stats": "zerada",
-      "disponiveis": [
-        "Leitor"
-      ],
+      "disponiveis": ["Leitor"],
       "pedidos": [
         {
           "titulo": null,
@@ -1020,13 +1016,7 @@
     },
     {
       "stats": "poucas",
-      "disponiveis": [
-        "Leitor",
-        "Primeira página",
-        "Colecionador",
-        "Centenário",
-        "Sociável"
-      ],
+      "disponiveis": ["Leitor", "Primeira página", "Colecionador", "Centenário", "Sociável"],
       "pedidos": [
         {
           "titulo": null,
@@ -1239,58 +1229,31 @@
           "emUso": []
         },
         {
-          "ids": [
-            "sociavel"
-          ],
+          "ids": ["sociavel"],
           "emUso": []
         },
         {
-          "ids": [
-            "colecionador",
-            "sociavel"
-          ],
+          "ids": ["colecionador", "sociavel"],
           "emUso": []
         },
         {
-          "ids": [
-            "nao-existe",
-            "colecionador"
-          ],
+          "ids": ["nao-existe", "colecionador"],
           "emUso": []
         },
         {
-          "ids": [
-            "lendario",
-            "coruja",
-            "precavido",
-            "centenario",
-            "sociavel"
-          ],
+          "ids": ["lendario", "coruja", "precavido", "centenario", "sociavel"],
           "emUso": []
         },
         {
-          "ids": [
-            "colecionador",
-            "colecionador"
-          ],
+          "ids": ["colecionador", "colecionador"],
           "emUso": []
         },
         {
-          "ids": [
-            null,
-            7,
-            "colecionador"
-          ],
+          "ids": [null, 7, "colecionador"],
           "emUso": []
         },
         {
-          "ids": [
-            "primeira-pagina",
-            "colecionador",
-            "centenario",
-            "sociavel",
-            "lendario"
-          ],
+          "ids": ["primeira-pagina", "colecionador", "centenario", "sociavel", "lendario"],
           "emUso": []
         }
       ]
@@ -1317,58 +1280,31 @@
           "emUso": []
         },
         {
-          "ids": [
-            "sociavel"
-          ],
+          "ids": ["sociavel"],
           "emUso": []
         },
         {
-          "ids": [
-            "colecionador",
-            "sociavel"
-          ],
+          "ids": ["colecionador", "sociavel"],
           "emUso": []
         },
         {
-          "ids": [
-            "nao-existe",
-            "colecionador"
-          ],
+          "ids": ["nao-existe", "colecionador"],
           "emUso": []
         },
         {
-          "ids": [
-            "lendario",
-            "coruja",
-            "precavido",
-            "centenario",
-            "sociavel"
-          ],
+          "ids": ["lendario", "coruja", "precavido", "centenario", "sociavel"],
           "emUso": []
         },
         {
-          "ids": [
-            "colecionador",
-            "colecionador"
-          ],
+          "ids": ["colecionador", "colecionador"],
           "emUso": []
         },
         {
-          "ids": [
-            null,
-            7,
-            "colecionador"
-          ],
+          "ids": [null, 7, "colecionador"],
           "emUso": []
         },
         {
-          "ids": [
-            "primeira-pagina",
-            "colecionador",
-            "centenario",
-            "sociavel",
-            "lendario"
-          ],
+          "ids": ["primeira-pagina", "colecionador", "centenario", "sociavel", "lendario"],
           "emUso": []
         }
       ]
@@ -1395,78 +1331,32 @@
           "emUso": []
         },
         {
-          "ids": [
-            "sociavel"
-          ],
-          "emUso": [
-            "sociavel"
-          ]
+          "ids": ["sociavel"],
+          "emUso": ["sociavel"]
         },
         {
-          "ids": [
-            "colecionador",
-            "sociavel"
-          ],
-          "emUso": [
-            "colecionador",
-            "sociavel"
-          ]
+          "ids": ["colecionador", "sociavel"],
+          "emUso": ["colecionador", "sociavel"]
         },
         {
-          "ids": [
-            "nao-existe",
-            "colecionador"
-          ],
-          "emUso": [
-            "colecionador"
-          ]
+          "ids": ["nao-existe", "colecionador"],
+          "emUso": ["colecionador"]
         },
         {
-          "ids": [
-            "lendario",
-            "coruja",
-            "precavido",
-            "centenario",
-            "sociavel"
-          ],
-          "emUso": [
-            "centenario",
-            "sociavel"
-          ]
+          "ids": ["lendario", "coruja", "precavido", "centenario", "sociavel"],
+          "emUso": ["centenario", "sociavel"]
         },
         {
-          "ids": [
-            "colecionador",
-            "colecionador"
-          ],
-          "emUso": [
-            "colecionador",
-            "colecionador"
-          ]
+          "ids": ["colecionador", "colecionador"],
+          "emUso": ["colecionador", "colecionador"]
         },
         {
-          "ids": [
-            null,
-            7,
-            "colecionador"
-          ],
-          "emUso": [
-            "colecionador"
-          ]
+          "ids": [null, 7, "colecionador"],
+          "emUso": ["colecionador"]
         },
         {
-          "ids": [
-            "primeira-pagina",
-            "colecionador",
-            "centenario",
-            "sociavel",
-            "lendario"
-          ],
-          "emUso": [
-            "primeira-pagina",
-            "colecionador",
-            "centenario"
-          ]
+          "ids": ["primeira-pagina", "colecionador", "centenario", "sociavel", "lendario"],
+          "emUso": ["primeira-pagina", "colecionador", "centenario"]
         }
       ]
     },
@@ -1492,79 +1382,32 @@
           "emUso": []
         },
         {
-          "ids": [
-            "sociavel"
-          ],
-          "emUso": [
-            "sociavel"
-          ]
+          "ids": ["sociavel"],
+          "emUso": ["sociavel"]
         },
         {
-          "ids": [
-            "colecionador",
-            "sociavel"
-          ],
-          "emUso": [
-            "colecionador",
-            "sociavel"
-          ]
+          "ids": ["colecionador", "sociavel"],
+          "emUso": ["colecionador", "sociavel"]
         },
         {
-          "ids": [
-            "nao-existe",
-            "colecionador"
-          ],
-          "emUso": [
-            "colecionador"
-          ]
+          "ids": ["nao-existe", "colecionador"],
+          "emUso": ["colecionador"]
         },
         {
-          "ids": [
-            "lendario",
-            "coruja",
-            "precavido",
-            "centenario",
-            "sociavel"
-          ],
-          "emUso": [
-            "lendario",
-            "coruja",
-            "precavido"
-          ]
+          "ids": ["lendario", "coruja", "precavido", "centenario", "sociavel"],
+          "emUso": ["lendario", "coruja", "precavido"]
         },
         {
-          "ids": [
-            "colecionador",
-            "colecionador"
-          ],
-          "emUso": [
-            "colecionador",
-            "colecionador"
-          ]
+          "ids": ["colecionador", "colecionador"],
+          "emUso": ["colecionador", "colecionador"]
         },
         {
-          "ids": [
-            null,
-            7,
-            "colecionador"
-          ],
-          "emUso": [
-            "colecionador"
-          ]
+          "ids": [null, 7, "colecionador"],
+          "emUso": ["colecionador"]
         },
         {
-          "ids": [
-            "primeira-pagina",
-            "colecionador",
-            "centenario",
-            "sociavel",
-            "lendario"
-          ],
-          "emUso": [
-            "primeira-pagina",
-            "colecionador",
-            "centenario"
-          ]
+          "ids": ["primeira-pagina", "colecionador", "centenario", "sociavel", "lendario"],
+          "emUso": ["primeira-pagina", "colecionador", "centenario"]
         }
       ]
     }
@@ -1589,207 +1432,88 @@
       "guardadas": []
     },
     {
-      "ids": [
-        "sociavel"
-      ],
-      "guardadas": [
-        "sociavel"
-      ]
+      "ids": ["sociavel"],
+      "guardadas": ["sociavel"]
     },
     {
-      "ids": [
-        "colecionador",
-        "sociavel"
-      ],
-      "guardadas": [
-        "colecionador",
-        "sociavel"
-      ]
+      "ids": ["colecionador", "sociavel"],
+      "guardadas": ["colecionador", "sociavel"]
     },
     {
-      "ids": [
-        "nao-existe",
-        "colecionador"
-      ],
-      "guardadas": [
-        "colecionador"
-      ]
+      "ids": ["nao-existe", "colecionador"],
+      "guardadas": ["colecionador"]
     },
     {
-      "ids": [
-        "lendario",
-        "coruja",
-        "precavido",
-        "centenario",
-        "sociavel"
-      ],
-      "guardadas": [
-        "lendario",
-        "coruja",
-        "precavido"
-      ]
+      "ids": ["lendario", "coruja", "precavido", "centenario", "sociavel"],
+      "guardadas": ["lendario", "coruja", "precavido"]
     },
     {
-      "ids": [
-        "colecionador",
-        "colecionador"
-      ],
-      "guardadas": [
-        "colecionador",
-        "colecionador"
-      ]
+      "ids": ["colecionador", "colecionador"],
+      "guardadas": ["colecionador", "colecionador"]
     },
     {
-      "ids": [
-        null,
-        7,
-        "colecionador"
-      ],
-      "guardadas": [
-        "colecionador"
-      ]
+      "ids": [null, 7, "colecionador"],
+      "guardadas": ["colecionador"]
     },
     {
-      "ids": [
-        "primeira-pagina",
-        "colecionador",
-        "centenario",
-        "sociavel",
-        "lendario"
-      ],
-      "guardadas": [
-        "primeira-pagina",
-        "colecionador",
-        "centenario"
-      ]
+      "ids": ["primeira-pagina", "colecionador", "centenario", "sociavel", "lendario"],
+      "guardadas": ["primeira-pagina", "colecionador", "centenario"]
     }
   ],
   "movimentos": [
     {
-      "ids": [
-        "a",
-        "b",
-        "c"
-      ],
+      "ids": ["a", "b", "c"],
       "de": 0,
       "para": 1,
-      "resultado": [
-        "b",
-        "a",
-        "c"
-      ]
+      "resultado": ["b", "a", "c"]
     },
     {
-      "ids": [
-        "a",
-        "b",
-        "c"
-      ],
+      "ids": ["a", "b", "c"],
       "de": 1,
       "para": 0,
-      "resultado": [
-        "b",
-        "a",
-        "c"
-      ]
+      "resultado": ["b", "a", "c"]
     },
     {
-      "ids": [
-        "a",
-        "b",
-        "c"
-      ],
+      "ids": ["a", "b", "c"],
       "de": 0,
       "para": 2,
-      "resultado": [
-        "b",
-        "c",
-        "a"
-      ]
+      "resultado": ["b", "c", "a"]
     },
     {
-      "ids": [
-        "a",
-        "b",
-        "c"
-      ],
+      "ids": ["a", "b", "c"],
       "de": 2,
       "para": 0,
-      "resultado": [
-        "c",
-        "a",
-        "b"
-      ]
+      "resultado": ["c", "a", "b"]
     },
     {
-      "ids": [
-        "a",
-        "b",
-        "c"
-      ],
+      "ids": ["a", "b", "c"],
       "de": 1,
       "para": 1,
-      "resultado": [
-        "a",
-        "b",
-        "c"
-      ]
+      "resultado": ["a", "b", "c"]
     },
     {
-      "ids": [
-        "a",
-        "b",
-        "c"
-      ],
+      "ids": ["a", "b", "c"],
       "de": 0,
       "para": -1,
-      "resultado": [
-        "a",
-        "b",
-        "c"
-      ]
+      "resultado": ["a", "b", "c"]
     },
     {
-      "ids": [
-        "a",
-        "b",
-        "c"
-      ],
+      "ids": ["a", "b", "c"],
       "de": 2,
       "para": 3,
-      "resultado": [
-        "a",
-        "b",
-        "c"
-      ]
+      "resultado": ["a", "b", "c"]
     },
     {
-      "ids": [
-        "a",
-        "b",
-        "c"
-      ],
+      "ids": ["a", "b", "c"],
       "de": -1,
       "para": 0,
-      "resultado": [
-        "a",
-        "b",
-        "c"
-      ]
+      "resultado": ["a", "b", "c"]
     },
     {
-      "ids": [
-        "a",
-        "b",
-        "c"
-      ],
+      "ids": ["a", "b", "c"],
       "de": 3,
       "para": 0,
-      "resultado": [
-        "a",
-        "b",
-        "c"
-      ]
+      "resultado": ["a", "b", "c"]
     },
     {
       "ids": [],
@@ -1802,57 +1526,30 @@
     {
       "ids": [],
       "id": "a",
-      "resultado": [
-        "a"
-      ]
+      "resultado": ["a"]
     },
     {
-      "ids": [
-        "a"
-      ],
+      "ids": ["a"],
       "id": "a",
       "resultado": []
     },
     {
-      "ids": [
-        "a",
-        "b"
-      ],
+      "ids": ["a", "b"],
       "id": "c",
-      "resultado": [
-        "a",
-        "b",
-        "c"
-      ]
+      "resultado": ["a", "b", "c"]
     },
     {
-      "ids": [
-        "a",
-        "b",
-        "c"
-      ],
+      "ids": ["a", "b", "c"],
       "id": "d",
       "resultado": null
     },
     {
-      "ids": [
-        "a",
-        "b",
-        "c"
-      ],
+      "ids": ["a", "b", "c"],
       "id": "b",
-      "resultado": [
-        "a",
-        "c"
-      ]
+      "resultado": ["a", "c"]
     },
     {
-      "ids": [
-        "a",
-        "b",
-        "c",
-        "d"
-      ],
+      "ids": ["a", "b", "c", "d"],
       "id": "e",
       "resultado": null
     }

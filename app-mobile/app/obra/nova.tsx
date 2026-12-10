@@ -1,9 +1,11 @@
 import * as Haptics from "expo-haptics";
-import { useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
 
+import { BotoesDeImagem, SEM_PERMISSAO_DA_CAMERA } from "@/componentes/BotoesDeImagem";
 import { Capa } from "@/componentes/Capa";
+import { EscolherCapa } from "@/componentes/EscolherCapa";
 import { Estrelas } from "@/componentes/Estrelas";
 import { IconeBusca, IconeTipo } from "@/componentes/Icones";
 import { Cartao } from "@/componentes/Cartao";
@@ -19,6 +21,7 @@ import {
   status as tokensDeStatus,
   tipografia,
 } from "@/design/tokens";
+import { chaveDeGenero } from "@/nucleo/generos";
 import { interpretarTotal } from "@/nucleo/historico";
 import { conferirCapa, lerTags, type Recusa } from "@/nucleo/limites";
 import {
@@ -26,26 +29,43 @@ import {
   acrescentarTag,
   fraseDaBusca,
   lerDetalhes,
+  pastasDaEstante,
   tagsDaEstante,
   quantosDetalhes,
   type DetalhesDaNovaObra,
 } from "@/nucleo/novaObra";
+import { ehPublicacao, PUB, type Publicacao } from "@/nucleo/publicacao";
 import {
   NOMES_DE_TIPO,
   ORDEM_DOS_STATUS,
-  rotuloDoStatus,
+  STATUS,
   TIPOS,
   TIPO_PADRAO,
   type NomeDeStatus,
   type NomeDeTipo,
 } from "@/nucleo/tipos";
+import type { Faixa } from "@/nucleo/volumes";
 import type { SugestaoComNota } from "@/nucleo/catalogo/mesclar";
+import { local } from "@/dados/local";
+import { indiceDaEstante } from "@/nucleo/vinculo";
+import {
+  chaveDoRascunho,
+  lerRascunho,
+  paraGuardar,
+  rascunhoMudou,
+  type DadosDoRascunho,
+} from "@/nucleo/rascunhoObra";
 import { obterRepositorio } from "@/recursos/estante/contexto";
+import type { Obra } from "@/recursos/estante/repositorio";
 import { MINIMO_DE_LETRAS, buscarSugestoesComAviso } from "@/recursos/catalogo/buscar";
-import { ambienteDoCatalogo } from "@/recursos/catalogo/contexto";
+import { completarObra } from "@/recursos/catalogo/completar";
+import { ambienteDaContagem, ambienteDoCatalogo } from "@/recursos/catalogo/contexto";
 import { fonteDaDescoberta } from "@/recursos/descobrir/contexto";
 import { vincular } from "@/recursos/descobrir/servico";
 import { criarVinculoDaEscolha } from "@/recursos/descobrir/vinculoDaEscolha";
+import { clienteDeFotos } from "@/recursos/perfil/contexto";
+import { enviarCapaDaObra } from "@/recursos/perfil/fotos";
+import { escolherImagem, type Origem } from "@/recursos/perfil/seletor";
 import { registrar } from "@/seguranca/logger";
 
 // A web abre o formulário com o capítulo em 1, e não em 0: quem está
@@ -73,15 +93,43 @@ export default function NovaObra() {
   const { cor } = useTema();
   const router = useRouter();
   const userId = useUserId();
+  const params = useLocalSearchParams<{
+    nome?: string;
+    tipo?: string;
+    status?: string;
+    capitulo?: string;
+  }>();
 
-  const [tipo, setTipo] = useState<NomeDeTipo>(TIPO_PADRAO);
-  const [nome, setNome] = useState("");
-  const [capitulo, setCapitulo] = useState(CAPITULO_INICIAL);
+  const nomeInicial =
+    typeof params.nome === "string" && params.nome.trim() !== "" ? params.nome.trim() : null;
+  const tipoInicial =
+    typeof params.tipo === "string" && (NOMES_DE_TIPO as readonly string[]).includes(params.tipo)
+      ? (params.tipo as NomeDeTipo)
+      : null;
+  const statusInicial =
+    typeof params.status === "string" &&
+    (ORDEM_DOS_STATUS as readonly string[]).includes(params.status)
+      ? (params.status as NomeDeStatus)
+      : null;
+  const capituloInicial =
+    typeof params.capitulo === "string" && /^[1-9]\d{0,4}$/.test(params.capitulo.trim())
+      ? params.capitulo.trim()
+      : null;
+  const veioPrePreenchido = useRef(
+    nomeInicial !== null ||
+      tipoInicial !== null ||
+      statusInicial !== null ||
+      capituloInicial !== null
+  );
+
+  const [tipo, setTipo] = useState<NomeDeTipo>(() => tipoInicial ?? TIPO_PADRAO);
+  const [nome, setNome] = useState(() => nomeInicial ?? "");
+  const [capitulo, setCapitulo] = useState(() => capituloInicial ?? CAPITULO_INICIAL);
   const [total, setTotal] = useState("");
-  const [status, setStatus] = useState<NomeDeStatus>("lendo");
+  const [status, setStatus] = useState<NomeDeStatus>(() => statusInicial ?? "lendo");
   const [tags, setTags] = useState("");
   // As tags das outras obras, para oferecer as que já existem (Passo 16r).
-  const [daEstante, setDaEstante] = useState<{ tags: string[] }[]>([]);
+  const [daEstante, setDaEstante] = useState<Obra[]>([]);
   // A capa é um dos detalhes: a sugestão do catálogo a preenche, e quem
   // tem o endereço o cola lá (Passo 16o).
   const [detalhes, setDetalhes] = useState<DetalhesDaNovaObra>(DETALHES_VAZIOS);
@@ -99,11 +147,33 @@ export default function NovaObra() {
   // "o catálogo não respondeu", que não é "não achei" (como no site)
   const [buscaFalhou, setBuscaFalhou] = useState(false);
   const [buscando, setBuscando] = useState(false);
+  const [completando, setCompletando] = useState(false);
+  const [pubCatalogo, setPubCatalogo] = useState<Publicacao | null>(null);
+  const [temporadasCatalogo, setTemporadasCatalogo] = useState<Faixa[]>([]);
+  const [generosCatalogo, setGenerosCatalogo] = useState<string[]>([]);
+  const [infoCatalogo, setInfoCatalogo] = useState<{
+    ano: number | null;
+    sinopse: string | null;
+    aprox: boolean;
+  }>({ ano: null, sinopse: null, aprox: false });
+  const [enviandoCapa, setEnviandoCapa] = useState(false);
+  const [avisoDaCapa, setAvisoDaCapa] = useState<string | null>(null);
   // Uma busca por vez, com trava por referência (ADR 0041 e 0050).
   const emBusca = useRef(false);
   const pedido = useRef(0);
+  const escolhaAtual = useRef(0);
   const relogio = useRef<ReturnType<typeof setTimeout> | null>(null);
   const jaEscolhido = useRef<{ nome: string; tipo: NomeDeTipo } | null>(null);
+  const totalRef = useRef(total);
+  // O total que a última escolha do catálogo escreveu (Passo 16ac).
+  const totalDoCatalogo = useRef<string | null>(null);
+  const capaRef = useRef(detalhes.capa);
+  useEffect(() => {
+    totalRef.current = total;
+  }, [total]);
+  useEffect(() => {
+    capaRef.current = detalhes.capa;
+  }, [detalhes.capa]);
 
   useEffect(() => {
     if (!userId) return;
@@ -119,6 +189,139 @@ export default function NovaObra() {
     };
   }, [userId]);
   const oferecidas = tagsDaEstante(daEstante, tags);
+  const pastasOferecidas = pastasDaEstante(daEstante, detalhes.pasta);
+
+  const escolherStatus = (novoStatus: NomeDeStatus) => {
+    void Haptics.selectionAsync();
+    setStatus(novoStatus);
+    if (novoStatus !== "finalizado") return;
+    const fim = interpretarTotal(total);
+    if (!fim || fim <= 0) return;
+    const atual = Number(capitulo.trim().replace(",", ".")) || 0;
+    if (atual < fim) setCapitulo(String(fim));
+  };
+
+  const trocarCapa = async (origem: Origem) => {
+    if (!userId || enviandoCapa) return;
+    setAvisoDaCapa(null);
+    setEnviandoCapa(true);
+    try {
+      const e = await escolherImagem(origem, [2, 3]);
+      if (e.estado === "cancelada") return;
+      if (e.estado === "sem-permissao") {
+        setAvisoDaCapa(SEM_PERMISSAO_DA_CAMERA);
+        return;
+      }
+      const r = await enviarCapaDaObra(clienteDeFotos(), userId, e.imagem);
+      if (r.estado === "erro") setAvisoDaCapa(r.mensagem);
+      else mudarDetalhe({ capa: r.url ?? "" });
+    } catch (erro) {
+      registrar.aviso("não deu para enviar a capa", erro);
+      setAvisoDaCapa("Não foi possível enviar a capa. Tente de novo.");
+    } finally {
+      setEnviandoCapa(false);
+    }
+  };
+
+  // ---------- o rascunho: o que se digitou não se perde ----------
+  // Volta ao reabrir (gesto de voltar sem querer, app morto em segundo plano) e
+  // sai quando a obra é salva ou a pessoa descarta. `concluido` impede o
+  // salvamento de gravar o rascunho de novo depois de a obra já ter entrado.
+  // Se a tela abriu com parâmetros explícitos (ex.: "Adicionar à estante" em
+  // /assistindo), usa os parâmetros sem apagar o rascunho salvo de outra obra.
+  const [rascunhoVoltou, setRascunhoVoltou] = useState(false);
+  const [rascunhoLido, setRascunhoLido] = useState(false);
+  const concluido = useRef(false);
+  useEffect(() => {
+    if (!userId || veioPrePreenchido.current) return;
+    let vivo = true;
+    void local
+      .ler(chaveDoRascunho(userId))
+      .then((bruto) => {
+        if (!vivo) return;
+        const r = lerRascunho(bruto);
+        if (r) {
+          jaEscolhido.current = { nome: r.nome, tipo: r.tipo };
+          setTipo(r.tipo);
+          setNome(r.nome);
+          setCapitulo(r.capitulo);
+          setTotal(r.total);
+          setStatus(r.status);
+          setTags(r.tags);
+          setDetalhes(r.detalhes);
+          setAnotacao(r.anotacao);
+          setAnotacaoPublica(r.anotacaoPublica);
+          setRascunhoVoltou(true);
+        }
+      })
+      .catch((erro: unknown) => registrar.aviso("o rascunho da obra não foi lido", erro))
+      .finally(() => {
+        if (vivo) setRascunhoLido(true);
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [userId]);
+  const dadosDoRascunho: DadosDoRascunho = {
+    tipo,
+    nome,
+    capitulo,
+    total,
+    status,
+    tags,
+    detalhes,
+    anotacao,
+    anotacaoPublica,
+  };
+  const textoDoRascunho = JSON.stringify(dadosDoRascunho);
+  // Só depois de ler o que havia: gravar o formulário vazio por cima do
+  // rascunho antes de ele ser lido o apagaria.
+  useEffect(() => {
+    if (!userId || !rascunhoLido || concluido.current) return undefined;
+    const dados = JSON.parse(textoDoRascunho) as DadosDoRascunho;
+    const t = setTimeout(() => {
+      if (concluido.current) return;
+      const gravar = rascunhoMudou(dados)
+        ? local.gravar(chaveDoRascunho(userId), paraGuardar(dados))
+        : local.apagar(chaveDoRascunho(userId));
+      void gravar.catch((erro: unknown) => registrar.aviso("o rascunho não foi guardado", erro));
+    }, 400);
+    return () => clearTimeout(t);
+  }, [userId, rascunhoLido, textoDoRascunho]);
+  const limparCatalogo = () => {
+    escolhaAtual.current++;
+    setCompletando(false);
+    setPubCatalogo(null);
+    setTemporadasCatalogo([]);
+    setGenerosCatalogo([]);
+    setInfoCatalogo({ ano: null, sinopse: null, aprox: false });
+  };
+
+  const descartarRascunho = () => {
+    if (!userId) return;
+    concluido.current = true;
+    void local.apagar(chaveDoRascunho(userId)).catch(() => undefined);
+    setTipo(TIPO_PADRAO);
+    setNome("");
+    setCapitulo(CAPITULO_INICIAL);
+    setTotal("");
+    setStatus("lendo");
+    setTags("");
+    setDetalhes(DETALHES_VAZIOS);
+    setAnotacao("");
+    setAnotacaoPublica(false);
+    setRascunhoVoltou(false);
+    esquecerBusca();
+    limparCatalogo();
+    concluido.current = false;
+  };
+
+  // ---------- a obra já está na estante? ----------
+  // Mesma pergunta do catálogo (`obraDaMidia`): o nome conta junto do TIPO, que
+  // são duas obras o mangá e o anime de "Vinland Saga". Não bloqueia (a pessoa
+  // pode querer as duas), mas avisa antes de duplicar.
+  const indice = useMemo(() => indiceDaEstante(daEstante), [daEstante]);
+  const repetida = nome.trim() ? indice.obraDe({ titulo: nome, tipo }) : null;
 
   const unidade = TIPOS[tipo];
   const capa = detalhes.capa.trim() && !conferirCapa(detalhes.capa) ? detalhes.capa.trim() : null;
@@ -189,15 +392,51 @@ export default function NovaObra() {
     void consultar(nome, tipo);
   };
 
+  // Completa contagem, temporadas, situação de publicação e gêneros quando a
+  // sugestão veio sem eles (caso típico do TMDB para séries/doramas/filmes e
+  // de mangás em andamento no MangaDex — mesma regra do ObraForm.jsx na web).
+  const completarContagem = async (titulo: string, oTipo: NomeDeTipo, minhaVez: number) => {
+    if (typeof ambienteDaContagem !== "function") return;
+    setCompletando(true);
+    try {
+      const r = await completarObra(titulo, oTipo, ambienteDaContagem());
+      if (escolhaAtual.current !== minhaVez || r.estado !== "achou") return;
+      const v = r.valor;
+      if (v.total > 0 && totalRef.current.trim() === "") {
+        const novo = String(Math.min(99999, v.total));
+        setTotal(novo);
+        totalDoCatalogo.current = novo;
+      }
+      if (v.pub && ehPublicacao(v.pub)) setPubCatalogo(v.pub);
+      if (TIPOS[oTipo].temporadas && v.temporadas.length > 0) {
+        setTemporadasCatalogo(v.temporadas);
+      }
+      if (v.generos.length > 0) {
+        setGenerosCatalogo((atuais) => [...new Set([...atuais, ...v.generos])]);
+      }
+      if (v.capa && !capaRef.current.trim()) {
+        mudarDetalhe({ capa: v.capa });
+      }
+      if (v.aprox) {
+        setInfoCatalogo((prev) => ({ ...prev, aprox: true }));
+      }
+    } catch (erro) {
+      registrar.aviso("não foi possível completar os detalhes da obra", erro);
+    } finally {
+      if (escolhaAtual.current === minhaVez) setCompletando(false);
+    }
+  };
+
   // Escolher preenche o que a fonte sabe e NÃO apaga o que a pessoa já
   // digitou: um total que ela mesma escreveu vale mais que o do catálogo.
   // Mas o total que a escolha ANTERIOR pôs não é da pessoa: trocar de
   // sugestão troca ele também, senão os 201 capítulos de uma obra ficavam
   // na seguinte (Passo 16ac). `totalDoCatalogo` guarda o que a última
-  // escolha escreveu; se o campo ainda tem isso, a pessoa não mexeu.
-  const totalDoCatalogo = useRef<string | null>(null);
+  // escolha escreveu (declarado junto do `totalRef`); se o campo ainda tem
+  // isso, a pessoa não mexeu.
   const escolher = (s: SugestaoComNota) => {
     void Haptics.selectionAsync();
+    const minhaVez = ++escolhaAtual.current;
     // O título escolhido entra no campo, e o campo pede sugestões: sem
     // isto a mesma lista voltaria 600ms depois.
     jaEscolhido.current = { nome: s.titulo, tipo };
@@ -209,9 +448,27 @@ export default function NovaObra() {
       setTotal(novo);
       totalDoCatalogo.current = novo || null;
     }
+    const pubInicial = s.pub && ehPublicacao(s.pub) ? s.pub : null;
+    const generosIniciais = Array.isArray(s.generos) ? s.generos.filter(Boolean) : [];
+    setPubCatalogo(pubInicial);
+    setTemporadasCatalogo([]);
+    setGenerosCatalogo(generosIniciais);
+    setInfoCatalogo({
+      ano: typeof s.ano === "number" ? s.ano : null,
+      sinopse: typeof s.sinopse === "string" && s.sinopse.trim() ? s.sinopse.trim() : null,
+      aprox: false,
+    });
     setSugestoes(null);
     setRecusa(null);
     void vinculo.escolher(s, tipo);
+
+    const precisaCompletar =
+      !(s.total > 0) ||
+      (TIPOS[tipo].temporadas && generosIniciais.length === 0) ||
+      (tipo === "filme" && generosIniciais.length === 0);
+    if (precisaCompletar) {
+      void completarContagem(s.titulo, tipo, minhaVez);
+    }
   };
 
   // ---------- salvar não espera a rede ----------
@@ -247,13 +504,24 @@ export default function NovaObra() {
       // aparelho. Já conferidos acima: falhar aqui é o banco, e a obra
       // entrou, então a tela fecha do mesmo jeito (o resto se edita no
       // detalhe) em vez de convidar a salvar de novo e duplicar.
+      const camposExtras = {
+        ...lidos.campos,
+        ...(pubCatalogo ? { pubStatus: pubCatalogo } : {}),
+        ...(unidade.temporadas && temporadasCatalogo.length > 0
+          ? { volumes: temporadasCatalogo }
+          : {}),
+      };
       try {
-        if (Object.keys(lidos.campos).length > 0) {
-          await repo.mudarCampos(userId, obra.id, lidos.campos);
+        if (Object.keys(camposExtras).length > 0) {
+          await repo.mudarCampos(userId, obra.id, camposExtras);
         }
         if (anotacao.trim()) await repo.mudarNota(userId, obra.id, anotacao, anotacaoPublica);
       } catch (erro) {
         registrar.erro("a obra entrou, mas os detalhes não", erro);
+      }
+      concluido.current = true;
+      if (!veioPrePreenchido.current) {
+        void local.apagar(chaveDoRascunho(userId)).catch(() => undefined);
       }
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.back();
@@ -296,7 +564,7 @@ export default function NovaObra() {
                 color: salvando ? cor.muted : cor.sobreRed,
               }}
             >
-              {salvando ? "Salvando…" : "Adicionar à estante"}
+              {salvando ? "Salvando…" : repetida ? "Adicionar mesmo assim" : "Adicionar à estante"}
             </Text>
           </Pressable>
 
@@ -313,6 +581,36 @@ export default function NovaObra() {
         </>
       }
     >
+      {rascunhoVoltou ? (
+        <View
+          accessibilityRole="alert"
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: espaco.padrao,
+            padding: espaco.padrao,
+            borderWidth: borda.padrao,
+            borderColor: cor.ink,
+            borderRadius: raio.medio,
+            backgroundColor: cor.surface,
+          }}
+        >
+          <Text style={{ flex: 1, fontSize: tipografia.meta.tamanho, color: cor.ink }}>
+            Voltei o que você tinha começado.
+          </Text>
+          <Pressable
+            onPress={descartarRascunho}
+            accessibilityRole="button"
+            accessibilityLabel="Descartar o rascunho e começar do zero"
+            style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: espaco.apertado }}
+          >
+            <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.red }}>
+              Começar do zero
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
+
       <TituloDeSecao>O que é</TituloDeSecao>
       {/* ---------- em grade (Passo 16n, ADR 0068) ----------
           Soltos, os chips quebravam a linha onde calhava e cada fileira
@@ -331,6 +629,7 @@ export default function NovaObra() {
                 vinculo.esquecer();
                 // a lista era do catálogo do tipo antigo
                 esquecerBusca();
+                limparCatalogo();
               }
               setTipo(nomeDoTipo);
             }}
@@ -394,20 +693,104 @@ export default function NovaObra() {
         </Pressable>
       </View>
 
-      {capa ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.padrao }}>
-          <Capa url={capa} nome={nome} largura={44} altura={62} />
-          <Text style={{ flex: 1, fontSize: tipografia.meta.tamanho, color: cor.muted }}>
-            Capa da obra.
+      {(() => {
+        const totalNum = interpretarTotal(total);
+        const resumoPartes = [
+          infoCatalogo.ano ? String(infoCatalogo.ano) : null,
+          totalNum && totalNum > 0
+            ? `${infoCatalogo.aprox ? "~" : ""}${totalNum} ${unidade.unidade}`
+            : null,
+          temporadasCatalogo.length > 0
+            ? `${temporadasCatalogo.length} ${temporadasCatalogo.length === 1 ? "temporada" : "temporadas"}`
+            : null,
+          pubCatalogo ? PUB[pubCatalogo].label : null,
+        ].filter(Boolean);
+        const temResumo = resumoPartes.length > 0;
+        if (!capa && !completando && !temResumo && !infoCatalogo.sinopse) return null;
+        return (
+          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: espaco.padrao }}>
+            {capa ? <Capa url={capa} nome={nome} largura={44} altura={62} /> : null}
+            <View style={{ flex: 1, gap: 4, justifyContent: "center", minHeight: capa ? 62 : 0 }}>
+              {completando ? (
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                  <ActivityIndicator size="small" color={cor.muted} />
+                  <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
+                    Procurando episódios e detalhes…
+                  </Text>
+                </View>
+              ) : temResumo ? (
+                <Text
+                  style={{
+                    fontFamily: familias.corpoBold,
+                    fontSize: tipografia.meta.tamanho,
+                    color: cor.ink,
+                  }}
+                >
+                  {resumoPartes.join(" · ")}
+                </Text>
+              ) : capa ? (
+                <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
+                  Capa da obra.
+                </Text>
+              ) : null}
+              {infoCatalogo.sinopse ? (
+                <Text
+                  numberOfLines={2}
+                  style={{
+                    fontSize: tipografia.meta.tamanho,
+                    lineHeight: 17,
+                    color: cor.muted,
+                  }}
+                >
+                  {infoCatalogo.sinopse}
+                </Text>
+              ) : null}
+            </View>
+            {capa ? (
+              <Pressable
+                onPress={() => mudarDetalhe({ capa: "" })}
+                accessibilityRole="button"
+                accessibilityLabel="Tirar a capa"
+                style={{
+                  minHeight: 44,
+                  justifyContent: "center",
+                  paddingHorizontal: espaco.apertado,
+                }}
+              >
+                <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.red }}>
+                  Tirar
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        );
+      })()}
+
+      {repetida ? (
+        <View
+          accessibilityRole="alert"
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: espaco.padrao,
+            padding: espaco.padrao,
+            borderWidth: borda.padrao,
+            borderColor: cor.red,
+            borderRadius: raio.medio,
+            backgroundColor: cor.surface,
+          }}
+        >
+          <Text style={{ flex: 1, fontSize: tipografia.meta.tamanho, color: cor.ink }}>
+            Essa obra já está na sua estante: “{repetida.name}”.
           </Text>
           <Pressable
-            onPress={() => mudarDetalhe({ capa: "" })}
+            onPress={() => router.push({ pathname: "/obra/[id]", params: { id: repetida.id } })}
             accessibilityRole="button"
-            accessibilityLabel="Tirar a capa"
+            accessibilityLabel={`Abrir ${repetida.name}`}
             style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: espaco.apertado }}
           >
             <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.red }}>
-              Tirar
+              Abrir
             </Text>
           </Pressable>
         </View>
@@ -454,13 +837,10 @@ export default function NovaObra() {
           <Chip
             grade
             key={nomeDoStatus}
-            rotulo={rotuloDoStatus({ tipo }, nomeDoStatus)}
+            rotulo={nomeDoStatus === "lendo" ? unidade.verbo : STATUS[nomeDoStatus].label}
             ativo={status === nomeDoStatus}
             corAtiva={cor[tokensDeStatus[nomeDoStatus].cor]}
-            aoTocar={() => {
-              void Haptics.selectionAsync();
-              setStatus(nomeDoStatus);
-            }}
+            aoTocar={() => escolherStatus(nomeDoStatus)}
           />
         ))}
       </View>
@@ -476,9 +856,35 @@ export default function NovaObra() {
         dica="ação, fantasia"
         erro={recusa?.campo === "tags" ? recusa.motivo : null}
       />
+      {(() => {
+        const jaTem = new Set(previaDasTags(tags).map(chaveDeGenero));
+        const generosOferecidos = generosCatalogo.filter((g) => !jaTem.has(chaveDeGenero(g)));
+        if (generosOferecidos.length === 0) return null;
+        return (
+          <View style={{ gap: espaco.respiro, marginTop: -espaco.apertado }}>
+            <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.muted }}>
+              Do catálogo
+            </Text>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+              {generosOferecidos.map((g) => (
+                <Chip
+                  key={g}
+                  rotulo={`+ ${g}`}
+                  ativo={false}
+                  aoTocar={() => {
+                    void Haptics.selectionAsync();
+                    setTags((atual) => acrescentarTag(atual, g));
+                    if (recusa?.campo === "tags") setRecusa(null);
+                  }}
+                />
+              ))}
+            </View>
+          </View>
+        );
+      })()}
       {oferecidas.length > 0 ? (
         <View style={{ gap: espaco.respiro, marginTop: -espaco.apertado }}>
-          <Text style={{ fontFamily: familias.corpoBold, fontSize: 12, color: cor.muted }}>
+          <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.muted }}>
             Suas tags
           </Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
@@ -597,6 +1003,26 @@ export default function NovaObra() {
             mostrarRotulo
             erro={recusa?.campo === "pasta" ? recusa.motivo : null}
           />
+          {pastasOferecidas.length > 0 ? (
+            <View style={{ gap: espaco.respiro, marginTop: -espaco.apertado }}>
+              <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.muted }}>
+                Suas pastas
+              </Text>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                {pastasOferecidas.map((p) => (
+                  <Chip
+                    key={p}
+                    rotulo={p}
+                    ativo={false}
+                    aoTocar={() => {
+                      void Haptics.selectionAsync();
+                      mudarDetalhe({ pasta: p });
+                    }}
+                  />
+                ))}
+              </View>
+            </View>
+          ) : null}
           <Campo
             valor={detalhes.link}
             aoMudar={(link) => mudarDetalhe({ link })}
@@ -613,6 +1039,37 @@ export default function NovaObra() {
             mostrarRotulo
             erro={recusa?.campo === "capa" ? recusa.motivo : null}
           />
+          <BotoesDeImagem
+            desligado={enviandoCapa}
+            rotuloDaGaleria={enviandoCapa ? "Enviando…" : "Escolher da galeria"}
+            aoEscolher={(o) => void trocarCapa(o)}
+          />
+          <EscolherCapa
+            nome={nome}
+            tipo={tipo}
+            atual={detalhes.capa.trim()}
+            aoEscolher={(url) => mudarDetalhe({ capa: url })}
+          />
+          {avisoDaCapa ? (
+            <Text style={{ fontSize: 13, color: cor.red }} accessibilityRole="alert">
+              {avisoDaCapa}
+            </Text>
+          ) : null}
+
+          <TituloDeSecao>Situação da obra</TituloDeSecao>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.apertado }}>
+            {(Object.keys(PUB) as Publicacao[]).map((p) => (
+              <Chip
+                key={p}
+                rotulo={PUB[p].label}
+                ativo={pubCatalogo === p}
+                aoTocar={() => {
+                  void Haptics.selectionAsync();
+                  setPubCatalogo((atual) => (atual === p ? null : p));
+                }}
+              />
+            ))}
+          </View>
 
           <TituloDeSecao>Começo</TituloDeSecao>
           <View style={{ flexDirection: "row", gap: espaco.apertado }}>
@@ -624,13 +1081,28 @@ export default function NovaObra() {
               erro={recusa?.campo === "capituloInicial" ? recusa.motivo : null}
             />
             {unidade.temporadas ? (
-              <Linha
-                rotulo="Temporada"
-                valor={detalhes.temporada}
-                aoMudar={(temporada) => mudarDetalhe({ temporada })}
-                dica="—"
-                erro={recusa?.campo === "temporada" ? recusa.motivo : null}
-              />
+              <View style={{ gap: espaco.respiro }}>
+                <Linha
+                  rotulo="Temporada"
+                  valor={detalhes.temporada}
+                  aoMudar={(temporada) => mudarDetalhe({ temporada })}
+                  dica="—"
+                  erro={recusa?.campo === "temporada" ? recusa.motivo : null}
+                />
+                <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
+                  Só se esta entrada for uma temporada fixa — deixe vazio para acompanhar todas
+                  juntas.
+                </Text>
+                {temporadasCatalogo.length > 1 && detalhes.temporada.trim() ? (
+                  <Text
+                    accessibilityRole="alert"
+                    style={{ fontSize: tipografia.meta.tamanho, color: cor.red }}
+                  >
+                    O catálogo trouxe {temporadasCatalogo.length} temporadas. Deixe vazio para
+                    acompanhar todas juntas.
+                  </Text>
+                ) : null}
+              </View>
             ) : null}
           </View>
 
@@ -696,7 +1168,7 @@ function Campo({
   return (
     <View style={{ gap: espaco.respiro }}>
       {mostrarRotulo ? (
-        <Text style={{ fontFamily: familias.corpoBold, fontSize: 12, color: cor.muted }}>
+        <Text style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.muted }}>
           {rotulo}
         </Text>
       ) : null}
@@ -750,7 +1222,7 @@ function Linha({
     <View style={{ flex: 1, gap: 6 }}>
       <Text
         numberOfLines={1}
-        style={{ fontFamily: familias.corpoBold, fontSize: 12, color: cor.muted }}
+        style={{ fontFamily: familias.corpoBold, fontSize: 13, color: cor.muted }}
       >
         {rotulo}
       </Text>
@@ -814,36 +1286,52 @@ function Sugestoes({
 
   return (
     <View style={{ gap: espaco.apertado }}>
-      {lista.map((s) => (
-        <Cartao key={s.id}>
-          <Pressable
-            onPress={() => aoEscolher(s)}
-            accessibilityRole="button"
-            accessibilityLabel={`Usar ${s.titulo}${s.ano ? `, de ${s.ano}` : ""}`}
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: espaco.padrao,
-              padding: espaco.apertado,
-            }}
-          >
-            <Capa url={s.capa} nome={s.titulo} largura={40} altura={56} />
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text
-                numberOfLines={2}
-                style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}
-              >
-                {s.titulo}
-              </Text>
-              <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
-                {[s.ano, s.total > 0 ? `${s.total} ${TIPOS[tipo].unidade}` : null]
-                  .filter(Boolean)
-                  .join(" · ") || "sem detalhes"}
-              </Text>
-            </View>
-          </Pressable>
-        </Cartao>
-      ))}
+      {lista.map((s) => {
+        const meta = [
+          s.ano,
+          s.total > 0 ? `${s.total} ${TIPOS[tipo].unidade}` : null,
+          s.pub && ehPublicacao(s.pub) ? PUB[s.pub].label : null,
+          ...(Array.isArray(s.generos) ? s.generos.slice(0, 2) : []),
+        ]
+          .filter(Boolean)
+          .join(" · ");
+        return (
+          <Cartao key={s.id}>
+            <Pressable
+              onPress={() => aoEscolher(s)}
+              accessibilityRole="button"
+              accessibilityLabel={`Usar ${s.titulo}${s.ano ? `, de ${s.ano}` : ""}`}
+              style={{
+                flexDirection: "row",
+                alignItems: "flex-start",
+                gap: espaco.padrao,
+                padding: espaco.apertado,
+              }}
+            >
+              <Capa url={s.capa} nome={s.titulo} largura={40} altura={56} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text
+                  numberOfLines={2}
+                  style={{ fontFamily: familias.corpoBold, fontSize: 14, color: cor.ink }}
+                >
+                  {s.titulo}
+                </Text>
+                <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted }}>
+                  {meta || "sem detalhes"}
+                </Text>
+                {s.sinopse ? (
+                  <Text
+                    numberOfLines={2}
+                    style={{ fontSize: 13, lineHeight: 18, color: cor.muted }}
+                  >
+                    {s.sinopse}
+                  </Text>
+                ) : null}
+              </View>
+            </Pressable>
+          </Cartao>
+        );
+      })}
     </View>
   );
 }

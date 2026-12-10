@@ -80,16 +80,9 @@
           "romaji": "Ore dake Level Up na Ken",
           "native": "나 혼자만 레벨업"
         },
-        "synonyms": [
-          "Only I Level Up",
-          "Solo Leveling"
-        ],
+        "synonyms": ["Only I Level Up", "Solo Leveling"],
         "description": "Dez anos atrás ~!o protagonista morre!~ apareceram os portais.<br>Fim.",
-        "genres": [
-          "Action",
-          "Adventure",
-          "Fantasy"
-        ],
+        "genres": ["Action", "Adventure", "Fantasy"],
         "seasonYear": 2018,
         "startDate": {
           "year": 2016
@@ -107,17 +100,9 @@
       "saida": {
         "fonte": "anilist",
         "titulo": "Solo Leveling",
-        "altTitles": [
-          "Ore dake Level Up na Ken",
-          "나 혼자만 레벨업",
-          "Only I Level Up"
-        ],
+        "altTitles": ["Ore dake Level Up na Ken", "나 혼자만 레벨업", "Only I Level Up"],
         "sinopse": "Dez anos atrás apareceram os portais.\nFim.",
-        "generos": [
-          "Action",
-          "Adventure",
-          "Fantasy"
-        ],
+        "generos": ["Action", "Adventure", "Fantasy"],
         "ano": 2018,
         "temporada": "SUMMER",
         "adulto": false,
@@ -158,16 +143,9 @@
           "romaji": "Ore dake Level Up na Ken",
           "native": "나 혼자만 레벨업"
         },
-        "synonyms": [
-          "Only I Level Up",
-          "Solo Leveling"
-        ],
+        "synonyms": ["Only I Level Up", "Solo Leveling"],
         "description": "Dez anos atrás ~!o protagonista morre!~ apareceram os portais.<br>Fim.",
-        "genres": [
-          "Action",
-          "Adventure",
-          "Fantasy"
-        ],
+        "genres": ["Action", "Adventure", "Fantasy"],
         "seasonYear": 2018,
         "startDate": {
           "year": 2016
@@ -185,17 +163,9 @@
       "saida": {
         "fonte": "anilist",
         "titulo": "Solo Leveling",
-        "altTitles": [
-          "Ore dake Level Up na Ken",
-          "나 혼자만 레벨업",
-          "Only I Level Up"
-        ],
+        "altTitles": ["Ore dake Level Up na Ken", "나 혼자만 레벨업", "Only I Level Up"],
         "sinopse": "Dez anos atrás apareceram os portais.\nFim.",
-        "generos": [
-          "Action",
-          "Adventure",
-          "Fantasy"
-        ],
+        "generos": ["Action", "Adventure", "Fantasy"],
         "ano": 2018,
         "temporada": "SUMMER",
         "adulto": true,
@@ -249,9 +219,7 @@
         "capa": "https://uploads.mangadex.org/covers/a/b.jpg",
         "ano": null,
         "sinopse": "",
-        "generos": [
-          "Ação"
-        ],
+        "generos": ["Ação"],
         "altTitles": [],
         "adulto": false,
         "ids": {
@@ -259,10 +227,7 @@
           "anilist": "105398"
         }
       },
-      "saida": [
-        "anilist:105398",
-        "mangadex:md-1"
-      ]
+      "saida": ["anilist:105398", "mangadex:md-1"]
     },
     {
       "nome": "com ids e porTitulo",
@@ -275,9 +240,7 @@
         "capa": "https://uploads.mangadex.org/covers/a/b.jpg",
         "ano": null,
         "sinopse": "",
-        "generos": [
-          "Ação"
-        ],
+        "generos": ["Ação"],
         "altTitles": [],
         "adulto": false,
         "ids": {
@@ -285,11 +248,7 @@
           "anilist": "105398"
         }
       },
-      "saida": [
-        "anilist:105398",
-        "mangadex:md-1",
-        "t:solo leveling"
-      ]
+      "saida": ["anilist:105398", "mangadex:md-1", "t:solo leveling"]
     },
     {
       "nome": "sem id",
@@ -307,9 +266,7 @@
         "adulto": false,
         "ids": {}
       },
-      "saida": [
-        "t:duna"
-      ]
+      "saida": ["t:duna"]
     },
     {
       "nome": "título só em coreano",
@@ -345,9 +302,7 @@
             "capa": "https://uploads.mangadex.org/covers/a/b.jpg",
             "ano": null,
             "sinopse": "",
-            "generos": [
-              "Ação"
-            ],
+            "generos": ["Ação"],
             "altTitles": [],
             "adulto": false,
             "ids": {
@@ -365,11 +320,7 @@
             "capa": "https://s4.anilist.co/x.jpg",
             "ano": 2018,
             "sinopse": "Dez anos atrás.",
-            "generos": [
-              "Ação",
-              "Aventura",
-              "Fantasia"
-            ],
+            "generos": ["Ação", "Aventura", "Fantasia"],
             "altTitles": [],
             "adulto": false,
             "ids": {
@@ -388,11 +339,7 @@
           "capa": "https://s4.anilist.co/x.jpg",
           "ano": 2018,
           "sinopse": "Dez anos atrás.",
-          "generos": [
-            "Ação",
-            "Aventura",
-            "Fantasia"
-          ],
+          "generos": ["Ação", "Aventura", "Fantasia"],
           "altTitles": [],
           "adulto": false,
           "ids": {
@@ -434,11 +381,7 @@
             "capa": "https://s4.anilist.co/x.jpg",
             "ano": 2018,
             "sinopse": "Dez anos atrás.",
-            "generos": [
-              "Ação",
-              "Aventura",
-              "Fantasia"
-            ],
+            "generos": ["Ação", "Aventura", "Fantasia"],
             "altTitles": [],
             "adulto": false,
             "ids": {
@@ -457,11 +400,7 @@
           "capa": "https://s4.anilist.co/x.jpg",
           "ano": 2018,
           "sinopse": "Dez anos atrás.",
-          "generos": [
-            "Ação",
-            "Aventura",
-            "Fantasia"
-          ],
+          "generos": ["Ação", "Aventura", "Fantasia"],
           "altTitles": [],
           "adulto": false,
           "ids": {
@@ -503,11 +442,7 @@
             "capa": "https://s4.anilist.co/x.jpg",
             "ano": 2018,
             "sinopse": "Dez anos atrás.",
-            "generos": [
-              "Ação",
-              "Aventura",
-              "Fantasia"
-            ],
+            "generos": ["Ação", "Aventura", "Fantasia"],
             "altTitles": [],
             "adulto": false,
             "ids": {
@@ -541,11 +476,7 @@
           "capa": "https://s4.anilist.co/x.jpg",
           "ano": 2018,
           "sinopse": "Dez anos atrás.",
-          "generos": [
-            "Ação",
-            "Aventura",
-            "Fantasia"
-          ],
+          "generos": ["Ação", "Aventura", "Fantasia"],
           "altTitles": [],
           "adulto": false,
           "ids": {
@@ -569,9 +500,7 @@
             "capa": "https://uploads.mangadex.org/covers/a/b.jpg",
             "ano": null,
             "sinopse": "",
-            "generos": [
-              "Ação"
-            ],
+            "generos": ["Ação"],
             "altTitles": [],
             "adulto": false,
             "ids": {
@@ -607,9 +536,7 @@
           "capa": "https://uploads.mangadex.org/covers/a/b.jpg",
           "ano": null,
           "sinopse": "",
-          "generos": [
-            "Ação"
-          ],
+          "generos": ["Ação"],
           "altTitles": [],
           "adulto": false,
           "ids": {
@@ -648,9 +575,7 @@
             "capa": "https://uploads.mangadex.org/covers/a/b.jpg",
             "ano": null,
             "sinopse": "",
-            "generos": [
-              "Ação"
-            ],
+            "generos": ["Ação"],
             "altTitles": [],
             "adulto": false,
             "ids": {
@@ -686,9 +611,7 @@
           "capa": "https://uploads.mangadex.org/covers/a/b.jpg",
           "ano": null,
           "sinopse": "",
-          "generos": [
-            "Ação"
-          ],
+          "generos": ["Ação"],
           "altTitles": [],
           "adulto": false,
           "ids": {
@@ -702,10 +625,7 @@
       "nome": "lista vazia e nula não estouram",
       "porTitulo": false,
       "limite": 5,
-      "listas": [
-        [],
-        null
-      ],
+      "listas": [[], null],
       "saida": []
     },
     {

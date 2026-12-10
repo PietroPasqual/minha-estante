@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { StyleSheet, Text, type ViewStyle } from "react-native";
+import { StyleSheet, Text, type TextStyle, type ViewStyle } from "react-native";
 import type { ReactTestInstance } from "react-test-renderer";
 
 import {
@@ -9,11 +9,11 @@ import {
   CartaoDoDiario,
   CartaoLendoAgora,
 } from "@/componentes/BlocosDoPerfil";
-import { CaixaDeAtividade, CartaoDoPerfil } from "@/componentes/CartoesDoPerfil";
+import { CaixaDeAtividade, CaixaDeNumero, CartaoDoPerfil } from "@/componentes/CartoesDoPerfil";
 import { IconeChama } from "@/componentes/Icones";
 import { ProvedorDeTema } from "@/design/tema";
 import { tom } from "@/design/tom";
-import { temaPara } from "@/design/tokens";
+import { familias, temaPara } from "@/design/tokens";
 import { dataDoPerfil, dataEHoraDoPerfil } from "@/nucleo/datasDoPerfil";
 import { TAG_ARQUIVO } from "@/nucleo/filtros";
 import { TIPOS_ANIME, TIPOS_MANGA, agruparStats } from "@/nucleo/statsPerfil";
@@ -67,7 +67,7 @@ const obra = (i: number, campos: Partial<Obra> = {}): Obra => ({
 
 describe("o cartão do Perfil", () => {
   // O cartão do Steely (ADR 0062): no lugar da alça torta, o nome do bloco
-  // em rótulo miúdo em cima do título. Com título, o rótulo é enfeite e sai
+  // em rótulo em cima do título, com 13 e sem caixa alta (ADR 0083). Com título, o rótulo é enfeite e sai
   // do leitor de tela — o título já diz o que o bloco é.
   it("com título, o nome do bloco é rótulo, e só o título é lido", () => {
     comTema(
@@ -77,7 +77,8 @@ describe("o cartão do Perfil", () => {
     );
     expect(screen.queryByText("Diário")).toBeNull();
     const rotulo = screen.getByText("Diário", { includeHiddenElements: true });
-    expect(estilo(rotulo)).toMatchObject({ textTransform: "uppercase", color: cor.muted });
+    expect(estilo(rotulo)).toMatchObject({ fontSize: 13, color: cor.muted });
+    expect((estilo(rotulo) as TextStyle).textTransform).toBeUndefined();
     const titulo = screen.getByRole("header", { name: "O que você andou lendo" });
     expect(estilo(titulo)).toMatchObject({ color: cor.ink });
     expect(estilo(titulo)).not.toHaveProperty("textShadowColor");
@@ -131,14 +132,14 @@ describe("o cartão do Perfil", () => {
     });
   });
 
-  it("sem identidade, a borda é a do site: 2, na tinta (ADR 0066)", () => {
+  it("sem identidade, a borda é a do cartão que só informa: 1, no contorno (ADR 0078)", () => {
     comTema(
       <CartaoDoPerfil alca="Agora">
         <Text>corpo</Text>
       </CartaoDoPerfil>
     );
     expect(estilo(screen.getByText("Agora"))).toMatchObject({ color: cor.muted });
-    expect(caixaDoCartao("Agora")).toMatchObject({ borderWidth: 2, borderColor: cor.ink });
+    expect(caixaDoCartao("Agora")).toMatchObject({ borderWidth: 1, borderColor: cor.contorno });
   });
 
   it("a caixinha do topo diz o rótulo e o valor de uma vez", () => {
@@ -454,5 +455,64 @@ describe("as favoritas", () => {
     expect(
       screen.getByText("Toque na ★ de qualquer obra da sua estante para ela aparecer aqui.")
     ).toBeTruthy();
+  });
+});
+
+describe("dentro dos cartões do Perfil, nada mais grosso que a borda deles (ADR 0078)", () => {
+  it("a barra do Lendo agora não tem contorno, e a trilha se vê no cartão", () => {
+    comTema(<CartaoLendoAgora obra={obra(1, { status: "lendo", chapter: 7, lastChapter: 28 })} />);
+    const barra = estilo(screen.getByRole("progressbar", { name: "Progresso" }));
+    expect(barra.borderWidth).toBeUndefined();
+    expect(barra.backgroundColor).toBe(cor.surface2);
+  });
+
+  it("a barra dos status não tem contorno, e a linha da releitura é fina", () => {
+    comTema(
+      <CartaoDeNumeros
+        titulo="Anime"
+        tipoRef="anime"
+        dados={agruparStats(
+          [obra(1, { tipo: "anime", status: "finalizado", releituras: ["2026-01-01T00:00:00Z"] })],
+          TIPOS_ANIME
+        )}
+      />
+    );
+    expect(
+      estilo(screen.getByLabelText(/^Distribuição de status de Anime/)).borderWidth
+    ).toBeUndefined();
+    let linha: ReactTestInstance | null = screen.getByText(/^↺ Reviu/);
+    while (linha && estilo(linha).borderTopWidth === undefined) linha = linha.parent;
+    expect(estilo(linha)).toMatchObject({
+      borderTopWidth: 1,
+      borderStyle: "dashed",
+      borderColor: cor.contorno,
+    });
+  });
+
+  it("a caixa do bloco vazio é tracejada e fina", () => {
+    comTema(
+      <CartaoDeNumeros
+        titulo="Mangá & livros"
+        tipoRef="manga"
+        dados={agruparStats([], TIPOS_MANGA)}
+      />
+    );
+    let caixa: ReactTestInstance | null = screen.getByText("Nada por aqui ainda.");
+    while (caixa && estilo(caixa).borderWidth === undefined) caixa = caixa.parent;
+    expect(estilo(caixa)).toMatchObject({
+      borderWidth: 1,
+      borderStyle: "dashed",
+      borderColor: cor.contorno,
+    });
+  });
+});
+
+describe("uma fonte para cada papel no Perfil (ADR 0083)", () => {
+  it("o número da caixa é Archivo, e o rótulo tem 13, sem caixa alta", () => {
+    comTema(<CaixaDeNumero rotulo="Lidas" valor="42" />);
+    expect(estilo(screen.getByText("42"))).toMatchObject({ fontFamily: familias.corpoExtrabold });
+    const rotulo = estilo(screen.getByText("Lidas"));
+    expect(rotulo).toMatchObject({ fontSize: 13 });
+    expect((rotulo as TextStyle).textTransform).toBeUndefined();
   });
 });

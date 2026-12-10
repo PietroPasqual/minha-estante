@@ -1,6 +1,9 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { StyleSheet, type ViewStyle } from "react-native";
 
+import { Esqueleto } from "@/componentes/Esqueleto";
 import { ProvedorDeTema } from "@/design/tema";
+import { borda, cores } from "@/design/tokens";
 import { TAG_ARQUIVO } from "@/nucleo/filtros";
 import { avisarEstante } from "@/recursos/estante/avisos";
 import type { Leitura } from "@/nucleo/streak";
@@ -264,6 +267,31 @@ describe("o status e o Personalizar", () => {
     expect(screen.queryByLabelText(/^Status: /)).toBeNull();
   });
 
+  it("o status fica numa caixinha com a faixa vermelha à esquerda", async () => {
+    mockLinha = {
+      ...LINHA,
+      status_emoji: "📖",
+      status_texto: "lendo Berserk",
+      status_expira_em: null,
+    };
+    await montar();
+    expect(StyleSheet.flatten(screen.getByTestId("status-do-perfil").props.style)).toMatchObject({
+      borderLeftWidth: borda.enfase,
+      borderLeftColor: cores.claro.red,
+      backgroundColor: cores.claro.surface2,
+    });
+  });
+
+  it("enquanto carrega, o esqueleto do Perfil, com o nome Carregando", async () => {
+    render(
+      <ProvedorDeTema>
+        <Perfil />
+      </ProvedorDeTema>
+    );
+    expect(screen.getByLabelText("Carregando").findAllByType(Esqueleto).length).toBeGreaterThan(3);
+    await waitFor(() => sumiu(screen.queryByLabelText("Carregando")));
+  });
+
   it("o botão Personalizar leva à tela da moldura, das cores e do status", async () => {
     await montar();
     fireEvent.press(screen.getByRole("button", { name: "Personalizar" }));
@@ -291,6 +319,7 @@ describe("o nível", () => {
     expect(screen.getByTestId("barra-do-nivel").props.style).toEqual(
       expect.objectContaining({ width: "19%" })
     );
+    expect(StyleSheet.flatten(barra.props.style as ViewStyle).borderWidth).toBeUndefined();
     expect(screen.queryByText(/última conexão/)).toBeNull();
   });
 
@@ -790,7 +819,9 @@ describe("o Perfil do site", () => {
     ];
     await montar();
     expect(await screen.findByRole("header", { name: "Vendo agora" })).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "Abrir Frieren, Anime, Episódio 3 de 12" }));
+    const abrir = screen.getByRole("button", { name: "Abrir Frieren, Anime, Episódio 3 de 12" });
+    expect(within(abrir).getByText("→")).toBeTruthy();
+    fireEvent.press(abrir);
     expect(mockPush).toHaveBeenCalledWith("/obra/o1");
   });
 

@@ -37,8 +37,8 @@ export function CartaoDoPerfil({
   return (
     <View
       style={{
-        borderWidth: borda.padrao,
-        borderColor: identidade ? tom(cor.red, 0.35) : cor.ink,
+        borderWidth: identidade ? borda.padrao : borda.fina,
+        borderColor: identidade ? tom(cor.red, 0.35) : cor.contorno,
         borderRadius: raio.grande,
         backgroundColor: cor.surface,
         padding: 18,
@@ -53,10 +53,8 @@ export function CartaoDoPerfil({
             accessibilityRole={titulo ? undefined : "header"}
             style={{
               fontFamily: familias.corpoBold,
-              fontSize: 11,
-              lineHeight: 14,
-              letterSpacing: 0.6,
-              textTransform: "uppercase",
+              fontSize: 13,
+              lineHeight: 18,
               color: identidade ? cor.red : cor.muted,
             }}
           >
@@ -181,9 +179,7 @@ export function CaixaDeAtividade({ rotulo, valor }: { rotulo: string; valor: str
       <Text
         style={{
           fontFamily: familias.corpoBold,
-          fontSize: 11,
-          letterSpacing: 0.6,
-          textTransform: "uppercase",
+          fontSize: 13,
           color: cor.muted,
         }}
       >
@@ -213,13 +209,13 @@ export function CaixaDeNumero({ rotulo, valor }: { rotulo: string; valor: string
         gap: 4,
       }}
     >
-      <Text style={{ fontFamily: familias.display, fontSize: 22, color: cor.ink }}>{valor}</Text>
+      <Text style={{ fontFamily: familias.corpoExtrabold, fontSize: 22, color: cor.ink }}>
+        {valor}
+      </Text>
       <Text
         style={{
           fontFamily: familias.corpoBold,
-          fontSize: 11,
-          letterSpacing: 0.4,
-          textTransform: "uppercase",
+          fontSize: 13,
           color: cor.muted,
         }}
       >
@@ -235,9 +231,9 @@ export function VazioDoPerfil({ children }: { children: string }) {
   return (
     <View
       style={{
-        borderWidth: borda.padrao,
+        borderWidth: borda.fina,
         borderStyle: "dashed",
-        borderColor: cor.ink,
+        borderColor: cor.contorno,
         borderRadius: raio.medio,
         paddingVertical: 18,
         paddingHorizontal: 14,

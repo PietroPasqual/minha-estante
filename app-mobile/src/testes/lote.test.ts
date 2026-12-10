@@ -183,6 +183,56 @@ describe("arquivar as marcadas", () => {
   });
 });
 
+describe("pasta e #tag nas marcadas", () => {
+  it("a pasta vai para todas, e a que já estava lá não grava", async () => {
+    await repo.receberDoServidor(ANA, [
+      doServidor(A),
+      doServidor(B, { serie: "Fate" }),
+      doServidor(C),
+    ]);
+    expect(await repo.pastaEmLote(ANA, [A, B, C], "Fate")).toEqual({ mudadas: 2 });
+    expect((await repo.porId(ANA, A))?.serie).toBe("Fate");
+    expect(await updates()).toEqual([
+      { id: A, campos: { serie: "Fate" } },
+      { id: C, campos: { serie: "Fate" } },
+    ]);
+  });
+
+  it("pasta nula tira as obras da pasta", async () => {
+    await repo.receberDoServidor(ANA, [doServidor(A, { serie: "Fate" }), doServidor(B)]);
+    expect(await repo.pastaEmLote(ANA, [A, B], null)).toEqual({ mudadas: 1 });
+    expect((await repo.porId(ANA, A))?.serie).toBeNull();
+  });
+
+  it("a tag SOMA à lista de cada obra; quem já tem não muda", async () => {
+    await repo.receberDoServidor(ANA, [
+      doServidor(A, { tags: ["dark"] }),
+      doServidor(B, { tags: ["Drama"] }),
+      doServidor(C),
+    ]);
+    expect(await repo.etiquetarEmLote(ANA, [A, B, C, "sumiu"], "drama")).toEqual({
+      etiquetadas: 2,
+      jaTinham: 1,
+      cheias: 0,
+    });
+    expect(await updates()).toEqual([
+      { id: A, campos: { tags: ["dark", "drama"] } },
+      { id: C, campos: { tags: ["drama"] } },
+    ]);
+  });
+
+  it("obra com as 30 tags não recebe a 31ª, e é contada", async () => {
+    const trinta = Array.from({ length: 30 }, (_, i) => `t${i}`);
+    await repo.receberDoServidor(ANA, [doServidor(A, { tags: trinta }), doServidor(B)]);
+    expect(await repo.etiquetarEmLote(ANA, [A, B], "nova")).toEqual({
+      etiquetadas: 1,
+      jaTinham: 0,
+      cheias: 1,
+    });
+    expect((await updates()).map((u) => u.id)).toEqual([B]);
+  });
+});
+
 describe("a pasta é editável", () => {
   it("apara, e sobe como `serie`", async () => {
     await repo.receberDoServidor(ANA, [doServidor(A)]);

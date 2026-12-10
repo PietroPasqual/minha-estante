@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { IconLivroAberto } from "../../components/Icons";
+import { capTravado } from "../../lib/releitura";
 import { useStore } from "../../store/useStore";
 import BotaoJanelinha from "./BotaoJanelinha";
 import ConteudoSessao from "./ConteudoSessao";
@@ -29,6 +30,7 @@ function PainelFlutuante({ obra, agora }) {
   const voltarParaLeitura = useStore((s) => s.voltarParaLeitura);
   const pedirEncerrar = useStore((s) => s.pedirEncerrarSessao);
   const sessao = useStore((s) => s.sessaoLeitura);
+  const mudarCap = useStore((s) => s.mudarCap);
   const caixa = useRef(null);
   const arraste = useRef(null);
   const [posicao, setPosicao] = useState({ x: painel.x, y: painel.y });
@@ -124,6 +126,40 @@ function PainelFlutuante({ obra, agora }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [painel.minimizado]);
 
+  // ---------- e quando o painel cresce depois de medido ----------
+  // A medida de cima acontece quando o componente monta — e, enquanto a
+  // obra não chega do servidor, o painel nem está na tela (ele devolve
+  // `null`), então a conta usava o palpite de 150px. O painel de verdade
+  // tem a capa da obra e passa disso: no celular, ele nascia rente ao `+`
+  // e terminava POR CIMA dele. O mesmo valia para a linha da meta que
+  // aparece depois, e para o painel que sai de minimizado (a medida pegava
+  // a bolinha de 58px, no começo da transição de tamanho).
+  //
+  // O observador refaz o aperto contra os limites a cada mudança de
+  // tamanho, e dispara uma vez assim que o painel aparece. Ele só APERTA:
+  // painel que não encosta em nada fica onde está, e o que a pessoa está
+  // arrastando é deixado em paz — o `mover` já aperta a cada passo.
+  const visivel = Boolean(sessao) && !(sessao?.obraId && !obra);
+  useEffect(() => {
+    const alvo = caixa.current;
+    if (!visivel || !alvo || typeof ResizeObserver !== "function") return undefined;
+    const observador = new ResizeObserver(() => {
+      if (arraste.current) return;
+      const { x, y } = posicaoAtual.current;
+      if (x === null || x === undefined || y === null || y === undefined) return;
+      const segura = limitar(x, y);
+      if (segura.x === x && segura.y === y) return;
+      posicaoAtual.current = segura;
+      setPosicao(segura);
+      atualizarPainel(segura);
+    });
+    observador.observe(alvo);
+    return () => observador.disconnect();
+    // `limitar` lê o tamanho pelo `ref`, e não por estado: a versão da
+    // primeira montagem mede o mesmo que a de agora.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visivel]);
+
   const iniciarArraste = (e) => {
     if (e.button !== 0 && e.pointerType === "mouse") return;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -161,13 +197,33 @@ function PainelFlutuante({ obra, agora }) {
     atualizarPainel(nova);
   };
 
+  // ---------- o "+1" também no teclado ----------
+  // Com o foco DENTRO do painel, "+" ou "↑" marcam um capítulo — quem lê
+  // numa aba ao lado e volta com o teclado não precisa mirar o botão.
+  // As setas do botão de mover são dele (ele as consome antes, com
+  // `preventDefault`), e campo de texto não existe aqui, mas a guarda
+  // fica: tecla com dono não vira capítulo.
+  const noTeclado = (e) => {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key !== "+" && e.key !== "ArrowUp") return;
+    if (e.target?.closest?.("input, textarea, select")) return;
+    if (!obra || capTravado(obra) || painel.minimizado) return;
+    e.preventDefault();
+    mudarCap(obra.id, 1);
+  };
+
   if (!sessao || (sessao.obraId && !obra)) return null;
   return (
+    // O `onKeyDown` só escuta o que sobe dos botões de dentro: o painel em
+    // si não é focável nem clicável, e por isso a regra de "elemento
+    // estático com interação" não se aplica a ele.
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <aside
       ref={caixa}
       className={`sessao-painel ${painel.minimizado ? "minimizado" : ""}`}
       style={{ left: posicao.x ?? 16, top: posicao.y ?? 16 }}
       aria-label="Sessão de leitura em andamento"
+      onKeyDown={noTeclado}
     >
       <button
         type="button"

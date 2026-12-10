@@ -1,0 +1,618 @@
+{
+  "gerado_de": "app-react/src/lib/ritmoDaSessao.js",
+  "gerado_em": "2026-12-09",
+  "ritmos": [
+    {
+      "minutos": 24,
+      "antes": 29,
+      "depois": 33,
+      "total": 300,
+      "unidadeLonga": "Capítulo",
+      "frase": "≈ 6 min por capítulo — nesse ritmo, o fim fica a ~27 h"
+    },
+    {
+      "minutos": 24,
+      "antes": 29,
+      "depois": 33,
+      "total": 0,
+      "unidadeLonga": "Capítulo",
+      "frase": "≈ 6 min por capítulo"
+    },
+    {
+      "minutos": 24,
+      "antes": 29,
+      "depois": 33,
+      "total": null,
+      "unidadeLonga": "Capítulo",
+      "frase": "≈ 6 min por capítulo"
+    },
+    {
+      "minutos": 24,
+      "antes": 29,
+      "depois": 33,
+      "total": 33,
+      "unidadeLonga": "Capítulo",
+      "frase": "≈ 6 min por capítulo"
+    },
+    {
+      "minutos": 24,
+      "antes": 29,
+      "depois": 33,
+      "total": 30,
+      "unidadeLonga": "Capítulo",
+      "frase": "≈ 6 min por capítulo"
+    },
+    {
+      "minutos": 10,
+      "antes": 1,
+      "depois": 5,
+      "total": 8,
+      "unidadeLonga": "Episódio",
+      "frase": "≈ 2,5 min por episódio — nesse ritmo, o fim fica a 8 min"
+    },
+    {
+      "minutos": 3,
+      "antes": 10,
+      "depois": 13,
+      "total": 14,
+      "unidadeLonga": "Capítulo",
+      "frase": "≈ 1 min por capítulo — nesse ritmo, o fim fica a 1 min"
+    },
+    {
+      "minutos": 1,
+      "antes": 0,
+      "depois": 120,
+      "total": 121,
+      "unidadeLonga": "Página",
+      "frase": "≈ 0 min por página — nesse ritmo, o fim fica a 1 min"
+    },
+    {
+      "minutos": 90,
+      "antes": 0,
+      "depois": 3,
+      "total": 10,
+      "unidadeLonga": "Capítulo",
+      "frase": "≈ 30 min por capítulo — nesse ritmo, o fim fica a ~4 h"
+    },
+    {
+      "minutos": 31,
+      "antes": 29,
+      "depois": 34,
+      "total": 340,
+      "unidadeLonga": "Capítulo",
+      "frase": "≈ 6,2 min por capítulo — nesse ritmo, o fim fica a ~32 h"
+    },
+    {
+      "minutos": 0,
+      "antes": 29,
+      "depois": 33,
+      "total": 300,
+      "unidadeLonga": "Capítulo",
+      "frase": null
+    },
+    {
+      "minutos": -5,
+      "antes": 29,
+      "depois": 33,
+      "total": 300,
+      "unidadeLonga": "Capítulo",
+      "frase": null
+    },
+    {
+      "minutos": 24,
+      "antes": 33,
+      "depois": 33,
+      "total": 300,
+      "unidadeLonga": "Capítulo",
+      "frase": null
+    },
+    {
+      "minutos": 24,
+      "antes": 33,
+      "depois": 29,
+      "total": 300,
+      "unidadeLonga": "Capítulo",
+      "frase": null
+    },
+    {
+      "minutos": 24,
+      "antes": "29",
+      "depois": "33",
+      "total": "300",
+      "unidadeLonga": "Capítulo",
+      "frase": "≈ 6 min por capítulo — nesse ritmo, o fim fica a ~27 h"
+    },
+    {
+      "minutos": 24,
+      "antes": "x",
+      "depois": 33,
+      "total": 300,
+      "unidadeLonga": "Capítulo",
+      "frase": null
+    },
+    {
+      "minutos": 7,
+      "antes": 0,
+      "depois": 0.5,
+      "total": 2,
+      "unidadeLonga": "Volume",
+      "frase": "≈ 14 min por volume — nesse ritmo, o fim fica a 21 min"
+    }
+  ],
+  "resumos": [
+    {
+      "minutos": 24,
+      "antes": 29,
+      "depois": 33,
+      "total": 300,
+      "unidade": "cap.",
+      "unidadeLonga": "Capítulo",
+      "frase": "+4 cap. · 24 min · ≈ 6 min por capítulo — nesse ritmo, o fim fica a ~27 h"
+    },
+    {
+      "minutos": 24.9,
+      "antes": 29,
+      "depois": 33,
+      "total": 300,
+      "unidade": "cap.",
+      "unidadeLonga": "Capítulo",
+      "frase": "+4 cap. · 24 min · ≈ 6 min por capítulo — nesse ritmo, o fim fica a ~27 h"
+    },
+    {
+      "minutos": 0.6,
+      "antes": 29,
+      "depois": 30,
+      "total": 300,
+      "unidade": "cap.",
+      "unidadeLonga": "Capítulo",
+      "frase": "+1 cap. · menos de 1 min"
+    },
+    {
+      "minutos": 0,
+      "antes": 29,
+      "depois": 30,
+      "total": 300,
+      "unidade": "cap.",
+      "unidadeLonga": "Capítulo",
+      "frase": "+1 cap. · menos de 1 min"
+    },
+    {
+      "minutos": 10,
+      "antes": 0,
+      "depois": 0.5,
+      "total": null,
+      "unidade": "cap.",
+      "unidadeLonga": "Capítulo",
+      "frase": "+0.5 cap. · 10 min · ≈ 20 min por capítulo"
+    },
+    {
+      "minutos": 10,
+      "antes": 0,
+      "depois": 0.333,
+      "total": null,
+      "unidade": "vol.",
+      "unidadeLonga": "Volume",
+      "frase": "+0.33 vol. · 10 min · ≈ 30 min por volume"
+    },
+    {
+      "minutos": 45,
+      "antes": 100,
+      "depois": 150,
+      "total": 320,
+      "unidade": "pág.",
+      "unidadeLonga": "Página",
+      "frase": "+50 pág. · 45 min · ≈ 0,9 min por página — nesse ritmo, o fim fica a ~3 h"
+    },
+    {
+      "minutos": 12,
+      "antes": 3,
+      "depois": 4,
+      "total": 12,
+      "unidade": "ep.",
+      "unidadeLonga": "Episódio",
+      "frase": "+1 ep. · 12 min · ≈ 12 min por episódio — nesse ritmo, o fim fica a ~2 h"
+    },
+    {
+      "minutos": 30,
+      "antes": 10,
+      "depois": 10,
+      "total": 300,
+      "unidade": "cap.",
+      "unidadeLonga": "Capítulo",
+      "frase": null
+    },
+    {
+      "minutos": 30,
+      "antes": 12,
+      "depois": 10,
+      "total": 300,
+      "unidade": "cap.",
+      "unidadeLonga": "Capítulo",
+      "frase": null
+    },
+    {
+      "minutos": "15",
+      "antes": 1,
+      "depois": 2,
+      "total": 3,
+      "unidade": "cap.",
+      "unidadeLonga": "Capítulo",
+      "frase": "+1 cap. · 15 min · ≈ 15 min por capítulo — nesse ritmo, o fim fica a 15 min"
+    },
+    {
+      "minutos": null,
+      "antes": 1,
+      "depois": 2,
+      "total": 3,
+      "unidade": "cap.",
+      "unidadeLonga": "Capítulo",
+      "frase": "+1 cap. · menos de 1 min"
+    },
+    {
+      "minutos": "abc",
+      "antes": 1,
+      "depois": 2,
+      "total": 3,
+      "unidade": "cap.",
+      "unidadeLonga": "Capítulo",
+      "frase": "+1 cap. · menos de 1 min"
+    }
+  ],
+  "tipos": [
+    {
+      "tipo": "manga",
+      "salto": 5,
+      "metas": [
+        3,
+        5,
+        10
+      ]
+    },
+    {
+      "tipo": "serie",
+      "salto": 5,
+      "metas": [
+        3,
+        5,
+        10
+      ]
+    },
+    {
+      "tipo": "dorama",
+      "salto": 5,
+      "metas": [
+        3,
+        5,
+        10
+      ]
+    },
+    {
+      "tipo": "anime",
+      "salto": 5,
+      "metas": [
+        3,
+        5,
+        10
+      ]
+    },
+    {
+      "tipo": "filme",
+      "salto": 10,
+      "metas": [
+        15,
+        30,
+        60
+      ]
+    },
+    {
+      "tipo": "livro",
+      "salto": 10,
+      "metas": [
+        10,
+        25,
+        50
+      ]
+    },
+    {
+      "tipo": "manhwa",
+      "salto": 5,
+      "metas": [
+        3,
+        5,
+        10
+      ]
+    },
+    {
+      "tipo": "",
+      "salto": 5,
+      "metas": [
+        3,
+        5,
+        10
+      ]
+    },
+    {
+      "tipo": null,
+      "salto": 5,
+      "metas": [
+        3,
+        5,
+        10
+      ]
+    }
+  ],
+  "progressos": [
+    {
+      "feito": 2,
+      "meta": 5,
+      "progresso": {
+        "feito": 2,
+        "meta": 5,
+        "fracao": 0.4,
+        "batida": false
+      }
+    },
+    {
+      "feito": 0,
+      "meta": 5,
+      "progresso": {
+        "feito": 0,
+        "meta": 5,
+        "fracao": 0,
+        "batida": false
+      }
+    },
+    {
+      "feito": 5,
+      "meta": 5,
+      "progresso": {
+        "feito": 5,
+        "meta": 5,
+        "fracao": 1,
+        "batida": true
+      }
+    },
+    {
+      "feito": 7,
+      "meta": 5,
+      "progresso": {
+        "feito": 7,
+        "meta": 5,
+        "fracao": 1,
+        "batida": true
+      }
+    },
+    {
+      "feito": -1,
+      "meta": 5,
+      "progresso": {
+        "feito": 0,
+        "meta": 5,
+        "fracao": 0,
+        "batida": false
+      }
+    },
+    {
+      "feito": null,
+      "meta": 5,
+      "progresso": {
+        "feito": 0,
+        "meta": 5,
+        "fracao": 0,
+        "batida": false
+      }
+    },
+    {
+      "feito": "3",
+      "meta": "10",
+      "progresso": {
+        "feito": 3,
+        "meta": 10,
+        "fracao": 0.3,
+        "batida": false
+      }
+    },
+    {
+      "feito": 1,
+      "meta": 0,
+      "progresso": null
+    },
+    {
+      "feito": 1,
+      "meta": -5,
+      "progresso": null
+    },
+    {
+      "feito": 1,
+      "meta": null,
+      "progresso": null
+    },
+    {
+      "feito": 1,
+      "meta": "abc",
+      "progresso": null
+    },
+    {
+      "feito": 0.5,
+      "meta": 3,
+      "progresso": {
+        "feito": 0.5,
+        "meta": 3,
+        "fracao": 0.16666666666666666,
+        "batida": false
+      }
+    }
+  ],
+  "curtos": [
+    {
+      "minutos": 31,
+      "lidos": 5,
+      "unidade": "cap.",
+      "ritmo": "≈ 6,2 min/cap"
+    },
+    {
+      "minutos": 45,
+      "lidos": 3,
+      "unidade": "ep.",
+      "ritmo": "≈ 15 min/ep"
+    },
+    {
+      "minutos": 20,
+      "lidos": 40,
+      "unidade": "pág.",
+      "ritmo": "≈ 0,5 min/pág"
+    },
+    {
+      "minutos": 10,
+      "lidos": 1,
+      "unidade": "cap.",
+      "ritmo": "≈ 10 min/cap"
+    },
+    {
+      "minutos": 9,
+      "lidos": 1,
+      "unidade": "cap.",
+      "ritmo": "≈ 9 min/cap"
+    },
+    {
+      "minutos": 7,
+      "lidos": 3,
+      "unidade": "vol.",
+      "ritmo": "≈ 2,3 min/vol"
+    },
+    {
+      "minutos": 0,
+      "lidos": 5,
+      "unidade": "cap.",
+      "ritmo": null
+    },
+    {
+      "minutos": 31,
+      "lidos": 0,
+      "unidade": "cap.",
+      "ritmo": null
+    },
+    {
+      "minutos": 31,
+      "lidos": -2,
+      "unidade": "cap.",
+      "ritmo": null
+    },
+    {
+      "minutos": 90,
+      "lidos": 30,
+      "unidade": "min",
+      "ritmo": null
+    },
+    {
+      "minutos": 31,
+      "lidos": 5,
+      "unidade": "",
+      "ritmo": null
+    },
+    {
+      "minutos": 31,
+      "lidos": 5,
+      "unidade": null,
+      "ritmo": null
+    },
+    {
+      "minutos": "31",
+      "lidos": "5",
+      "unidade": "cap.",
+      "ritmo": "≈ 6,2 min/cap"
+    }
+  ],
+  "tempos": [
+    {
+      "ms": 0,
+      "texto": "menos de 1 min"
+    },
+    {
+      "ms": 59999,
+      "texto": "menos de 1 min"
+    },
+    {
+      "ms": 60000,
+      "texto": "1 min"
+    },
+    {
+      "ms": 1867000,
+      "texto": "31 min"
+    },
+    {
+      "ms": 3599999,
+      "texto": "59 min"
+    },
+    {
+      "ms": 3600000,
+      "texto": "1 h"
+    },
+    {
+      "ms": 3900000,
+      "texto": "1 h 05 min"
+    },
+    {
+      "ms": 7500000,
+      "texto": "2 h 05 min"
+    },
+    {
+      "ms": -5,
+      "texto": "menos de 1 min"
+    },
+    {
+      "ms": "abc",
+      "texto": "menos de 1 min"
+    },
+    {
+      "ms": null,
+      "texto": "menos de 1 min"
+    }
+  ],
+  "relogios": [
+    {
+      "ms": 0,
+      "texto": "00:00"
+    },
+    {
+      "ms": 300,
+      "texto": "00:00"
+    },
+    {
+      "ms": 999,
+      "texto": "00:00"
+    },
+    {
+      "ms": 1000,
+      "texto": "00:01"
+    },
+    {
+      "ms": 1122500,
+      "texto": "18:42"
+    },
+    {
+      "ms": 3599999,
+      "texto": "59:59"
+    },
+    {
+      "ms": 3600000,
+      "texto": "01:00:00"
+    },
+    {
+      "ms": 3909000,
+      "texto": "01:05:09"
+    },
+    {
+      "ms": -5,
+      "texto": "00:00"
+    },
+    {
+      "ms": "abc",
+      "texto": "00:00"
+    },
+    {
+      "ms": null,
+      "texto": "00:00"
+    }
+  ]
+}

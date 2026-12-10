@@ -201,10 +201,8 @@ function Secao({ titulo, children }: { titulo: string; children: React.ReactNode
         accessibilityRole="header"
         style={{
           fontFamily: familias.corpoBold,
-          fontSize: tipografia.rotulo.tamanho,
-          letterSpacing: tipografia.rotulo.espacamento,
+          fontSize: tipografia.meta.tamanho,
           color: cor.muted,
-          textTransform: "uppercase",
         }}
       >
         {titulo}

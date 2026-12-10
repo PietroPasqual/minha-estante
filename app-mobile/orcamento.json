@@ -1,21 +1,31 @@
 {
   "teto_export_bytes": {
-    "ios": 5661000,
-    "android": 6928000
+    "ios": 7330000,
+    "android": 8502000
   },
   "regua": "bundle Hermes (.hbc) + assets de cada plataforma, em bytes crus, como o `expo export` os grava — ver scripts/orcamento.js",
-  "medido_em": "2026-12-04",
+  "medido_em": "2026-12-09",
   "medido_export_bytes": {
     "ios": {
-      "bundle": 4574238,
-      "assets": 825202
+      "bundle": 6203520,
+      "assets": 864689
     },
     "android": {
-      "bundle": 4874942,
-      "assets": 1791360
+      "bundle": 6409219,
+      "assets": 1830847
     }
   },
   "por_que_subir_aparece_aqui": "o teto é uma linha visível no diff, e o motivo medido vai junto, como no app-react/orcamento.json",
+  "por_que_subiu_em_09_12": [
+    "O dono aprovou em 09/12 repetir a regra de 02/10, 07/10, 04/12 e 07/12: o medido mais 256 KiB, arredondado para baixo.",
+    "A folga de 07/12 foi gasta nas fases seguintes do Assistindo (ADR 0076: catálogo de episódios, Crunchyroll sem série, títulos provisórios, temporadas separadas), só JavaScript; os assets não mudaram. O #411 (a lista compacta do que já está na estante) passou o teto por iOS 5.124 e Android 7.915 bytes. Medido numa cópia limpa com as variáveis de mentira do CI, na main 814bf6c com o #411: iOS 7.068.209, Android 8.240.066 bytes.",
+    "A conta: iOS 7.068.209 + 262.144 → 7.330.000; Android 8.240.066 + 262.144 → 8.502.000. Dependência nova continua pedindo justificativa de peso pela regra 10, com ou sem folga."
+  ],
+  "por_que_subiu_em_07_12": [
+    "O dono aprovou em 07/12 repetir a regra de 02/10, 07/10 e 04/12: o medido mais 256 KiB, arredondado para baixo.",
+    "Na main (49263d2), a entrada do react-native-gesture-handler (junto do Reanimated e dos passos recentes de galeria, rascunho, pastas/#tag e ADR 0076) levou o export a iOS 6.791.496 e Android 7.960.628 bytes (+1.392 KiB sobre a medida de 04/12, quase tudo do runtime JS do RNGH/Reanimated; os assets cresceram +39.487 bytes com as molduras novas). A Fase 1 da evolução do Assistindo somou +6.546 bytes no iOS e +6.480 bytes no Android: iOS 6.798.042, Android 7.967.108.",
+    "A conta: iOS 6.798.042 + 262.144 → 7.060.000; Android 7.967.108 + 262.144 → 8.229.000. A folga de 256 KiB acomoda as Fases 2 a 4 do Assistindo; dependência nova continua pedindo justificativa de peso pela regra 10."
+  ],
   "por_que_subiu_no_passo_16n": [
     "O dono aprovou em 04/12, antes do Passo 16n (ADR 0068: as Configurações por categorias, as telas Sua conta e Segurança, o Perfil resumido e a Nova obra), repetir a regra de 02/10 e 07/10: o medido mais 256 KiB, arredondado para baixo.",
     "Medido depois do 16n: iOS 5.399.440 bytes, Android 6.666.302. O passo custou +30 KiB por plataforma (iOS +30.871, Android +30.831 bytes), só JavaScript: duas telas novas, o serviço da conta e as peças de formulário. Os assets não mudaram. Sem o teto novo, passava por 27 KiB nas duas.",

@@ -4,6 +4,7 @@ import {
   cadastrar,
   entrar,
   recuperarSenha,
+  reenviarConfirmacao,
   sair,
   type ClienteDeAuth,
   type Faxina,
@@ -27,6 +28,7 @@ function clienteFalso(erro: unknown = null): ClienteDeAuth & { chamadas: Chamada
       "resetPasswordForEmail"
     ) as ClienteDeAuth["resetPasswordForEmail"],
     signOut: registrar("signOut") as ClienteDeAuth["signOut"],
+    resend: registrar("resend") as ClienteDeAuth["resend"],
   };
 }
 
@@ -66,7 +68,7 @@ describe("entrar", () => {
 describe("cadastrar", () => {
   it("a senha é conferida ANTES da rede", async () => {
     const c = clienteFalso();
-    const r = await cadastrar(c, "a@b.com", "abc", "Ana");
+    const r = await cadastrar(c, "a@b.com", "abc", "Ana", "ana_1");
     expect(r.erro).toContain("caracteres");
     expect(c.chamadas).toEqual([]);
   });
@@ -74,43 +76,132 @@ describe("cadastrar", () => {
   // O nome aparece para estranhos antes de qualquer conversa.
   it("o nome passa pela moderação, também antes da rede", async () => {
     const c = clienteFalso();
-    const r = await cadastrar(c, "a@b.com", "senha1", "euodeiomerda");
+    const r = await cadastrar(c, "a@b.com", "senha1", "euodeiomerda", "ana_1");
     expect(r.erro).toContain("O nome não pode conter");
     expect(c.chamadas).toEqual([]);
   });
 
   it("nome comum não é recusado", async () => {
     const c = clienteFalso();
-    expect((await cadastrar(c, "a@b.com", "senha1", "Maria Silva")).erro).toBe(null);
+    expect((await cadastrar(c, "a@b.com", "senha1", "Maria Silva", "ana_1")).erro).toBe(null);
   });
 
   it("o nome vai no display_name, aparado", async () => {
     const c = clienteFalso();
-    await cadastrar(c, "a@b.com", "senha1", "  Ana  ");
+    await cadastrar(c, "a@b.com", "senha1", "  Ana  ", "ana_1");
     expect(c.chamadas[0]?.args[0]).toMatchObject({
       email: "a@b.com",
       password: "senha1",
-      options: { data: { display_name: "Ana" } },
+      options: { data: { display_name: "Ana", username: "ana_1" } },
     });
   });
 
   it("sem nome, o padrão é o mesmo da web", async () => {
     const c = clienteFalso();
-    await cadastrar(c, "a@b.com", "senha1", "   ");
+    await cadastrar(c, "a@b.com", "senha1", "   ", "ana_1");
     expect(c.chamadas[0]?.args[0]).toMatchObject({
-      options: { data: { display_name: "Leitor" } },
+      options: { data: { display_name: "Leitor", username: "ana_1" } },
     });
+  });
+
+  it("o @nick é limpo e vai nos metadados, como na web", async () => {
+    const c = clienteFalso();
+    await cadastrar(c, "a@b.com", "senha1", "Ana", "Ána_Luz");
+    expect(c.chamadas[0]?.args[0]).toMatchObject({ options: { data: { username: "ana_luz" } } });
+  });
+
+  it("sem @nick, @nick curto, reservado ou grosseiro: recusa ANTES da rede", async () => {
+    for (const [nick, trecho] of [
+      ["", "Escolha seu @nick"],
+      ["ab", "ao menos 3"],
+      ["admin", "endereço do site"],
+      ["merda", "O @nick não pode conter"],
+    ] as const) {
+      const c = clienteFalso();
+      const r = await cadastrar(c, "a@b.com", "senha1", "Ana", nick);
+      expect(r.erro).toContain(trecho);
+      expect(c.chamadas).toEqual([]);
+    }
+  });
+
+  it("@nick ocupado recusa antes da rede; conferência que cai deixa passar", async () => {
+    const c = clienteFalso();
+    const r = await cadastrar(c, "a@b.com", "senha1", "Ana", "ana", async () => false);
+    expect(r.erro).toBe("O @ana já está em uso — escolha outro.");
+    expect(c.chamadas).toEqual([]);
+
+    const d = clienteFalso();
+    const ok = await cadastrar(d, "a@b.com", "senha1", "Ana", "ana", async () => {
+      throw new Error("rede");
+    });
+    expect(ok.erro).toBe(null);
+    expect(d.chamadas).toHaveLength(1);
   });
 
   it("e-mail já cadastrado sai traduzido", async () => {
     const c = clienteFalso({ message: "User already registered" });
-    expect((await cadastrar(c, "a@b.com", "senha1", "Ana")).erro).toContain("já tem conta");
+    expect((await cadastrar(c, "a@b.com", "senha1", "Ana", "ana_1")).erro).toContain(
+      "já tem conta"
+    );
   });
 });
 
 // ---------- o link da recuperação vai para a WEB ----------
 // Um link que voltasse para o app precisaria de link universal, que depende
 // do Team ID da Apple e da impressão da chave do Android.
+describe("a confirmação do e-mail", () => {
+  it("sem sessão na volta do cadastro, a conta espera o link", async () => {
+    const c = clienteFalso();
+    expect(await cadastrar(c, "a@b.com", "senha1", "Ana", "ana_1")).toEqual({
+      erro: null,
+      confirmar: true,
+    });
+  });
+
+  it("com sessão na volta, não há o que confirmar", async () => {
+    const c = clienteFalso();
+    c.signUp = (() =>
+      Promise.resolve({ data: { session: { access_token: "x" } }, error: null })) as never;
+    expect(await cadastrar(c, "a@b.com", "senha1", "Ana", "ana_1")).toEqual({
+      erro: null,
+      confirmar: false,
+    });
+  });
+
+  it("o login sem e-mail confirmado é marcado, para a tela oferecer o reenvio", async () => {
+    const c = clienteFalso({ message: "Email not confirmed" });
+    expect(await entrar(c, "a@b.com", "senha1")).toEqual({
+      erro: "Confirme seu e-mail pelo link que enviamos antes de entrar.",
+      naoConfirmado: true,
+    });
+  });
+
+  it("outra recusa do login não é marcada", async () => {
+    const c = clienteFalso({ message: "Invalid login credentials" });
+    expect((await entrar(c, "a@b.com", "senha1")).naoConfirmado).toBeUndefined();
+  });
+
+  it("reenviar manda o link do cadastro para o e-mail limpo", async () => {
+    const c = clienteFalso();
+    expect((await reenviarConfirmacao(c, "  Ana@B.com ")).erro).toBe(null);
+    expect(c.chamadas).toEqual([
+      { metodo: "resend", args: [{ type: "signup", email: "ana@b.com" }] },
+    ]);
+  });
+
+  it("reenviar sem e-mail nem vira requisição; o limite sai com os segundos", async () => {
+    const vazio = clienteFalso();
+    expect((await reenviarConfirmacao(vazio, " ")).erro).toBe("Digite o e-mail da conta.");
+    expect(vazio.chamadas).toEqual([]);
+    const c = clienteFalso({
+      message: "For security purposes, you can only request this after 42 seconds.",
+    });
+    expect((await reenviarConfirmacao(c, "a@b.com")).erro).toBe(
+      "Espere 42 segundos antes de tentar de novo."
+    );
+  });
+});
+
 describe("recuperar senha", () => {
   it("manda o e-mail com o destino do site", async () => {
     const c = clienteFalso();
