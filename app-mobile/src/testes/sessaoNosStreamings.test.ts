@@ -265,18 +265,24 @@ describe("Netflix: a notificação do player com uma série que não é série",
   const noE14 = { ...mentalista, chapter: 14 };
   const comE15 = [...catalogo, ...eps("5920", 1, [[15, "Febre Escarlate", 43]])];
 
+  // As chaves exatas de "Ver o que o app publicou" no aparelho.
   const e14 = tocou("netflix", {
     [T("DISPLAY_SUBTITLE")]: "T1:E14 - Casanova escarlate",
+    [T("DURATION")]: 2628000,
+    [T("DISPLAY_TITLE")]: "Casanova escarlate",
     [T("TITLE")]: "Casanova escarlate",
-    [T("DURATION")]: 43 * 60_000 + 48_000,
-    [N("NOTIFICACAO_TEXTO")]: "T1:E14 Casanova escarlate",
-  });
-  const e15 = tocou("netflix", {
-    [T("DISPLAY_SUBTITLE")]: "T1:E15 - Veneno",
-    [T("TITLE")]: "Veneno",
-    [T("DURATION")]: 43 * 60_000 + 33_000,
     [N("NOTIFICACAO_TITULO")]: "Casanova escarlate",
+    [N("NOTIFICACAO_TEXTO")]: "T1:E14 - Casanova escarlate",
   });
+  const metadataDoE15 = {
+    [T("DISPLAY_SUBTITLE")]: "T1:E15 - Veneno",
+    [T("DURATION")]: 2613000,
+    [T("DISPLAY_TITLE")]: "Veneno",
+    [T("TITLE")]: "Veneno",
+    [N("NOTIFICACAO_TITULO")]: "Casanova escarlate",
+    [N("NOTIFICACAO_TEXTO")]: "T1:E14 - Casanova escarlate",
+  };
+  const e15 = tocou("netflix", metadataDoE15);
 
   it('"T1:E14 Título" não faz do "T1" a série', () => {
     expect(e14).toMatchObject({ serie: null, temporada: 1, episodio: 14 });
@@ -306,10 +312,30 @@ describe("Netflix: a notificação do player com uma série que não é série",
     ).toBe(true);
   });
 
-  it("o E15 com o título do episódio anterior como série também cai no Mentalista", () => {
-    expect(e15.serie).toBe("Casanova escarlate");
+  it("no E15, a notificação ainda no E14 não muda o episódio nem vira série", () => {
+    expect(e15).toMatchObject({
+      serie: null,
+      temporada: 1,
+      episodio: 15,
+      tituloDoEpisodio: "Veneno",
+    });
+    // Mesmo com as chaves da notificação chegando antes das do player.
+    const invertida = tocou("netflix", Object.fromEntries(Object.entries(metadataDoE15).reverse()));
+    expect(invertida).toMatchObject({ serie: null, temporada: 1, episodio: 15 });
+  });
+
+  it("o E15 cai no Mentalista", () => {
     const c = casarPorCatalogo(e15, [noE14], comE15);
     expect(c).toMatchObject({
+      situacao: "casou",
+      obra: { id: "mentalista" },
+      avanco: { tipo: "episodio", de: 14, para: 15 },
+    });
+  });
+
+  it("com uma série que não bate em nada (fonte que não se sabe velha), o T:E ainda acha", () => {
+    const comSerieErrada = { ...e15, serie: "Casanova escarlate" };
+    expect(casarPorCatalogo(comSerieErrada, [noE14], comE15)).toMatchObject({
       situacao: "casou",
       obra: { id: "mentalista" },
       avanco: { tipo: "episodio", de: 14, para: 15 },
