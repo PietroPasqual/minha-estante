@@ -1,6 +1,8 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { StyleSheet, type ViewStyle } from "react-native";
 
 import { ProvedorDeTema } from "@/design/tema";
+import { borda, cores } from "@/design/tokens";
 import type { Stats } from "@/nucleo/conquistas";
 
 // ---------- a tela Personalizar (Passo 16o, ADR 0069) ----------
@@ -294,5 +296,77 @@ describe("foto e banner", () => {
     });
     expect(mockFotos.enviar.mock.calls.at(-1)?.[0]).toBe("banners");
     expect(screen.getByText("Banner atualizado.")).toBeTruthy();
+  });
+});
+
+describe("o desenho da tela", () => {
+  const estilo = (no: { props: Record<string, unknown> }) =>
+    StyleSheet.flatten(no.props.style as ViewStyle);
+
+  it("carregando, mostra o esqueleto da tela com o nome de sempre", async () => {
+    render(
+      <ProvedorDeTema>
+        <Personalizar />
+      </ProvedorDeTema>
+    );
+    const carregando = screen.getByLabelText("Carregando");
+    const pecas = carregando.findAll(
+      (n) =>
+        typeof n.type === "string" && n.props.importantForAccessibility === "no-hide-descendants"
+    );
+    expect(pecas.length).toBeGreaterThanOrEqual(8);
+    await waitFor(() => expect(screen.queryByLabelText("Carregando")).toBeNull());
+  });
+
+  it("a prévia diz que é prévia e mostra o status na caixa do Perfil", async () => {
+    mockLinha = {
+      ...LINHA,
+      status_emoji: "📖",
+      status_texto: "lendo Berserk",
+      status_expira_em: null,
+    };
+    await montar();
+    expect(estilo(screen.getByTestId("rotulo-da-previa"))).toMatchObject({
+      color: cores.claro.red,
+      fontSize: 11,
+      textTransform: "uppercase",
+    });
+    expect(screen.getByText("Prévia do perfil")).toBeTruthy();
+    expect(estilo(screen.getByTestId("status-da-previa"))).toMatchObject({
+      borderLeftWidth: borda.enfase,
+      borderLeftColor: cores.claro.red,
+      backgroundColor: cores.claro.surface2,
+    });
+    expect(
+      within(screen.getByTestId("status-da-previa")).getByText("📖 lendo Berserk")
+    ).toBeTruthy();
+  });
+
+  it("a moldura trancada tem a barrinha dourada do progresso; a liberada não", async () => {
+    await montar();
+    const barra = screen.getByTestId("progresso-de-Grade", { includeHiddenElements: true });
+    expect(barra.props.importantForAccessibility).toBe("no-hide-descendants");
+    expect(estilo(barra)).toMatchObject({ height: 4, backgroundColor: cores.claro.linha });
+    expect(
+      estilo(screen.getByTestId("preenchimento-de-Grade", { includeHiddenElements: true }))
+    ).toMatchObject({ width: "10%", backgroundColor: cores.claro.gold });
+    expect(screen.queryByTestId("progresso-de-Anel", { includeHiddenElements: true })).toBeNull();
+  });
+
+  it("o toque acende a peça de dentro, e o botão guarda o tamanho, o papel e o estado", async () => {
+    await montar();
+    const anel = screen.getByRole("button", { name: "Anel" });
+    expect(estilo(anel)).toMatchObject({ minHeight: 48, borderWidth: borda.padrao });
+    expect(estilo(anel).backgroundColor).toBeUndefined();
+    expect(estilo(screen.getByTestId("fundo-de-Anel")).backgroundColor).toBe(cores.claro.surface);
+    const emoji = screen.getByRole("radio", { name: "Emoji 📖" });
+    expect(estilo(emoji)).toMatchObject({ width: 48, height: 48 });
+    expect(emoji.props.accessibilityState).toMatchObject({ checked: false });
+    expect(estilo(screen.getByTestId("fundo-do-emoji-📖")).backgroundColor).toBe(
+      cores.claro.surface
+    );
+    const padrao = screen.getByRole("radio", { name: "Padrão" });
+    expect(estilo(padrao).minHeight).toBe(44);
+    expect(estilo(screen.getByTestId("fundo-da-cor-Padrão")).backgroundColor).toBeDefined();
   });
 });

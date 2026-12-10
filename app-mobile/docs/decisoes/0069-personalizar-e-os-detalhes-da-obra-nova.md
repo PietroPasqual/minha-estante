@@ -74,3 +74,28 @@ site e pode melhorar o que pode ser feito ao adicionar a obra". Até o
 Reverter o commit do Passo 16o: some a tela, o status no Perfil, a linha
 nas Configurações, o "Mais detalhes" e as colunas de status no cabeçalho
 de `perfis`. O pacote das molduras volta sem o catálogo.
+
+## Complemento: o esqueleto, a prévia e o progresso das molduras (Fase 4, passo 2, 10/12)
+
+- **Carregando, a tela mostra o esqueleto dela** no lugar da rodinha: o
+  cartão da prévia com o avatar e três linhas, um título e quatro opções
+  em grade. Tudo fica numa `View` com o nome "Carregando", que o leitor
+  de tela lê e o teste espera sumir.
+- **A prévia diz que é prévia:** "PRÉVIA DO PERFIL" em vermelho, no
+  `rotulo` (11). A proposta dizia "ao vivo", mas a prévia mostra o que já
+  está salvo, e não o que se digita.
+- **O status na prévia fica na caixa do Perfil**: fundo `surface2`, faixa
+  vermelha de 3 à esquerda e canto pequeno, como em `app/perfil.tsx`.
+- **A moldura trancada mostra o progresso numa barrinha de 4** embaixo da
+  dica, preenchida em dourado (só preenchimento, ADR 0062) sobre uma
+  trilha em `linha`. A barrinha fica fora do leitor de tela; a dica
+  continua com o "(1/10)".
+- **As opções, os emojis e as cores respondem ao toque** numa `View` de
+  dentro. O `Pressable` guarda o tamanho (48, 48×48 e 44), a borda, o
+  papel e o estado.
+
+### Testes
+
+`personalizar-tela.test.tsx`: o esqueleto com o nome "Carregando", o
+rótulo e a caixa do status na prévia, a barrinha da trancada (10% para
+1 de 10) e nenhuma na liberada, e o fundo de toque na peça de dentro.
