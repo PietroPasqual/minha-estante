@@ -99,3 +99,28 @@ de `perfis`. O pacote das molduras volta sem o catálogo.
 `personalizar-tela.test.tsx`: o esqueleto com o nome "Carregando", o
 rótulo e a caixa do status na prévia, a barrinha da trancada (10% para
 1 de 10) e nenhuma na liberada, e o fundo de toque na peça de dentro.
+
+## Complemento: o esqueleto e o selo no seletor de capas (Fase 4, passo 4, 10/12)
+
+- **Buscando, o seletor mostra quatro capas de esqueleto** numa `View`
+  com o nome "Buscando capas", no tamanho exato da moldura (72×100: a capa
+  de 64×92, o respiro de 2 e a borda de 2). Quando as capas chegam, nada
+  pula. A rodinha sai do botão; ele fica com a lupa, "Procurando capas…" e
+  o estado ocupado.
+- **A capa escolhida ganha um selo ✓** de 20×20 no canto de cima, em
+  vermelho com o ✓ em `sobreRed`, e uma borda fina na `surface` para não
+  sumir numa capa vermelha. O selo fica fora do leitor de tela: o estado
+  "selecionada" já diz isso. O ✓ tem o teto dos símbolos em caixa fixa.
+- **A moldura tem 2 em todas as capas**, vermelha na escolhida e em
+  `linha` nas outras. Antes a escolhida tinha 3 e empurrava a fileira.
+- **O botão sobe para 48** e, como as miniaturas, responde ao toque numa
+  `View` de dentro.
+- Em 320, as quatro capas quebram em 3 + 1, como antes; o esqueleto quebra
+  do mesmo jeito.
+
+### Testes
+
+`escolher-capa.test.tsx`: as quatro peças em "Buscando capas" no tamanho
+da moldura e nenhuma rodinha, o selo só na escolhida, a mesma borda nas
+duas, o botão com 48 e o toque na peça de dentro. `movimento-e-escala`
+conta o ✓ entre os símbolos com teto.
