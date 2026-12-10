@@ -2,7 +2,7 @@ import { memo } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { Capa } from "@/componentes/Capa";
-import { IconePasta } from "@/componentes/Icones";
+import { IconeChevronDir, IconePasta } from "@/componentes/Icones";
 import { Cartao } from "@/componentes/Cartao";
 import { useTema } from "@/design/tema";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
@@ -16,23 +16,50 @@ import type { Obra } from "@/recursos/estante/repositorio";
 // repeti-la faria ouvir "mais 3" solto.
 const NO_LEQUE = 3;
 
-function Leque({ membros, largura, altura }: { membros: Obra[]; largura: number; altura: number }) {
+function Leque({
+  membros,
+  largura,
+  altura,
+  corDoRecorte,
+}: {
+  membros: Obra[];
+  largura: number;
+  altura: number;
+  corDoRecorte: string;
+}) {
   const { cor } = useTema();
   const passo = Math.round(largura * 0.18);
   const mostradas = membros.slice(0, NO_LEQUE);
   const larguraTotal = largura + passo * (mostradas.length - 1);
+  const degrau = 2;
+  const alturaTotal = altura + degrau * (mostradas.length - 1);
   return (
-    <View style={{ width: larguraTotal, height: altura }}>
+    <View style={{ width: larguraTotal, height: alturaTotal }}>
       {mostradas.map((m, i) => (
         <View
           key={m.id}
-          style={{ position: "absolute", left: i * passo, top: 0, zIndex: NO_LEQUE - i }}
+          testID={`capa-do-leque-${i}`}
+          style={{
+            position: "absolute",
+            left: i * passo,
+            top: i * degrau,
+            zIndex: NO_LEQUE - i,
+            borderWidth: borda.padrao,
+            borderColor: corDoRecorte,
+            borderRadius: raio.medio,
+          }}
         >
-          <Capa url={m.coverUrl} nome={m.name} largura={largura} altura={altura} />
+          <Capa
+            url={m.coverUrl}
+            nome={m.name}
+            largura={largura - borda.padrao * 2}
+            altura={altura - borda.padrao * 2}
+          />
         </View>
       ))}
       {membros.length > NO_LEQUE ? (
         <View
+          testID="mais-do-leque"
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
           style={{
@@ -40,15 +67,15 @@ function Leque({ membros, largura, altura }: { membros: Obra[]; largura: number;
             right: -4,
             bottom: -4,
             zIndex: NO_LEQUE + 1,
-            backgroundColor: cor.surface2,
+            backgroundColor: cor.ink,
             borderWidth: borda.padrao,
-            borderColor: cor.surface,
+            borderColor: corDoRecorte,
             borderRadius: raio.pequeno,
             paddingHorizontal: 6,
             paddingVertical: 1,
           }}
         >
-          <Text style={{ fontFamily: familias.corpoSemibold, fontSize: 11, color: cor.ink }}>
+          <Text style={{ fontFamily: familias.corpoBold, fontSize: 11, color: cor.paper }}>
             +{membros.length - NO_LEQUE}
           </Text>
         </View>
@@ -100,32 +127,46 @@ export const CartaoDePasta = memo(function CartaoDePasta({
         onLongPress={aoSegurar}
         accessibilityRole="button"
         accessibilityLabel={rotuloDaPasta(serie, membros.length)}
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: espaco.padrao,
-          padding: espaco.padrao,
-        }}
       >
-        <Leque membros={membros} largura={44} altura={60} />
-        <View style={{ flex: 1, gap: 4 }}>
-          <Selo />
-          <Text
-            numberOfLines={2}
-            style={{ fontFamily: familias.corpoBold, fontSize: 15, color: cor.ink }}
-          >
-            {serie}
-          </Text>
-          <Text
+        {({ pressed }) => (
+          <View
+            testID="fundo-da-pasta"
             style={{
-              fontFamily: familias.corpo,
-              fontSize: tipografia.meta.tamanho,
-              color: cor.muted,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: espaco.padrao,
+              padding: espaco.padrao,
+              backgroundColor: pressed ? cor.surface2 : "transparent",
             }}
           >
-            {membros.length} obras{lido ? ` · ${lido}` : ""}
-          </Text>
-        </View>
+            <Leque membros={membros} largura={44} altura={60} corDoRecorte={cor.surface} />
+            <View style={{ flex: 1, gap: 4 }}>
+              <Selo />
+              <Text
+                numberOfLines={2}
+                style={{ fontFamily: familias.corpoBold, fontSize: 15, color: cor.ink }}
+              >
+                {serie}
+              </Text>
+              <Text
+                style={{
+                  fontFamily: familias.corpo,
+                  fontSize: tipografia.meta.tamanho,
+                  color: cor.muted,
+                }}
+              >
+                {membros.length} obras{lido ? ` · ${lido}` : ""}
+              </Text>
+            </View>
+            <View
+              testID="seta-da-pasta"
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            >
+              <IconeChevronDir tamanho={18} cor={cor.muted} />
+            </View>
+          </View>
+        )}
       </Pressable>
     </Cartao>
   );
@@ -154,30 +195,46 @@ export const PastaDeGrade = memo(function PastaDeGrade({
       onLongPress={aoSegurar}
       accessibilityRole="button"
       accessibilityLabel={rotuloDaPasta(serie, membros.length)}
-      style={{ width: largura, gap: espaco.respiro }}
+      style={{ width: largura }}
     >
-      <View style={{ height: Math.round(largura * 1.5), justifyContent: "center" }}>
-        <Leque membros={membros} largura={capa} altura={Math.round(capa * 1.5)} />
-      </View>
-      <Selo />
-      <Text
-        numberOfLines={2}
-        style={{
-          fontFamily: familias.corpoBold,
-          fontSize: 13,
-          lineHeight: 17,
-          color: cor.ink,
-          minHeight: 34,
-        }}
-      >
-        {serie}
-      </Text>
-      <Text
-        numberOfLines={1}
-        style={{ fontFamily: familias.corpo, fontSize: tipografia.meta.tamanho, color: cor.muted }}
-      >
-        {membros.length} obras
-      </Text>
+      {({ pressed }) => (
+        <View
+          testID="conteudo-da-pasta-de-grade"
+          style={{ gap: espaco.respiro, opacity: pressed ? 0.78 : 1 }}
+        >
+          <View style={{ height: Math.round(largura * 1.5), justifyContent: "center" }}>
+            <Leque
+              membros={membros}
+              largura={capa}
+              altura={Math.round(capa * 1.5)}
+              corDoRecorte={cor.paper}
+            />
+          </View>
+          <Selo />
+          <Text
+            numberOfLines={2}
+            style={{
+              fontFamily: familias.corpoBold,
+              fontSize: 13,
+              lineHeight: 17,
+              color: cor.ink,
+              minHeight: 34,
+            }}
+          >
+            {serie}
+          </Text>
+          <Text
+            numberOfLines={1}
+            style={{
+              fontFamily: familias.corpo,
+              fontSize: tipografia.meta.tamanho,
+              color: cor.muted,
+            }}
+          >
+            {membros.length} obras
+          </Text>
+        </View>
+      )}
     </Pressable>
   );
 });

@@ -2,7 +2,10 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-
 
 import { BannerAssistindo } from "@/componentes/BannerAssistindo";
 import { PopupForaDaEstante } from "@/componentes/PopupForaDaEstante";
+import { StyleSheet } from "react-native";
+
 import { ProvedorDeTema } from "@/design/tema";
+import { cores } from "@/design/tokens";
 import type { SessaoBruta } from "@/nucleo/assistindo";
 import { ProvedorDeAssistindo } from "@/recursos/assistindo/contexto";
 import { criarRepositorioDeAssistindo } from "@/recursos/assistindo/repositorio";
@@ -334,6 +337,93 @@ describe("ProvedorDeAssistindo, BannerAssistindo e fluxos de /assistindo", () =>
     await waitFor(() =>
       expect(screen.queryByText("Você terminou Cavaleiro da Lua · T1:E2")).toBeNull()
     );
+  });
+
+  it("o banner mostra a capa da obra fora do leitor de tela, a faixa e o rótulo em verde", async () => {
+    mockObras = [
+      criarObra("mk", "Cavaleiro da Lua", {
+        chapter: 1,
+        status: "comecar",
+        coverUrl: "https://capas.exemplo/cavaleiro.jpg",
+      }),
+    ];
+    await mockRepoAssistindo.salvarMarcarAutomatico("ana", false);
+    await mockRepoAssistindo.registrarVisto("ana", {
+      streaming: "disney",
+      tipo: "episodio",
+      filme: null,
+      serie: "Cavaleiro da Lua",
+      temporada: 1,
+      episodio: 2,
+      tituloDoEpisodio: null,
+      idNoStreaming: null,
+      duracaoMs: 3_000_000,
+      assistidoMs: 2_600_000,
+      contadoEm: 1_000,
+    });
+    await mockRepoAssistindo.registrarVisto("ana", {
+      streaming: "max",
+      tipo: "filme",
+      filme: "Outro Filme",
+      serie: null,
+      temporada: null,
+      episodio: null,
+      tituloDoEpisodio: null,
+      idNoStreaming: null,
+      duracaoMs: 7_000_000,
+      assistidoMs: 6_500_000,
+      contadoEm: 500,
+    });
+
+    render(
+      <ProvedorDeTema>
+        <ProvedorDeAssistindo userId="ana">
+          <BannerAssistindo />
+        </ProvedorDeAssistindo>
+      </ProvedorDeTema>
+    );
+
+    expect(await screen.findByText("Você terminou Cavaleiro da Lua · T1:E2")).toBeTruthy();
+
+    expect(screen.getByText("Você terminou Cavaleiro da Lua · T1:E2").props.numberOfLines).toBe(3);
+
+    const verTodos = screen.getByLabelText("Ver todos os 2 episódios contados");
+    expect(StyleSheet.flatten(verTodos.props.style)).toMatchObject({ minHeight: 48 });
+    expect(
+      StyleSheet.flatten(screen.getByTestId("fundo-do-ver-todos").props.style).backgroundColor
+    ).toBe("transparent");
+
+    expect(screen.queryByTestId("capa-do-banner-assistindo")).toBeNull();
+    const capa = screen.getByTestId("capa-do-banner-assistindo", { includeHiddenElements: true });
+    expect(capa.props.accessibilityElementsHidden).toBe(true);
+    expect(capa.props.importantForAccessibility).toBe("no-hide-descendants");
+    const imagem = capa.findAll(
+      (n) => (n.props.source as { uri?: string } | undefined)?.uri !== undefined
+    )[0];
+    expect(imagem?.props.source.uri).toBe("https://capas.exemplo/cavaleiro.jpg");
+
+    const faixa = screen.getByTestId("faixa-do-banner-assistindo", { includeHiddenElements: true });
+    expect(StyleSheet.flatten(faixa.props.style)).toMatchObject({
+      width: 4,
+      backgroundColor: cores.claro.green,
+    });
+
+    const rotulo = screen.getByText("Disney+ · Assistido");
+    expect(StyleSheet.flatten(rotulo.props.style)).toMatchObject({
+      color: cores.claro.green,
+      fontSize: 11,
+      textTransform: "uppercase",
+    });
+
+    const dispensar = screen.getByLabelText("Dispensar Cavaleiro da Lua · T1:E2");
+    expect(StyleSheet.flatten(dispensar.props.style)).toMatchObject({
+      minWidth: 40,
+      minHeight: 40,
+    });
+    expect(dispensar.props.hitSlop).toBe(8);
+    expect(
+      StyleSheet.flatten(screen.getByTestId("fundo-do-dispensar").props.style).backgroundColor
+    ).toBe("transparent");
   });
 
   it("em /assistindo, permite escolher em qual obra marcar quando há várias com o mesmo nome", async () => {

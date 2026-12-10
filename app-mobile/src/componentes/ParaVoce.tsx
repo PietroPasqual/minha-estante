@@ -3,7 +3,9 @@ import { Pressable, Text, View } from "react-native";
 
 import { BotaoQueroComecar } from "@/componentes/BotaoQueroComecar";
 import { Capa } from "@/componentes/Capa";
+import { Cartao } from "@/componentes/Cartao";
 import { BotaoDoCartao } from "@/componentes/CartoesDoPerfil";
+import { Esqueleto } from "@/componentes/Esqueleto";
 import { IconeTipo } from "@/componentes/Icones";
 import { LinhaEmoldurada } from "@/componentes/Moldura";
 import { TituloDeSecao } from "@/componentes/Tela";
@@ -162,6 +164,23 @@ export function ParaVoce({
       <View style={{ gap: espaco.apertado }}>
         <TituloDeSecao>Recomendadas</TituloDeSecao>
         <Text style={textoMenor}>carregando as sugestões…</Text>
+        {[0, 1].map((i) => (
+          <View
+            key={i}
+            testID={`esqueleto-da-sugestao-${i}`}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            <LinhaEmoldurada alinhar="flex-start">
+              <Esqueleto largura={56} altura={84} arredondamento={raio.pequeno} />
+              <View style={{ flex: 1, gap: espaco.apertado, paddingTop: espaco.respiro }}>
+                <Esqueleto largura="80%" altura={16} arredondamento={raio.pequeno} />
+                <Esqueleto largura="50%" altura={12} arredondamento={raio.pequeno} />
+              </View>
+              <Esqueleto largura={72} altura={44} arredondamento={raio.medio} />
+            </LinhaEmoldurada>
+          </View>
+        ))}
       </View>
     );
   }
@@ -174,11 +193,18 @@ export function ParaVoce({
     return (
       <View style={{ gap: espaco.apertado }}>
         <TituloDeSecao>O que você quer ver por aqui?</TituloDeSecao>
-        <Text style={textoMenor}>
-          Escolha até {QUANTOS_GENEROS} gêneros e a lista aparece aqui. Dá para pular: nada mais
-          nesta tela depende disso.
-        </Text>
-        {chips()}
+        <Cartao discreto>
+          <View
+            testID="convite-do-para-voce"
+            style={{ padding: espaco.padrao, gap: espaco.padrao }}
+          >
+            <Text style={textoMenor}>
+              Escolha até {QUANTOS_GENEROS} gêneros e a lista aparece aqui. Dá para pular: nada mais
+              nesta tela depende disso.
+            </Text>
+            {chips()}
+          </View>
+        </Cartao>
       </View>
     );
   }

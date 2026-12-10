@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
-import { Appearance, Text } from "react-native";
+import { Appearance, StyleSheet, Text } from "react-native";
 
 import * as SystemUI from "expo-system-ui";
 
@@ -214,4 +214,59 @@ it("sem quem grave (os testes das outras telas), o provedor funciona do mesmo je
   });
   expect(espiao()).toMatch(/^escuro /);
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+describe("a miniatura de cada tema", () => {
+  const meia = (id: string) => screen.getByTestId(id, { includeHiddenElements: true });
+  const fundo = (id: string) => StyleSheet.flatten(meia(id).props.style).backgroundColor;
+
+  it("Claro e Escuro mostram as próprias cores, seja qual for o tema do app", () => {
+    for (const tema of ["claro", "escuro"] as const) {
+      montar(tema);
+      expect(fundo("miniatura-claro-claro")).toBe(cores.claro.paper);
+      expect(
+        screen.queryByTestId("miniatura-claro-escuro", { includeHiddenElements: true })
+      ).toBeNull();
+      expect(fundo("miniatura-escuro-escuro")).toBe(cores.escuro.paper);
+      expect(
+        screen.queryByTestId("miniatura-escuro-claro", { includeHiddenElements: true })
+      ).toBeNull();
+      screen.unmount();
+    }
+  });
+
+  it("Do sistema mostra as duas metades com uma linha no meio", () => {
+    montar();
+    expect(fundo("miniatura-sistema-claro")).toBe(cores.claro.paper);
+    expect(fundo("miniatura-sistema-escuro")).toBe(cores.escuro.paper);
+    expect(meia("miniatura-sistema-divisa")).toBeTruthy();
+  });
+
+  it("a faixa de cima é o vermelho de cada tema", () => {
+    montar("claro");
+    const faixa = (id: string) => {
+      const primeira = meia(id).children[0];
+      return !primeira || typeof primeira === "string"
+        ? {}
+        : StyleSheet.flatten(primeira.props.style);
+    };
+    expect(faixa("miniatura-claro-claro")).toMatchObject({
+      height: 6,
+      backgroundColor: cores.claro.red,
+    });
+    expect(faixa("miniatura-escuro-escuro")).toMatchObject({
+      height: 6,
+      backgroundColor: cores.escuro.red,
+    });
+  });
+
+  it("a miniatura fica fora do leitor de tela, e o cartão guarda os 56 e o papel de rádio", () => {
+    montar();
+    expect(screen.queryByTestId("miniatura-claro")).toBeNull();
+    expect(meia("miniatura-claro")).toBeTruthy();
+    expect(StyleSheet.flatten(radio("Claro").props.style)).toMatchObject({
+      minHeight: 56,
+      overflow: "hidden",
+    });
+  });
 });

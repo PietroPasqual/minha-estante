@@ -24,7 +24,10 @@ export function GrupoDeLinhas({ children }: { children: ReactNode }) {
       {linhas.map((linha, i) => (
         <Fragment key={i}>
           {i > 0 ? (
-            <View style={{ height: borda.padrao, backgroundColor: cor.linha, marginLeft: 68 }} />
+            <View
+              testID="divisor-do-grupo"
+              style={{ height: borda.fina, backgroundColor: cor.linha, marginLeft: 68 }}
+            />
           ) : null}
           {linha}
         </Fragment>
@@ -151,44 +154,52 @@ export function CategoriaDeConfig({
   const { cor } = useTema();
   const linhas = Children.toArray(children).filter(Boolean);
   return (
-    <Cartao arredondamento={raio.grande}>
+    <Cartao arredondamento={raio.grande} cor={aberta ? cor.ink : undefined} discreto={!aberta}>
       <Pressable
         onPress={aoAlternar}
         accessibilityRole="button"
         accessibilityLabel={titulo}
         accessibilityHint={resumo}
         accessibilityState={{ expanded: aberta }}
-        style={({ pressed }) => ({
-          minHeight: 68,
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 14,
-          paddingVertical: espaco.padrao,
-          paddingHorizontal: 14,
-          backgroundColor: pressed ? cor.surface2 : "transparent",
-        })}
+        style={{ minHeight: 68 }}
       >
-        <QuadroDeIcone icone={icone} cor={corDoIcone} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={{ fontFamily: familias.corpoBold, fontSize: 16, color: cor.ink }}>
-            {titulo}
-          </Text>
-          <Text
-            numberOfLines={aberta ? undefined : 2}
+        {({ pressed }) => (
+          <View
+            testID={`cabecalho-de-${titulo}`}
             style={{
-              fontFamily: familias.corpo,
-              fontSize: tipografia.meta.tamanho,
-              lineHeight: tipografia.meta.entrelinha,
-              color: cor.muted,
+              flex: 1,
+              minHeight: 68,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 14,
+              paddingVertical: espaco.padrao,
+              paddingHorizontal: 14,
+              backgroundColor: pressed ? cor.surface2 : aberta ? tom(cor.ink, 0.04) : "transparent",
             }}
           >
-            {resumo}
-          </Text>
-        </View>
-        {aberta ? (
-          <IconeChevronCima tamanho={18} cor={cor.muted} />
-        ) : (
-          <IconeChevronBaixo tamanho={18} cor={cor.muted} />
+            <QuadroDeIcone icone={icone} cor={corDoIcone} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ fontFamily: familias.corpoBold, fontSize: 16, color: cor.ink }}>
+                {titulo}
+              </Text>
+              <Text
+                numberOfLines={aberta ? undefined : 2}
+                style={{
+                  fontFamily: familias.corpo,
+                  fontSize: tipografia.meta.tamanho,
+                  lineHeight: tipografia.meta.entrelinha,
+                  color: cor.muted,
+                }}
+              >
+                {resumo}
+              </Text>
+            </View>
+            {aberta ? (
+              <IconeChevronCima tamanho={18} cor={cor.muted} />
+            ) : (
+              <IconeChevronBaixo tamanho={18} cor={cor.muted} />
+            )}
+          </View>
         )}
       </Pressable>
       {aberta ? (
@@ -197,7 +208,8 @@ export function CategoriaDeConfig({
             <Fragment key={i}>
               {i > 0 ? (
                 <View
-                  style={{ height: borda.padrao, backgroundColor: cor.linha, marginLeft: 68 }}
+                  testID="divisor-da-categoria"
+                  style={{ height: borda.fina, backgroundColor: cor.linha, marginLeft: 68 }}
                 />
               ) : null}
               {linha}

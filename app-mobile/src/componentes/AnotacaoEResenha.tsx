@@ -55,33 +55,52 @@ function Marca({
       accessibilityState={{ checked: marcada }}
       accessibilityLabel={rotulo}
       accessibilityHint={dica}
-      style={{ flexDirection: "row", gap: espaco.apertado, minHeight: 44, alignItems: "center" }}
+      style={{
+        minHeight: 44,
+        marginHorizontal: -espaco.apertado,
+        borderRadius: raio.pequeno,
+        overflow: "hidden",
+      }}
     >
-      <View
-        style={{
-          width: 22,
-          height: 22,
-          borderWidth: borda.padrao,
-          borderColor: marcada ? cor.red : cor.ink,
-          borderRadius: 6,
-          backgroundColor: marcada ? cor.red : cor.surface,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        {marcada ? (
-          <Text
-            maxFontSizeMultiplier={ESCALA_MAXIMA_DO_SIMBOLO}
-            style={{ color: cor.sobreRed, fontSize: 14 }}
+      {({ pressed }) => (
+        <View
+          testID="fundo-da-marca"
+          style={{
+            flex: 1,
+            flexDirection: "row",
+            gap: espaco.apertado,
+            alignItems: "center",
+            paddingHorizontal: espaco.apertado,
+            backgroundColor: pressed ? cor.surface2 : "transparent",
+          }}
+        >
+          <View
+            style={{
+              width: 22,
+              height: 22,
+              borderWidth: borda.padrao,
+              borderColor: marcada ? cor.red : cor.ink,
+              borderRadius: 6,
+              backgroundColor: marcada ? cor.red : cor.surface,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
           >
-            ✓
+            {marcada ? (
+              <Text
+                maxFontSizeMultiplier={ESCALA_MAXIMA_DO_SIMBOLO}
+                style={{ color: cor.sobreRed, fontSize: 14 }}
+              >
+                ✓
+              </Text>
+            ) : null}
+          </View>
+          <Text style={{ flex: 1, fontSize: 14, color: cor.ink, lineHeight: 20 }}>
+            {rotulo}
+            {dica ? <Text style={{ color: cor.muted }}>{` — ${dica}`}</Text> : null}
           </Text>
-        ) : null}
-      </View>
-      <Text style={{ flex: 1, fontSize: 14, color: cor.ink, lineHeight: 20 }}>
-        {rotulo}
-        {dica ? <Text style={{ color: cor.muted }}>{` — ${dica}`}</Text> : null}
-      </Text>
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -105,23 +124,34 @@ function BotaoSalvar({
       accessibilityLabel={rotulo}
       style={{
         minHeight: 44,
-        justifyContent: "center",
-        alignItems: "center",
         borderWidth: borda.padrao,
         borderColor: ligado ? cor.red : cor.ink,
         borderRadius: raio.medio,
-        backgroundColor: ligado ? cor.red : cor.disabledBg,
+        overflow: "hidden",
       }}
     >
-      <Text
-        style={{
-          fontFamily: familias.corpoBold,
-          fontSize: 14,
-          color: ligado ? cor.sobreRed : cor.muted,
-        }}
-      >
-        {rotulo}
-      </Text>
+      {({ pressed }) => (
+        <View
+          testID="fundo-do-salvar"
+          style={{
+            flex: 1,
+            justifyContent: "center",
+            alignItems: "center",
+            backgroundColor: ligado ? cor.red : cor.disabledBg,
+            opacity: ligado && pressed ? 0.78 : 1,
+          }}
+        >
+          <Text
+            style={{
+              fontFamily: familias.corpoBold,
+              fontSize: 14,
+              color: ligado ? cor.sobreRed : cor.muted,
+            }}
+          >
+            {rotulo}
+          </Text>
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -141,6 +171,7 @@ export function EditarAnotacao({
   const { cor, campo } = useEstilos();
   const [texto, setTexto] = useState(obra.nota ?? "");
   const [publica, setPublica] = useState(obra.notaPublica);
+  const [focado, setFocado] = useState(false);
   const temTexto = texto.trim() !== "";
   const mudou = texto.trim() !== (obra.nota ?? "") || (temTexto && publica !== obra.notaPublica);
 
@@ -155,7 +186,11 @@ export function EditarAnotacao({
         onChangeText={setTexto}
         multiline
         accessibilityLabel="Anotações sobre a obra"
-        style={campo}
+        placeholder="Onde parou, uma citação, uma teoria…"
+        placeholderTextColor={cor.muted}
+        onFocus={() => setFocado(true)}
+        onBlur={() => setFocado(false)}
+        style={[campo, { borderColor: focado ? cor.red : cor.ink }]}
       />
       {temTexto ? (
         <Marca
@@ -188,9 +223,11 @@ export function EditarResenha({
   const { cor, campo } = useEstilos();
   const [texto, setTexto] = useState(obra.resenha ?? "");
   const [spoiler, setSpoiler] = useState(obra.resenhaSpoiler);
+  const [focado, setFocado] = useState(false);
   const tamanho = texto.trim().length;
   const mudou = texto.trim() !== (obra.resenha ?? "") || spoiler !== obra.resenhaSpoiler;
   const passou = tamanho > LIMITE_RESENHA;
+  const pertoDoFim = !passou && tamanho >= Math.floor(LIMITE_RESENHA * 0.8);
 
   return (
     <View style={{ gap: espaco.apertado }}>
@@ -200,7 +237,11 @@ export function EditarResenha({
         onChangeText={setTexto}
         multiline
         accessibilityLabel="Sua resenha"
-        style={campo}
+        placeholder="O que você achou desta obra?"
+        placeholderTextColor={cor.muted}
+        onFocus={() => setFocado(true)}
+        onBlur={() => setFocado(false)}
+        style={[campo, { borderColor: passou || focado ? cor.red : cor.ink }]}
       />
       <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.apertado }}>
         <View style={{ flex: 1 }}>
@@ -213,9 +254,9 @@ export function EditarResenha({
         <Text
           accessibilityLabel={`${tamanho} de ${LIMITE_RESENHA} caracteres`}
           style={{
-            fontFamily: familias.corpo,
+            fontFamily: passou || pertoDoFim ? familias.corpoBold : familias.corpo,
             fontSize: tipografia.meta.tamanho,
-            color: passou ? cor.red : cor.muted,
+            color: passou ? cor.red : pertoDoFim ? cor.badgeRatingInk : cor.muted,
           }}
         >
           {tamanho}/{LIMITE_RESENHA}

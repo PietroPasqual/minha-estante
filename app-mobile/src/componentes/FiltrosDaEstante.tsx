@@ -6,7 +6,13 @@ import { IconeTipo } from "@/componentes/Icones";
 import { entradaDaFolha, useMovimentoReduzido } from "@/design/acessibilidade";
 import { useTema } from "@/design/tema";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
-import { NOTAS_MINIMAS, ORDENS, type Criterios, type ModoTag } from "@/nucleo/filtros";
+import {
+  contarFiltros,
+  NOTAS_MINIMAS,
+  ORDENS,
+  type Criterios,
+  type ModoTag,
+} from "@/nucleo/filtros";
 import { TIPOS } from "@/nucleo/tipos";
 
 // ---------- os filtros da estante, numa folha que sobe de baixo ----------
@@ -48,6 +54,8 @@ export function FiltrosDaEstante({
   const ativas = criterios.tags ?? [];
   const notaMin = criterios.notaMin ?? 0;
   const arquivadas = criterios.mostrarArquivadas ?? false;
+  const filtrosAtivos = contarFiltros({ ...criterios, busca: "" });
+  const nadaParaLimpar = contarFiltros(criterios) === 0;
 
   const alternarTag = (tag: string) =>
     aoMudar({ tags: ativas.includes(tag) ? ativas.filter((t) => t !== tag) : [...ativas, tag] });
@@ -77,18 +85,51 @@ export function FiltrosDaEstante({
             borderColor: cor.ink,
             borderTopLeftRadius: raio.grande,
             borderTopRightRadius: raio.grande,
-            paddingBottom: insercoes.bottom + espaco.padrao,
+            overflow: "hidden",
           }}
         >
           <ScrollView contentContainerStyle={{ padding: espaco.folgado, gap: espaco.padrao }}>
-            <Text
-              accessibilityRole="header"
-              style={{ fontFamily: familias.display, fontSize: 22, color: cor.ink }}
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: espaco.apertado,
+              }}
             >
-              FILTROS DA ESTANTE
-            </Text>
+              <Text
+                accessibilityRole="header"
+                style={{
+                  flexShrink: 1,
+                  fontFamily: familias.display,
+                  fontSize: 22,
+                  color: cor.ink,
+                }}
+              >
+                FILTROS DA ESTANTE
+              </Text>
+              {filtrosAtivos > 0 ? (
+                <View
+                  testID="selo-de-ativos"
+                  accessible
+                  accessibilityLabel={`${filtrosAtivos} ${filtrosAtivos === 1 ? "filtro ativo" : "filtros ativos"}`}
+                  style={{
+                    backgroundColor: cor.red,
+                    borderRadius: raio.pequeno,
+                    paddingHorizontal: espaco.apertado,
+                    paddingVertical: 3,
+                  }}
+                >
+                  <Text
+                    style={{ fontFamily: familias.corpoBold, fontSize: 12, color: cor.sobreRed }}
+                  >
+                    {filtrosAtivos === 1 ? "1 ativo" : `${filtrosAtivos} ativos`}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
 
-            <Secao titulo="Ordenar">
+            <Secao titulo="Ordenar" semDivisor>
               {ORDENS.map((o) => (
                 <Chip
                   key={o.id}
@@ -173,14 +214,19 @@ export function FiltrosDaEstante({
           </ScrollView>
 
           <View
+            testID="rodape-dos-filtros"
             style={{
               flexDirection: "row",
               gap: espaco.padrao,
               paddingHorizontal: espaco.folgado,
-              paddingTop: espaco.apertado,
+              paddingTop: espaco.padrao,
+              paddingBottom: insercoes.bottom + espaco.padrao,
+              borderTopWidth: borda.fina,
+              borderTopColor: cor.linha,
+              backgroundColor: cor.paper,
             }}
           >
-            <Botao rotulo="Limpar" aoTocar={aoLimpar} />
+            <Botao rotulo="Limpar" aoTocar={aoLimpar} discreto={nadaParaLimpar} />
             <Botao
               rotulo={total === 1 ? "Ver 1 obra" : `Ver ${total} obras`}
               aoTocar={aoFechar}
@@ -193,10 +239,26 @@ export function FiltrosDaEstante({
   );
 }
 
-function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+function Secao({
+  titulo,
+  semDivisor = false,
+  children,
+}: {
+  titulo: string;
+  semDivisor?: boolean;
+  children: React.ReactNode;
+}) {
   const { cor } = useTema();
   return (
-    <View style={{ gap: espaco.apertado }}>
+    <View
+      testID={`secao-${titulo}`}
+      style={{
+        gap: espaco.apertado,
+        paddingTop: semDivisor ? 0 : espaco.padrao,
+        borderTopWidth: semDivisor ? 0 : borda.fina,
+        borderTopColor: cor.linha,
+      }}
+    >
       <Text
         accessibilityRole="header"
         style={{
@@ -284,10 +346,12 @@ function Botao({
   rotulo,
   aoTocar,
   principal = false,
+  discreto = false,
 }: {
   rotulo: string;
   aoTocar: () => void;
   principal?: boolean;
+  discreto?: boolean;
 }) {
   const { cor } = useTema();
   return (
@@ -297,23 +361,34 @@ function Botao({
       style={{
         flex: principal ? 2 : 1,
         minHeight: 48,
-        justifyContent: "center",
-        alignItems: "center",
         borderWidth: borda.padrao,
-        borderColor: cor.ink,
+        borderColor: discreto ? cor.contorno : cor.ink,
         borderRadius: raio.medio,
-        backgroundColor: principal ? cor.red : cor.surface,
+        overflow: "hidden",
       }}
     >
-      <Text
-        style={{
-          fontFamily: familias.corpoBold,
-          fontSize: 15,
-          color: principal ? cor.sobreRed : cor.ink,
-        }}
-      >
-        {rotulo}
-      </Text>
+      {({ pressed }) => (
+        <View
+          testID={`fundo-${rotulo}`}
+          style={{
+            flex: 1,
+            justifyContent: "center",
+            alignItems: "center",
+            backgroundColor: principal ? cor.red : pressed ? cor.surface2 : cor.surface,
+            opacity: principal && pressed ? 0.85 : 1,
+          }}
+        >
+          <Text
+            style={{
+              fontFamily: familias.corpoBold,
+              fontSize: 15,
+              color: principal ? cor.sobreRed : discreto ? cor.muted : cor.ink,
+            }}
+          >
+            {rotulo}
+          </Text>
+        </View>
+      )}
     </Pressable>
   );
 }

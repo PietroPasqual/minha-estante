@@ -6,7 +6,13 @@ import { CartaoDaObra, CartaoDeGrade } from "@/componentes/CartaoDaObra";
 import { CartaoDePasta, PastaDeGrade } from "@/componentes/CartaoDePasta";
 import { Lombada } from "@/componentes/Lombada";
 import { ProvedorDeTema } from "@/design/tema";
-import { ALVO_MINIMO, cores, ORDEM_DOS_STATUS, status as tokensDeStatus } from "@/design/tokens";
+import {
+  ALVO_MINIMO,
+  borda,
+  cores,
+  ORDEM_DOS_STATUS,
+  status as tokensDeStatus,
+} from "@/design/tokens";
 import { TAG_ARQUIVO } from "@/nucleo/filtros";
 import { membrosDaPasta } from "@/nucleo/pastas";
 import { avisoDoArquivo, avisoDoLote } from "@/recursos/estante/avisoDoAvanco";
@@ -83,6 +89,57 @@ describe("o card da pasta", () => {
     comTema(<PastaDeGrade serie="Fate" membros={membros} largura={100} aoAbrir={aoAbrir} />);
     fireEvent.press(screen.getByLabelText("Abrir pasta Fate com 4 obras"));
     expect(aoAbrir).toHaveBeenCalledTimes(1);
+  });
+
+  const estilo = (id: string) =>
+    StyleSheet.flatten(screen.getByTestId(id, { includeHiddenElements: true }).props.style);
+
+  it("cada capa do leque tem um recorte na cor do cartão e desce um degrau", () => {
+    comTema(<CartaoDePasta serie="Fate" membros={membros} aoAbrir={() => {}} />);
+    for (const i of [0, 1, 2]) {
+      expect(estilo(`capa-do-leque-${i}`)).toMatchObject({
+        top: i * 2,
+        borderWidth: borda.padrao,
+        borderColor: cores.claro.surface,
+      });
+    }
+    const leque = screen.getByTestId("capa-do-leque-0").parent?.parent;
+    const caixa = StyleSheet.flatten(leque?.props.style);
+    expect(caixa).toMatchObject({ width: 44 + 2 * Math.round(44 * 0.18), height: 60 + 4 });
+  });
+
+  it("na grade, o recorte é na cor do papel", () => {
+    comTema(<PastaDeGrade serie="Fate" membros={membros} largura={100} aoAbrir={() => {}} />);
+    expect(estilo("capa-do-leque-1").borderColor).toBe(cores.claro.paper);
+    expect(estilo("mais-do-leque").borderColor).toBe(cores.claro.paper);
+  });
+
+  it("o '+N' vem invertido, na tinta com a letra no papel", () => {
+    comTema(<CartaoDePasta serie="Fate" membros={membros} aoAbrir={() => {}} />);
+    expect(estilo("mais-do-leque")).toMatchObject({
+      backgroundColor: cores.claro.ink,
+      borderColor: cores.claro.surface,
+    });
+    expect(
+      StyleSheet.flatten(screen.getByText("+1", { includeHiddenElements: true }).props.style)
+    ).toMatchObject({ color: cores.claro.paper });
+  });
+
+  it("na lista, uma seta diz que a pasta abre, e o fundo do toque fica na peça de dentro", () => {
+    comTema(<CartaoDePasta serie="Fate" membros={membros} aoAbrir={() => {}} />);
+    expect(screen.getByTestId("seta-da-pasta", { includeHiddenElements: true })).toBeTruthy();
+    expect(estilo("fundo-da-pasta")).toMatchObject({
+      flexDirection: "row",
+      backgroundColor: "transparent",
+    });
+  });
+
+  it("na grade, a resposta ao toque fica na peça de dentro", () => {
+    comTema(<PastaDeGrade serie="Fate" membros={membros} largura={100} aoAbrir={() => {}} />);
+    expect(estilo("conteudo-da-pasta-de-grade")).toMatchObject({ opacity: 1 });
+    expect(
+      StyleSheet.flatten(screen.getByLabelText("Abrir pasta Fate com 4 obras").props.style)
+    ).toMatchObject({ width: 100 });
   });
 });
 

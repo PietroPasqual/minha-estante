@@ -120,3 +120,37 @@ a 40% fica abaixo disso, e serve na caixa vazia porque ela é moldura
 ## Rollback
 
 Reverter o commit. Nada no banco e nenhuma dependência nova.
+
+## Complemento: a folha de filtros (Fase 3, passo 2, 10/12)
+
+- **O cabeçalho mostra quantos filtros estão ativos** num selo vermelho
+  ("1 ativo", "N ativos"), que some quando não há filtro. O nome
+  acessível vem por extenso ("N filtros ativos"). A conta é a mesma do
+  botão da barra: `contarFiltros` sem a busca. A proposta somava também a
+  ordem e o "ver arquivadas", mas ordenar não é filtrar, o "Limpar" não
+  mexe em nenhum dos dois, e o número da folha passaria a diferir do da
+  barra.
+- **As seções se separam por uma linha fina** (`borda.fina` em `linha`),
+  com um respiro em cima. A primeira ("Ordenar") não tem linha.
+- **O rodapé se separa da rolagem.** Ele tem uma linha fina em cima e o
+  fundo `paper`, e o espaço da área segura passou da folha para ele.
+- **O "Limpar" fica discreto quando não há o que limpar:** borda
+  `contorno` e texto `muted`. Continua tocável, porque não faz nada de
+  mal. A proposta pedia opacidade de 0,55, que baixaria o contraste do
+  texto e faria o botão parecer desligado.
+- **Os dois botões do rodapé respondem ao toque.** O estado fica numa
+  `View` de dentro, e o `Pressable` mantém a altura de 48.
+- **A alça no topo da folha não entrou.** A folha não fecha arrastando,
+  só tocando fora ou com o "voltar", e nenhuma outra folha do app tem
+  alça. Ela prometeria um gesto que não existe.
+
+### Testes
+
+`estante-tela.test.tsx`:
+
+- o selo não conta a ordem nem o arquivo, diz "1 ativo" e "4 ativos", e
+  tem o nome por extenso;
+- a linha fina em todas as seções menos a primeira;
+- o rodapé fora da rolagem, com a linha e a margem;
+- o "Limpar" discreto sem filtros e normal com um filtro;
+- a altura de 48 nos dois botões.

@@ -135,3 +135,21 @@ resultado), um JSON primitivo guardado (não tem os campos, e lê vazio) e a
   linha do card divide o espaço com a capa, o título e o "＋ Fila" num
   telefone estreito. Conferir num Android pequeno.
 - Dispensar num aparelho não dispensa no outro, como na web.
+
+## Complemento: a espera e o convite (Fase 3, passo 6, 10/12)
+
+- **Esperando a estante, a seção mostra a forma do que vem.** A frase
+  "carregando as sugestões…" continua em cima, e embaixo vêm dois
+  cartões de esqueleto na mesma moldura das sugestões: a capa de 56×84,
+  duas linhas e o lugar do botão. Os cartões ficam fora do leitor de
+  tela, que lê só a frase. Com movimento reduzido, o esqueleto não pulsa.
+- **O convite fica num cartão discreto**, de borda fina em `contorno`,
+  com a frase e os gêneros dentro. Os chips e a fileira deles não mudam.
+- **Sem o contador "0/2" da proposta:** o convite só aparece enquanto
+  nenhum gênero foi escolhido, e com o primeiro a lista já aparece. O
+  contador diria sempre "0/2".
+
+### Testes
+
+`para-voce-tela.test.tsx`: a frase com os dois esqueletos fora do leitor
+de tela, e o convite com a frase e os gêneros dentro do cartão discreto.
