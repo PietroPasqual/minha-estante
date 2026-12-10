@@ -1,11 +1,12 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { StyleSheet, type TextStyle } from "react-native";
+import { ScrollView, StyleSheet, type TextStyle } from "react-native";
 
 import { BotaoFavorito } from "@/componentes/BotaoFavorito";
 import { CartaoDaObra, CartaoDeGrade } from "@/componentes/CartaoDaObra";
 import { PastaDeGrade } from "@/componentes/CartaoDePasta";
 import { FiltrosDaEstante } from "@/componentes/FiltrosDaEstante";
 import { ProvedorDeTema } from "@/design/tema";
+import { borda, cores, espaco } from "@/design/tokens";
 import type { Criterios } from "@/nucleo/filtros";
 import type { Obra } from "@/recursos/estante/repositorio";
 import { mensagemDeVazio } from "@/recursos/estante/vazio";
@@ -232,6 +233,82 @@ describe("a folha de filtros", () => {
     expect(screen.queryByLabelText("Fechar os filtros")).toBeNull();
     fireEvent.press(screen.getByLabelText("Fechar os filtros", { includeHiddenElements: true }));
     expect(aoFechar).toHaveBeenCalledTimes(1);
+  });
+
+  it("o selo do cabeçalho conta os filtros como a barra, sem a ordem e o arquivo", () => {
+    montar({ ordem: "az", mostrarArquivadas: true });
+    expect(screen.queryByTestId("selo-de-ativos")).toBeNull();
+  });
+
+  it("o selo diz 1 ativo, e N ativos por extenso para o leitor de tela", () => {
+    montar({ tipo: "anime" });
+    expect(screen.getByText("1 ativo")).toBeTruthy();
+    expect(screen.getByLabelText("1 filtro ativo")).toBeTruthy();
+  });
+
+  it("com tipo, duas tags e nota, o selo diz 4 ativos", () => {
+    montar({ tipo: "anime", tags: ["dark", "seinen"], notaMin: 8, ordem: "az" });
+    expect(screen.getByText("4 ativos")).toBeTruthy();
+    expect(screen.getByLabelText("4 filtros ativos")).toBeTruthy();
+    expect(StyleSheet.flatten(screen.getByTestId("selo-de-ativos").props.style)).toMatchObject({
+      backgroundColor: cores.claro.red,
+    });
+  });
+
+  it("cada seção, menos a primeira, começa com uma linha fina", () => {
+    montar();
+    expect(StyleSheet.flatten(screen.getByTestId("secao-Ordenar").props.style)).toMatchObject({
+      borderTopWidth: 0,
+    });
+    for (const titulo of ["Tipo", "Tags", "Nota mínima", "Arquivo"]) {
+      expect(StyleSheet.flatten(screen.getByTestId(`secao-${titulo}`).props.style)).toMatchObject({
+        borderTopWidth: borda.fina,
+        borderTopColor: cores.claro.linha,
+      });
+    }
+  });
+
+  it("o rodapé fica fora da rolagem, com a linha em cima e a margem do aparelho", () => {
+    montar();
+    const dentroDaRolagem = (no: ReturnType<typeof screen.getByTestId>) => {
+      let pai = no.parent;
+      while (pai && pai.type !== ScrollView) pai = pai.parent;
+      return pai !== null;
+    };
+    const rodape = screen.getByTestId("rodape-dos-filtros");
+    expect(dentroDaRolagem(screen.getByLabelText("A–Z"))).toBe(true);
+    expect(dentroDaRolagem(rodape)).toBe(false);
+    expect(StyleSheet.flatten(rodape.props.style)).toMatchObject({
+      borderTopWidth: borda.fina,
+      borderTopColor: cores.claro.linha,
+      backgroundColor: cores.claro.paper,
+      paddingBottom: espaco.padrao,
+    });
+  });
+
+  it("o Limpar fica discreto quando não há o que limpar, e volta com um filtro", () => {
+    montar();
+    const limpar = () => screen.getByRole("button", { name: "Limpar" });
+    expect(StyleSheet.flatten(limpar().props.style)).toMatchObject({
+      minHeight: 48,
+      borderColor: cores.claro.contorno,
+    });
+    expect(StyleSheet.flatten(screen.getByText("Limpar").props.style).color).toBe(
+      cores.claro.muted
+    );
+    screen.unmount();
+    montar({ notaMin: 8 });
+    expect(StyleSheet.flatten(limpar().props.style).borderColor).toBe(cores.claro.ink);
+    expect(StyleSheet.flatten(screen.getByText("Limpar").props.style).color).toBe(cores.claro.ink);
+  });
+
+  it("os dois botões do rodapé guardam a altura de 48", () => {
+    montar({}, [], 2);
+    for (const nome of ["Limpar", "Ver 2 obras"]) {
+      expect(
+        StyleSheet.flatten(screen.getByRole("button", { name: nome }).props.style)
+      ).toMatchObject({ minHeight: 48, overflow: "hidden" });
+    }
   });
 });
 
