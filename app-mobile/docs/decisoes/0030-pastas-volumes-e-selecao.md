@@ -146,3 +146,34 @@ numa plataforma) passaria no Jest — isso só o aparelho confere.
   um card pode disparar — o mesmo defeito que a web resolveu à mão; no
   React Native o `Pressable` cancela o toque quando a lista assume a
   rolagem, mas isso só se confere no aparelho.
+
+## Complemento: o leque e o toque nas pastas (Fase 3, passo 3, 10/12)
+
+- **Cada capa do leque ganhou um recorte de 2 (`borda.padrao`) na cor do
+  fundo:** `surface` no cartão da lista e `paper` na grade. Antes, a borda
+  de tinta de uma capa encostava na capa de trás e as duas se fundiam (no
+  claro com capas escuras, no escuro com capas claras). O tamanho total do
+  leque não mudou, porque a capa encolhe o que o recorte ocupa.
+  - A proposta punha o recorte só nas capas de trás. Mas quem separa é a
+    borda direita da capa da _frente_, então o recorte vai em todas.
+  - A proposta pedia 1,5. Ficou 2, que é token e não depende de como cada
+    aparelho desenha meio pixel.
+- **Cada capa de trás desce 2**: um degrau que dá profundidade sem
+  sombra.
+- **O "+N" ficou invertido:** fundo na tinta, letra no papel e borda na
+  cor do recorte. Continua fora do leitor de tela.
+- **O cartão de pasta da lista ganhou uma seta (`IconeChevronDir`, em
+  `muted`)**, que diz que ele abre um grupo, e o fundo `surface2` sob o
+  dedo. A pasta da grade vai a 0,78 de opacidade sob o dedo. Nos dois, o
+  estado fica numa `View` de dentro, e o nome acessível ("Abrir pasta X
+  com N obras") não mudou.
+
+### Testes
+
+`selecao-tela.test.tsx`:
+
+- o recorte e o degrau em cada capa, com o tamanho do leque;
+- o recorte em `paper` na grade;
+- o "+N" invertido;
+- a seta e o fundo de toque na lista;
+- a peça de dentro na grade.
