@@ -120,3 +120,26 @@ contorno das barras.
 ## Rollback
 
 Reverter o commit. Nada no banco, nada de dependência nova.
+
+## Complemento: a saúde da fila na Sincronização (Fase 4, passo 3, 10/12)
+
+- **O cartão abre com uma frase sobre a fila**, numa faixa `surface2` com
+  uma tarja de 4 à esquerda na cor da gravidade: vermelho quando há
+  alterações paradas ("Há alterações paradas, que não sobem sozinhas"),
+  dourado quando há alterações esperando e verde quando tudo subiu. A
+  frase só aparece depois de uma leitura que deu certo; com erro, fica só
+  o aviso.
+- **Os números ganham a cor do que querem dizer**: esperando em
+  `badgeRatingInk` (o dourado não vira texto), paradas em vermelho, o
+  resto na tinta. Zero fica apagado, em qualquer métrica.
+- **As métricas se separam por uma linha de 1** em `linha`, sem a bolinha
+  de 6 que a proposta sugeria: a cor já está no número.
+- **O erro usa o `AvisoDoFormulario`**, como nos formulários da Fase 3.
+- **Os botões respondem ao toque numa `View` de dentro**; o `Pressable`
+  guarda o 48, a borda e o canto.
+
+### Testes
+
+`sincronizacao-tela.test.tsx`: a tarja e a frase para os três estados,
+nenhuma tarja com erro, as cores dos números e as divisórias, o zero
+apagado e o fundo de toque na peça de dentro.

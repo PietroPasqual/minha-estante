@@ -176,10 +176,10 @@ describe("o código-fonte", () => {
   it("os símbolos em caixa fixa têm o teto", () => {
     const esperado: Record<string, number> = {
       "app/obra/[id].tsx": 1,
-      "app/importar.tsx": 1,
       "app/perfil.tsx": 1,
       "src/componentes/AnotacaoEResenha.tsx": 1,
       "src/componentes/CaixaDeMarcar.tsx": 1,
+      "src/componentes/EscolherCapa.tsx": 1,
       // o +1 do detalhe saiu para o botão comum (Passo 16c, ADR 0058)
       "src/componentes/BotaoMaisUm.tsx": 1,
     };

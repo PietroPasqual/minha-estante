@@ -169,3 +169,25 @@ Na segunda rodada, os três foram pegos: **42 de 42**.
   existem em produção (conferido em 01/10), mas os testes usam dublê.
 - Dois aparelhos (ou a web e o app) mudando ao mesmo tempo: vale o último,
   como na web entre abas.
+
+## Complemento: o esqueleto, o selo e a caixa do link (Fase 4, passo 3, 10/12)
+
+- **Carregando, a tela mostra o esqueleto dela**: o cartão, uma linha de
+  título e o botão, dentro da `View` com o nome "Carregando" que o teste
+  espera sumir.
+- **O estado vira um selo**: "ATIVADA" em verde ou "DESATIVADA" apagada,
+  no `rotulo` (11), com borda fina na mesma cor (`contorno` quando
+  desligada). O selo fica sobre a `surface` para o verde manter o
+  contraste.
+- **O link mora numa caixa fina** (borda de 1 em `contorno`, fundo
+  `surface2`), como o cartão que só informa (ADR 0078), e continua
+  selecionável.
+- **Os avisos usam o `AvisoDoFormulario`**, dentro de uma região que
+  avisa o leitor de tela; o erro ganha o papel de alerta.
+- **Os botões respondem ao toque numa `View` de dentro**; o `Pressable`
+  guarda o 48, a borda e o canto.
+
+### Testes
+
+`compartilhar-tela.test.tsx`: o esqueleto com três peças, o selo nos dois
+estados, a caixa do link, o aviso como alerta e os botões com 48.

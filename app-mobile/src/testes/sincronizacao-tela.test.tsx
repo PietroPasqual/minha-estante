@@ -4,6 +4,7 @@ import type { ReactTestInstance } from "react-test-renderer";
 
 import { Cartao } from "@/componentes/Cartao";
 import { ProvedorDeTema } from "@/design/tema";
+import { borda, cores } from "@/design/tokens";
 
 const cartaoDe = (no: ReactTestInstance) => {
   let atual: ReactTestInstance | null = no;
@@ -133,4 +134,87 @@ it("os dois botões têm alvo de 48, e há um só Voltar", async () => {
   expect(altura("Tentar agora")).toBeGreaterThanOrEqual(48);
   expect(altura("Copiar detalhes")).toBeGreaterThanOrEqual(48);
   expect(screen.getAllByRole("button", { name: "Voltar" })).toHaveLength(1);
+});
+
+describe("o desenho do diagnóstico", () => {
+  const estilo = (no: ReactTestInstance) => StyleSheet.flatten(no.props.style);
+  const faixa = () => screen.getByTestId("faixa-da-saude", { includeHiddenElements: true });
+
+  it.each([
+    [QUADRO, "Há alterações paradas, que não sobem sozinhas", cores.claro.red],
+    [
+      { pendentes: 3, quarentena: 0, esperandoBackoff: 1, deOutraConta: 0 },
+      "Há alterações esperando para subir",
+      cores.claro.gold,
+    ],
+    [
+      { pendentes: 0, quarentena: 0, esperandoBackoff: 0, deOutraConta: 4 },
+      "Tudo o que é seu já subiu",
+      cores.claro.green,
+    ],
+  ])("a faixa de saúde diz o estado da fila (%o)", async (quadro, frase, corDaFaixa) => {
+    mockDiagnostico.mockResolvedValue(quadro);
+    montar();
+    expect(await screen.findByText(frase)).toBeTruthy();
+    expect(estilo(faixa())).toMatchObject({ width: 4, backgroundColor: corDaFaixa });
+    expect(estilo(screen.getByTestId("saude-da-fila"))).toMatchObject({
+      backgroundColor: cores.claro.surface2,
+    });
+  });
+
+  it("antes de ler, ou com a leitura que falha, não há faixa", async () => {
+    mockDiagnostico.mockRejectedValueOnce(new Error("banco"));
+    montar();
+    expect(screen.queryByTestId("saude-da-fila")).toBeNull();
+    const aviso = await screen.findByTestId("aviso-do-formulario");
+    expect(aviso).toBeTruthy();
+    expect(screen.getByText("Não foi possível ler a fila agora.").props.accessibilityRole).toBe(
+      "alert"
+    );
+    expect(screen.queryByTestId("saude-da-fila")).toBeNull();
+  });
+
+  it("os números têm a cor da gravidade, e as métricas têm linha fina entre elas", async () => {
+    montar();
+    await screen.findByText("Há alterações paradas, que não sobem sozinhas");
+    expect(estilo(screen.getByText("4")).color).toBe(cores.claro.ink);
+    expect(estilo(screen.getByText("1")).color).toBe(cores.claro.badgeRatingInk);
+    expect(estilo(screen.getByText("2")).color).toBe(cores.claro.red);
+    expect(estilo(screen.getByTestId("metrica-esperando a vez")).borderTopWidth).toBe(0);
+    for (const nome of ["aguardando nova tentativa", "paradas"]) {
+      expect(estilo(screen.getByTestId(`metrica-${nome}`))).toMatchObject({
+        borderTopWidth: borda.fina,
+        borderTopColor: cores.claro.linha,
+      });
+    }
+  });
+
+  it("o zero fica apagado, qualquer que seja a gravidade", async () => {
+    mockDiagnostico.mockResolvedValue({
+      pendentes: 0,
+      quarentena: 0,
+      esperandoBackoff: 0,
+      deOutraConta: 0,
+    });
+    montar();
+    await screen.findByText("Tudo o que é seu já subiu");
+    for (const zero of screen.getAllByText("0")) {
+      expect(estilo(zero).color).toBe(cores.claro.muted);
+    }
+  });
+
+  it("o toque fica na peça de dentro", async () => {
+    montar();
+    await screen.findByText("paradas");
+    expect(estilo(screen.getByRole("button", { name: "Tentar agora" })).backgroundColor).toBe(
+      undefined
+    );
+    expect(estilo(screen.getByTestId("fundo-de-tentar-agora"))).toMatchObject({
+      backgroundColor: cores.claro.red,
+      opacity: 1,
+    });
+    expect(estilo(screen.getByTestId("fundo-de-copiar-detalhes")).backgroundColor).toBe(
+      cores.claro.surface2
+    );
+  });
 });

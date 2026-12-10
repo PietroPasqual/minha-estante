@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
-import { Switch } from "react-native";
+import { StyleSheet, Switch, type TextStyle } from "react-native";
 
 import { ProvedorDeTema } from "@/design/tema";
+import { borda, cores } from "@/design/tokens";
 import { AVISO_DO_LINK_ANTIGO, FRASES } from "@/nucleo/compartilhar";
 import type { LinhaDoLink, Resposta } from "@/recursos/compartilhar/estantePublica";
 import { sumiu } from "@/testes/esperar";
@@ -318,6 +319,85 @@ describe("o aviso do link antigo", () => {
     expect(mockAviso).toHaveBeenCalledWith(
       "não deu para guardar a marca do aviso do link",
       expect.anything()
+    );
+  });
+});
+
+describe("o desenho da estante pública", () => {
+  const estilo = (no: { props: Record<string, unknown> }) =>
+    StyleSheet.flatten(no.props.style as TextStyle);
+
+  it("carregando, mostra o esqueleto com o nome de sempre", async () => {
+    render(
+      <ProvedorDeTema>
+        <Compartilhar />
+      </ProvedorDeTema>
+    );
+    const carregando = screen.getByLabelText("Carregando");
+    expect(
+      carregando.findAll(
+        (n) =>
+          typeof n.type === "string" && n.props.importantForAccessibility === "no-hide-descendants"
+      ).length
+    ).toBe(3);
+    await waitFor(() => sumiu(screen.queryByLabelText("Carregando")));
+  });
+
+  it("o selo diz se está ativada, em verde, ou desativada, apagado", async () => {
+    await montar();
+    expect(estilo(screen.getByTestId("selo-da-estante-publica"))).toMatchObject({
+      borderWidth: borda.fina,
+      borderColor: cores.claro.green,
+    });
+    expect(estilo(screen.getByText("Ativada"))).toMatchObject({
+      color: cores.claro.green,
+      textTransform: "uppercase",
+    });
+    await act(async () => fireEvent(interruptor(), "valueChange", false));
+    expect(estilo(screen.getByTestId("selo-da-estante-publica")).borderColor).toBe(
+      cores.claro.contorno
+    );
+    expect(estilo(screen.getByText("Desativada")).color).toBe(cores.claro.muted);
+  });
+
+  it("a caixa do link só informa: borda fina, e o link continua selecionável", async () => {
+    await montar();
+    const link = screen.getByLabelText("Link da estante pública");
+    expect(link.props.selectable).toBe(true);
+    expect(estilo(link)).toMatchObject({
+      borderWidth: borda.fina,
+      borderColor: cores.claro.contorno,
+      backgroundColor: cores.claro.surface2,
+    });
+  });
+
+  it("o sucesso e a falha vêm no aviso do formulário, e só a falha é alerta", async () => {
+    await montar();
+    await act(async () => fireEvent(interruptor(), "valueChange", false));
+    expect(screen.getByText(FRASES.desligada).props.accessibilityRole).not.toBe("alert");
+    expect(screen.getByTestId("aviso-do-formulario")).toBeTruthy();
+    mockFalhasDeGravacao.push(SEM_REDE);
+    await act(async () => fireEvent(interruptor(), "valueChange", true));
+    expect(
+      screen.getByText("Sem conexão. Não deu para alterar a estante pública.").props
+        .accessibilityRole
+    ).toBe("alert");
+  });
+
+  it("a leitura que falha vem no aviso, com o alerta", async () => {
+    mockFalhasDeLeitura.push(SEM_REDE);
+    await montar();
+    expect(screen.getByTestId("aviso-do-formulario")).toBeTruthy();
+    expect(screen.getByText(/^Sem conexão/).props.accessibilityRole).toBe("alert");
+  });
+
+  it("os botões guardam os 48 no próprio toque", async () => {
+    await montar();
+    const botao = screen.getByRole("button", { name: "Compartilhar" });
+    expect(estilo(botao)).toMatchObject({ minHeight: 48 });
+    expect(estilo(botao).backgroundColor).toBeUndefined();
+    expect(estilo(screen.getByTestId("fundo-de-Compartilhar")).backgroundColor).toBe(
+      cores.claro.red
     );
   });
 });

@@ -3,12 +3,13 @@ import { Stack, useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 
+import { CaixaDeMarcar } from "@/componentes/CaixaDeMarcar";
 import { Chip } from "@/componentes/FiltrosDaEstante";
+import { AvisoDoFormulario } from "@/componentes/Formulario";
 import { IconeTipo } from "@/componentes/Icones";
 import { Cartao } from "@/componentes/Cartao";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
-import { ESCALA_MAXIMA_DO_SIMBOLO } from "@/design/acessibilidade";
 import { useTema } from "@/design/tema";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
 import { prepararImportacao, resumoDaImportacao, type Previa } from "@/nucleo/importar";
@@ -32,6 +33,47 @@ import { useSincronizacao } from "@/sync/useSincronizacao";
 // o Trakt nem a web oferece (falta a chave). Ver o ADR.
 type Fase = "fonte" | "previa" | "gravando" | "fim";
 
+const PASSOS = ["1. Usuário", "2. Prévia", "3. Pronto"] as const;
+
+function PassosDaImportacao({ fase }: { fase: Fase }) {
+  const { cor } = useTema();
+  const atual = fase === "fonte" ? 0 : fase === "fim" ? 2 : 1;
+  return (
+    <View
+      testID="passos-da-importacao"
+      accessible
+      accessibilityLabel={`Etapa ${atual + 1} de ${PASSOS.length}: ${PASSOS[atual]?.slice(3)}`}
+      style={{ flexDirection: "row", gap: espaco.apertado }}
+    >
+      {PASSOS.map((rotulo, i) => {
+        const ativo = i === atual;
+        return (
+          <View key={rotulo} style={{ flex: 1, gap: espaco.respiro }}>
+            <View
+              testID={`barra-do-passo-${i}`}
+              style={{
+                height: 4,
+                borderRadius: raio.pequeno,
+                backgroundColor: ativo ? cor.red : i < atual ? cor.ink : cor.contorno,
+              }}
+            />
+            <Text
+              numberOfLines={1}
+              style={{
+                fontFamily: ativo ? familias.corpoBold : familias.corpo,
+                fontSize: tipografia.meta.tamanho,
+                color: ativo ? cor.ink : cor.muted,
+              }}
+            >
+              {rotulo}
+            </Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 export default function Importar() {
   const { cor } = useTema();
   const router = useRouter();
@@ -41,6 +83,7 @@ export default function Importar() {
   const [nick, setNick] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [lendo, setLendo] = useState(false);
+  const [focado, setFocado] = useState(false);
   const [previa, setPrevia] = useState<Previa<Obra> | null>(null);
   const [marcadas, setMarcadas] = useState<Set<number>>(() => new Set());
   const [andamento, setAndamento] = useState({ feitas: 0, total: 0 });
@@ -126,23 +169,41 @@ export default function Importar() {
       accessibilityState={{ disabled: desligado }}
       style={{
         minHeight: 48,
-        justifyContent: "center",
-        paddingHorizontal: espaco.folgado,
         borderWidth: principal ? borda.padrao : 0,
         borderColor: cor.ink,
         borderRadius: raio.pequeno,
-        backgroundColor: principal ? (desligado ? cor.disabledBg : cor.red) : "transparent",
+        overflow: "hidden",
       }}
     >
-      <Text
-        style={{
-          fontFamily: familias.corpoBold,
-          fontSize: 15,
-          color: principal ? (desligado ? cor.muted : cor.sobreRed) : cor.ink,
-        }}
-      >
-        {rotulo}
-      </Text>
+      {({ pressed }) => (
+        <View
+          testID={`fundo-de-${rotulo}`}
+          style={{
+            flex: 1,
+            minHeight: principal ? 48 - 2 * borda.padrao : 48,
+            justifyContent: "center",
+            paddingHorizontal: espaco.folgado,
+            backgroundColor: principal
+              ? desligado
+                ? cor.disabledBg
+                : cor.red
+              : pressed
+                ? cor.surface2
+                : "transparent",
+            opacity: principal && !desligado && pressed ? 0.85 : 1,
+          }}
+        >
+          <Text
+            style={{
+              fontFamily: familias.corpoBold,
+              fontSize: 15,
+              color: principal ? (desligado ? cor.muted : cor.sobreRed) : cor.ink,
+            }}
+          >
+            {rotulo}
+          </Text>
+        </View>
+      )}
     </Pressable>
   );
 
@@ -150,6 +211,7 @@ export default function Importar() {
     <>
       <Stack.Screen options={{ title: "Importar lista" }} />
       <Tela titulo="Importar lista" contentContainerStyle={{ paddingBottom: espaco.bloco }}>
+        <PassosDaImportacao fase={fase} />
         {fase === "fonte" ? (
           <>
             <Text style={{ fontSize: tipografia.corpo.tamanho, color: cor.ink, lineHeight: 24 }}>
@@ -168,10 +230,12 @@ export default function Importar() {
               accessibilityLabel="Seu usuário no AniList"
               autoCapitalize="none"
               autoCorrect={false}
+              onFocus={() => setFocado(true)}
+              onBlur={() => setFocado(false)}
               style={{
                 minHeight: 48,
-                borderWidth: erro ? borda.enfase : borda.padrao,
-                borderColor: erro ? cor.red : cor.ink,
+                borderWidth: borda.padrao,
+                borderColor: erro || focado ? cor.red : cor.ink,
                 borderRadius: raio.pequeno,
                 backgroundColor: cor.surface,
                 paddingHorizontal: espaco.padrao,
@@ -191,11 +255,7 @@ export default function Importar() {
               O MyAnimeList ainda não: ele exporta um arquivo, e abrir arquivo no app está para
               depois.
             </Text>
-            {erro ? (
-              <Text accessibilityRole="alert" style={{ ...textoMenor, color: cor.red }}>
-                {erro}
-              </Text>
-            ) : null}
+            <AvisoDoFormulario texto={erro} erro />
             <View
               style={{ flexDirection: "row", justifyContent: "flex-end", gap: espaco.apertado }}
             >
@@ -240,67 +300,67 @@ export default function Importar() {
                 Tudo dessa lista já está na sua estante. Nada a importar.
               </Text>
             )}
-            <View style={{ gap: espaco.respiro }}>
-              {previa.novas.map((item, i) => {
-                const t = tipoDe(item.obra);
-                const progresso = item.obra.lastChapter
-                  ? `${fmtChap(item.obra.chapter)}/${fmtChap(item.obra.lastChapter)} ${t.unidade}`
-                  : `${fmtChap(item.obra.chapter)} ${t.unidade}`;
-                const marcada = marcadas.has(i);
-                return (
-                  <Pressable
-                    key={`${item.obra.tipo}-${item.obra.name}-${i}`}
-                    onPress={() => alternar(i)}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: marcada }}
-                    accessibilityLabel={`${item.obra.name}, ${rotuloDoStatus(item.obra)}, ${progresso}`}
-                    style={{
-                      flexDirection: "row",
-                      alignItems: "center",
-                      gap: espaco.apertado,
-                      minHeight: 48,
-                      paddingVertical: espaco.respiro,
-                    }}
-                  >
-                    <View
+            {previa.novas.length > 0 ? (
+              <Cartao discreto>
+                {previa.novas.map((item, i) => {
+                  const t = tipoDe(item.obra);
+                  const progresso = item.obra.lastChapter
+                    ? `${fmtChap(item.obra.chapter)}/${fmtChap(item.obra.lastChapter)} ${t.unidade}`
+                    : `${fmtChap(item.obra.chapter)} ${t.unidade}`;
+                  const marcada = marcadas.has(i);
+                  return (
+                    <Pressable
+                      key={`${item.obra.tipo}-${item.obra.name}-${i}`}
+                      onPress={() => alternar(i)}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: marcada }}
+                      accessibilityLabel={`${item.obra.name}, ${rotuloDoStatus(item.obra)}, ${progresso}`}
                       style={{
-                        width: 24,
-                        height: 24,
-                        borderWidth: borda.padrao,
-                        borderColor: marcada ? cor.red : cor.ink,
-                        borderRadius: 6,
-                        backgroundColor: marcada ? cor.red : cor.surface,
-                        alignItems: "center",
-                        justifyContent: "center",
+                        minHeight: 52,
+                        borderTopWidth: i > 0 ? borda.fina : 0,
+                        borderTopColor: cor.linha,
                       }}
                     >
-                      {marcada ? (
-                        <Text
-                          maxFontSizeMultiplier={ESCALA_MAXIMA_DO_SIMBOLO}
-                          style={{ color: cor.sobreRed, fontFamily: familias.corpoBold }}
+                      {({ pressed }) => (
+                        <View
+                          testID={`linha-da-previa-${i}`}
+                          style={{
+                            flex: 1,
+                            minHeight: 52,
+                            flexDirection: "row",
+                            alignItems: "center",
+                            gap: espaco.padrao,
+                            paddingHorizontal: espaco.padrao,
+                            paddingVertical: espaco.apertado,
+                            backgroundColor: pressed ? cor.surface2 : "transparent",
+                          }}
                         >
-                          ✓
-                        </Text>
-                      ) : null}
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text
-                        numberOfLines={2}
-                        style={{ fontFamily: familias.corpoBold, fontSize: 15, color: cor.ink }}
-                      >
-                        {item.obra.name}
-                      </Text>
-                      <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-                        <IconeTipo tipo={item.obra.tipo} tamanho={14} cor={cor.muted} />
-                        <Text style={[textoMenor, { flexShrink: 1 }]}>
-                          {rotuloDoStatus(item.obra)} · {progresso}
-                        </Text>
-                      </View>
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </View>
+                          <CaixaDeMarcar marcada={marcada} />
+                          <View style={{ flex: 1 }}>
+                            <Text
+                              numberOfLines={2}
+                              style={{
+                                fontFamily: familias.corpoBold,
+                                fontSize: 15,
+                                color: cor.ink,
+                              }}
+                            >
+                              {item.obra.name}
+                            </Text>
+                            <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                              <IconeTipo tipo={item.obra.tipo} tamanho={14} cor={cor.muted} />
+                              <Text style={[textoMenor, { flexShrink: 1 }]}>
+                                {rotuloDoStatus(item.obra)} · {progresso}
+                              </Text>
+                            </View>
+                          </View>
+                        </View>
+                      )}
+                    </Pressable>
+                  );
+                })}
+              </Cartao>
+            ) : null}
             {/* As repetidas ficam embaixo e recolhidas: respondem "cadê as
                 outras?" sem empurrar as novas para fora da tela. */}
             {previa.duplicadas.length > 0 ? (
@@ -332,38 +392,90 @@ export default function Importar() {
         ) : null}
 
         {fase === "gravando" ? (
-          <View style={{ gap: espaco.apertado }}>
-            <Text style={{ fontSize: tipografia.corpo.tamanho, color: cor.ink }}>
-              Importando… não feche esta tela.
-            </Text>
-            <Text
-              accessibilityLiveRegion="polite"
-              style={{ fontFamily: familias.contador, fontSize: 22, color: cor.ink }}
-            >
-              {andamento.feitas} de {andamento.total}
-            </Text>
-          </View>
+          <Cartao>
+            <View style={{ padding: espaco.folgado, gap: espaco.padrao }}>
+              <Text
+                style={{
+                  fontFamily: familias.corpoBold,
+                  fontSize: tipografia.corpo.tamanho,
+                  color: cor.ink,
+                }}
+              >
+                Importando… não feche esta tela.
+              </Text>
+              <View
+                testID="barra-da-importacao"
+                accessible
+                accessibilityRole="progressbar"
+                accessibilityLabel="Progresso da importação"
+                accessibilityValue={{
+                  min: 0,
+                  max: Math.max(1, andamento.total),
+                  now: andamento.feitas,
+                }}
+                style={{
+                  height: 10,
+                  borderRadius: raio.pequeno,
+                  borderWidth: borda.fina,
+                  borderColor: cor.contorno,
+                  backgroundColor: cor.surface2,
+                  overflow: "hidden",
+                }}
+              >
+                <View
+                  testID="preenchimento-da-importacao"
+                  style={{
+                    width: `${Math.round((andamento.feitas / Math.max(1, andamento.total)) * 100)}%`,
+                    height: "100%",
+                    backgroundColor: cor.red,
+                  }}
+                />
+              </View>
+              <Text
+                accessibilityLiveRegion="polite"
+                style={{ fontFamily: familias.contador, fontSize: 22, color: cor.ink }}
+              >
+                {andamento.feitas} de {andamento.total}
+              </Text>
+            </View>
+          </Cartao>
         ) : null}
 
         {fase === "fim" && fim ? (
           <>
-            <Text
-              accessibilityRole="header"
-              style={{ fontFamily: familias.corpoBold, fontSize: 18, color: cor.ink }}
-            >
-              {resumoDaImportacao(fim)}
-            </Text>
-            {fim.criadas > 0 ? (
-              <Text style={textoMenor}>
-                Já estão no aparelho, e sobem para a sua conta assim que houver rede.
-              </Text>
-            ) : null}
-            {fim.falhas > 0 ? (
-              <Text style={textoMenor}>
-                As que falharam não entraram e podem ser adicionadas à mão — o resto está na
-                estante.
-              </Text>
-            ) : null}
+            <Cartao>
+              <View style={{ flexDirection: "row" }}>
+                <View
+                  testID="faixa-do-resumo"
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  style={{
+                    width: 4,
+                    backgroundColor:
+                      fim.criadas === 0 ? cor.red : fim.falhas > 0 ? cor.gold : cor.green,
+                  }}
+                />
+                <View style={{ flex: 1, padding: espaco.folgado, gap: espaco.apertado }}>
+                  <Text
+                    accessibilityRole="header"
+                    style={{ fontFamily: familias.corpoBold, fontSize: 18, color: cor.ink }}
+                  >
+                    {resumoDaImportacao(fim)}
+                  </Text>
+                  {fim.criadas > 0 ? (
+                    <Text style={textoMenor}>
+                      Já estão no aparelho, e sobem para a sua conta assim que houver rede.
+                    </Text>
+                  ) : null}
+                  {fim.falhas > 0 ? (
+                    <Text style={textoMenor}>
+                      As que falharam não entraram e podem ser adicionadas à mão — o resto está na
+                      estante.
+                    </Text>
+                  ) : null}
+                </View>
+              </View>
+            </Cartao>
             <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>
               {botao("Fechar", () => router.back(), true)}
             </View>

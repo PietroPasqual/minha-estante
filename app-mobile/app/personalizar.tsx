@@ -1,10 +1,12 @@
 import * as Haptics from "expo-haptics";
 import { Stack, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { Avatar } from "@/componentes/Avatar";
 import { BotoesDeImagem, SEM_PERMISSAO_DA_CAMERA } from "@/componentes/BotoesDeImagem";
+import { Cartao } from "@/componentes/Cartao";
+import { Esqueleto } from "@/componentes/Esqueleto";
 import { AvisoDoFormulario, BotaoDeAcao, Campo } from "@/componentes/Formulario";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useUserId } from "@/dados/useUserId";
@@ -213,7 +215,33 @@ export default function Personalizar() {
     return (
       <Tela titulo="Personalizar">
         <Stack.Screen options={{ title: "Personalizar" }} />
-        <ActivityIndicator color={cor.ink} accessibilityLabel="Carregando" />
+        <View accessible accessibilityLabel="Carregando" style={{ gap: espaco.padrao }}>
+          <Cartao discreto>
+            <View
+              style={{
+                padding: espaco.folgado,
+                flexDirection: "row",
+                alignItems: "center",
+                gap: espaco.folgado,
+              }}
+            >
+              <Esqueleto largura={76} altura={76} arredondamento={raio.medio} />
+              <View style={{ flex: 1, gap: espaco.apertado }}>
+                <Esqueleto largura="40%" altura={12} arredondamento={raio.pequeno} />
+                <Esqueleto largura="70%" altura={24} arredondamento={raio.pequeno} />
+                <Esqueleto largura="55%" altura={16} arredondamento={raio.pequeno} />
+              </View>
+            </View>
+          </Cartao>
+          <Esqueleto largura="40%" altura={20} arredondamento={raio.pequeno} />
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: espaco.apertado }}>
+            {[0, 1, 2, 3].map((i) => (
+              <View key={i} style={{ flexBasis: "47%", flexGrow: 1 }}>
+                <Esqueleto altura={52} arredondamento={raio.medio} />
+              </View>
+            ))}
+          </View>
+        </View>
       </Tela>
     );
   }
@@ -277,11 +305,37 @@ export default function Personalizar() {
           <Avatar tamanho={76} nome={nome} aparencia={perfil} espessura={borda.enfase} />
         </View>
         <View style={{ flex: 1, gap: 4 }}>
+          <Text
+            testID="rotulo-da-previa"
+            style={{
+              fontFamily: tipografia.rotulo.familia,
+              fontSize: tipografia.rotulo.tamanho,
+              lineHeight: tipografia.rotulo.entrelinha,
+              letterSpacing: tipografia.rotulo.espacamento,
+              textTransform: "uppercase",
+              color: cor.red,
+            }}
+          >
+            Prévia do perfil
+          </Text>
           <Text style={{ fontFamily: familias.display, fontSize: 24, color: cor.ink }}>{nome}</Text>
           {statusAtual ? (
-            <Text style={{ fontSize: 14, color: cor.ink }}>
-              {[statusAtual.emoji, statusAtual.texto].filter(Boolean).join(" ")}
-            </Text>
+            <View
+              testID="status-da-previa"
+              style={{
+                alignSelf: "flex-start",
+                borderLeftWidth: borda.enfase,
+                borderLeftColor: cor.red,
+                borderRadius: raio.pequeno,
+                backgroundColor: cor.surface2,
+                paddingHorizontal: espaco.apertado,
+                paddingVertical: espaco.respiro,
+              }}
+            >
+              <Text style={{ fontSize: 14, color: cor.ink }}>
+                {[statusAtual.emoji, statusAtual.texto].filter(Boolean).join(" ")}
+              </Text>
+            </View>
           ) : (
             <Text style={fraco}>Sem status</Text>
           )}
@@ -344,6 +398,7 @@ export default function Personalizar() {
               rotulo={m.nome}
               ligada={perfil.moldura === m.id}
               trancada={!liberada}
+              progresso={p}
               detalhe={
                 liberada ? null : `${requisitoEmTexto(m)}${p ? ` (${p.atual}/${p.alvo})` : ""}`
               }
@@ -413,15 +468,26 @@ export default function Personalizar() {
             style={{
               width: 48,
               height: 48,
-              alignItems: "center",
-              justifyContent: "center",
               borderWidth: borda.padrao,
               borderColor: emoji === e ? cor.red : cor.ink,
               borderRadius: raio.medio,
-              backgroundColor: emoji === e ? tom(cor.red, 0.14) : cor.surface,
+              overflow: "hidden",
             }}
           >
-            <Text style={{ fontSize: 22 }}>{e}</Text>
+            {({ pressed }) => (
+              <View
+                testID={`fundo-do-emoji-${e}`}
+                style={{
+                  flex: 1,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  backgroundColor:
+                    emoji === e ? tom(cor.red, 0.14) : pressed ? cor.surface2 : cor.surface,
+                }}
+              >
+                <Text style={{ fontSize: 22 }}>{e}</Text>
+              </View>
+            )}
           </Pressable>
         ))}
       </View>
@@ -471,6 +537,7 @@ function Opcao({
   ligada,
   trancada = false,
   detalhe = null,
+  progresso = null,
   desligada = false,
   papel = "button",
   solta = false,
@@ -480,6 +547,7 @@ function Opcao({
   ligada: boolean;
   trancada?: boolean;
   detalhe?: string | null;
+  progresso?: { atual: number; alvo: number } | null;
   desligada?: boolean;
   papel?: "button" | "radio";
   // Fora da grade (a sugestão do status): a largura do texto, e não a
@@ -505,32 +573,65 @@ function Opcao({
         flexGrow: solta ? 0 : 1,
         flexBasis: solta ? "auto" : "47%",
         alignSelf: solta ? "flex-start" : undefined,
-        justifyContent: "center",
-        gap: 2,
-        paddingHorizontal: espaco.padrao,
-        paddingVertical: espaco.respiro,
         borderWidth: ligada ? borda.enfase : borda.padrao,
         borderColor: ligada ? cor.red : trancada ? cor.linha : cor.ink,
         borderRadius: raio.medio,
-        backgroundColor: ligada ? tom(cor.red, 0.12) : cor.surface,
-        opacity: trancada ? 0.75 : 1,
+        overflow: "hidden",
       }}
     >
-      <Text
-        style={{
-          fontFamily: familias.corpoBold,
-          fontSize: 14,
-          color: trancada ? cor.muted : cor.ink,
-          textAlign: "left",
-        }}
-      >
-        {trancada ? `🔒 ${rotulo}` : rotulo}
-      </Text>
-      {/* Sem limite de linhas: o fim da dica é o progresso ("1792/2500"), e
+      {({ pressed }) => (
+        <View
+          testID={`fundo-de-${rotulo}`}
+          style={{
+            flex: 1,
+            justifyContent: "center",
+            gap: 2,
+            paddingHorizontal: espaco.padrao,
+            paddingVertical: espaco.respiro,
+            backgroundColor: ligada ? tom(cor.red, 0.12) : pressed ? cor.surface2 : cor.surface,
+            opacity: trancada ? 0.75 : 1,
+          }}
+        >
+          <Text
+            style={{
+              fontFamily: familias.corpoBold,
+              fontSize: 14,
+              color: trancada ? cor.muted : cor.ink,
+              textAlign: "left",
+            }}
+          >
+            {trancada ? `🔒 ${rotulo}` : rotulo}
+          </Text>
+          {/* Sem limite de linhas: o fim da dica é o progresso ("1792/2500"), e
           num celular de 360 o limite de 3 cortava justo ele (Passo 16t). */}
-      {detalhe ? (
-        <Text style={{ fontSize: 13, lineHeight: 18, color: cor.muted }}>{detalhe}</Text>
-      ) : null}
+          {detalhe ? (
+            <Text style={{ fontSize: 13, lineHeight: 18, color: cor.muted }}>{detalhe}</Text>
+          ) : null}
+          {trancada && progresso && progresso.alvo > 0 ? (
+            <View
+              testID={`progresso-de-${rotulo}`}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={{
+                height: 4,
+                marginTop: espaco.respiro,
+                borderRadius: raio.pequeno,
+                backgroundColor: cor.linha,
+                overflow: "hidden",
+              }}
+            >
+              <View
+                testID={`preenchimento-de-${rotulo}`}
+                style={{
+                  width: `${Math.min(100, Math.round((progresso.atual / progresso.alvo) * 100))}%`,
+                  height: "100%",
+                  backgroundColor: cor.gold,
+                }}
+              />
+            </View>
+          ) : null}
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -564,34 +665,49 @@ function Cores({
           minHeight: 44,
           flexBasis: "47%",
           flexGrow: 1,
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 8,
-          paddingHorizontal: 10,
           borderWidth: ligada ? borda.enfase : borda.padrao,
           borderColor: ligada ? cor.red : cor.ink,
           borderRadius: raio.medio,
-          backgroundColor: ligada ? tom(cor.red, 0.12) : cor.surface,
+          overflow: "hidden",
         }}
       >
-        {tinta ? (
+        {({ pressed }) => (
           <View
+            testID={`fundo-da-cor-${nome}`}
             style={{
-              width: 16,
-              height: 16,
-              borderRadius: 8,
-              backgroundColor: tinta,
-              borderWidth: 1,
-              borderColor: cor.linha,
+              flex: 1,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 8,
+              paddingHorizontal: 10,
+              backgroundColor: ligada ? tom(cor.red, 0.12) : pressed ? cor.surface2 : cor.surface,
             }}
-          />
-        ) : null}
-        <Text
-          numberOfLines={1}
-          style={{ flexShrink: 1, fontFamily: familias.corpoBold, fontSize: 13, color: cor.ink }}
-        >
-          {nome}
-        </Text>
+          >
+            {tinta ? (
+              <View
+                style={{
+                  width: 16,
+                  height: 16,
+                  borderRadius: 8,
+                  backgroundColor: tinta,
+                  borderWidth: 1,
+                  borderColor: cor.linha,
+                }}
+              />
+            ) : null}
+            <Text
+              numberOfLines={1}
+              style={{
+                flexShrink: 1,
+                fontFamily: familias.corpoBold,
+                fontSize: 13,
+                color: cor.ink,
+              }}
+            >
+              {nome}
+            </Text>
+          </View>
+        )}
       </Pressable>
     );
   };

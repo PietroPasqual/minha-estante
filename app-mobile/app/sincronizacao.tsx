@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { Cartao } from "@/componentes/Cartao";
+import { AvisoDoFormulario } from "@/componentes/Formulario";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useTema } from "@/design/tema";
 import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
@@ -29,6 +30,7 @@ export default function Sincronizacao() {
   const [tentando, setTentando] = useState(false);
   const [copiado, setCopiado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [lido, setLido] = useState(false);
 
   // O estado muda só dentro dos `.then`: mudar no corpo do efeito, antes da
   // primeira espera, faria a tela desenhar duas vezes seguidas à toa.
@@ -40,6 +42,7 @@ export default function Sincronizacao() {
             .then((q) => {
               setQuadro(q);
               setErro(null);
+              setLido(true);
             })
             .catch((e: unknown) => {
               registrar.erro("não foi possível ler o diagnóstico da fila", e);
@@ -85,14 +88,36 @@ export default function Sincronizacao() {
     setCopiado(true);
   };
 
-  const linha = (rotulo: string, valor: number, nota?: string) => (
-    <View key={rotulo} style={{ gap: 2 }}>
+  const saude =
+    quadro.quarentena > 0
+      ? { cor: cor.red, frase: "Há alterações paradas, que não sobem sozinhas" }
+      : quadro.pendentes > 0
+        ? { cor: cor.gold, frase: "Há alterações esperando para subir" }
+        : { cor: cor.green, frase: "Tudo o que é seu já subiu" };
+
+  const linha = (
+    rotulo: string,
+    valor: number,
+    nota: string,
+    corDoNumero: string,
+    primeira = false
+  ) => (
+    <View
+      key={rotulo}
+      testID={`metrica-${rotulo}`}
+      style={{
+        gap: 2,
+        borderTopWidth: primeira ? 0 : borda.fina,
+        borderTopColor: cor.linha,
+        paddingTop: primeira ? 0 : espaco.padrao,
+      }}
+    >
       <View style={{ flexDirection: "row", alignItems: "baseline", gap: espaco.apertado }}>
         <Text
           style={{
             fontFamily: familias.corpoExtrabold,
             fontSize: 26,
-            color: valor > 0 ? cor.ink : cor.muted,
+            color: valor > 0 ? corDoNumero : cor.muted,
             minWidth: 44,
           }}
         >
@@ -102,11 +127,9 @@ export default function Sincronizacao() {
           {rotulo}
         </Text>
       </View>
-      {nota ? (
-        <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted, lineHeight: 18 }}>
-          {nota}
-        </Text>
-      ) : null}
+      <Text style={{ fontSize: tipografia.meta.tamanho, color: cor.muted, lineHeight: 18 }}>
+        {nota}
+      </Text>
     </View>
   );
 
@@ -117,35 +140,68 @@ export default function Sincronizacao() {
         <TituloDeSecao>O que ainda não subiu</TituloDeSecao>
 
         <Cartao discreto>
-          <View style={{ padding: espaco.folgado, gap: espaco.folgado }}>
+          {lido && !erro ? (
+            <View
+              testID="saude-da-fila"
+              style={{
+                flexDirection: "row",
+                backgroundColor: cor.surface2,
+                borderBottomWidth: borda.fina,
+                borderBottomColor: cor.linha,
+              }}
+            >
+              <View
+                testID="faixa-da-saude"
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                style={{ width: 4, backgroundColor: saude.cor }}
+              />
+              <Text
+                style={{
+                  flex: 1,
+                  paddingHorizontal: espaco.folgado,
+                  paddingVertical: espaco.padrao,
+                  fontFamily: familias.corpoBold,
+                  fontSize: 15,
+                  color: cor.ink,
+                }}
+              >
+                {saude.frase}
+              </Text>
+            </View>
+          ) : null}
+          <View style={{ padding: espaco.folgado, gap: espaco.padrao }}>
             {linha(
               "esperando a vez",
               quadro.pendentes - quadro.esperandoBackoff,
-              "Sobem assim que houver rede."
+              "Sobem assim que houver rede.",
+              cor.ink,
+              true
             )}
             {linha(
               "aguardando nova tentativa",
               quadro.esperandoBackoff,
-              "Falharam e vão tentar de novo sozinhas, em intervalos que aumentam."
+              "Falharam e vão tentar de novo sozinhas, em intervalos que aumentam.",
+              cor.badgeRatingInk
             )}
             {linha(
               "paradas",
               quadro.quarentena,
-              "Não vão sozinhas. Nada foi apagado — elas ficam guardadas até alguém decidir."
+              "Não vão sozinhas. Nada foi apagado — elas ficam guardadas até alguém decidir.",
+              cor.red
             )}
             {quadro.deOutraConta > 0
               ? linha(
                   "de outra conta",
                   quadro.deOutraConta,
-                  "Ficam guardadas até a conta dona entrar. Não somem e não sobem por você."
+                  "Ficam guardadas até a conta dona entrar. Não somem e não sobem por você.",
+                  cor.ink
                 )
               : null}
           </View>
         </Cartao>
 
-        {erro ? (
-          <Text style={{ color: cor.red, fontFamily: familias.corpoBold }}>{erro}</Text>
-        ) : null}
+        <AvisoDoFormulario texto={erro} erro />
 
         <View style={{ flexDirection: "row", gap: espaco.apertado, flexWrap: "wrap" }}>
           {/* Os alvos de toque têm 48 de altura, como os outros botões
@@ -155,18 +211,29 @@ export default function Sincronizacao() {
             accessibilityRole="button"
             style={{
               minHeight: 48,
-              justifyContent: "center",
               borderWidth: borda.padrao,
               borderColor: cor.red,
               borderRadius: raio.pequeno,
-              paddingVertical: espaco.apertado,
-              paddingHorizontal: espaco.padrao,
-              backgroundColor: cor.red,
+              overflow: "hidden",
             }}
           >
-            <Text style={{ fontFamily: familias.corpoBold, color: cor.sobreRed }}>
-              {tentando ? "Tentando…" : "Tentar agora"}
-            </Text>
+            {({ pressed }) => (
+              <View
+                testID="fundo-de-tentar-agora"
+                style={{
+                  flex: 1,
+                  justifyContent: "center",
+                  paddingVertical: espaco.apertado,
+                  paddingHorizontal: espaco.padrao,
+                  backgroundColor: cor.red,
+                  opacity: pressed ? 0.78 : 1,
+                }}
+              >
+                <Text style={{ fontFamily: familias.corpoBold, color: cor.sobreRed }}>
+                  {tentando ? "Tentando…" : "Tentar agora"}
+                </Text>
+              </View>
+            )}
           </Pressable>
 
           <Pressable
@@ -174,18 +241,28 @@ export default function Sincronizacao() {
             accessibilityRole="button"
             style={{
               minHeight: 48,
-              justifyContent: "center",
               borderWidth: borda.padrao,
               borderColor: cor.ink,
               borderRadius: raio.pequeno,
-              paddingVertical: espaco.apertado,
-              paddingHorizontal: espaco.padrao,
-              backgroundColor: cor.surface2,
+              overflow: "hidden",
             }}
           >
-            <Text style={{ fontFamily: familias.corpoBold, color: cor.ink }}>
-              {copiado ? "Copiado" : "Copiar detalhes"}
-            </Text>
+            {({ pressed }) => (
+              <View
+                testID="fundo-de-copiar-detalhes"
+                style={{
+                  flex: 1,
+                  justifyContent: "center",
+                  paddingVertical: espaco.apertado,
+                  paddingHorizontal: espaco.padrao,
+                  backgroundColor: pressed ? cor.surface : cor.surface2,
+                }}
+              >
+                <Text style={{ fontFamily: familias.corpoBold, color: cor.ink }}>
+                  {copiado ? "Copiado" : "Copiar detalhes"}
+                </Text>
+              </View>
+            )}
           </Pressable>
         </View>
 

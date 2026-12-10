@@ -5,6 +5,8 @@ import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 
 import { Cartao } from "@/componentes/Cartao";
+import { Esqueleto } from "@/componentes/Esqueleto";
+import { AvisoDoFormulario } from "@/componentes/Formulario";
 import { Interruptor } from "@/componentes/Interruptor";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { local } from "@/dados/local";
@@ -182,24 +184,41 @@ export default function Compartilhar() {
       accessibilityHint={dica}
       style={{
         minHeight: 48,
-        justifyContent: "center",
-        alignItems: "center",
-        paddingHorizontal: espaco.folgado,
         borderWidth: borda.padrao,
         borderColor: principal ? (desligado ? cor.disabledBg : cor.red) : cor.ink,
         borderRadius: raio.medio,
-        backgroundColor: principal ? (desligado ? cor.disabledBg : cor.red) : cor.surface,
+        overflow: "hidden",
       }}
     >
-      <Text
-        style={{
-          fontFamily: familias.corpoBold,
-          fontSize: 15,
-          color: principal ? (desligado ? cor.muted : cor.sobreRed) : cor.ink,
-        }}
-      >
-        {rotulo}
-      </Text>
+      {({ pressed }) => (
+        <View
+          testID={`fundo-de-${rotulo}`}
+          style={{
+            flex: 1,
+            justifyContent: "center",
+            alignItems: "center",
+            paddingHorizontal: espaco.folgado,
+            backgroundColor: principal
+              ? desligado
+                ? cor.disabledBg
+                : cor.red
+              : pressed
+                ? cor.surface2
+                : cor.surface,
+            opacity: principal && !desligado && pressed ? 0.85 : 1,
+          }}
+        >
+          <Text
+            style={{
+              fontFamily: familias.corpoBold,
+              fontSize: 15,
+              color: principal ? (desligado ? cor.muted : cor.sobreRed) : cor.ink,
+            }}
+          >
+            {rotulo}
+          </Text>
+        </View>
+      )}
     </Pressable>
   );
 
@@ -216,13 +235,17 @@ export default function Compartilhar() {
           favoritas, tags, pastas e o link de onde você lê. A anotação privada e a resenha não vão.
         </Text>
 
-        {carregando ? <ActivityIndicator color={cor.ink} accessibilityLabel="Carregando" /> : null}
+        {carregando ? (
+          <View accessible accessibilityLabel="Carregando" style={{ gap: espaco.padrao }}>
+            <Esqueleto altura={76} arredondamento={raio.medio} />
+            <Esqueleto largura="35%" altura={20} arredondamento={raio.pequeno} />
+            <Esqueleto altura={52} arredondamento={raio.pequeno} />
+          </View>
+        ) : null}
 
         {!carregando && erroDeLeitura ? (
           <View style={{ gap: espaco.apertado }}>
-            <Text accessibilityRole="alert" style={{ ...textoMenor, color: cor.red }}>
-              {erroDeLeitura}
-            </Text>
+            <AvisoDoFormulario texto={erroDeLeitura} erro />
             <View style={{ flexDirection: "row" }}>
               {botao("Tentar de novo", () => void tentarDeNovo())}
             </View>
@@ -240,11 +263,33 @@ export default function Compartilhar() {
                   padding: espaco.padrao,
                 }}
               >
-                <View style={{ flex: 1, gap: 2 }}>
+                <View style={{ flex: 1, gap: espaco.respiro, alignItems: "flex-start" }}>
                   <Text style={{ fontFamily: familias.corpoBold, fontSize: 15, color: cor.ink }}>
                     Estante pública
                   </Text>
-                  <Text style={textoMenor}>{estado.ligada ? "Ativada" : "Desativada"}</Text>
+                  <View
+                    testID="selo-da-estante-publica"
+                    style={{
+                      borderWidth: borda.fina,
+                      borderColor: estado.ligada ? cor.green : cor.contorno,
+                      borderRadius: raio.pequeno,
+                      paddingHorizontal: espaco.apertado,
+                      paddingVertical: 2,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontFamily: tipografia.rotulo.familia,
+                        fontSize: tipografia.rotulo.tamanho,
+                        lineHeight: tipografia.rotulo.entrelinha,
+                        letterSpacing: tipografia.rotulo.espacamento,
+                        textTransform: "uppercase",
+                        color: estado.ligada ? cor.green : cor.muted,
+                      }}
+                    >
+                      {estado.ligada ? "Ativada" : "Desativada"}
+                    </Text>
+                  </View>
                 </View>
                 <Interruptor
                   value={estado.ligada}
@@ -288,11 +333,12 @@ export default function Compartilhar() {
                     fontFamily: familias.corpoSemibold,
                     fontSize: tipografia.meta.tamanho,
                     color: cor.ink,
-                    borderWidth: borda.padrao,
-                    borderColor: cor.ink,
+                    borderWidth: borda.fina,
+                    borderColor: cor.contorno,
                     borderRadius: raio.pequeno,
-                    padding: espaco.padrao,
-                    backgroundColor: cor.surface,
+                    paddingHorizontal: espaco.padrao,
+                    paddingVertical: espaco.apertado + espaco.respiro,
+                    backgroundColor: cor.surface2,
                   }}
                 >
                   {link}
@@ -342,13 +388,9 @@ export default function Compartilhar() {
         {ocupado ? <ActivityIndicator color={cor.ink} accessibilityLabel="Salvando" /> : null}
 
         {aviso ? (
-          <Text
-            accessibilityRole={aviso.erro ? "alert" : "text"}
-            accessibilityLiveRegion="polite"
-            style={{ ...textoMenor, color: aviso.erro ? cor.red : cor.ink }}
-          >
-            {aviso.texto}
-          </Text>
+          <View accessibilityLiveRegion="polite">
+            <AvisoDoFormulario texto={aviso.texto} erro={aviso.erro} />
+          </View>
         ) : null}
       </Tela>
     </>

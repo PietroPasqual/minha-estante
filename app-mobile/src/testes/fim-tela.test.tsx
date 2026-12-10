@@ -1,10 +1,11 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen, within } from "@testing-library/react-native";
+import { StyleSheet, type ViewStyle } from "react-native";
 
 import { AvisoComDesfazer } from "@/componentes/AvisoComDesfazer";
 import { CartaoDaObra } from "@/componentes/CartaoDaObra";
 import { BotaoReler, VezesQueLeu } from "@/componentes/FimDaLeitura";
 import { ProvedorDeTema } from "@/design/tema";
-import { cores } from "@/design/tokens";
+import { borda, cores } from "@/design/tokens";
 import { avisoDoAvanco, avisoDoReler, avisoDoSalto } from "@/recursos/estante/avisoDoAvanco";
 import type { Obra } from "@/recursos/estante/repositorio";
 
@@ -169,5 +170,62 @@ describe("as vezes que leu", () => {
       "começou em 01/03/2026",
       "começou em 10/01/2026 · terminou em 20/02/2026",
     ]);
+  });
+});
+
+describe("o desenho das vezes que leu e do Reler", () => {
+  const estilo = (testID: string) =>
+    StyleSheet.flatten(screen.getByTestId(testID).props.style) as ViewStyle;
+  const relendo = (campos: Partial<Obra> = {}) =>
+    obra({
+      releituras: ["2026-03-01T15:00:00.000Z"],
+      finalizacoes: ["2026-02-20T15:00:00.000Z"],
+      ...campos,
+    });
+
+  it("as linhas ficam num cartão discreto, com a divisória de 1 em linha entre elas", () => {
+    comTema(<VezesQueLeu obra={relendo()} leituras={[]} />);
+    expect(estilo("linha-da-leitura-2").borderTopWidth).toBe(0);
+    expect(estilo("linha-da-leitura-1")).toMatchObject({
+      borderTopWidth: borda.fina,
+      borderTopColor: cores.claro.linha,
+    });
+    expect(estilo("linha-da-leitura-1").borderBottomWidth).toBeUndefined();
+    let pai = screen.getByTestId("linha-da-leitura-2").parent;
+    while (pai && StyleSheet.flatten(pai.props.style)?.borderWidth === undefined) pai = pai.parent;
+    expect(StyleSheet.flatten(pai?.props.style)).toMatchObject({
+      borderWidth: borda.fina,
+      borderColor: cores.claro.contorno,
+    });
+  });
+
+  it("a leitura em andamento diz que está em andamento, em vermelho", () => {
+    comTema(<VezesQueLeu obra={relendo()} leituras={[]} />);
+    const marca = within(screen.getByTestId("linha-da-leitura-2")).getByText("Em andamento");
+    expect(StyleSheet.flatten(marca.props.style)).toMatchObject({
+      color: cores.claro.red,
+      textTransform: "uppercase",
+    });
+    expect(within(screen.getByTestId("linha-da-leitura-1")).queryByText("Em andamento")).toBeNull();
+  });
+
+  it("finalizada, nenhuma leitura fica em andamento, mesmo sem a data do fim", () => {
+    comTema(<VezesQueLeu obra={relendo({ status: "finalizado" })} leituras={[]} />);
+    expect(screen.getByTestId("linha-da-leitura-2")).toBeTruthy();
+    expect(screen.queryByText("Em andamento")).toBeNull();
+  });
+
+  it("o Reler guarda o 72x44 e a borda, e o fundo do toque fica na peça de dentro", () => {
+    comTema(<BotaoReler obra={obra({ status: "finalizado" })} aoReler={() => {}} />);
+    expect(
+      StyleSheet.flatten(screen.getByLabelText("Reler Berserk do começo").props.style)
+    ).toMatchObject({
+      minWidth: 72,
+      minHeight: 44,
+      borderWidth: borda.padrao,
+      borderColor: cores.claro.ink,
+      overflow: "hidden",
+    });
+    expect(estilo("fundo-do-reler").backgroundColor).toBe(cores.claro.surface);
   });
 });

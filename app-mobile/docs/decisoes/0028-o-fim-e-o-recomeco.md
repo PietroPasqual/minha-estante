@@ -118,3 +118,25 @@ para o passo que precisar, com o número na mão.
 - Uma obra com status desconhecido (de uma versão futura) que finaliza e é
   desfeita volta como "lendo", e não com o valor cru: o repositório lê o
   status já interpretado (ADR 0022). Caso de borda.
+
+## Complemento: o extrato das leituras e o toque do Reler (Fase 4, passo 5, 10/12)
+
+- **As vezes que leu ficam num `Cartao discreto`**, com a divisória de 1
+  em `linha` entre as linhas. A de antes, em `surface2`, quase sumia no
+  tema claro.
+- **A leitura em andamento diz isso por escrito**: "EM ANDAMENTO" em
+  vermelho, no `rotulo` (11), embaixo de "2ª leitura". A proposta pedia
+  um ponto vermelho de 6, que falaria só pela cor. A marca vale para a
+  primeira linha (a mais recente) quando ela não tem fim e a obra está em
+  "lendo"; uma obra finalizada sem a data do fim não fica em andamento. A
+  coluna do rótulo passou de 92 para 104, para a marca caber sem
+  desalinhar as datas.
+- **O Reler responde ao toque numa `View` de dentro**; o `Pressable`
+  guarda o 72×44, a borda e o canto. Vale nos quatro lugares em que ele
+  aparece.
+
+### Testes
+
+`fim-tela.test.tsx`: o cartão discreto e as divisórias, a marca só na
+leitura em andamento e em nenhuma da obra finalizada, e o Reler com 72×44
+e o fundo na peça de dentro.
