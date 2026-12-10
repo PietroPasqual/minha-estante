@@ -1026,6 +1026,17 @@ export function casarPorCatalogo<O extends ObraParaCasar>(
     return base;
   }
 
+  // Com uma série que não bate em nada da estante, mas com temporada e
+  // episódio: a série pode ter vindo errada. Medido na Netflix (dez/2026):
+  // a notificação do player ainda trazia o título do episódio ANTERIOR
+  // ("Casanova escarlate") no E15 do Mentalista, e ele virou a "série".
+  // O caminho do T:E decide pelo catálogo das obras da estante; se não
+  // achar, fica o "não está na estante" de antes.
+  if (base.situacao === "fora-da-estante" && a.temporada !== null && a.episodio !== null) {
+    const res = resolverObraPorEpisodio(a, obras, episodiosLocais);
+    return res.situacao === "resolvido" ? paraCasamento(a, res, base) : base;
+  }
+
   if (base.situacao !== "sem-nome") {
     return base;
   }

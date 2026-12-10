@@ -140,6 +140,8 @@ const RE_T_E = [
   /\bS(\d+)\s*:?\s*E(\d+)\b/i,
   /\btemporada\s+(\d+)\D{0,12}?epis[oó]dio\s+(\d+)\b/i,
 ];
+// "T1", "S2", "Temporada 1", "Season 2": a temporada sozinha não é série.
+const RE_SO_TEMPORADA = /^(?:[TS]\s*\d{1,2}|(?:temporada|season)\s*\d{1,2})$/i;
 // "Episódio 11", "Ep. 4", "E11 - Título"
 const RE_SO_EPISODIO = /^(?:epis[oó]dio|ep\.?|e)\s*(\d+)(?:\s*[-–—:]\s*(.+))?$/i;
 
@@ -157,10 +159,13 @@ const RE_E_NUMERO = /(?:^|[\s:·|,–—-])E\d{1,4}\b/;
 // da marca do episódio, quando há uma, é o nome da série que o app juntou.
 function prefixoAntesDoEpisodio(texto: string): string | null {
   const t = texto.trim();
+  // A marca que vem primeiro decide. "T1:E14 Casanova escarlate" começa
+  // pela marca: não há série antes dela — o ":E14" de dentro não faz do
+  // "T1" uma série (medido na Netflix, dez/2026).
   let inicio = -1;
   for (const re of [...RE_T_E, RE_MARCA_DE_EPISODIO, RE_E_NUMERO]) {
     const m = re.exec(t);
-    if (m && m.index > 0 && (inicio < 0 || m.index < inicio)) inicio = m.index;
+    if (m && (inicio < 0 || m.index < inicio)) inicio = m.index;
   }
   if (inicio <= 0) return null;
   const antes = t
@@ -263,9 +268,17 @@ export function interpretar(s: SessaoBruta): Assistindo | null {
   let tituloDoEpisodio: string | null = null;
   const queDizemEpisodio = new Set<string>();
 
-  // Primeiro o texto mais completo (com temporada), depois os parciais.
+  // Primeiro as chaves que o player publica, depois as extras (fila,
+  // notificação): a notificação pode estar um episódio atrás (medido na
+  // Netflix, dez/2026: no E15, ela ainda dizia "T1:E14 - Casanova
+  // escarlate"). Em cada grupo, o texto mais completo (com temporada) antes.
+  const ehExtra = (chave: string) => chave.startsWith(PREFIXO_EXTRA);
   const lidos = todos.map(([chave, v]) => ({ chave, v, p: partesDoEpisodio(v) }));
-  lidos.sort((a, b) => Number(b.p.temporada !== null) - Number(a.p.temporada !== null));
+  lidos.sort(
+    (a, b) =>
+      Number(ehExtra(a.chave)) - Number(ehExtra(b.chave)) ||
+      Number(b.p.temporada !== null) - Number(a.p.temporada !== null)
+  );
   for (const { chave, p } of lidos) {
     if (!p.usado) continue;
     queDizemEpisodio.add(chave);
@@ -307,11 +320,24 @@ export function interpretar(s: SessaoBruta): Assistindo | null {
       t.length >= 2 &&
       t.length <= MAX_NOME_DE_SERIE &&
       t !== tituloDoEpisodio &&
+      !RE_SO_TEMPORADA.test(t) &&
       (streaming === "disney" || t !== tituloCru) &&
       !ehNomeDeApp(t) &&
       !TEXTO_DE_INTERFACE.test(t)
     );
   };
+  // Uma fonte extra (a notificação, a fila) que diz OUTRO episódio é de um
+  // episódio que já passou: nenhum texto dela serve de série — no E15 da
+  // Netflix, o título da notificação era o do E14.
+  const grupoDaFonte = (chave: string) => /^estanty\.(NOTIFICACAO|FILA)_/.exec(chave)?.[1] ?? null;
+  const fontesVelhas = new Set<string>();
+  for (const { chave, p } of lidos) {
+    const grupo = grupoDaFonte(chave);
+    if (grupo === null || !p.usado) continue;
+    const outroEpisodio = p.episodio !== null && episodio !== null && p.episodio !== episodio;
+    const outraTemporada = p.temporada !== null && temporada !== null && p.temporada !== temporada;
+    if (outroEpisodio || outraTemporada) fontesVelhas.add(grupo);
+  }
   const extrasDaSessao = Object.keys(md)
     .filter((k) => k.startsWith(PREFIXO_EXTRAS_DA_SESSAO))
     .sort();
@@ -319,6 +345,8 @@ export function interpretar(s: SessaoBruta): Assistindo | null {
   for (const chave of filme === null ? [...ORDEM_DA_SERIE[streaming], ...extrasDaSessao] : []) {
     const v = md[chave];
     if (typeof v !== "string" || v.trim() === "") continue;
+    const grupo = grupoDaFonte(chave);
+    if (grupo !== null && fontesVelhas.has(grupo)) continue;
     if (!chave.startsWith(PREFIXO_EXTRA)) {
       if (ehCandidato(chave, v)) {
         serie = v.trim();
