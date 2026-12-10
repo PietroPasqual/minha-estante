@@ -5,7 +5,7 @@ import { Pressable, Text, View } from "react-native";
 import { Tela, TituloDeSecao } from "@/componentes/Tela";
 import { useTema } from "@/design/tema";
 import { tom } from "@/design/tom";
-import { borda, espaco, familias, raio, tipografia } from "@/design/tokens";
+import { borda, cores, espaco, familias, raio, tipografia, type Paleta } from "@/design/tokens";
 import { ESCOLHAS_DE_TEMA, ROTULOS_DE_TEMA, type EscolhaDeTema } from "@/nucleo/aparencia";
 import { registrar } from "@/seguranca/logger";
 
@@ -54,30 +54,45 @@ export default function Aparencia() {
               accessibilityHint={dica}
               style={{
                 minHeight: 56,
-                flexDirection: "row",
-                alignItems: "center",
-                gap: espaco.padrao,
-                paddingHorizontal: espaco.padrao,
-                paddingVertical: espaco.apertado,
                 borderWidth: borda.padrao,
                 borderColor: marcada ? cor.red : cor.ink,
                 borderRadius: raio.medio,
-                backgroundColor: marcada ? tom(cor.red, 0.1) : cor.surface,
+                overflow: "hidden",
               }}
             >
-              <View style={{ flex: 1 }}>
-                <Text
+              {({ pressed }) => (
+                <View
+                  testID={`fundo-do-tema-${opcao}`}
                   style={{
-                    fontFamily: familias.corpoBold,
-                    fontSize: 15,
-                    color: cor.ink,
+                    flex: 1,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: espaco.padrao,
+                    paddingHorizontal: espaco.padrao,
+                    paddingVertical: espaco.apertado,
+                    backgroundColor: marcada
+                      ? tom(cor.red, 0.1)
+                      : pressed
+                        ? cor.surface2
+                        : cor.surface,
                   }}
                 >
-                  {titulo}
-                </Text>
-                <Text style={fraco}>{dica}</Text>
-              </View>
-              <MarcaDeRadio marcada={marcada} />
+                  <MiniaturaDeTema opcao={opcao} />
+                  <View style={{ flex: 1 }}>
+                    <Text
+                      style={{
+                        fontFamily: familias.corpoBold,
+                        fontSize: 15,
+                        color: cor.ink,
+                      }}
+                    >
+                      {titulo}
+                    </Text>
+                    <Text style={fraco}>{dica}</Text>
+                  </View>
+                  <MarcaDeRadio marcada={marcada} />
+                </View>
+              )}
             </Pressable>
           );
         })}
@@ -121,6 +136,88 @@ function MarcaDeRadio({ marcada }: { marcada: boolean }) {
           style={{ width: 10, height: 10, borderRadius: raio.redondo, backgroundColor: cor.red }}
         />
       ) : null}
+    </View>
+  );
+}
+
+function MeiaMiniatura({
+  paleta,
+  testID,
+  estreita,
+}: {
+  paleta: Paleta;
+  testID: string;
+  estreita: boolean;
+}) {
+  return (
+    <View testID={testID} style={{ flex: 1, backgroundColor: paleta.paper }}>
+      <View style={{ height: 6, backgroundColor: paleta.red }} />
+      <View
+        style={{
+          flex: 1,
+          paddingHorizontal: estreita ? 3 : 5,
+          paddingVertical: 5,
+          gap: 4,
+        }}
+      >
+        {[0, 1].map((i) => (
+          <View
+            key={i}
+            style={{
+              flex: 1,
+              borderWidth: borda.fina,
+              borderColor: paleta.ink,
+              borderRadius: 2,
+              backgroundColor: paleta.surface,
+              justifyContent: "center",
+              paddingHorizontal: estreita ? 2 : 3,
+            }}
+          >
+            <View style={{ height: 2, width: "70%", backgroundColor: paleta.ink }} />
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function MiniaturaDeTema({ opcao }: { opcao: EscolhaDeTema }) {
+  const { cor } = useTema();
+  return (
+    <View
+      testID={`miniatura-${opcao}`}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{
+        width: 44,
+        height: 44,
+        flexDirection: "row",
+        borderWidth: borda.fina,
+        borderColor: cor.contorno,
+        borderRadius: raio.pequeno,
+        overflow: "hidden",
+      }}
+    >
+      {opcao === "escuro" ? null : (
+        <MeiaMiniatura
+          paleta={cores.claro}
+          testID={`miniatura-${opcao}-claro`}
+          estreita={opcao === "sistema"}
+        />
+      )}
+      {opcao === "sistema" ? (
+        <View
+          testID="miniatura-sistema-divisa"
+          style={{ width: borda.fina, backgroundColor: cor.contorno }}
+        />
+      ) : null}
+      {opcao === "claro" ? null : (
+        <MeiaMiniatura
+          paleta={cores.escuro}
+          testID={`miniatura-${opcao}-escuro`}
+          estreita={opcao === "sistema"}
+        />
+      )}
     </View>
   );
 }

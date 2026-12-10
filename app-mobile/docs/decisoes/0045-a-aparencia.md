@@ -126,3 +126,29 @@ Android 6.342.289, numa cópia limpa. **A folga é de 35 KiB nas duas.**
   acompanharem é coisa de aparelho.
 - **No Android**, a barra de navegação do sistema pode não seguir a
   escolha em todas as versões.
+
+## Complemento: a miniatura de cada tema (Fase 3, passo 4, 10/12)
+
+- **Cada opção mostra uma miniatura de 44×44 do tema**, feita só de
+  `View`. Ela tem o papel do tema, a faixa vermelha de 6 no alto e dois
+  mini-cartões `surface` com um filete na tinta.
+  - As cores vêm de `cores.claro` e `cores.escuro`, e não do tema atual:
+    a miniatura do Escuro mostra o escuro mesmo com o app no claro.
+  - "Do sistema" mostra metade claro e metade escuro, com uma linha de 1
+    no meio. Nas metades, o recuo é menor, para os mini-cartões não
+    virarem quadradinhos parecidos com caixas de marcar.
+  - A moldura é fina, em `contorno`, porque a peça só informa (ADR 0078).
+    Fica fora do leitor de tela.
+- **O cartão da opção muda o fundo sob o dedo.** O estado fica numa
+  `View` de dentro. O `Pressable` mantém a altura de 56, a borda, o papel
+  `radio` e o `checked`.
+
+### Testes
+
+`aparencia-tela.test.tsx`:
+
+- Claro e Escuro com as próprias cores nos dois temas do app;
+- Do sistema com as duas metades e a linha;
+- a faixa vermelha de cada tema;
+- a miniatura fora do leitor de tela;
+- o cartão com os 56.
