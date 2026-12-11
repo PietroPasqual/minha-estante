@@ -1713,3 +1713,21 @@
   .obra-topo-capa .cover,
   .obra-topo-capa .cover-ph { width: 56px; height: 80px; }
 }
+
+/* ---------- o "marcar capítulo" que chega de fora (AtalhoCapitulo) ----------
+   As obras possíveis, uma por linha: o nome à esquerda e o capítulo de
+   hoje à direita, com o alvo de toque da linha inteira. */
+.atalho-obras { border: 0; padding: 0; margin: 0 0 12px; display: grid; gap: 6px; }
+.atalho-obras legend { margin-bottom: 6px; }
+.atalho-obra {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.atalho-obra span:first-of-type { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.atalho-atual { color: var(--muted); white-space: nowrap; }

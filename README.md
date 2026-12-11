@@ -14,7 +14,7 @@ Site no ar em **https://estanty.com.br**.
 
 ## Mapa do repositório
 
-O repositório guarda **três apps** e o banco que dois deles dividem. Cada
+O repositório guarda **três apps**, a extensão do navegador e o banco que dois dos apps dividem. Cada
 um mora na própria pasta, com README próprio, e nenhum importa código do
 outro.
 
@@ -22,6 +22,7 @@ outro.
 |---|---|---|---|
 | 🌐 **Web** | [`app-react/`](app-react/README.md) | o site — React + Vite. **É o que está no ar** | Cloudflare Pages publica a `main` sozinho, construindo esta pasta |
 | 📱 **Mobile** | [`app-mobile/`](app-mobile/README.md) | o app nativo iOS/Android — Expo + TypeScript | ainda não publicado; APK de teste sob pedido no Actions |
+| 🧩 **Extensão** | [`extensao/`](extensao/README.md) | o botão "marcar capítulo" do Chrome, Edge e Firefox — só abre o site com o título da aba | ainda não publicada nas lojas |
 | 🗄️ **Banco** | [`supabase/`](supabase/README.md) | SQL, Storage e Edge Functions — o **mesmo banco serve web e mobile** | `.sql` colado à mão no painel; funções pelo botão do Actions |
 | 🧊 **Legado** | [`legacy/`](legacy/README.md) | a primeira versão (HTML + CSS + JS puro), congelada | não é publicada nem usada |
 

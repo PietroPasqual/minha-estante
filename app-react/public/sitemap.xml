@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- ========== O mapa do site ==========
-     O Estanty tem UMA página para o buscador: a inicial. Todo o resto é
-     uma de duas coisas, e nenhuma entra aqui:
+     O Estanty tem DUAS páginas para o buscador: a inicial e o "Onde parei
+     no mangá?" (HTML estático, gerado por scripts/onde-parei.js). Todo o
+     resto é uma de duas coisas, e nenhuma entra aqui:
 
        o app em si, que só existe depois do login. O rastreador nunca
        chega lá, e não adiantaria listar;
@@ -30,5 +31,8 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://estanty.com.br/</loc>
+  </url>
+  <url>
+    <loc>https://estanty.com.br/onde-parei/</loc>
   </url>
 </urlset>
