@@ -1142,6 +1142,13 @@ a Kuromi, a cama e a Orelhas inteiras, animando. O defeito é da GPU
 daquela WebView com os filtros do SVG. A WebView da moldura agora usa a
 camada de software (ADR 0067). 146 suítes, 3.817 testes. Falta o APK.
 
+**Passo 16ac (07/12):** no aparelho, a Nova obra de um anime dizia
+"Lendo" e guardava os 201 capítulos de Solo Leveling depois de escolher
+Overgeared. Agora o status "lendo" sai com o verbo do tipo ("Vendo" num
+anime, filme ou série), como o `statusLabel` do site, na Nova obra, na
+tela da obra e no selo do cartão. E escolher outra sugestão troca o total
+que a anterior pôs; o que a pessoa digitou continua valendo mais.
+
 ## 1. O modo de trabalho (não é opcional)
 
 O prompt mestre do dono estabelece regras que valeram em todos os passos e

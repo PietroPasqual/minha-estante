@@ -394,6 +394,48 @@ describe("as sugestões ao digitar", () => {
     );
   });
 
+  // ---------- o total da escolha anterior não fica (Passo 16ac) ----------
+  // No aparelho: buscar Solo Leveling (201 capítulos), depois Overgeared,
+  // e o "201" continuava no campo. O que a escolha pôs, a escolha troca; o
+  // que a pessoa digitou, fica.
+  it("trocar de sugestão troca o total que a anterior pôs", async () => {
+    const solo = { ...daLua, id: "x:solo", titulo: "Solo Leveling", total: 201 };
+    const over = { ...daLua, id: "x:over", titulo: "Overgeared", total: 12 };
+    const semTotal = { ...daLua, id: "x:sem", titulo: "Sem Total", total: 0 };
+    abrir();
+    fireEvent.press(screen.getByText("Anime"));
+    const escolherA = async (s: typeof solo) => {
+      mockBuscar.mockResolvedValue([s]);
+      digitar(`${s.titulo} `);
+      await esperar(600);
+      fireEvent.press(await screen.findByLabelText(`Usar ${s.titulo}`));
+    };
+    await escolherA(solo);
+    expect(screen.getByLabelText("Episódio final").props.value).toBe("201");
+    await escolherA(over);
+    expect(screen.getByLabelText("Episódio final").props.value).toBe("12");
+    await escolherA(semTotal);
+    expect(screen.getByLabelText("Episódio final").props.value).toBe("");
+    // o que a pessoa digitou vale mais que o catálogo
+    fireEvent.changeText(screen.getByLabelText("Episódio final"), "50");
+    await escolherA(over);
+    expect(screen.getByLabelText("Episódio final").props.value).toBe("50");
+  });
+
+  // ---------- "Vendo" num anime (Passo 16ac) ----------
+  // Como o `statusLabel` do site: o status "lendo" usa o verbo do tipo.
+  it.each([
+    ["Anime", "Vendo"],
+    ["Filme", "Vendo"],
+    ["Livro", "Lendo"],
+    ["Mangá/Manhwa", "Lendo"],
+  ])("%s: o primeiro status diz %s", (rotulo, verbo) => {
+    abrir();
+    fireEvent.press(screen.getByText(rotulo));
+    expect(screen.getByText(verbo)).toBeTruthy();
+    expect(screen.queryByText(verbo === "Vendo" ? "Lendo" : "Vendo")).toBeNull();
+  });
+
   it("nome que não bate: diz que não achou, e a obra entra sem capa", async () => {
     mockBuscar.mockResolvedValue([]);
     abrir();

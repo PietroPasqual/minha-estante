@@ -165,6 +165,8 @@ export default function NovaObra() {
   const relogio = useRef<ReturnType<typeof setTimeout> | null>(null);
   const jaEscolhido = useRef<{ nome: string; tipo: NomeDeTipo } | null>(null);
   const totalRef = useRef(total);
+  // O total que a última escolha do catálogo escreveu (Passo 16ac).
+  const totalDoCatalogo = useRef<string | null>(null);
   const capaRef = useRef(detalhes.capa);
   useEffect(() => {
     totalRef.current = total;
@@ -401,7 +403,9 @@ export default function NovaObra() {
       if (escolhaAtual.current !== minhaVez || r.estado !== "achou") return;
       const v = r.valor;
       if (v.total > 0 && totalRef.current.trim() === "") {
-        setTotal(String(Math.min(99999, v.total)));
+        const novo = String(Math.min(99999, v.total));
+        setTotal(novo);
+        totalDoCatalogo.current = novo;
       }
       if (v.pub && ehPublicacao(v.pub)) setPubCatalogo(v.pub);
       if (TIPOS[oTipo].temporadas && v.temporadas.length > 0) {
@@ -425,6 +429,11 @@ export default function NovaObra() {
 
   // Escolher preenche o que a fonte sabe e NÃO apaga o que a pessoa já
   // digitou: um total que ela mesma escreveu vale mais que o do catálogo.
+  // Mas o total que a escolha ANTERIOR pôs não é da pessoa: trocar de
+  // sugestão troca ele também, senão os 201 capítulos de uma obra ficavam
+  // na seguinte (Passo 16ac). `totalDoCatalogo` guarda o que a última
+  // escolha escreveu (declarado junto do `totalRef`); se o campo ainda tem
+  // isso, a pessoa não mexeu.
   const escolher = (s: SugestaoComNota) => {
     void Haptics.selectionAsync();
     const minhaVez = ++escolhaAtual.current;
@@ -433,7 +442,12 @@ export default function NovaObra() {
     jaEscolhido.current = { nome: s.titulo, tipo };
     setNome(s.titulo);
     if (s.capa) mudarDetalhe({ capa: s.capa });
-    if (s.total > 0 && total.trim() === "") setTotal(String(s.total));
+    const doCatalogo = total.trim() === "" || total === totalDoCatalogo.current;
+    if (doCatalogo) {
+      const novo = s.total > 0 ? String(s.total) : "";
+      setTotal(novo);
+      totalDoCatalogo.current = novo || null;
+    }
     const pubInicial = s.pub && ehPublicacao(s.pub) ? s.pub : null;
     const generosIniciais = Array.isArray(s.generos) ? s.generos.filter(Boolean) : [];
     setPubCatalogo(pubInicial);
