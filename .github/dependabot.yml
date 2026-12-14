@@ -130,6 +130,68 @@ updates:
     labels:
       - dependências
 
+  - package-ecosystem: npm
+    directory: /app-mobile
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: America/Sao_Paulo
+    groups:
+      expo:
+        patterns:
+          - expo
+          - "expo-*"
+          - "@expo/*"
+          - "@expo-google-fonts/*"
+          - react
+          - react-dom
+          - react-native
+          - "react-native-*"
+          - "@react-native-community/*"
+          - babel-preset-expo
+          - jest-expo
+          - eslint-config-expo
+          - react-test-renderer
+          - "@types/react"
+      correcoes:
+        patterns:
+          - "*"
+        exclude-patterns:
+          - expo
+          - "expo-*"
+          - "@expo/*"
+          - "@expo-google-fonts/*"
+          - react
+          - react-dom
+          - react-native
+          - "react-native-*"
+          - "@react-native-community/*"
+          - babel-preset-expo
+          - jest-expo
+          - eslint-config-expo
+          - react-test-renderer
+          - "@types/react"
+        update-types:
+          - patch
+    ignore:
+      - dependency-name: expo
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "expo-*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: react-native
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: react
+        update-types: ["version-update:semver-major"]
+      - dependency-name: react-dom
+        update-types: ["version-update:semver-major"]
+    open-pull-requests-limit: 8
+    cooldown:
+      default-days: 3
+      semver-major-days: 7
+    labels:
+      - dependências
+
   # ---------- as actions também são dependência ----------
   # `actions/checkout@v7` e `actions/setup-node@v7` são código de
   # terceiro que roda com o `GITHUB_TOKEN` do job à mão, e ninguém era

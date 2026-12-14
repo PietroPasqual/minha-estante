@@ -70,7 +70,7 @@ jobs:
     timeout-minutes: 5
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # O script roda igual na máquina de quem quiser conferir antes do
       # push — o cabeçalho dele explica cada verificação.
@@ -127,9 +127,9 @@ jobs:
         working-directory: app-react
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: app-react/.nvmrc
           cache: npm
@@ -241,9 +241,9 @@ jobs:
         working-directory: app-react
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: app-react/.nvmrc
           cache: npm
@@ -273,7 +273,7 @@ jobs:
       # e é ele que leva a falha até o relatório juntado.
       - name: Guardar o resultado da fatia
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: vitest-fatia-${{ matrix.fatia }}
           path: app-react/.vitest-reports/
@@ -298,9 +298,9 @@ jobs:
         working-directory: app-react
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: app-react/.nvmrc
           cache: npm
@@ -310,7 +310,7 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Juntar as fatias
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           pattern: vitest-fatia-*
           path: app-react/.vitest-reports
@@ -377,13 +377,13 @@ jobs:
       cancel-in-progress: false
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Sem `cache: npm`: este job não roda `npm ci`. A sonda é um
       # arquivo `.mjs` com `fetch` e nada mais — pedir cache de um
       # `package-lock` que ninguém vai ler é passo gastando tempo para
       # guardar o que não se usa.
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: app-react/.nvmrc
 
@@ -517,14 +517,14 @@ jobs:
     timeout-minutes: 5
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Versão exata, e não `v2.x`. Um verificador de tipos que se
       # atualiza sozinho fica vermelho num dia em que ninguém mexeu em
       # código — e o CI que fica vermelho sem motivo é o que se aprende a
       # ignorar. Subir é um PR de uma linha, com o diff dos achados
       # visível, que é como uma regra nova deve entrar.
-      - uses: denoland/setup-deno@v2
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
         with:
           deno-version: v2.9.6
 
