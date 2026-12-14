@@ -82,7 +82,7 @@ jobs:
     timeout-minutes: 10
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # ---------- `@v3` e `^3`, e não `@v1` e `latest` ----------
       # A `@v1` roda em Node 20, que o runner já deprecou: hoje é aviso,
@@ -95,7 +95,7 @@ jobs:
       # mudança incompatível sem nenhuma linha deste repositório mudar.
       # `^3` continua recebendo correção dentro da major de hoje; subir
       # para a 4 é um PR de uma linha, como deve ser.
-      - uses: supabase/setup-cli@v3
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: ^3
 
